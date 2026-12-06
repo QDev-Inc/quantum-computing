@@ -66,14 +66,6 @@ const HARDWARE_UNVERIFIED_NOTE_ID = "hardware-record-unverified";
  */
 type UnverifiedCause = null | "unknown" | "throttled";
 
-// One enamel hue per group — the wall reads as a collection of distinct medal
-// types (an oklch hue angle; earned seals only, locked stay neutral).
-const GROUP_HUE: Record<CredentialGroup, number> = {
-  completion: 78, // gold — the platform accent (globals.css --accent)
-  mastery: 158, // green
-  consistency: 288, // violet
-  hardware: 42, // amber — the run-on-real-hardware prestige, distinct from the brand gold at 78
-};
 // Group headings and blurbs are locale-derived: the module-level constants hold
 // dictionary KEYS, and the text is resolved per render. Keyed by CredentialGroup
 // so groups.map and the section aria-label still index straight off the group.
@@ -286,7 +278,7 @@ export function CredentialsWall() {
           className="h-40 rounded-card border border-(--bd) bg-(--surface-1)"
         />
       ) : (
-        <div className="animate-fade-up space-y-10">
+        <div className="space-y-10">
           {groups.map((g) => {
             const items = data.creds.filter((c) => c.group === g);
             return (
@@ -356,7 +348,7 @@ export function CredentialsWall() {
                 </div>
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {items.map((c) => (
-                    <Medal key={c.id} cred={c} hue={GROUP_HUE[g]} state={medalState(c)} />
+                    <Medal key={c.id} cred={c} state={medalState(c)} />
                   ))}
                 </ul>
               </section>
@@ -368,9 +360,8 @@ export function CredentialsWall() {
   );
 }
 
-function Medal({ cred, hue, state }: { cred: Credential; hue: number; state: MedalState }) {
+function Medal({ cred, state }: { cred: Credential; state: MedalState }) {
   const { t } = useLocale();
-  const enamel = `oklch(0.62 0.13 ${hue})`;
   // State is carried by the chip's WORD (and the seal's form), never by colour — the
   // four states have to be four different things to hear, not four different things to
   // see. All four words are translated for the same reason: an English "Locked" chip on
@@ -403,7 +394,7 @@ function Medal({ cred, hue, state }: { cred: Credential; hue: number; state: Med
           : "border-dashed border-(--bd) bg-(--surface-2)/60"
       }`}
     >
-      <Seal state={state} enamel={enamel} />
+      <Seal state={state} />
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-sm font-semibold text-(--ink)">
           <span className="truncate">{cred.title}</span>
@@ -428,12 +419,12 @@ function Medal({ cred, hue, state }: { cred: Credential; hue: number; state: Med
 }
 
 /**
- * An engraved medallion: concentric rings struck in the group's enamel when earned, a
- * quiet dashed outline when locked, and a struck-through outline when the medal is out
- * of reach — three different FORMS, not three colours. Purely decorative (every state
+ * A medallion: a disc filled in ink with a ring and a check when earned, a quiet dashed
+ * outline when locked, and a struck-through outline when the medal is out of reach.
+ * Three different FORMS, not three colours; the system has one ink. Purely decorative (every state
  * is also in the chip's text), so aria-hidden throughout.
  */
-function Seal({ state, enamel }: { state: MedalState; enamel: string }) {
+function Seal({ state }: { state: MedalState }) {
   if (state !== "earned") {
     return (
       <svg viewBox="0 0 40 40" className="h-10 w-10 shrink-0" aria-hidden="true">
@@ -452,16 +443,13 @@ function Seal({ state, enamel }: { state: MedalState; enamel: string }) {
   }
   return (
     <svg viewBox="0 0 40 40" className="h-10 w-10 shrink-0" aria-hidden="true">
-      {/* rim-lit engraved seal */}
-      <circle cx="20" cy="20" r="18" fill={enamel} opacity="0.14" />
-      <circle cx="20" cy="20" r="16" fill={enamel} opacity="0.9" />
-      <circle cx="20" cy="20" r="16" fill="none" stroke="white" strokeOpacity="0.35" strokeWidth="1" />
-      <circle cx="20" cy="20" r="11" fill="none" stroke="white" strokeOpacity="0.55" strokeWidth="1" />
+      <circle cx="20" cy="20" r="16" fill="var(--accent)" />
+      <circle cx="20" cy="20" r="11" fill="none" stroke="var(--text-on-accent)" strokeOpacity="0.5" strokeWidth="1" />
       <path
         d="M14.5 20.5l3.6 3.6 7.4-7.8"
         fill="none"
-        stroke="white"
-        strokeWidth="2.4"
+        stroke="var(--text-on-accent)"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

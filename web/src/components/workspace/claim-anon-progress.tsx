@@ -49,7 +49,7 @@ export function ClaimAnonProgress() {
   return (
     <section
       aria-label="Unclaimed progress on this device"
-      className="animate-fade-up mt-6 rounded-card border border-(--bd) bg-(--surface-1)"
+      className="mt-6 rounded-card border border-(--bd) bg-(--surface-1)"
     >
       <div className="flex flex-wrap items-center gap-x-8 gap-y-5 px-5 py-4 sm:px-6">
         {/* The measurement, in the cockpit's own instrument voice. */}

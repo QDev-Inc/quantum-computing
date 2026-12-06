@@ -115,10 +115,10 @@ function Bench({
       {model === null ? (
         <SkeletonGrid />
       ) : (
-        <div className="animate-fade-up">
+        <div>
           {/* THE COCKPIT BAND — instrument beside valve. */}
           <div className="mt-6 grid gap-4 lg:grid-cols-12">
-            <section className="lg:col-span-8">
+            <section className="min-w-0 lg:col-span-8">
               <Instrument
                 mastery={model.mastery}
                 masteredThisWeek={model.masteredThisWeek}
@@ -126,7 +126,7 @@ function Bench({
                 sparse={model.sparse}
               />
             </section>
-            <section className="lg:col-span-4">
+            <section className="min-w-0 lg:col-span-4">
               <Valve
                 valve={model.valve}
                 due={model.due}
@@ -141,12 +141,12 @@ function Bench({
               1,900px tower next to a 700px column, and its editor/cost/history were cramped
               at rail width. */}
           <div className="mt-4 grid gap-4 lg:grid-cols-12">
-            <div className="flex flex-col gap-4 lg:col-span-8">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
               <Lab sections={model.sections} runnableTotal={model.runnableTotal} />
               <CurriculumMap sections={model.sections} sectionsDone={model.sectionsDone} />
               <Records records={model.records} />
             </div>
-            <aside className="flex flex-col gap-4 lg:col-span-4">
+            <aside className="flex min-w-0 flex-col gap-4 lg:col-span-4">
               <WithinReach
                 reachMastery={model.reachMastery}
                 reachConsistency={model.reachConsistency}

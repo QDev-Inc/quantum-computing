@@ -53,8 +53,8 @@ describe.each(THEMES)("%s theme token contrast", (theme) => {
   });
 
   it.each(SURFACES)("status text is AA on --%s without relying on hue", (s) => {
-    // Status is tonal: caution reads in secondary ink (--warm), failure and
-    // success in --status-err and --status-ok. Each needs a label or an icon
+    // Status is tonal: caution reads in --status-warn (the app's --warm),
+    // failure and success in --status-err and --status-ok. Each needs a label or an icon
     // beside it, and each must be legible as text.
     for (const t of ["warm", "status-err", "status-ok"]) {
       expect(tokenContrast(t, s, theme)).toBeGreaterThanOrEqual(4.5);
@@ -125,7 +125,7 @@ describe("the system is monochrome", () => {
 
   it("the app's status and accent names resolve to the system's tonal tokens", () => {
     for (const theme of THEMES) {
-      expect(resolveToken("warm", theme)).toBe(resolveToken("text-secondary", theme));
+      expect(resolveToken("warm", theme)).toBe(resolveToken("status-warn", theme));
       expect(resolveToken("accent", theme)).toBe(resolveToken("text-primary", theme));
     }
   });

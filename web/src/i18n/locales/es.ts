@@ -214,7 +214,6 @@ export const es: TranslationDict = {
       other: "{{count}} secciones",
     },
     summaryFallback: "Lecciones y ejercicios prácticos.",
-    exploreSection: "Explorar sección",
     notebookCount: {
       one: "{{count}} cuaderno",
       other: "{{count}} cuadernos",

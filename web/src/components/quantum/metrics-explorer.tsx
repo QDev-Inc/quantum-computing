@@ -289,7 +289,7 @@ export function MetricsExplorer({ source }: { source: string }) {
           >
             {phase === "running" && (
               <span
-                className="h-1.5 w-1.5 rounded-full bg-accent-dark animate-signal"
+                className="h-1.5 w-1.5 rounded-full bg-accent-dark"
                 aria-hidden="true"
               />
             )}

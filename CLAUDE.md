@@ -478,14 +478,30 @@ write code:
 - **Layout.** A 56px nav on a hairline, content hung from the page edge at 32px
   (20px below 768px), sections separated by hairlines and space.
 
-**Not finished.** The foundation, the nav and footer, the home page, lesson
-prose, code blocks and circuit diagrams are done. Still on the old shapes and
-owed a pass: the 3D Bloch sphere's colours (`bloch-sphere-3d.tsx`), the
-credentials badges and workspace map, which still take a per-section hue
-(`credentials-wall.tsx`, `workspace/curriculum-map.tsx`), bar and card
-proportions in the widgets, the social card `web/public/og.jpg`, and class
-names left from the old theme that now do nothing (`glass`, `animate-fade-up`,
-`section-bleed`, `hue-*`).
+**State with one ink.** Because there is no hue, every state that used to be a
+colour is now a different FORM, and new work must follow the same rule:
+
+- a selected option is filled; the true answer after a reveal wears a solid
+  outline and a check before its label; a wrong pick a dashed outline and a
+  cross (`OPTION_TONE` in `quantum/widget-ui.tsx`);
+- a verdict panel is headed by its word, "Solved" or "Not quite"
+  (`VERDICT_LABEL`), with a solid left rule for right and a dashed one for
+  wrong;
+- caution is a dashed outline (`CHIP_TONE.warn`, the paused wallet badge);
+- a negative magnitude is a hollow bar where a positive one is filled;
+- an earned medal is a filled disc, a locked one a dashed ring.
+
+**Where the system's values are written as literals**, because the consumer
+cannot read a CSS variable: the code editor's themes (`src/lib/editor-theme.ts`,
+bound to the token file by a test), the 3D Bloch sphere's ring grey, and the
+browser-chrome `themeColor` in `layout.tsx` (also bound by a test). The social
+card is rendered from `scripts/og/share-card.html` by `scripts/og/render.mjs`.
+
+**Still owed.** The signed-in nav (the account menu beside the links) has not
+been looked at with a real session. The two home-page photographs are shown in
+greyscale rather than replaced. `.glass` is now simply the card recipe (a
+surface and a 1px outline) and keeps its old name. `README.md` and
+`docs/instrument-after-dark.md` still describe the retired theme.
 
 The two claude.ai projects named "Quantum Learner Design System"
 (`eefe2a41-…` generated, `ed6de090-…` commissioned) and the `make design-sync`

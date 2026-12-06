@@ -234,7 +234,7 @@ function Panel({ className }: { className?: string }) {
         // the RIGHT. Below lg it collapses to one column in this exact DOM order
         // (budget, guide, run, history) — the same order the narrow rail always used,
         // so reading order and focus order never diverge from the visual.
-        <div className="mt-4 animate-fade-up grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
           <div className="flex flex-col gap-4">
             {/* The sponsored bar ONLY for learners who actually hold an
                 allowance. Everyone else buys their runs, so the funding surface
@@ -408,7 +408,7 @@ function BudgetBar({ budget }: { budget: Budget }) {
           so a screen-reader user and a sighted user were read different numbers off the
           same bar. */}
       <div
-        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-(--track)"
+        className="mt-2 h-1.5 w-full overflow-hidden bg-(--track)"
         role="progressbar"
         aria-label="Lifetime sponsored QPU budget"
         aria-valuemin={0}
@@ -416,7 +416,7 @@ function BudgetBar({ budget }: { budget: Budget }) {
         aria-valuenow={budget.remainingMicros}
         aria-valuetext={left}
       >
-        <div className="h-full rounded-full bar-fill" style={{ width: `${pct}%` }} />
+        <div className="h-full bar-fill" style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-2 text-xs text-caption">
         {affordable > 0 ? (
@@ -879,7 +879,7 @@ function CredentialGate({
         </button>
       </div>
       {state === "wrong" && (
-        <p role="status" className="mt-2 text-xs text-caption animate-fade-up">
+        <p role="status" className="mt-2 text-xs text-caption">
           Not quite. Recompute:{" "}
           <span className="tabular-nums">
             {PER_TASK_USD} per task + {PER_SHOT_USD} × {shots.toLocaleString("en-US")} shots
@@ -888,17 +888,17 @@ function CredentialGate({
         </p>
       )}
       {state === "expired" && (
-        <p role="alert" className="mt-2 text-xs text-danger-dark animate-fade-up">
+        <p role="alert" className="mt-2 text-xs text-danger-dark">
           Your session expired. Sign in again.
         </p>
       )}
       {state === "unreachable" && (
-        <p role="alert" className="mt-2 text-xs text-danger-dark animate-fade-up">
+        <p role="alert" className="mt-2 text-xs text-danger-dark">
           Couldn&apos;t reach the hardware service. Try again.
         </p>
       )}
       {state === "throttled" && (
-        <p role="status" className="mt-2 text-xs text-caption animate-fade-up">
+        <p role="status" className="mt-2 text-xs text-caption">
           {t("qpuUi.rateLimitedService")}
         </p>
       )}
@@ -1113,7 +1113,7 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
   if (phase === "done") {
     return (
       <div className={`${card} px-5 py-4`}>
-        <p role="status" className="text-sm leading-relaxed text-(--ink) animate-fade-up">
+        <p role="status" className="text-sm leading-relaxed text-(--ink)">
           {outcome?.msg}
         </p>
         <button
@@ -1226,7 +1226,7 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
         </p>
       )}
       {outcome && !outcome.ok && (
-        <p role="alert" className="mt-2 text-sm text-danger-dark animate-fade-up">
+        <p role="alert" className="mt-2 text-sm text-danger-dark">
           {outcome.msg}
         </p>
       )}
@@ -1243,7 +1243,7 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
       ) : (
         <div
           role="status"
-          className="mt-4 rounded-control border border-accent/40 bg-accent/[0.06] px-4 py-3 animate-fade-up"
+          className="mt-4 rounded-control border border-accent/40 bg-accent/[0.06] px-4 py-3"
         >
           {/* WHICH money is about to move. The sponsored allowance and the paid
               wallet are different money with different consequences, so the

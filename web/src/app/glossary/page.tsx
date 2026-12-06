@@ -47,7 +47,6 @@ export default function GlossaryPage() {
   );
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-atmosphere" />
       <div className="relative max-w-4xl px-5 md:px-8 py-24">
         <GlossaryPageHeader />
         <Glossary entriesEn={entriesEn} entriesEs={entriesEs} />

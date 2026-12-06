@@ -49,7 +49,7 @@ export function WalletBadge({ wallet }: { wallet: Wallet | null }) {
       <span
         className={`inline-flex items-center gap-2 rounded-chip border px-3 py-1.5 text-sm font-medium tabular-nums ${
           paused
-            ? "border-warm/40 bg-warm/5 text-warm-dark"
+            ? "border-dashed border-(--border-strong) bg-(--field) text-(--text-primary)"
             : "border-(--bd) bg-(--field) text-(--mut)"
         }`}
         aria-describedby={paused ? owedNoteId : undefined}

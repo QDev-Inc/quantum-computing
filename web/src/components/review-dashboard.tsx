@@ -189,7 +189,7 @@ export function ReviewDashboard() {
       {sessionComplete && (
         <div
           role="status"
-          className="mb-8 rounded-card border border-accent/30 bg-accent/5 px-4 py-3 animate-fade-up"
+          className="mb-8 rounded-card border border-accent/30 bg-accent/5 px-4 py-3"
         >
           <p className="inline-flex items-center gap-2 text-sm font-medium text-accent-dark">
             <CheckIcon size="h-3 w-3" />

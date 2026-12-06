@@ -96,11 +96,15 @@ function HintIcon() {
 }
 
 // Same four-button strip as ReviewCard — tones stay local; labels come from t().
+// Four words on one button form: choices of equal standing, none tinted
+// ahead of another.
+const RATING_TONE =
+  "border-(--bd) text-(--text-primary) hover:border-(--bd-2) hover:bg-(--surface-accent-subtle)";
 const RATING_TONES: Record<Rating, string> = {
-  again: "border-warm/40 bg-warm/5 text-warm-dark hover:bg-warm/10",
-  hard: "border-(--bd) bg-(--field) text-(--mut) hover:bg-(--surface-accent-subtle)",
-  good: "border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10",
-  easy: "border-accent/40 bg-accent/10 text-accent-dark hover:bg-accent/20",
+  again: RATING_TONE,
+  hard: RATING_TONE,
+  good: RATING_TONE,
+  easy: RATING_TONE,
 };
 const RATING_ORDER: Rating[] = ["again", "hard", "good", "easy"];
 
@@ -217,7 +221,7 @@ export function Quiz({ source }: { source: string }) {
                       onClick={() => toggle(setOpenHints, i)}
                       aria-expanded={hintOpen}
                       aria-controls={hintOpen ? hintId : undefined}
-                      className="inline-flex items-center gap-1.5 rounded-control border border-warm/40 bg-warm/5 px-2.5 py-1 text-xs font-medium text-warm-dark interactive focus-ring hover:bg-warm/10"
+                      className="inline-flex items-center gap-1.5 rounded-control border border-(--bd) px-2.5 py-1 text-xs font-medium text-(--text-primary) hover:border-(--bd-2) hover:bg-(--surface-accent-subtle) interactive focus-ring hover:bg-warm/10"
                     >
                       <HintIcon />
                       {hintOpen ? t("quiz.hideHint") : t("quiz.hint")}
@@ -246,7 +250,7 @@ export function Quiz({ source }: { source: string }) {
                     id={hintId}
                     role="group"
                     aria-label={`Hint for question ${i + 1}`}
-                    className={`mt-3 rounded-control ${REVEAL_PANEL.warm} px-3.5 py-3 animate-fade-up`}
+                    className={`mt-3 rounded-control ${REVEAL_PANEL.warm} px-3.5 py-3`}
                   >
                     <EyebrowLabel strong tone="warm" className="block mb-1">
                       {t("quiz.hintLabel")}
@@ -262,7 +266,7 @@ export function Quiz({ source }: { source: string }) {
                     id={answerId}
                     role="group"
                     aria-label={`Answer to question ${i + 1}`}
-                    className={`mt-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3 animate-fade-up`}
+                    className={`mt-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
                   >
                     <EyebrowLabel strong className="block mb-1">
                       {t("quiz.answerLabel")}
@@ -294,7 +298,7 @@ export function Quiz({ source }: { source: string }) {
                 {outcome && (
                   <p
                     role="status"
-                    className="mt-3 text-sm text-caption animate-fade-up"
+                    className="mt-3 text-sm text-caption"
                   >
                     {outcome.kind === "noop"
                       ? t("quiz.outcomeNoop")

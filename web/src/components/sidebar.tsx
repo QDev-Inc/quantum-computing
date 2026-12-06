@@ -44,7 +44,7 @@ function SidebarItem({
       aria-current={isActive ? "page" : undefined}
       className={`flex items-center gap-3 px-3 py-3 rounded-xl text-sm transition-all duration-150 focus-ring ${
         isActive
-          ? "hue-soft-bg hue-text font-medium"
+          ? "bg-(--surface-accent-subtle) text-(--text-primary) font-medium"
           : "text-(--mut) hover:bg-(--field) hover:text-(--ink)"
       }`}
     >
@@ -53,7 +53,7 @@ function SidebarItem({
           complete
             ? "bg-accent text-(--text-on-accent)"
             : isActive
-              ? "hue-soft-bg hue-text"
+              ? "bg-(--surface-accent-subtle) text-(--text-primary)"
               : "bg-(--field) text-caption"
         }`}
       >
@@ -143,7 +143,7 @@ export function Sidebar() {
         aria-controls={asideId}
         className={`lg:hidden fixed bottom-4 right-4 ${
           open ? "z-[70]" : "z-50"
-        } p-3 rounded-full surface-accent interactive focus-ring`}
+        } p-3 rounded-md surface-accent interactive focus-ring`}
       >
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={open ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
@@ -201,11 +201,11 @@ export function Sidebar() {
             aria-valuemin={0}
             aria-valuemax={total}
             aria-label={t("sidebar.progressLabel")}
-            className="h-1.5 w-full overflow-hidden rounded-full bg-(--track)"
+            className="h-0.5 w-full overflow-hidden bg-(--track)"
           >
             <div
               // The shared magnitude recipe: the bronze→gold ramp, glow included.
-              className="h-full rounded-full bar-fill transition-[width] duration-700 ease-out motion-reduce:transition-none"
+              className="h-full bar-fill transition-[width] duration-300 ease-out motion-reduce:transition-none"
               style={{ width: `${pct}%` }}
             />
           </div>

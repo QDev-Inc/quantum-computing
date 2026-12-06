@@ -195,7 +195,7 @@ export function CostEstimateWidget({
             <div
               role="region"
               aria-label="Itemized cost"
-              className={`mt-4 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3 animate-fade-up`}
+              className={`mt-4 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
             >
               <EyebrowLabel strong className="mb-2 block">
                 Itemized
@@ -238,7 +238,7 @@ export function CostEstimateWidget({
         <div ref={outcomeRef} role="status" tabIndex={-1} className="focus:outline-none">
           {committed && (
             <p
-              className={`mt-3 text-sm font-medium tabular-nums animate-fade-up ${
+              className={`mt-3 text-sm font-medium tabular-nums ${
                 correct
                   ? "text-accent-dark"
                   : "text-warm-dark"

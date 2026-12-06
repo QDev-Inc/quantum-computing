@@ -168,7 +168,7 @@ function Ledger({ data }: { data: Ledger }) {
   const { t } = useLocale();
   const hasActivity = data.totalActiveDays > 0;
   return (
-    <div className="animate-fade-up">
+    <div>
       {/* North-Star headline: the number this whole platform steers on. */}
       <section
         aria-label={t("runbookUi.skillsRetention")}

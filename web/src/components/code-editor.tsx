@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { loader, type OnMount } from "@monaco-editor/react";
+import { loader, type BeforeMount, type OnMount } from "@monaco-editor/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import { MONACO_VS_PATH } from "@/lib/monaco-path";
+import { EDITOR_THEME, editorThemes } from "@/lib/editor-theme";
 
 export interface CodeEditorProps {
   value: string;
@@ -70,6 +71,14 @@ export function CodeEditor({
     return () => window.clearTimeout(timer);
   }, []);
 
+  // The design system's monochrome themes are registered before the editor
+  // first paints, so it never shows a stock theme's hues.
+  const beforeMount: BeforeMount = (monaco) => {
+    for (const [name, theme] of Object.entries(editorThemes())) {
+      monaco.editor.defineTheme(name, theme);
+    }
+  };
+
   const onMount: OnMount = (editor, monaco) => {
     mountedRef.current = true;
     // WCAG 2.1.2 (no keyboard trap): Tab deliberately indents in a code editor,
@@ -105,14 +114,20 @@ export function CodeEditor({
             language={language}
             value={value}
             onChange={(next) => onChange(next ?? "")}
+            beforeMount={beforeMount}
             onMount={onMount}
-            theme={resolvedTheme === "light" ? "light" : "vs-dark"}
+            theme={resolvedTheme === "light" ? EDITOR_THEME.light : EDITOR_THEME.dark}
             options={{
               // Monaco's internal textarea has no name otherwise; this ties it to
               // the "Run it yourself" Python sandbox for screen-reader users.
               ariaLabel: "Editable Python code",
               minimap: { enabled: false },
               fontSize: 13,
+              fontFamily: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+              fontLigatures: false,
+              // Bracket pairs are coloured by depth out of the box; the system
+              // has one ink.
+              bracketPairColorization: { enabled: false },
               scrollBeyondLastLine: false,
               padding: { top: 12, bottom: 12 },
               renderLineHighlight: "none",

@@ -265,10 +265,10 @@ function SubBar({
       <span
         role="img"
         aria-label={ariaLabel}
-        className="mt-1 block h-2.5 w-full rounded-full bg-(--track) overflow-hidden"
+        className="mt-1 block h-1.5 w-full bg-(--track) overflow-hidden"
       >
         <span
-          className="block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+          className="block h-full transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${(frac * 100).toFixed(2)}%`, background: barColor, transition }}
         />
       </span>

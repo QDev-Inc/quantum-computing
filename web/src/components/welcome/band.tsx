@@ -23,7 +23,7 @@ export interface FeatureBandProps {
 export function Band({ kicker, title, body, href, linkLabel, visual, flip }: FeatureBandProps) {
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-16 items-center">
-      <div className={flip ? "lg:order-2" : ""}>
+      <div className={`min-w-0 ${flip ? "lg:order-2" : ""}`}>
         <p className="eyebrow mb-3">
           {kicker}
         </p>
@@ -37,7 +37,7 @@ export function Band({ kicker, title, body, href, linkLabel, visual, flip }: Fea
           {linkLabel}
         </Link>
       </div>
-      <div className={flip ? "lg:order-1" : ""}>{visual}</div>
+      <div className={`min-w-0 ${flip ? "lg:order-1" : ""}`}>{visual}</div>
     </div>
   );
 }

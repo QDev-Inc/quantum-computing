@@ -245,7 +245,7 @@ export function BlochTargetWidget({
           )}
           {solved && (
             <>
-              <p className="text-sm font-medium tabular-nums text-accent-dark animate-fade-up">
+              <p className="text-sm font-medium tabular-nums text-accent-dark">
                 On target — {fmtDeg(solvedDeg)} from {targetKet}.
               </p>
               {scheduled !== null && (

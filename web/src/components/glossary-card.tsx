@@ -1,51 +1,36 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { TransitionLink } from "@/components/transition-link";
+import { curriculumRow } from "@/components/section-card";
 import { useLocale } from "@/i18n";
 
-// Companion resource card. Mirrors SectionCard's chrome (rounded card, surface
-// token, hover lift/glow) but carries a "Reference" eyebrow and no number badge,
-// so it reads as a sibling resource rather than a numbered curriculum module.
+// Companion resource row. The same row as a curriculum section, with a
+// "Reference" label where a section carries its index, so it reads as a
+// sibling resource rather than a numbered module.
 //
 // `href` is overridable so CurriculumGrid can gate signed-out clicks the same
-// way it gates the sibling section cards: /glossary sits behind the AuthWall,
-// and identical-looking cards in one grid must not bounce the same visitor
+// way it gates the sibling section rows: /glossary sits behind the AuthWall,
+// and identical-looking rows in one list must not bounce the same visitor
 // two different ways.
 export function GlossaryCard({ href = "/glossary" }: { href?: string }) {
   const { t } = useLocale();
   return (
-    <TransitionLink
-      href={href}
-      aria-label={t("home.glossaryAria")}
-      style={{ "--hue": 192 } as CSSProperties}
-      className="group relative block rounded-card border border-(--bd) bg-(--surface-1) overflow-hidden interactive focus-ring hover:border-(--bd-2) transition-all duration-300"
-    >
-      <div className="section-glow absolute inset-[-1px] rounded-card opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-      <div className="section-bleed relative h-20 rounded-card">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-(--surface-1)" />
-      </div>
-      <div className="relative p-6 -mt-6">
-        <p className="eyebrow hue-text mb-3">
-          {t("home.glossaryEyebrow")}
-        </p>
-        <h3 className="font-display text-display-md tracking-tight text-(--ink) group-hover:text-accent transition-colors duration-200">
+    <TransitionLink href={href} aria-label={t("home.glossaryAria")} className={curriculumRow}>
+      <span aria-hidden="true" className="mono-label">
+        A–Z
+      </span>
+      <div>
+        <p className="eyebrow mb-2">{t("home.glossaryEyebrow")}</p>
+        <h3 className="font-display text-xl font-medium text-(--text-primary)">
           {t("home.glossaryTitle")}
         </h3>
-        <p className="mt-2 text-sm text-(--text-secondary) leading-relaxed line-clamp-3">
-          {t("home.glossaryBody")}
-        </p>
-        <div className="h-px bg-(--border-hairline) mt-4 mb-4" />
-        <div
-          aria-hidden="true"
-          className="flex items-center gap-1.5 text-xs font-medium text-caption group-hover:text-accent transition-colors duration-200"
-        >
-          <span>{t("home.glossaryCta")}</span>
-          <svg className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-        </div>
       </div>
+      <p className="max-w-[36em] text-sm text-(--text-secondary) line-clamp-3">
+        {t("home.glossaryBody")}
+      </p>
+      <span aria-hidden="true" className="mono-label md:text-right">
+        {t("home.glossaryCta")}
+      </span>
     </TransitionLink>
   );
 }

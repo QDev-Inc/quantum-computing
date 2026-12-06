@@ -44,7 +44,7 @@ export function SectionProgress({ slug }: { slug: string }) {
       aria-pressed={complete}
       className={`group inline-flex items-center gap-2.5 rounded-control px-4 py-2.5 text-sm font-medium interactive focus-ring transition-[color,background-color,border-color,box-shadow] duration-200 ${
         complete
-          ? "border hue-border hue-soft-bg hue-text"
+          ? "border border-(--border-accent) bg-(--surface-accent-subtle) text-(--text-primary)"
           : "border border-(--bd) text-(--mut) hover:border-accent/30 hover:bg-accent/5 hover:text-accent-dark"
       }`}
     >

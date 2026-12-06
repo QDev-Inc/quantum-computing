@@ -81,15 +81,15 @@ export function LessonBody({
   return (
     <div className="max-w-6xl px-5 md:px-8 py-16 xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12">
       <div className="mx-auto w-full max-w-3xl xl:mx-0">
-        <div className="animate-fade-up">{body}</div>
+        <div>{body}</div>
 
         {notebooks.length > 0 && (
-          <section className="mt-16 reveal">
+          <section className="mt-16">
             <div className="flex items-center gap-4 mb-6">
               <h2 className="font-display text-display-md text-(--ink)">
                 {t("lesson.notebooks")}
               </h2>
-              <div className="flex-1 h-px hue-divider" />
+              <div className="flex-1 h-px bg-(--border-default)" />
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {notebooks.map((nb) => (
@@ -104,12 +104,12 @@ export function LessonBody({
           </section>
         )}
 
-        <div className="mt-16 flex flex-wrap items-center gap-4 border-t border-(--bd) pt-10 reveal">
+        <div className="mt-16 flex flex-wrap items-center gap-4 border-t border-(--bd) pt-10">
           <SectionProgress slug={slug} />
           <p className="text-sm text-caption">{t("lesson.completionSaved")}</p>
         </div>
 
-        <div className="reveal">
+        <div>
           <PrevNext currentSlug={slug} />
         </div>
       </div>
@@ -117,7 +117,7 @@ export function LessonBody({
       {headings.length > 0 && (
         <aside className="hidden xl:block">
           <div
-            className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain animate-fade-up"
+            className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain"
             style={{ animationDelay: "300ms" }}
           >
             <TableOfContents headings={headings} />

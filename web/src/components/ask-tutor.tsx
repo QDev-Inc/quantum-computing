@@ -367,7 +367,7 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
         // corner (fixed bottom-4 right-4, ~48px); the pill sits one slot above
         // it (bottom-20 clears the toggle plus a 16px gap) so the two fixed
         // affordances never stack. Desktop keeps the original placement.
-        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-50 inline-flex items-center gap-2 rounded-full glass px-4 py-2.5 text-sm font-medium text-(--mut) interactive focus-ring hover:text-accent"
+        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-50 inline-flex items-center gap-2 rounded-md glass px-4 py-2.5 text-sm font-medium text-(--mut) interactive focus-ring hover:text-accent"
       >
         {t("tutor.ask")}
         {/* The chord is only pressable where a keyboard is: below lg the pill is
@@ -402,7 +402,7 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
             // `inset-y-0` resolved against the LARGE viewport, hiding the
             // textarea and the Ask button (the whole feature on mobile) behind
             // the toolbar until the learner scrolled the page to retract it.
-            className="fixed top-0 right-0 h-screen supports-[height:100dvh]:h-dvh z-[60] flex w-full max-w-[28rem] flex-col border-l border-(--bd) bg-(--glass) animate-slide-in outline-none"
+            className="fixed top-0 right-0 h-screen supports-[height:100dvh]:h-dvh z-[60] flex w-full max-w-[28rem] flex-col border-l border-(--bd) bg-(--glass) outline-none"
           >
             <div className="flex items-start justify-between gap-3 border-b border-(--bd) px-5 py-4">
               <div className="min-w-0">

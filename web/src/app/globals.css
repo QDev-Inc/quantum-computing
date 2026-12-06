@@ -135,7 +135,9 @@
        site defaults to. */
     color-scheme: dark;
 
-    --warm: var(--text-secondary);
+    /* Caution is the system's tonal warn status. It needs a label, an icon or
+       a dashed outline beside it; it never stands on tone alone. */
+    --warm: var(--status-warn);
 
     --surface-base: var(--bg-canvas);
     --surface-base-2: var(--bg-canvas);
@@ -242,6 +244,10 @@
      light; secondary in dark, where tertiary is under 4.5:1. */
   .eyebrow {
     font: var(--type-eyebrow);
+    /* The system sets the eyebrow on one line at a line-height of 1. Some of
+       this app's labels wrap on a phone, so the leading opens enough to keep
+       two lines apart. */
+    line-height: 1.3;
     letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--text-tertiary);
@@ -305,35 +311,6 @@
     white-space: nowrap;
   }
 
-  /* Section identity was a hue per section. The system has no hue, so these
-     resolve to ink, a tint and a hairline; the class names stay because the
-     lesson chrome is built on them. */
-  .section-bleed,
-  .section-glow {
-    background: none;
-  }
-
-  .section-badge {
-    background: var(--surface-accent-subtle);
-    color: var(--text-primary);
-  }
-
-  .hue-text {
-    color: var(--text-primary);
-  }
-
-  .hue-border {
-    border-color: var(--border-accent);
-  }
-
-  .hue-soft-bg {
-    background: var(--surface-accent-subtle);
-  }
-
-  .hue-divider {
-    background: var(--border-default);
-  }
-
   /* The card surface: the canvas step and a 1px outline. The class keeps its
      old name; nothing here is translucent. */
   .glass {
@@ -380,12 +357,6 @@
     border-radius: var(--radius-xs);
   }
 
-  /* @tailwindcss/typography wraps inline code in literal backticks; drop them
-     now that inline code carries its own tint. */
-  .prose :not(pre) > code::before,
-  .prose :not(pre) > code::after {
-    content: none;
-  }
 
   /* KaTeX-documented fix for wide display equations (e.g. the four-equation
      CNOT truth-table line): KaTeX output is white-space: nowrap, so without
@@ -401,23 +372,7 @@
 
 @layer utilities {
   /* The system has no timed entrance: nothing enters, slides, bounces or
-     scales. These names stay on the components that used them and do
-     nothing; an overlay alone fades in over the base duration. */
-  .animate-fade-up,
-  .animate-hero-enter,
-  .animate-slide-in,
-  .animate-card-enter,
-  .animate-caret,
-  .animate-signal,
-  .animate-fog-drift,
-  .animate-node-float,
-  .animate-path-draw,
-  .reveal,
-  .reveal-late,
-  .parallax-img {
-    animation: none;
-  }
-
+     scales. An overlay alone fades in over the base duration. */
   .animate-modal-pop {
     animation: modal-pop var(--dur-base) var(--ease-out) both;
   }
@@ -490,15 +445,6 @@
   /* The magnitude fill for probability and amplitude bars: ink. */
   .bar-fill {
     background: var(--bar-fill);
-  }
-
-  .bar-shimmer::after {
-    content: none;
-  }
-
-  /* No atmosphere: the page is the canvas. The class stays as a no-op. */
-  .bg-atmosphere {
-    background: none;
   }
 
   /* The system's 32px measurement grid. */
@@ -579,70 +525,74 @@
   line-height: var(--leading-relaxed);
 }
 
-/* Headings on the system's roles: h1, then h3 and h4 for the two levels under
+/* Each rule below skips anything inside a .not-prose island (a widget, a code
+   block), as the plugin's own rules do; without that a widget's <h3> label
+   would take a lesson heading's size.
+
+   Headings on the system's roles: h1, then h3 and h4 for the two levels under
    it, as on a quantumdev.io post. */
-.prose h1,
-.prose h2,
-.prose h3,
-.prose h4 {
+.prose h1:not(:where(.not-prose, .not-prose *)),
+.prose h2:not(:where(.not-prose, .not-prose *)),
+.prose h3:not(:where(.not-prose, .not-prose *)),
+.prose h4:not(:where(.not-prose, .not-prose *)) {
   font-family: var(--font-display);
   text-wrap: balance;
 }
 
-.prose h1 {
+.prose h1:not(:where(.not-prose, .not-prose *)) {
   font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem);
   font-weight: 300;
   line-height: 1.05;
   letter-spacing: var(--tracking-tight);
 }
 
-.prose h2 {
+.prose h2:not(:where(.not-prose, .not-prose *)) {
   font-size: clamp(1.375rem, 1.2rem + 0.9vw, 1.75rem);
   font-weight: 400;
   line-height: 1.2;
 }
 
-.prose h3 {
+.prose h3:not(:where(.not-prose, .not-prose *)) {
   font-size: clamp(1.125rem, 1.05rem + 0.5vw, 1.375rem);
   font-weight: 500;
   line-height: 1.2;
 }
 
-.prose h4 {
+.prose h4:not(:where(.not-prose, .not-prose *)) {
   font-weight: 500;
 }
 
-.prose p,
-.prose li {
+.prose p:not(:where(.not-prose, .not-prose *)),
+.prose li:not(:where(.not-prose, .not-prose *)) {
   text-wrap: pretty;
 }
 
-.prose strong {
+.prose strong:not(:where(.not-prose, .not-prose *)) {
   font-weight: 500;
 }
 
-.prose a {
+.prose a:not(:where(.not-prose, .not-prose *)) {
   font-weight: 400;
   text-underline-offset: 3px;
   text-decoration-thickness: var(--line-thin);
 }
 
-.prose a:hover {
+.prose a:not(:where(.not-prose, .not-prose *)):hover {
   color: var(--text-link-hover);
 }
 
-.prose blockquote {
+.prose blockquote:not(:where(.not-prose, .not-prose *)) {
   border-inline-start-width: var(--line-thin);
   font-style: normal;
   font-weight: 400;
 }
 
-.prose blockquote p:first-of-type::before,
-.prose blockquote p:last-of-type::after {
+.prose blockquote p:first-of-type:not(:where(.not-prose, .not-prose *))::before,
+.prose blockquote p:last-of-type:not(:where(.not-prose, .not-prose *))::after {
   content: none;
 }
 
-.prose thead th {
+.prose thead th:not(:where(.not-prose, .not-prose *)) {
   font-weight: 500;
 }
 
@@ -652,4 +602,11 @@
 .prose :not(pre) > code {
   color: var(--text-primary);
   background-color: var(--surface-accent-subtle);
+}
+
+/* @tailwindcss/typography wraps inline code in literal backticks; drop them,
+   since inline code carries its own tint. */
+.prose :not(pre) > code::before,
+.prose :not(pre) > code::after {
+  content: none;
 }

@@ -213,7 +213,6 @@ export const en: TranslationDict = {
       other: "{{count}} sections",
     },
     summaryFallback: "Hands-on lessons and exercises.",
-    exploreSection: "Explore section",
     notebookCount: {
       one: "{{count}} notebook",
       other: "{{count}} notebooks",

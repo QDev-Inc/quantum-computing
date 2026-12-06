@@ -67,10 +67,10 @@ test("explains why a wallet with clawback debt will not spend", () => {
   // The reason, not just the label, and carried where AT will read it.
   expect(badge).toHaveAccessibleDescription(/250 credits owed/i);
   expect(badge).toHaveAccessibleDescription(/until that is settled/i);
-  // The balance is still shown — it is real — but not in the accent that reads
-  // as spendable.
+  // The balance is still shown, since it is real, but inside the dashed
+  // outline that marks a caution state, a form the spendable badge lacks.
   expect(badge).toHaveTextContent("1,890 credits");
-  expect(badge.className).toContain("border-warm/40");
+  expect(badge.className).toContain("border-dashed");
 });
 
 test("a wallet with no debt field renders exactly as before", () => {

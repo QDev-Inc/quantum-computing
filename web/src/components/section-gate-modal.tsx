@@ -4,7 +4,6 @@ import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { TransitionLink } from "@/components/transition-link";
-import { hueFor } from "@/lib/sections";
 import { useLocale, sectionPitch, sectionTitle } from "@/i18n";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 
@@ -40,7 +39,6 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
   const trapFocus = useFocusTrap(dialogRef);
   const titleId = useId();
   const descId = useId();
-  const hue = hueFor(section.index);
   const displayTitle = sectionTitle(t, section.slug, section.title);
   const pitch = sectionPitch(t, section.slug, section.pitch);
 
@@ -100,14 +98,8 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
         aria-labelledby={titleId}
         aria-describedby={descId}
         tabIndex={-1}
-        style={{ "--hue": hue } as React.CSSProperties}
         className="animate-modal-pop relative flex max-h-full w-full max-w-[32rem] flex-col overflow-hidden rounded-card border border-(--bd) bg-(--surface-1) outline-none"
       >
-        {/* Hue bleed header — the same identity the card established. */}
-        <div className="section-bleed relative h-16 shrink-0">
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-(--surface-1)" />
-        </div>
-
         <button
           type="button"
           onClick={onClose}
@@ -123,15 +115,12 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
             itself at the viewport (max-h-full on the panel) and this region
             scrolls internally — otherwise short viewports and 200% zoom push
             the close button off-screen with no way to reach it. */}
-        <div className="relative -mt-8 min-h-0 overflow-y-auto overscroll-contain p-6 pt-0 sm:p-8 sm:pt-0">
+        <div className="relative min-h-0 overflow-y-auto overscroll-contain p-6 sm:p-8">
           <div className="mb-4 flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="section-badge flex h-10 w-10 shrink-0 items-center justify-center rounded-chip text-base font-bold"
-            >
+            <span aria-hidden="true" className="mono-label">
               {String(section.index).padStart(2, "0")}
             </span>
-            <span className="eyebrow hue-text">
+            <span className="eyebrow">
               {t("gate.sectionPreview")}
             </span>
           </div>

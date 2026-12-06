@@ -94,10 +94,9 @@ export function Lab({
                 aria-label={accessibleName}
                 onClick={() => setSelected(i)}
                 onKeyDown={(e) => onKeyDown(e, i)}
-                style={{ "--hue": s.hue } as React.CSSProperties}
                 className={`shrink-0 whitespace-nowrap rounded-chip border px-2.5 py-1 text-xs font-semibold interactive focus-ring ${
                   on
-                    ? "hue-border hue-soft-bg hue-text"
+                    ? "border-(--border-accent) bg-(--surface-accent-subtle) text-(--text-primary)"
                     : "border-(--bd) text-(--text-secondary)"
                 }`}
               >

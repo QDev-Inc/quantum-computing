@@ -39,7 +39,6 @@ export default async function GlossaryTermPage({ params }: PageProps) {
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-atmosphere" />
       <div className="relative max-w-3xl px-5 md:px-8 py-24">
         {/* The definition (markdown + KaTeX) is rendered HERE, on the server, at
             build — once in English and once in Spanish. The client <TermDetail>

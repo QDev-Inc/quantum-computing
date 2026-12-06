@@ -66,8 +66,8 @@ function RungShell({ group, children }: { group: string; children: React.ReactNo
 function Bar({ current, target }: { current: number; target: number }) {
   const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
   return (
-    <div className="mt-2 h-0.5 w-full overflow-hidden rounded-full bg-(--surface-accent-muted)">
-      <div className="h-full rounded-full bg-accent-dark" style={{ width: `${pct}%` }} />
+    <div className="mt-2 h-0.5 w-full overflow-hidden bg-(--track)">
+      <div className="h-full bar-fill" style={{ width: `${pct}%` }} />
     </div>
   );
 }

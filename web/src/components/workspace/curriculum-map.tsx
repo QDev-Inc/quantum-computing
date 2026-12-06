@@ -36,10 +36,13 @@ export function CurriculumMap({
               aria-label={`${s.title} — ${s.done ? "done" : "open"}`}
               className="relative flex items-center gap-3 border-t border-(--bd) py-2.5 pl-3.5 interactive focus-ring rounded-control [li:first-child_&]:border-t-0"
             >
+              {/* A rule at the row's edge: ink once the module is done. The
+                  status word at the right says the same thing. */}
               <span
                 aria-hidden="true"
-                style={{ backgroundColor: `oklch(0.62 0.16 ${s.hue})` }}
-                className="absolute inset-y-2 left-0 w-[3px] rounded-full"
+                className={`absolute inset-y-2 left-0 w-px ${
+                  s.done ? "bg-(--text-primary)" : "bg-(--border-strong)"
+                }`}
               />
               <span className="min-w-[1.4rem] shrink-0 text-sm font-semibold tabular-nums text-caption">
                 {String(s.index).padStart(2, "0")}

@@ -12,15 +12,16 @@ export const SITE_URL = "https://learn.quantumdev.io";
 // social cards, and on-page chrome can never read three different names.
 export const SITE_NAME = "Quantum Learner";
 
-// Branded social-share card, resolved to an absolute URL via metadataBase so
-// it works from any origin that serves the page. Default for every
-// route; pages that override openGraph must spread this back in (Next.js
-// REPLACES a page-level openGraph object, it never deep-merges) so no route
-// silently drops og:image's width/height/alt structure.
+// The social-share card: the QDEV mark with this site's domain in mono beside
+// it, as on quantumdev.io (source: scripts/og/share-card.html). Resolved to an
+// absolute URL via metadataBase. Default for every route; pages that override
+// openGraph must spread this back in (Next.js REPLACES a page-level openGraph
+// object, it never deep-merges) so no route silently drops og:image's
+// width/height/alt structure.
 export const OG_IMAGE = {
   url: "/og.jpg",
   type: "image/jpeg",
   width: 1200,
   height: 630,
-  alt: `${SITE_NAME} — master quantum computing from |0⟩ to production`,
+  alt: `${SITE_NAME}: the QDEV mark beside learn.quantumdev.io`,
 };

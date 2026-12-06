@@ -14,7 +14,6 @@ export const metadata: Metadata = {
 export default function RunbookPage() {
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-atmosphere" />
       <div className="relative">
         <RunbookDashboard />
       </div>

@@ -24,7 +24,7 @@ import { SPHERE_BOX } from "./bloch-sphere-3d-lazy";
  * three.js stays out of the main bundle and never runs on the server.
  */
 
-const RING = "#9C9C9C"; // neutral silver: legible on both themes at low opacity
+const RING = "#7A8592"; // the design system's gray-400: legible on both themes at low opacity
 
 /** State-vector chase time constant, in seconds. See the useFrame note below. */
 const TAU = 0.084;
@@ -196,10 +196,9 @@ function Scene({ state, ghost, accent }: { state: Complex[]; ghost?: Complex[]; 
   );
 }
 
-// The light theme's --accent (#A38560). Only reached if the probe below
-// throws (no document, no layout); kept in the gold family so a failure
-// degrades to an off-by-a-hair vector rather than a foreign hue.
-const ACCENT_FALLBACK = "#A38560";
+// The light theme's ink (the design system's satin). Only reached if the probe
+// below throws (no document, no layout).
+const ACCENT_FALLBACK = "#0F1013";
 
 function resolveAccent(): string {
   // Resolve the design-token accent color to an rgb string three can parse.
@@ -222,14 +221,12 @@ function resolveAccent(): string {
  * The accent as an external store, following use-display-caps' idiom (module
  * scope, useSyncExternalStore, no set-state-in-effect).
  *
- * Why a store at all: before #169 `--color-accent` was a compile-time @theme
- * value identical in both themes, so resolving it once at mount was correct.
- * It is now a runtime per-theme var (light #A38560, dark #C2A379), and none
- * of the five consumers remount on a theme toggle — so a one-shot probe left
- * the vector and target ghost wearing the other theme's gold (low-contrast
- * on the light glass) while every surrounding 2D element updated instantly.
- * The class attribute on <html> is the theme
- * signal, so a MutationObserver on it is the actual external system to
+ * Why a store at all: the accent is ink, which is near-black in light and
+ * near-white in dark, and none of the five consumers remount on a theme
+ * toggle. A one-shot probe would leave the vector and target ghost in the
+ * other theme's ink, invisible on the new canvas, while every surrounding 2D
+ * element updated instantly. The class and data-theme attributes on <html>
+ * are the theme signal, so a MutationObserver on them is the actual external system to
  * subscribe to; the resolved color flows in as a prop and R3F's demand loop
  * repaints through the normal re-render.
  *
@@ -252,7 +249,7 @@ function subscribeAccent(onChange: () => void): () => void {
   });
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class"],
+    attributeFilter: ["class", "data-theme"],
   });
   return () => observer.disconnect();
 }

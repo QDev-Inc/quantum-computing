@@ -15,6 +15,7 @@ import {
   ErrorCard,
   EyebrowLabel,
   ScheduleNote,
+  VERDICT_LABEL,
   VERDICT_STYLES,
   VerdictBadge,
 } from "./widget-ui";
@@ -258,8 +259,11 @@ export function Challenge({
         <div role="status">
           {result && (
             <div
-              className={`mt-3 rounded-control px-3.5 py-3 text-sm leading-relaxed animate-fade-up ${VERDICT_STYLES[result.status]}`}
+              className={`mt-3 rounded-control px-3.5 py-3 text-sm leading-relaxed ${VERDICT_STYLES[result.status]}`}
             >
+              <EyebrowLabel strong className="mb-2 block">
+                {VERDICT_LABEL[result.status]}
+              </EyebrowLabel>
               {result.message}
             </div>
           )}
@@ -267,7 +271,7 @@ export function Challenge({
           {busy && (
             // Neutral tone, matching the runnable editor's identical copy. This
             // is a loading state, never a verdict — it must not be tinted warm.
-            <p className="mt-3 text-sm text-caption animate-fade-up">
+            <p className="mt-3 text-sm text-caption">
               Booting Python (first run takes a few seconds)…
             </p>
           )}

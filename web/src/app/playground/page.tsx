@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export default function PlaygroundPage() {
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-atmosphere" />
       <div className="relative max-w-6xl px-5 md:px-8 py-16">
         <header className="mb-8">
           <p className="eyebrow mb-4">

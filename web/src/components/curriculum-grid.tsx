@@ -40,13 +40,9 @@ export function CurriculumGrid({ sections }: { sections: CurriculumSection[] }) 
 
   return (
     <>
-      <ul role="list" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {sections.map((section, i) => (
-          <li
-            key={section.slug}
-            className="animate-card-enter"
-            style={{ animationDelay: `${150 + i * 80}ms` }}
-          >
+      <ul role="list" className="border-b border-(--border-hairline)">
+        {sections.map((section) => (
+          <li key={section.slug}>
             <SectionCard
               slug={section.slug}
               index={section.index}
@@ -68,10 +64,7 @@ export function CurriculumGrid({ sections }: { sections: CurriculumSection[] }) 
             />
           </li>
         ))}
-        <li
-          className="animate-card-enter"
-          style={{ animationDelay: `${150 + sections.length * 80}ms` }}
-        >
+        <li>
           <GlossaryCard
             href={
               gate

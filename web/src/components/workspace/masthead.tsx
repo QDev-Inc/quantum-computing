@@ -92,7 +92,7 @@ function SyncReadout() {
     <div className="flex items-center gap-2.5 text-sm">
       <span
         aria-hidden="true"
-        className={`h-1.5 w-1.5 shrink-0 rounded-full animate-signal ${
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
           attention ? "bg-warm-dark" : "bg-accent-dark"
         }`}
       />
