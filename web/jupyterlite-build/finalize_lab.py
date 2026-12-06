@@ -73,6 +73,18 @@ EXPECTED_THEME = "JupyterLab Light"
 #: asserted, so a jupyterlite bump that changed it would fail the build.
 _LIGHT_BODY_RE = re.compile(r"body\s*\{\s*background-color:\s*#fff;\s*color:\s*#000;\s*\}")
 _TITLE_RE = re.compile(r"<title>JupyterLite</title>")
+_DARK_BODY_TAG_RE = re.compile(r"<body[^>]*\bjp-mod-dark\b")
+
+#: JupyterLite's loading spinner is bright yellow. The site has one ink, so the
+#: spinner takes it: the design system's satin on the light ground, and its
+#: gray-50 under the stylesheet's own dark rule, for a learner who switches the
+#: lab's theme.
+STOCK_SPINNER = "#FFDC00"
+_SPINNER_RULE_RE = re.compile(
+    r"(body\.jp-mod-dark \.jupyterlite-loading-indicator-spinner\s*\{[^}]*?border-top:\s*6px solid )#FFDC00"
+)
+SPINNER_LIGHT = "#0F1013"
+SPINNER_DARK = "#F3F5F7"
 
 
 def site_name(site_ts: Path = SITE_TS) -> str:
@@ -130,7 +142,7 @@ def stage_brand_favicon(out: Path, source: Path = SITE_FAVICON) -> Path:
 
 
 def brand_app_html(out: Path, title: str) -> int:
-    """Rewrite the pre-boot title in every emitted app index.html.
+    """Rewrite the pre-boot title and spinner colour in every emitted app index.html.
 
     Returns the number of files changed. These are the frames a learner sees
     while 31 MB of Pyodide loads, long before any JupyterLab setting applies.
@@ -139,6 +151,9 @@ def brand_app_html(out: Path, title: str) -> int:
     for html_path in sorted(out.glob("*/index.html")):
         original = html_path.read_text(encoding="utf-8")
         patched = _TITLE_RE.sub(f"<title>{title}</title>", original)
+        # The dark rule first, by its selector; whatever is left is the light one.
+        patched = _SPINNER_RULE_RE.sub(rf"\g<1>{SPINNER_DARK}", patched)
+        patched = patched.replace(STOCK_SPINNER, SPINNER_LIGHT)
         if patched != original:
             html_path.write_text(patched, encoding="utf-8")
             changed += 1
@@ -172,8 +187,12 @@ def assert_branding(out: Path, app_name: str, title: str) -> None:
         raise SystemExit("  ERROR: lab/index.html still carries the stock <title>")
     if not _LIGHT_BODY_RE.search(lab_html):
         raise SystemExit("  ERROR: lab/index.html no longer paints the white pre-boot ground")
-    if "jp-mod-dark" in lab_html:
+    # The stylesheet itself mentions jp-mod-dark (it carries rules for a body
+    # that has the class), so look at the body TAG, not the whole page.
+    if _DARK_BODY_TAG_RE.search(lab_html):
         raise SystemExit("  ERROR: lab/index.html marks its pre-boot body as dark")
+    if STOCK_SPINNER in lab_html:
+        raise SystemExit("  ERROR: lab/index.html still draws the stock yellow spinner")
 
 
 def main(argv: list[str]) -> int:
