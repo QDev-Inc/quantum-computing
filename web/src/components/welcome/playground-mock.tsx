@@ -62,18 +62,18 @@ function ProbRow({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-12 shrink-0 font-mono text-[11px] text-gray-400 dark:text-gray-300">
+      <span className="w-12 shrink-0 font-mono text-[11px] text-(--text-secondary)">
         {active ? label : ""}
       </span>
-      <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+      <div className="relative h-1 flex-1 overflow-hidden bg-(--track)">
         <div
-          className="bar-fill absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-out"
+          className="bar-fill absolute inset-y-0 left-0 transition-[width] duration-300 ease-out"
           style={{ width: `${active ? pct : 0}%` }}
         />
       </div>
       <span
         className={`w-12 shrink-0 text-right font-mono text-[11px] tabular-nums ${
-          peak ? "text-white/90" : "text-gray-400 dark:text-gray-300"
+          peak ? "text-(--text-primary)" : "text-(--text-secondary)"
         }`}
       >
         {active ? formatPercent(pct) : ""}
@@ -171,21 +171,16 @@ export function PlaygroundMock() {
   const peak = step ? Math.max(...step.probs) : 0;
 
   return (
-    // A self-dark island like the hero: the embedded diagram and bars resolve
-    // their theme tokens to the dark values in BOTH app themes, matching the
-    // pinned-abyss card chrome the band visuals share.
+    // The card surface in a 1px outline, in the page's own theme.
     <div
       ref={rootRef}
       aria-hidden="true"
       inert
-      className="dark rounded-card overflow-hidden border border-gray-200/60 dark:border-white/[0.08] bg-abyss shadow-(--shadow-resting) p-6 sm:p-8"
+      className="glass rounded-card overflow-hidden p-6 sm:p-8"
     >
       <div className="mb-5 flex items-center justify-between gap-4">
-        <p className="eyebrow flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent animate-signal" />
-          {t("home.playgroundMockTitle")}
-        </p>
-        <span className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-gray-300">
+        <p className="eyebrow">{t("home.playgroundMockTitle")}</p>
+        <span className="rounded-sm border border-(--border-default) px-1.5 py-0.5 font-mono text-[11px] text-(--text-secondary)">
           qsim
         </span>
       </div>
@@ -194,7 +189,7 @@ export function PlaygroundMock() {
         className={`transition-opacity duration-300 ${shownFading ? "opacity-0" : "opacity-100"}`}
       >
         {/* Editor: three fixed rows so the card never changes height mid-loop. */}
-        <div className="rounded-control border border-white/10 bg-black/30 px-4 py-3 font-mono text-[13px] leading-6">
+        <div className="rounded-sm border border-(--border-default) bg-(--bg-surface) px-4 py-3 font-mono text-[13px] leading-6">
           {SOURCE_LINES.map((text, i) => {
             const isDone = i < shownCommitted;
             const isTyping = !reduced && i === shownCommitted;
@@ -204,14 +199,14 @@ export function PlaygroundMock() {
               <div key={text} className="whitespace-pre">
                 {shown ? (
                   <>
-                    <span className="text-accent-light">{gate}</span>
-                    <span className="text-gray-200">
+                    <span className="font-medium text-(--text-primary)">{gate}</span>
+                    <span className="text-(--text-secondary)">
                       {args.length > 0 ? ` ${args.join(" ")}` : ""}
                     </span>
                   </>
                 ) : null}
                 {isTyping && (
-                  <span className="animate-caret ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-accent-light" />
+                  <span className="ml-0.5 inline-block h-[1em] w-px translate-y-[2px] bg-(--text-primary)" />
                 )}
               </div>
             );

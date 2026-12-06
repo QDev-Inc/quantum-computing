@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { GLOSSARY } from "@/lib/glossary";
 import { isAuthConfigured } from "@/lib/auth-config";
@@ -30,44 +31,36 @@ function AuthCtas({
   const configured = isAuthConfigured();
   const justify = align === "center" ? "justify-center" : "";
   return (
-    <div className={`flex flex-wrap items-center gap-3 ${justify}`}>
+    <div className={`flex flex-wrap items-center gap-x-8 gap-y-4 ${justify}`}>
       {configured ? (
         <>
+          {/* The system's primary: the ink fill at 44px with gate-box corners. */}
           <Link
             href="/login?mode=signup"
-            className="surface-accent inline-flex items-center rounded-control px-6 py-3 text-base font-semibold interactive focus-ring"
+            className="surface-accent inline-flex h-11 items-center rounded-xs px-5 text-sm leading-none font-medium interactive focus-ring"
           >
             {t("home.signUpFree")}
           </Link>
-          <Link
-            href="/login"
-            className="inline-flex items-center rounded-control border border-white/20 px-6 py-3 text-base font-medium text-white hover:bg-white/5 hover:border-white/30 transition-colors interactive focus-ring"
-          >
+          <Link href="/login" className="text-action focus-ring rounded-xs">
             {t("home.signIn")}
           </Link>
         </>
       ) : (
-        <span className="inline-flex items-center rounded-control border border-white/15 px-6 py-3 text-base font-medium text-gray-300">
-          {t("home.signUpSoon")}
-        </span>
+        <span className="badge">{t("home.signUpSoon")}</span>
       )}
-      <a
-        href="#curriculum"
-        className="inline-flex items-center px-2 py-3 text-base font-medium text-gray-300 hover:text-accent-light transition-colors interactive focus-ring rounded-control"
-      >
+      <a href="#curriculum" className="text-action focus-ring rounded-xs">
         {t("home.exploreCurriculum")}
-        <svg
-          className="ml-1.5 w-4 h-4"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-          aria-hidden="true"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-        </svg>
       </a>
     </div>
+  );
+}
+
+/** A section's title: the Jost lockup at the system's section size. */
+function SectionTitle({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="lockup text-[clamp(18px,1.6vw,24px)] leading-[1.2]">
+      {children}
+    </h2>
   );
 }
 
@@ -103,7 +96,7 @@ export function HomePageContent({
       visual: (
         <BandImage
           src="/welcome/hardware.webp"
-          alt="Gold-plated dilution refrigerator of a superconducting quantum computer, rim-lit in jade green against darkness"
+          alt="The dilution refrigerator of a superconducting quantum computer, its stacked plates and wiring lit against darkness"
         />
       ),
       flip: true,
@@ -120,7 +113,7 @@ export function HomePageContent({
       visual: (
         <BandImage
           src="/welcome/bloch.webp"
-          alt="Wireframe Bloch sphere of fine jade-green lines with a gold state-vector arrow, above faint interference ripples"
+          alt="A wireframe Bloch sphere drawn in fine lines with a state-vector arrow, above faint interference ripples"
         />
       ),
     },
@@ -162,47 +155,24 @@ export function HomePageContent({
         headlineDimPost={t("home.headlineDimPost")}
         subtitle={t("home.subtitle")}
         ctas={<AuthCtas align="start" t={t} />}
-        sections={sections.map((s, i) => ({
-          slug: s.slug,
-          index: s.index,
-          title: s.title,
-          summary: summaries[i] ?? "",
-          countLabel: t("home.notebooksCount", { count: s.notebookCount }, s.notebookCount),
-        }))}
-        startHere={t("home.startHere")}
-        dialLabel={t("home.dialLabel")}
         hudLive={t("home.hudLive")}
         hudCounts={t("home.hudCounts", { sections: sections.length, notebooks: notebookTotal })}
         microBadges={[t("home.badgeFree"), t("home.badgeInBrowser"), t("home.badgeNoInstall")]}
-        blurbCta={t("home.dialOpenSection")}
-        blurbClose={t("home.dialClose")}
       />
 
-      <div className="dark bg-abyss px-3 sm:px-4">
-        <div className="mx-auto max-w-6xl border-t border-white/[0.06] px-4 py-7">
-          <div className="flex flex-wrap items-center justify-center gap-x-9 gap-y-3">
-            <span className="eyebrow">
-              {t("home.poweredBy")}
-            </span>
-            {PARTNERS.map((p) => (
-              <span key={p} className="text-sm font-medium text-white/55">
-                {p}
-              </span>
-            ))}
-          </div>
-        </div>
+      <div className="flex flex-wrap items-baseline gap-x-8 gap-y-3 border-b border-(--border-hairline) px-5 py-6 md:px-8">
+        <span className="eyebrow">{t("home.poweredBy")}</span>
+        {PARTNERS.map((p) => (
+          <span key={p} className="text-sm text-(--text-secondary)">
+            {p}
+          </span>
+        ))}
       </div>
 
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-atmosphere" />
-        <div className="absolute inset-0 bg-grid-dots [mask-image:radial-gradient(ellipse_70%_50%_at_50%_50%,black,transparent)]" />
-
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-          <div className="flex items-center gap-4 mb-16 reveal">
-            <h2 className="font-display text-display-xl text-(--ink)">
-              {t("home.featuresHeading")}
-            </h2>
-            <div className="flex-1 h-px bg-gradient-to-r from-(--bd) to-transparent" />
+      <section>
+        <div className="max-w-[1200px] px-5 pt-24 pb-24 md:px-8">
+          <div className="mb-16">
+            <SectionTitle>{t("home.featuresHeading")}</SectionTitle>
           </div>
 
           <div className="space-y-24">
@@ -211,11 +181,11 @@ export function HomePageContent({
             ))}
           </div>
 
-          <div className="mt-24 grid gap-5 sm:grid-cols-3 reveal">
+          <div className="mt-24 grid gap-5 sm:grid-cols-3">
             {toolkit.map((tool) => {
               const inner = (
                 <>
-                  <h3 className="font-display text-display-md text-(--ink)">
+                  <h3 className="font-display text-xl font-medium text-(--text-primary)">
                     {tool.title}
                   </h3>
                   <p className="mt-2 text-sm text-(--mut) leading-relaxed">
@@ -223,13 +193,12 @@ export function HomePageContent({
                   </p>
                 </>
               );
-              const chrome =
-                "block h-full rounded-card glass p-6 shadow-(--shadow-resting)";
+              const chrome = "block h-full rounded-card glass p-6";
               return tool.href ? (
                 <Link
                   key={tool.title}
                   href={tool.href}
-                  className={`${chrome} interactive focus-ring hover:-translate-y-1 hover:shadow-(--shadow-raised) transition-all duration-300`}
+                  className={`${chrome} hover:bg-(--surface-card-hover) hover:border-(--border-strong) interactive focus-ring`}
                 >
                   {inner}
                 </Link>
@@ -245,42 +214,31 @@ export function HomePageContent({
 
       <section
         aria-labelledby="account-heading"
-        className="dark relative overflow-hidden bg-abyss border-y border-white/[0.06]"
+        className="border-y border-(--border-hairline)"
       >
-        <div className="absolute inset-0 bg-atmosphere" />
-        <div className="absolute inset-0 bg-grid-dots [mask-image:radial-gradient(ellipse_60%_70%_at_50%_50%,black,transparent)]" />
-        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[820px] h-[420px] bg-[radial-gradient(ellipse_at_center,rgb(194,163,121,0.10),transparent_65%)] rounded-full blur-[90px] pointer-events-none" />
-
-        <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center reveal">
-          <p className="eyebrow mb-4">
-            {t("home.accountEyebrow")}
-          </p>
+        <div className="max-w-[1200px] px-5 py-24 md:px-8">
+          <p className="eyebrow mb-5">{t("home.accountEyebrow")}</p>
           <h2
             id="account-heading"
-            className="font-display text-display-xl tracking-tight text-white text-balance"
+            className="max-w-[18em] font-display text-display-xl text-(--text-primary) text-balance"
           >
             {t("home.accountHeading")}
           </h2>
-          <p className="mt-5 text-lg text-gray-300 leading-relaxed">
+          <p className="mt-6 max-w-[36em] text-lg text-(--text-secondary)">
             {t("home.accountBody")}
           </p>
-          <div className="mt-9">
-            <AuthCtas align="center" t={t} />
+          <div className="mt-10">
+            <AuthCtas align="start" t={t} />
           </div>
-          <p className="mt-6 text-sm text-gray-300">{t("home.accountReassurance")}</p>
+          <p className="mt-8 text-sm text-(--text-secondary)">{t("home.accountReassurance")}</p>
         </div>
       </section>
 
-      <section id="curriculum" className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-atmosphere" />
-
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-          <div className="flex items-center gap-4 mb-10 reveal">
-            <h2 className="font-display text-display-xl text-(--ink)">
-              {t("home.learningPath")}
-            </h2>
-            <div className="flex-1 h-px bg-gradient-to-r from-(--bd) to-transparent" />
-            <span className="text-sm text-caption tabular-nums">
+      <section id="curriculum">
+        <div className="max-w-[1200px] px-5 py-24 md:px-8">
+          <div className="mb-12 flex items-baseline justify-between gap-6">
+            <SectionTitle>{t("home.learningPath")}</SectionTitle>
+            <span className="mono-label tabular-nums">
               {t("home.sectionsCount", { count: sections.length }, sections.length)}
             </span>
           </div>

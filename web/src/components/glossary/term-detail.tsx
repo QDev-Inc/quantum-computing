@@ -57,7 +57,7 @@ export function TermDetail({
     <article>
       <TransitionLink
         href="/glossary"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-accent dark:hover:text-accent-light interactive focus-ring rounded"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-(--text-secondary) hover:text-accent interactive focus-ring rounded"
       >
         <svg
           aria-hidden="true"
@@ -81,7 +81,7 @@ export function TermDetail({
         <CopyLinkButton />
       </div>
 
-      <div className="mt-6 text-lg text-gray-700 dark:text-gray-200 leading-relaxed [&_code]:rounded [&_code]:bg-gray-100 dark:[&_code]:bg-white/10 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em]">
+      <div className="mt-6 text-lg text-(--text-body) leading-relaxed [&_code]:rounded [&_code]:bg-(--surface-accent-subtle) [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.9em]">
         {definition}
       </div>
 
@@ -97,7 +97,7 @@ export function TermDetail({
               <li key={item.term}>
                 <TransitionLink
                   href={`/glossary/${termSlug(item.term)}`}
-                  className="text-accent-dark dark:text-accent-light hover:underline focus-ring rounded"
+                  className="text-accent-dark hover:underline focus-ring rounded"
                 >
                   {locale === "es"
                     ? (GLOSSARY_TERM_ES[item.term] ?? item.term)

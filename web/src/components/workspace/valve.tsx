@@ -38,15 +38,15 @@ export function Valve({
               <span className="min-w-[1rem] font-semibold tabular-nums text-(--ink)">
                 {k.count}
               </span>
-              <span className="text-gray-600 dark:text-gray-300">{k.label}</span>
+              <span className="text-(--text-secondary)">{k.label}</span>
             </li>
           ))}
         </ul>
       )}
 
       {dueRetained > 0 && (
-        <p className="mt-4 border-t border-gray-200/60 pt-3 text-xs leading-relaxed text-caption dark:border-white/[0.06]">
-          <span className="font-medium text-warm-dark dark:text-warm-light">
+        <p className="mt-4 border-t border-(--bd) pt-3 text-xs leading-relaxed text-caption">
+          <span className="font-medium text-warm-dark">
             {t("workspace.valveRetainedOne", { count: dueRetained }, dueRetained)}
           </span>{" "}
           {t("workspace.valveRetainedWarning", {
@@ -59,7 +59,7 @@ export function Valve({
       )}
 
       {valve.headline && (
-        <p className="mt-4 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+        <p className="mt-4 text-sm leading-relaxed text-(--text-secondary)">
           {valve.headline}
         </p>
       )}

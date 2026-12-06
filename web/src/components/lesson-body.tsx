@@ -79,7 +79,7 @@ export function LessonBody({
   const headings = spanish ? headingsEs : headingsEn;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12">
+    <div className="max-w-6xl px-5 md:px-8 py-16 xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12">
       <div className="mx-auto w-full max-w-3xl xl:mx-0">
         <div className="animate-fade-up">{body}</div>
 

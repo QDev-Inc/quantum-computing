@@ -29,8 +29,8 @@ export function NotebookLink({
   const { label } = humanizeNotebook(filename);
 
   return (
-    <div className="flex items-center gap-3 p-4 rounded-card glass shadow-(--shadow-resting) hover:border-accent/30 dark:hover:border-accent/30 transition-colors duration-200 group">
-      <div className="shrink-0 w-9 h-9 rounded-lg bg-gradient-to-br from-gray-100 to-gray-50 dark:from-gray-800 dark:to-gray-800/50 flex items-center justify-center">
+    <div className="flex items-center gap-3 p-4 rounded-card glass hover:border-accent/30 transition-colors duration-200 group">
+      <div className="shrink-0 w-9 h-9 rounded-lg bg-(--surface-accent-subtle) flex items-center justify-center">
         <svg
           className="w-4.5 h-4.5 text-caption"
           fill="none"
@@ -72,7 +72,7 @@ export function NotebookLink({
             size="sm"
           />
           {browserRunnable && (
-            <span className="font-mono text-[10px] font-medium tracking-[0.2em] uppercase px-1.5 py-0.5 rounded bg-accent/10 text-accent-dark dark:text-accent-light">
+            <span className="font-mono text-[10px] font-medium tracking-[0.2em] uppercase px-1.5 py-0.5 rounded bg-accent/10 text-accent-dark">
               {t("lesson.pyodide")}
             </span>
           )}
@@ -108,7 +108,7 @@ export function NotebookLink({
           // (DENIED_IMPORT_PREFIXES vs DENIED_NAMES), so a per-notebook `reason`
           // could ride along `runnable: false` in the manifest later.
           <span
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-caption cursor-not-allowed"
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-(--surface-accent-subtle) text-caption cursor-not-allowed"
             title={t("lesson.unavailableTitle")}
           >
             {t("lesson.runInBrowser")}

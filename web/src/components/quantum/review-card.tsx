@@ -68,7 +68,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark dark:text-accent-light"
+          className="rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark"
         >
           {part.slice(1, -1)}
         </code>
@@ -96,10 +96,10 @@ function useCardState(id: string): CardState | null {
 }
 
 const RATING_TONES: Record<Rating, string> = {
-  again: "border-warm/40 bg-warm/5 text-warm-dark dark:text-warm-light hover:bg-warm/10",
-  hard: "border-(--bd) bg-(--field) text-(--mut) hover:bg-gray-100 dark:hover:bg-gray-800",
-  good: "border-accent/30 bg-accent/5 text-accent-dark dark:text-accent-light hover:bg-accent/10",
-  easy: "border-accent/40 bg-accent/10 text-accent-dark dark:text-accent-light hover:bg-accent/20",
+  again: "border-warm/40 bg-warm/5 text-warm-dark hover:bg-warm/10",
+  hard: "border-(--bd) bg-(--field) text-(--mut) hover:bg-(--surface-accent-subtle)",
+  good: "border-accent/30 bg-accent/5 text-accent-dark hover:bg-accent/10",
+  easy: "border-accent/40 bg-accent/10 text-accent-dark hover:bg-accent/20",
 };
 
 const RATING_ORDER: Rating[] = ["again", "hard", "good", "easy"];
@@ -168,7 +168,7 @@ export function ReviewCard({ source }: { source: string }) {
           <button
             type="button"
             onClick={() => setRevealed(true)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-3 py-1.5 text-sm font-medium text-accent-dark dark:text-accent-light interactive focus-ring hover:bg-accent/10"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-3 py-1.5 text-sm font-medium text-accent-dark interactive focus-ring hover:bg-accent/10"
           >
             {t("reviewCard.showAnswer")}
           </button>

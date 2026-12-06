@@ -93,7 +93,7 @@ function SyncReadout() {
       <span
         aria-hidden="true"
         className={`h-1.5 w-1.5 shrink-0 rounded-full animate-signal ${
-          attention ? "bg-warm-dark dark:bg-warm-light" : "bg-accent-dark dark:bg-accent"
+          attention ? "bg-warm-dark" : "bg-accent-dark"
         }`}
       />
       <span role="status" className="text-(--mut) tabular-nums">
@@ -117,7 +117,7 @@ function SyncReadout() {
         type="button"
         onClick={() => handleSync()}
         disabled={state === "syncing"}
-        className="text-sm font-medium text-accent-dark dark:text-accent-light interactive focus-ring rounded-control disabled:opacity-60"
+        className="text-sm font-medium text-accent-dark interactive focus-ring rounded-control disabled:opacity-60"
       >
         Sync now
       </button>

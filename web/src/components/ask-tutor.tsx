@@ -367,7 +367,7 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
         // corner (fixed bottom-4 right-4, ~48px); the pill sits one slot above
         // it (bottom-20 clears the toggle plus a 16px gap) so the two fixed
         // affordances never stack. Desktop keeps the original placement.
-        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-50 inline-flex items-center gap-2 rounded-full glass px-4 py-2.5 text-sm font-medium text-(--mut) interactive focus-ring hover:text-accent dark:hover:text-accent-light"
+        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-50 inline-flex items-center gap-2 rounded-full glass px-4 py-2.5 text-sm font-medium text-(--mut) interactive focus-ring hover:text-accent"
       >
         {t("tutor.ask")}
         {/* The chord is only pressable where a keyboard is: below lg the pill is
@@ -385,7 +385,7 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
               to lack entirely on touch, where the close button was the only way
               out. Matches section-gate-modal's treatment. */}
           <div
-            className="animate-backdrop-fade fixed inset-0 z-50 bg-abyss/70 backdrop-blur-sm"
+            className="animate-backdrop-fade fixed inset-0 z-50 bg-abyss/70"
             aria-hidden="true"
             onMouseDown={close}
           />
@@ -402,7 +402,7 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
             // `inset-y-0` resolved against the LARGE viewport, hiding the
             // textarea and the Ask button (the whole feature on mobile) behind
             // the toolbar until the learner scrolled the page to retract it.
-            className="fixed top-0 right-0 h-screen supports-[height:100dvh]:h-dvh z-[60] flex w-full max-w-md flex-col border-l border-(--bd) bg-(--glass) shadow-2xl backdrop-blur-xl animate-slide-in outline-none"
+            className="fixed top-0 right-0 h-screen supports-[height:100dvh]:h-dvh z-[60] flex w-full max-w-[28rem] flex-col border-l border-(--bd) bg-(--glass) animate-slide-in outline-none"
           >
             <div className="flex items-start justify-between gap-3 border-b border-(--bd) px-5 py-4">
               <div className="min-w-0">
@@ -415,7 +415,7 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
                     so the line clamps rather than pushing the header open. */}
                 <p className="mt-0.5 line-clamp-2 text-xs text-caption">
                   {t("tutor.groundedIn")}{" "}
-                  <span className="text-accent-dark dark:text-accent-light">{lessonTitle}</span>
+                  <span className="text-accent-dark">{lessonTitle}</span>
                 </p>
               </div>
               <button
@@ -477,7 +477,7 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
                 {srStatus}
               </p>
               {error && (
-                <p role="alert" className="mt-3 text-sm text-warm-dark dark:text-warm-light">
+                <p role="alert" className="mt-3 text-sm text-warm-dark">
                   {error}
                 </p>
               )}

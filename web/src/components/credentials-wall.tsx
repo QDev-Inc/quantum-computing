@@ -257,7 +257,7 @@ export function CredentialsWall() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-16">
+    <div className="max-w-4xl px-5 md:px-8 py-16">
       <header className="mb-10">
         <p className="eyebrow mb-3">
           {t("credentialsUi.title")}
@@ -283,7 +283,7 @@ export function CredentialsWall() {
       {data === null ? (
         <div
           aria-hidden="true"
-          className="h-40 rounded-card border border-(--bd) bg-(--surface-1) shadow-(--shadow-resting)"
+          className="h-40 rounded-card border border-(--bd) bg-(--surface-1)"
         />
       ) : (
         <div className="animate-fade-up space-y-10">
@@ -329,7 +329,7 @@ export function CredentialsWall() {
                       {t("credentialsUi.allowanceTail")}{" "}
                       <Link
                         href="/workspace"
-                        className="font-medium text-accent-dark dark:text-accent-light underline underline-offset-2 interactive focus-ring rounded-control"
+                        className="font-medium text-accent-dark underline underline-offset-2 interactive focus-ring rounded-control"
                       >
                         {t("credentialsUi.runOnGarnet")}
                       </Link>
@@ -339,7 +339,7 @@ export function CredentialsWall() {
                     <p
                       id={HARDWARE_UNVERIFIED_NOTE_ID}
                       role="status"
-                      className="mt-1 text-xs text-warm-dark dark:text-warm-light"
+                      className="mt-1 text-xs text-warm-dark"
                     >
                       {/* Same medal state, the truthful explanation. "Reload to retry"
                           is wrong advice under a throttle — the reload is another
@@ -384,10 +384,10 @@ function Medal({ cred, hue, state }: { cred: Credential; hue: number; state: Med
     }[state],
   );
   const chipTone = {
-    earned: "bg-accent/12 text-accent-dark dark:text-accent-light",
+    earned: "bg-accent/12 text-accent-dark",
     locked: "bg-(--field) text-(--mut)",
-    "out-of-reach": "bg-warm/12 text-warm-dark dark:text-warm-light",
-    unverified: "bg-warm/12 text-warm-dark dark:text-warm-light",
+    "out-of-reach": "bg-warm/12 text-warm-dark",
+    unverified: "bg-warm/12 text-warm-dark",
   }[state];
   const detail = {
     earned: cred.evidence,
@@ -397,7 +397,7 @@ function Medal({ cred, hue, state }: { cred: Credential; hue: number; state: Med
   }[state];
   return (
     <li
-      className={`flex items-start gap-4 rounded-card border px-4 py-4 shadow-(--shadow-resting) ${
+      className={`flex items-start gap-4 rounded-card border px-4 py-4 ${
         state === "earned"
           ? "border-(--bd) bg-(--surface-1)"
           : "border-dashed border-(--bd) bg-(--surface-2)/60"
@@ -438,14 +438,14 @@ function Seal({ state, enamel }: { state: MedalState; enamel: string }) {
     return (
       <svg viewBox="0 0 40 40" className="h-10 w-10 shrink-0" aria-hidden="true">
         <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeWidth="1.5"
-          strokeDasharray="3 3" className="text-gray-300 dark:text-gray-600" />
+          strokeDasharray="3 3" className="text-(--text-disabled)" />
         <circle cx="20" cy="20" r="9" fill="none" stroke="currentColor" strokeWidth="1"
-          className="text-gray-300 dark:text-gray-600" />
+          className="text-(--text-disabled)" />
         {state === "out-of-reach" && (
           // Struck through: a FORM the locked seal does not have, on the AA-passing
           // muted pair (the contrast guard rejects gray-400/dark:gray-500 outright).
           <path d="M9 31L31 9" fill="none" stroke="currentColor" strokeWidth="1.5"
-            strokeLinecap="round" className="text-gray-500 dark:text-gray-400" />
+            strokeLinecap="round" className="text-(--text-secondary)" />
         )}
       </svg>
     );

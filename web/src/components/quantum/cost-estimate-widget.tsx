@@ -227,7 +227,7 @@ export function CostEstimateWidget({
             </div>
 
             {hintText && !correct && (
-              <p className="mt-3 text-sm leading-relaxed text-warm-dark dark:text-warm-light">{hintText}</p>
+              <p className="mt-3 text-sm leading-relaxed text-warm-dark">{hintText}</p>
             )}
           </>
         )}
@@ -240,8 +240,8 @@ export function CostEstimateWidget({
             <p
               className={`mt-3 text-sm font-medium tabular-nums animate-fade-up ${
                 correct
-                  ? "text-accent-dark dark:text-accent-light"
-                  : "text-warm-dark dark:text-warm-light"
+                  ? "text-accent-dark"
+                  : "text-warm-dark"
               }`}
             >
               {correct

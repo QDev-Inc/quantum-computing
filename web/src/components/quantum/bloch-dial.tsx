@@ -76,13 +76,13 @@ export function BlochDial({
       // dial's meaning, so they take WCAG 1.4.11's 3:1 non-text floor: the
       // light theme pairs down to --accent-dark (the raw light --accent is
       // 2.79:1 on --surface-base). Same routing as Bar's marker.
-      className="text-accent-dark dark:text-accent shrink-0"
+      className="text-accent-dark shrink-0"
       role="img"
       aria-label={`${labelPrefix}${blochVectorSR({ x, y, z })}`}
     >
-      <circle cx={c} cy={c} r={r} className="fill-none stroke-gray-300 dark:stroke-gray-600" strokeWidth={1} />
-      <line x1={c} y1={c - r} x2={c} y2={c + r} className="stroke-gray-200 dark:stroke-gray-700" strokeWidth={1} />
-      <line x1={c - r} y1={c} x2={c + r} y2={c} className="stroke-gray-200 dark:stroke-gray-700" strokeWidth={1} />
+      <circle cx={c} cy={c} r={r} className="fill-none stroke-(--border-strong)" strokeWidth={1} />
+      <line x1={c} y1={c - r} x2={c} y2={c + r} className="stroke-(--border-strong)" strokeWidth={1} />
+      <line x1={c - r} y1={c} x2={c + r} y2={c} className="stroke-(--border-strong)" strokeWidth={1} />
       {/* target ghost — dashed, under the live vector so the tip stays on top.
           The ghost gets the SAME Y-depth encoding as the live tip (radius and
           opacity scale with y), otherwise an out-of-plane target like |i⟩ would
@@ -118,7 +118,7 @@ export function BlochDial({
       {/* state vector */}
       <line x1={c} y1={c} x2={px} y2={py} stroke={axis} strokeWidth={2} strokeLinecap="round" />
       <circle cx={px} cy={py} r={markerR} fill={axis} opacity={markerOpacity} />
-      <circle cx={c} cy={c} r={2.5 * k} className="fill-gray-400 dark:fill-gray-500" />
+      <circle cx={c} cy={c} r={2.5 * k} className="fill-(--text-tertiary)" />
       {/* Ket axis labels on the caption ink token (--mut, 6.5:1 light /
           6.4:1 dark) — the same tier the 3D sphere's labels already use via
           .text-caption. They were fill-gray-400 with no dark: variant, which

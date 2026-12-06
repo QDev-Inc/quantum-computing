@@ -82,7 +82,7 @@ describe("CodeBlock", () => {
       </CodeBlock>
     );
     const copy = screen.getByRole("button", { name: /copy/i });
-    expect(copy.className).toContain("text-[#BDBDBD]");
+    expect(copy.className).toContain("text-(--mut)");
     expect(copy.className).not.toContain("text-caption");
   });
 
@@ -110,7 +110,7 @@ describe("CodeBlock", () => {
     );
     const pre = container.querySelector("pre")!;
     expect(pre.className).toContain("pt-12");
-    expect(pre.className).toContain("can-hover:pt-3.5");
+    expect(pre.className).toContain("can-hover:pt-4");
   });
 
   it("is not a keyboard scroll region when the code fits (no overflow)", () => {

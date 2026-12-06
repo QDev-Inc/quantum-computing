@@ -28,24 +28,49 @@ jest.mock("@/components/auth/account-menu", () => ({
   },
 }));
 
+let mockPathname: string | null = "/";
+jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
+
+const row = (name: string) => document.querySelector(`[data-nav-row="${name}"]`)!;
+
 describe("Nav", () => {
+  beforeEach(() => {
+    mockPathname = "/";
+  });
+
   it("should render a header element", () => {
     render(<Nav />);
     expect(screen.getByRole("banner")).toBeInTheDocument();
   });
 
-  it("should render a navigation element", () => {
+  it("is the design system's bar: 56px, a hairline bottom, the canvas over a 12px blur", () => {
     render(<Nav />);
-    expect(screen.getByRole("navigation")).toBeInTheDocument();
+    const header = screen.getByRole("banner");
+    expect(header.className).toContain("border-(--border-hairline)");
+    expect(header.className).toContain("backdrop-blur-[12px]");
+    expect(header.className).toContain("var(--bg-canvas)_80%");
+    expect(row("bar")).toHaveClass("h-14");
   });
 
-  it("should render a link to the home page with the Quantum Learner brand", () => {
+  it("names both link rows as the site navigation", () => {
+    render(<Nav />);
+    expect(screen.getAllByRole("navigation", { name: "Site" })).toHaveLength(2);
+  });
+
+  it("links home with the mark and the product's lockup, named by the full product name", () => {
     render(<Nav />);
     const link = screen.getByRole("link", { name: "Quantum Learner" });
     expect(link).toHaveAttribute("href", "/");
+    // The accessible name comes from the link itself; the lockup beside the
+    // mark is the short form and is not announced a second time.
+    expect(link).toHaveAttribute("aria-label", "Quantum Learner");
+    const lockup = link.querySelector(".lockup")!;
+    expect(lockup).toHaveTextContent("Learn");
+    expect(lockup).toHaveAttribute("aria-hidden", "true");
+    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("should link every pill destination from BOTH rows (lg+ pill and small-screen row)", () => {
+  it("should link every destination from BOTH rows (the bar from lg, the row under it below)", () => {
     render(<Nav />);
     const destinations: [string, string][] = [
       ["Playground", "/playground"],
@@ -55,8 +80,7 @@ describe("Nav", () => {
     ];
     for (const [name, href] of destinations) {
       const links = screen.getAllByRole("link", { name });
-      // Each destination renders twice: once in the lg+ centered pill, once
-      // in the small-screen row — only one is displayed at any width.
+      // Each destination renders twice; only one is displayed at any width.
       expect(links).toHaveLength(2);
       for (const link of links) {
         expect(link).toHaveAttribute("href", href);
@@ -65,60 +89,56 @@ describe("Nav", () => {
     }
   });
 
-  it("shows exactly one pill row on each side of the lg breakpoint", () => {
+  it("shows exactly one links row on each side of the lg breakpoint", () => {
     render(<Nav />);
-    // The pill breakpoint is lg, not md: at md the centered pill appeared
-    // ~100px before brand + pill + actions could fit, scrolling the page
-    // sideways by 43px at exactly 768.
-    const desktopPill = document.querySelector(".lg\\:flex");
-    const mobileRow = document.querySelector(".lg\\:hidden");
-    expect(desktopPill).toHaveClass("hidden");
-    expect(mobileRow).not.toBeNull();
+    // The breakpoint is lg, not md: at md the links did not yet fit beside
+    // the brand and the action rail, and the page scrolled sideways.
+    expect(row("links")).toHaveClass("hidden", "lg:flex");
+    expect(row("links-small")).toHaveClass("lg:hidden");
     expect(document.querySelector(".md\\:flex")).toBeNull();
     expect(document.querySelector(".md\\:hidden")).toBeNull();
-    // Four destinations in the centered pill; the small-screen row carries the
-    // same four plus Review, which moves out of the cramped top row below lg.
-    expect(desktopPill!.querySelectorAll("a")).toHaveLength(4);
-    expect(mobileRow!.querySelectorAll("a")).toHaveLength(5);
+    // Four destinations plus Review in each row.
+    expect(row("links").querySelectorAll("a")).toHaveLength(5);
+    expect(row("links-small").querySelectorAll("a")).toHaveLength(5);
   });
 
-  it("keeps Review reachable at every width, exactly once per row", () => {
+  it("keeps Review reachable at every width, exactly once per row, leading the small row", () => {
     render(<Nav />);
     const reviewLinks = screen
       .getAllByRole("link")
       .filter((el) => el.getAttribute("href") === "/review");
-    // One in the lg+ action rail, one in the small-screen pill row.
     expect(reviewLinks).toHaveLength(2);
-    expect(reviewLinks.some((el) => el.className.includes("lg:inline-flex"))).toBe(true);
-    expect(reviewLinks.some((el) => el.className.includes("rounded-chip"))).toBe(true);
+    // Review carries a live count, so on the scrollable small row it comes
+    // first: a reader must not have to scroll sideways to find a number.
+    expect(row("links-small").querySelector("a")).toHaveAttribute("href", "/review");
   });
 
-  it("names the home link even where the wordmark is hidden below sm", () => {
+  it("marks the current page's link in both rows, and no other", () => {
+    mockPathname = "/pricing";
     render(<Nav />);
-    // The visible wordmark is display:none under sm, so the accessible name
-    // must come from the link itself or phones get an unnamed home link.
-    const link = screen.getByRole("link", { name: "Quantum Learner" });
-    expect(link).toHaveAttribute("aria-label", "Quantum Learner");
+    const current = screen
+      .getAllByRole("link")
+      .filter((el) => el.getAttribute("aria-current") === "page");
+    expect(current).toHaveLength(2);
+    for (const link of current) expect(link).toHaveAttribute("href", "/pricing");
   });
 
-  it("does not use a shrink-proof 1fr track in the header grid", () => {
+  it("marks a page nested under a destination as that destination", () => {
+    mockPathname = "/review/session";
     render(<Nav />);
-    // `1fr` is minmax(AUTO,1fr) and an auto minimum is min-content, so the
-    // track refuses to compress and the page scrolls sideways instead.
-    const row = document.querySelector("nav > div");
-    expect(row!.className).toContain("minmax(0,1fr)");
-    expect(row!.className).not.toMatch(/grid-cols-\[1fr_/);
+    const current = screen
+      .getAllByRole("link")
+      .filter((el) => el.getAttribute("aria-current") === "page");
+    expect(current).toHaveLength(2);
+    for (const link of current) expect(link).toHaveAttribute("href", "/review");
   });
 
-  it("keeps the action rail inside its grid track (signed-in overlap guard)", () => {
+  it("lets the action rail compress instead of pushing the page wide", () => {
     render(<Nav />);
-    // The signed-in cluster (Review + email + language + theme) can outgrow
-    // its 1fr track. `justify-self-end` sizes the rail to fit-content, and an
-    // end-justified fit-content box overflows LEFT over the centered pill
-    // ("PricingReview"). The rail must stretch to the track (grid default)
-    // and justify its flex line instead, so the email chip absorbs the squeeze.
-    const rail = document.querySelector("nav > div > div:last-child")!;
-    expect(rail.className).not.toContain("justify-self-end");
+    // The signed-in cluster (email + language + theme) can outgrow the space
+    // left for it. The rail must be able to shrink, so the email chip, which
+    // truncates, absorbs the squeeze.
+    const rail = row("actions");
     expect(rail.className).toContain("justify-end");
     expect(rail.className).toContain("min-w-0");
   });

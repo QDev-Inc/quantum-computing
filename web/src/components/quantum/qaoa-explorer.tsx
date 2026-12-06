@@ -165,7 +165,7 @@ const GraphSvg = memo(function GraphSvg({ edges, n }: { edges: Edge[]; n: number
             y2={y2}
             stroke="currentColor"
             strokeWidth={1.5}
-            className="text-gray-300 dark:text-gray-600"
+            className="text-(--text-disabled)"
           />
         );
       })}
@@ -180,7 +180,7 @@ const GraphSvg = memo(function GraphSvg({ edges, n }: { edges: Edge[]; n: number
             // fontSize 9 — and the caption ("bit order: vertex 0 on the left")
             // makes these numerals load-bearing, with aria-hidden on the text
             // there is no alternative channel. accent-dark gives 5.38:1.
-            className="fill-accent-dark dark:fill-accent-light stroke-white dark:stroke-gray-900"
+            className="fill-accent-dark stroke-(--bg-canvas)"
             strokeWidth={2}
           />
           <text
@@ -189,7 +189,7 @@ const GraphSvg = memo(function GraphSvg({ edges, n }: { edges: Edge[]; n: number
             textAnchor="middle"
             dominantBaseline="central"
             fontSize={9}
-            className="fill-white dark:fill-gray-900 font-semibold"
+            className="fill-(--bg-canvas) font-semibold"
             aria-hidden="true"
           >
             {i}
@@ -269,15 +269,15 @@ export function QaoaExplorer({ source }: { source: string }) {
     // that cell measures 1.11:1 (dark) / 1.42:1 (light) — invisible at the one
     // place the learner looks. So it is drawn as two stacked strokes: a
     // theme-inverted halo under a warm hairline, the same idiom the graph
-    // vertices already use (stroke-white dark:stroke-gray-900).
+    // vertices already use (stroke-(--bg-canvas)).
     const maxMarker = (
       <>
         <rect x={gridMax.bi} y={RES - 1 - gridMax.gi} width={1} height={1} fill="none"
           stroke="currentColor" strokeWidth={1.2}
-          className="text-white dark:text-gray-900" />
+          className="text-(--text-on-accent)" />
         <rect x={gridMax.bi} y={RES - 1 - gridMax.gi} width={1} height={1} fill="none"
           stroke="currentColor" strokeWidth={0.5}
-          className="text-warm-dark dark:text-warm-light" />
+          className="text-warm-dark" />
       </>
     );
     return { cells, maxMarker };
@@ -333,7 +333,7 @@ export function QaoaExplorer({ source }: { source: string }) {
                 cx={curBi + 0.5}
                 cy={RES - 1 - curGi + 0.5}
                 r={0.9}
-                className="fill-gray-900 dark:fill-white stroke-white dark:stroke-gray-900"
+                className="fill-(--text-primary) stroke-(--bg-canvas)"
                 strokeWidth={0.4}
               />
             </svg>

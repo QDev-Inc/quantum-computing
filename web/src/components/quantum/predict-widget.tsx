@@ -217,7 +217,7 @@ export function PredictWidget({
             </div>
 
             {spec.hint && !correct && (
-              <p className="mt-3 text-sm leading-relaxed text-warm-dark dark:text-warm-light">{spec.hint}</p>
+              <p className="mt-3 text-sm leading-relaxed text-warm-dark">{spec.hint}</p>
             )}
           </>
         )}
@@ -229,8 +229,8 @@ export function PredictWidget({
             <p
               className={`mt-3 text-sm font-medium animate-fade-up ${
                 correct
-                  ? "text-accent-dark dark:text-accent-light"
-                  : "text-warm-dark dark:text-warm-light"
+                  ? "text-accent-dark"
+                  : "text-warm-dark"
               }`}
             >
               {correct

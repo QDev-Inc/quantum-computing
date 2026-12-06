@@ -178,7 +178,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
                 stroke="currentColor"
                 strokeWidth={2}
                 strokeLinecap="round"
-                className="text-accent-dark dark:text-accent"
+                className="text-accent-dark"
               />
             </svg>
             global cost (solid)
@@ -194,7 +194,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
                 strokeWidth={2}
                 strokeDasharray="6 3"
                 strokeLinecap="round"
-                className="text-warm-dark dark:text-warm-light"
+                className="text-warm-dark"
               />
             </svg>
             local cost (dashed)
@@ -229,7 +229,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
                   y2={y}
                   stroke="currentColor"
                   strokeWidth={0.5}
-                  className="text-gray-200 dark:text-gray-700"
+                  className="text-(--text-disabled)"
                 />
                 {/* The exponent is a raised tspan, not an inline digit: `10{d}`
                     rendered the d = 0 tick (which every reachable depth emits,
@@ -241,7 +241,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
                   textAnchor="end"
                   dominantBaseline="central"
                   fontSize={7}
-                  className="fill-gray-500 dark:fill-gray-400 font-mono"
+                  className="fill-(--text-secondary) font-mono"
                   aria-hidden="true"
                 >
                   10
@@ -263,7 +263,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
                 y={SVG.h - SVG.padB + 12}
                 textAnchor="middle"
                 fontSize={7}
-                className="fill-gray-500 dark:fill-gray-400 font-mono"
+                className="fill-(--text-secondary) font-mono"
                 aria-hidden="true"
               >
                 {n}
@@ -275,7 +275,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
             y={SVG.h - 2}
             textAnchor="middle"
             fontSize={7}
-            className="fill-gray-500 dark:fill-gray-400 font-mono"
+            className="fill-(--text-secondary) font-mono"
             aria-hidden="true"
           >
             qubits n
@@ -289,7 +289,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
             fill="none"
             stroke="currentColor"
             strokeWidth={1.5}
-            className="text-accent-dark dark:text-accent"
+            className="text-accent-dark"
           />
           {globalPts.map(({ x, y }, i) => (
             <circle
@@ -297,7 +297,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
               cx={x}
               cy={y}
               r={2}
-              className="fill-accent-dark dark:fill-accent"
+              className="fill-accent-dark"
             />
           ))}
 
@@ -310,7 +310,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
             stroke="currentColor"
             strokeWidth={1.5}
             strokeDasharray="6 3"
-            className="text-warm-dark dark:text-warm-light"
+            className="text-warm-dark"
           />
           {localPts.map(({ x, y }, i) => (
             <circle
@@ -318,7 +318,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
               cx={x}
               cy={y}
               r={2}
-              className="fill-warm-dark dark:fill-warm-light"
+              className="fill-warm-dark"
             />
           ))}
         </svg>

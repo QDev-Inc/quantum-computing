@@ -204,7 +204,7 @@ export function CostCalculator({ source }: { source: string }) {
                   </td>
                 </tr>
               ))}
-              <tr className="bg-gray-100/60 dark:bg-gray-700/30">
+              <tr className="bg-(--surface-accent-subtle)">
                 <td className="eyebrow eyebrow-mut px-3 py-2">
                   Total
                 </td>

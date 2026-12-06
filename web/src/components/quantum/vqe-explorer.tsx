@@ -242,7 +242,7 @@ export function VqeExplorer({ source }: { source: string }) {
                 y={0}
                 width={SVG.w}
                 height={SVG.h}
-                className="fill-gray-50 dark:fill-gray-900/40"
+                className="fill-(--surface-accent-subtle)"
                 rx={6}
                 aria-hidden="true"
               />
@@ -255,7 +255,7 @@ export function VqeExplorer({ source }: { source: string }) {
                 stroke="currentColor"
                 strokeWidth={1}
                 strokeDasharray="3 3"
-                className="text-success-dark dark:text-success-light"
+                className="text-success-dark"
                 aria-hidden="true"
               />
               <text
@@ -263,7 +263,7 @@ export function VqeExplorer({ source }: { source: string }) {
                 y={floorY - 4}
                 textAnchor="end"
                 fontSize={8}
-                className="fill-success-dark dark:fill-success-light font-mono"
+                className="fill-success-dark font-mono"
                 aria-hidden="true"
               >
                 floor {formatHartree(floor, 3)}
@@ -276,7 +276,7 @@ export function VqeExplorer({ source }: { source: string }) {
                   y={SVG.h - 3}
                   textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}
                   fontSize={7}
-                  className="fill-gray-500 dark:fill-gray-400 font-mono"
+                  className="fill-(--text-secondary) font-mono"
                   aria-hidden="true"
                 >
                   {i === 0 ? "-π" : i === 2 ? "π" : "0"}
@@ -289,7 +289,7 @@ export function VqeExplorer({ source }: { source: string }) {
                 stroke="currentColor"
                 strokeWidth={1.8}
                 strokeLinejoin="round"
-                className="text-accent-dark dark:text-accent-light"
+                className="text-accent-dark"
                 aria-hidden="true"
               />
               {/* drop line from marker to floor */}
@@ -300,7 +300,7 @@ export function VqeExplorer({ source }: { source: string }) {
                 y2={floorY}
                 stroke="currentColor"
                 strokeWidth={0.8}
-                className="text-gray-400 dark:text-gray-500"
+                className="text-(--text-tertiary)"
                 aria-hidden="true"
               />
               {/* moving marker dot at current theta */}
@@ -308,7 +308,7 @@ export function VqeExplorer({ source }: { source: string }) {
                 cx={markerX}
                 cy={markerY}
                 r={3.4}
-                className="fill-accent dark:fill-accent-light stroke-white dark:stroke-gray-900"
+                className="fill-accent stroke-(--bg-canvas)"
                 strokeWidth={1.4}
                 aria-hidden="true"
               />
@@ -333,7 +333,7 @@ export function VqeExplorer({ source }: { source: string }) {
         <div className="min-w-0 flex-1">
           <p className="font-mono text-sm tabular-nums text-(--ink)">
             {"E = "}
-            <span className="font-semibold text-accent-dark dark:text-accent-light">
+            <span className="font-semibold text-accent-dark">
               {formatHartree(energy)}
             </span>
           </p>

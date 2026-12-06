@@ -449,31 +449,48 @@ runs daily at 13:00 UTC via the read-only OIDC role `quantum-ci-drift-check` (re
 tutor is **free and unmetered** (`UserPoolId`/`WalletTableName` both `""`) and the live QPU
 function has **no wallet metering**.
 
-## Design system — two projects share one name
+## Design system — the Quantum Design System
 
-The product's design system lives in **two** claude.ai projects, both named
-"Quantum Learner Design System". They are not interchangeable:
+**Changed 2026-12-06.** The site is built on the **Quantum Design System**, the
+system quantumdev.io uses (Claude Design project "Quantum Design System";
+`DESIGN.md` and `tokens/` in `QDev-Inc/qdev-home` are the working reference).
+It replaces the black-and-gold "Instrument" theme. The rules that change how you
+write code:
 
-| Project | What it is | May a sync write to it? |
-|---|---|---|
-| `eefe2a41-…` | **Generated.** The flat 17-component bundle `.ds-sync/resync.mjs` produces from `web/src`. | Yes — that is its purpose. |
-| `ed6de090-…` | **Commissioned.** Hand-authored tokens, guidelines, `ui_kits/`, brand components, imagery. The system the product was themed from. | **Never.** A driver run replaces hand work with generated output and deletes what it cannot regenerate. |
+- **Monochrome.** White, satin black and a cold grey ramp. There is no accent
+  hue: `--accent` is ink. No gradient, glow, drop shadow or fog. Status
+  (right, wrong, caution) is tonal and must carry a label or an icon.
+- **Semantic tokens only.** `web/src/styles/qds/` holds byte-for-byte copies of
+  the system's token files; do not edit them, re-copy them. Colour in a
+  component is a token (`text-(--text-secondary)`, `border-(--bd)`), never a
+  raw palette utility: `__tests__/caption-contrast.test.ts` fails on any
+  `text-gray-*`, `bg-white` and the like, and `__tests__/token-contrast.test.ts`
+  computes real contrast for the tokens in both themes.
+- **Two themes, light by default.** The system's root is dark;
+  `[data-theme="light"]` on `<html>` is light. next-themes writes both
+  `data-theme` (the token set) and the `dark` class (Tailwind's `dark:`
+  variant). The OS setting is not consulted.
+- **Type.** Sora for display and UI, Jost 400 uppercase +0.05em for names only
+  (`.lockup`), JetBrains Mono for anything machine-shaped. Self-hosted from
+  `web/src/fonts`. Sentence case everywhere else; no emoji.
+- **Shape and motion.** Radii of 2, 3, 4 and 6px, no pills. Nothing enters,
+  slides, bounces or scales; hover and press change colour over 120ms.
+- **Layout.** A 56px nav on a hairline, content hung from the page edge at 32px
+  (20px below 768px), sections separated by hairlines and space.
 
-Because the names are identical in every listing, the id is the only thing
-telling them apart. Before any design-sync work:
+**Not finished.** The foundation, the nav and footer, the home page, lesson
+prose, code blocks and circuit diagrams are done. Still on the old shapes and
+owed a pass: the 3D Bloch sphere's colours (`bloch-sphere-3d.tsx`), the
+credentials badges and workspace map, which still take a per-section hue
+(`credentials-wall.tsx`, `workspace/curriculum-map.tsx`), bar and card
+proportions in the widgets, the social card `web/public/og.jpg`, and class
+names left from the old theme that now do nothing (`glass`, `animate-fade-up`,
+`section-bleed`, `hue-*`).
 
-```sh
-make design-sync    # preflight (refuses a drifted config, and STOPS the run)
-                    # then restage (rebuilds gitignored .ds-sync/ state)
-```
-
-The ordering lives in that target, not in prose here. The pin itself is
-`SYNC_TARGET` in `scripts/design-sync/targets.mjs`, and CI asserts it still
-matches `.design-sync/config.json` — a retarget is both edits in one commit.
-
-Hand-maintained assets (imagery, guideline cards) go to the commissioned
-project by targeted `finalize_plan` + `write_files` — never by the driver.
-Details and the re-sync procedure: `.design-sync/NOTES.md`.
+The two claude.ai projects named "Quantum Learner Design System"
+(`eefe2a41-…` generated, `ed6de090-…` commissioned) and the `make design-sync`
+tooling describe the retired theme. Do not sync either from this repo until
+that tooling is retargeted or removed; `.design-sync/NOTES.md` has the history.
 
 ## Development Guidelines
 
@@ -551,16 +568,16 @@ Managed via pyproject.toml. Key packages:
 ### Stack
 - Next.js 16 + React 19, static export via `output: "export"`
 - Tailwind CSS v4 (PostCSS plugin) — uses `@theme inline` for compile-time tokens
-- Fonts: Sora (display) + Geist (body) + Geist Mono (code/data) via `next/font/google` — the Instrument type system, exposed as `--font-sora`/`--font-geist`/`--font-geist-mono`
-- Dark mode: `next-themes` with `@variant dark (&:where(.dark, .dark *));` in globals.css
+- Fonts: Sora (display and UI), Jost (lockups) and JetBrains Mono (code/data), self-hosted from `web/src/fonts` and declared by `web/src/styles/qds/fonts.css`
+- Themes: `next-themes` writes `data-theme` and the `dark` class; light is the default. `@variant dark (&:where(.dark, .dark *));` in globals.css
 - Deployment: AWS Amplify (auto-deploys from git push, `amplify.yml` at repo root)
 - Optional lesson tutor ("Ask the margin"): a streaming Lambda in `lambda/tutor/` calling Anthropic's first-party API (deploy separately; see its README). The `<AskTutor />` affordance stays hidden until `NEXT_PUBLIC_TUTOR_URL` is set in Amplify env, so the static site is unaffected when it is absent.
 
 ### Key Patterns
-- `@theme inline` values compile statically — they cannot be overridden at runtime via CSS classes. Use standard Tailwind `dark:` utilities for theme-dependent values.
-- Custom animation keyframes live in `globals.css`; utility classes (`.animate-*`) reference them. All animations must have `prefers-reduced-motion` coverage.
-- CSS utilities `.bg-atmosphere`, `.bg-grid-dots` provide layered background depth — theme-resolved through the `--atmosphere`/`--grid-dot` runtime vars (one class serves both themes; no `-light` variants).
-- `FogField` component is the purely decorative fixed fog canvas behind every page (`aria-hidden="true"`, sprite-cached, live `prefers-reduced-motion` listener).
+- The design system's token files are imported unlayered, so where a token shares a name with a Tailwind theme variable the system's value wins: `text-sm` is 13px, `rounded-lg` is 6px, `max-w-md` is 960px. The list is at the top of `globals.css`. For a fixed width use an arbitrary value (`max-w-[28rem]`).
+- `@theme inline` values compile statically — they cannot be overridden at runtime via CSS classes. Colour tokens resolve per theme by themselves; reach for `dark:` only where two themes need different tokens.
+- Things pinned under the header use `--site-nav-h` (the bar plus, below lg, the links row).
+- After editing `globals.css` under `next dev`, a stale stylesheet is usually the dev cache: stop the server and delete `web/.next`.
 
 ### Commands
 - `npm run dev` — Start dev server (port 3000)

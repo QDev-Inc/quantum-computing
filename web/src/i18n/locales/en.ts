@@ -7,6 +7,9 @@ import type { TranslationDict } from "../types";
 export const en: TranslationDict = {
   nav: {
     brand: "Quantum Learner",
+    product: "Learn",
+    site: "Site",
+    qdev: "QDEV",
     playground: "Playground",
     runbook: "Runbook",
     credentials: "Credentials",
@@ -26,8 +29,8 @@ export const en: TranslationDict = {
     languageMenu: "Choose language",
   },
   footer: {
-    tagline: "{{site}} — learn quantum computing with Amazon Braket.",
-    builtWith: "Altivum Inc. — built with Amazon Braket.",
+    copyright: "© 2026 QDEV INC",
+    qdevHome: "QDEV, home",
     ariaLabel: "Footer",
   },
   foundingTen: {
@@ -159,15 +162,11 @@ export const en: TranslationDict = {
     signUpSoon: "Sign-up coming soon",
     exploreCurriculum: "Explore the curriculum",
     poweredBy: "Powered by",
-    startHere: "Start here",
-    dialLabel: "Curriculum sections on the dial",
     hudLive: "Simulator live · in-browser",
     hudCounts: "{{sections}} sections · {{notebooks}} notebooks",
     badgeFree: "Free",
     badgeInBrowser: "In-browser",
     badgeNoInstall: "No install",
-    dialOpenSection: "Open section",
-    dialClose: "Close",
     notebooksCount: {
       one: "{{count}} notebook",
       other: "{{count}} notebooks",

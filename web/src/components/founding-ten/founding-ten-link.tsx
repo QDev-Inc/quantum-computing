@@ -31,19 +31,19 @@ export function FoundingTenLink({ locale }: { locale: Locale }) {
   return (
     <Link
       href="/founding-ten"
-      className="group inline-flex items-baseline gap-2 rounded focus-ring interactive"
+      className="group inline-flex items-baseline gap-2 rounded-xs focus-ring interactive"
       // The visible text is a bare numeric pair; on its own it would read as
       // "one slash twenty" with no subject. Name the whole thing for AT.
       aria-label={translate(locale, "foundingTen.ariaLabel", { claimed, total: TOTAL })}
     >
-      <span className="eyebrow eyebrow-mut transition-colors group-hover:text-accent dark:group-hover:text-accent-light">
+      <span className="text-xs text-(--text-secondary) transition-colors group-hover:text-(--text-primary)">
         {translate(locale, "foundingTen.label")}
       </span>
       <span aria-hidden="true" className="font-mono text-xs tabular-nums text-caption">
         ·
       </span>
       <span aria-hidden="true" className="font-mono text-xs tabular-nums">
-        <span className="text-accent-dark dark:text-accent-light">
+        <span className="text-(--text-primary)">
           {String(claimed).padStart(2, "0")}
         </span>
         <span className="text-caption"> / {TOTAL}</span>

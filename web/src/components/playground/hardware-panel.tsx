@@ -76,7 +76,7 @@ export function HardwarePanel({
             <span
               className={`ml-auto text-xs tabular-nums ${
                 compiled.bytes > QASM_SUBMIT_BYTE_CAP
-                  ? "text-danger-dark dark:text-danger-light"
+                  ? "text-danger-dark"
                   : "text-caption"
               }`}
             >
@@ -110,7 +110,7 @@ export function HardwarePanel({
             Send to real hardware
           </button>
           {handoffFailed && (
-            <p role="status" className="mt-2 text-xs text-danger-dark dark:text-danger-light">
+            <p role="status" className="mt-2 text-xs text-danger-dark">
               Could not stage the circuit for the workspace — copy the OpenQASM above
               instead.
             </p>

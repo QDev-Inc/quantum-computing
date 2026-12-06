@@ -37,7 +37,7 @@ export function ErrorCard({
 }) {
   return (
     <div className={`not-prose ${className} ${cardShell} px-4 py-3`}>
-      <p className="font-mono text-sm text-warm-dark dark:text-warm-light">
+      <p className="font-mono text-sm text-warm-dark">
         {message ? `${label} error: ${message}` : `${label} error`}
       </p>
     </div>
@@ -97,8 +97,8 @@ export function VerdictBadge({
     <span
       className={`inline-flex items-center rounded-chip px-2 py-0.5 font-semibold ${scale.box} ${
         tone === "accent"
-          ? "bg-accent/10 text-accent-dark dark:text-accent-light"
-          : "bg-warm/10 text-warm-dark dark:text-warm-light"
+          ? "bg-accent/10 text-accent-dark"
+          : "bg-warm/10 text-warm-dark"
       }`}
     >
       {showCheck && <CheckIcon size={scale.icon} />}
@@ -116,8 +116,8 @@ export function VerdictBadge({
  * been hand-written verbatim in five widgets.
  */
 export const REVEAL_PANEL: Record<"accent" | "warm", string> = {
-  accent: "border-l-2 border-accent/60 bg-accent/5 dark:bg-accent/10",
-  warm: "border-l-2 border-warm/60 bg-warm/5 dark:bg-warm/10",
+  accent: "border-l-2 border-accent/60 bg-accent/5",
+  warm: "border-l-2 border-warm/60 bg-warm/5",
 };
 
 /**

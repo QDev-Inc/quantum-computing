@@ -43,13 +43,13 @@ export function WalletBadge({ wallet }: { wallet: Wallet | null }) {
     <>
       {/* The hero chip recipe, verbatim from its two siblings in
           pricing-page-content.tsx. This chip was painted in the pre-token dialect —
-          border-gray-200 / dark:border-white/10 over an OPAQUE --surface-1 — so it
+          border-(--bd) / over an OPAQUE --surface-1 — so it
           sat beside two translucent --field chips with a visibly different hairline
           and fill in both themes. */}
       <span
         className={`inline-flex items-center gap-2 rounded-chip border px-3 py-1.5 text-sm font-medium tabular-nums ${
           paused
-            ? "border-warm/40 bg-warm/5 text-warm-dark dark:text-warm-light"
+            ? "border-warm/40 bg-warm/5 text-warm-dark"
             : "border-(--bd) bg-(--field) text-(--mut)"
         }`}
         aria-describedby={paused ? owedNoteId : undefined}
@@ -59,7 +59,7 @@ export function WalletBadge({ wallet }: { wallet: Wallet | null }) {
             only credits readout in the product still set in the body face. */}
         <span
           className={
-            paused ? "font-mono" : "font-mono text-accent-dark dark:text-accent-light"
+            paused ? "font-mono" : "font-mono text-accent-dark"
           }
         >
           {t(

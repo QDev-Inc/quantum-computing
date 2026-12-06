@@ -41,7 +41,7 @@ export function ChangelogPageContent({
     locale === "es" ? (CHANGELOG_ES[entry.id] ?? { title: entry.title, body: entry.body }) : entry;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-24 sm:px-6 lg:px-8">
+    <div className="max-w-3xl px-5 py-24 md:px-8">
       <header className="mb-12">
         <p className="eyebrow mb-4">
           {t("changelogUi.eyebrow")}
@@ -49,13 +49,13 @@ export function ChangelogPageContent({
         <h1 className="font-display text-display-2xl tracking-tight text-(--ink)">
           {t("changelogUi.title")}
         </h1>
-        <p className="mt-4 text-lg leading-relaxed text-gray-600 dark:text-gray-400">
+        <p className="mt-4 text-lg leading-relaxed text-(--text-secondary)">
           {t("changelogUi.lead")}
         </p>
       </header>
 
       {groups.length === 0 ? (
-        <p className="py-16 text-center text-gray-500 dark:text-gray-400">
+        <p className="py-16 text-center text-(--text-secondary)">
           {t("changelogUi.empty")}
         </p>
       ) : (
@@ -63,7 +63,7 @@ export function ChangelogPageContent({
           <section key={group.key} aria-labelledby={`month-${group.key}`} className="mt-10">
             <h2
               id={`month-${group.key}`}
-              className="scroll-mt-24 font-mono text-display-lg tabular-nums text-accent-dark dark:text-accent-light"
+              className="scroll-mt-24 font-mono text-display-lg tabular-nums text-accent-dark"
             >
               {monthLabel(group.key, tag)}
             </h2>
@@ -73,7 +73,7 @@ export function ChangelogPageContent({
                 const { title, body } = copy(entry);
                 return (
                   <li key={entry.id}>
-                    <article className="border-b border-gray-200/50 py-5 dark:border-white/[0.06]">
+                    <article className="border-b border-(--bd) py-5">
                       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
                         <h3
                           id={entry.id}
@@ -89,12 +89,12 @@ export function ChangelogPageContent({
                         </span>
                       </div>
 
-                      <p className="mt-2 leading-relaxed text-gray-600 dark:text-gray-300">{body}</p>
+                      <p className="mt-2 leading-relaxed text-(--text-secondary)">{body}</p>
 
                       {entry.href ? (
                         <Link
                           href={entry.href}
-                          className="interactive focus-ring mt-3 inline-block rounded text-sm font-medium text-accent-dark hover:underline dark:text-accent-light"
+                          className="interactive focus-ring mt-3 inline-block rounded text-sm font-medium text-accent-dark hover:underline"
                         >
                           {t("changelogUi.seeIt")}
                         </Link>

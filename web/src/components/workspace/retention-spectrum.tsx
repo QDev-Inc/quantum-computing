@@ -46,7 +46,7 @@ export function RetentionSpectrum({ spectrum }: { spectrum: Spectrum }) {
                   aria-hidden="true"
                   style={{ height: `${pct}%` }}
                   className={`w-full rounded-t-[3px] ${b.count > 0 ? "min-h-[2px]" : ""} ${
-                    b.retained ? "bg-accent-dark dark:bg-accent" : "bg-gray-300 dark:bg-white/15"
+                    b.retained ? "bg-accent-dark" : "bg-(--track)"
                   }`}
                 />
               </div>
@@ -56,10 +56,10 @@ export function RetentionSpectrum({ spectrum }: { spectrum: Spectrum }) {
         {/* The labelled threshold — the non-colour cue for retained vs maturing. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 border-l border-dashed border-warm-dark/70 dark:border-warm-light/70"
+          className="pointer-events-none absolute inset-y-0 border-l border-dashed border-warm-dark/70"
           style={{ left: `calc(${linePct}% - 4px)` }}
         >
-          <span className="absolute -top-1 left-1 text-[0.62rem] font-semibold tracking-wide text-warm-dark dark:text-warm-light">
+          <span className="absolute -top-1 left-1 text-[0.62rem] font-semibold tracking-wide text-warm-dark">
             {RETENTION_STABILITY}d
           </span>
         </div>
@@ -81,7 +81,7 @@ export function RetentionSpectrum({ spectrum }: { spectrum: Spectrum }) {
             <span aria-hidden="true">← </span>maturing{" "}
             <span className="font-semibold tabular-nums text-(--mut)">{maturing}</span>
           </span>
-          <span className="text-accent-dark dark:text-accent-light">
+          <span className="text-accent-dark">
             retained{" "}
             <span className="font-semibold tabular-nums">{retained}</span>
             <span aria-hidden="true"> →</span>

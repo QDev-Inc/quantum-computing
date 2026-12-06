@@ -124,7 +124,7 @@ export function SavedPanel({
       <p
         role="status"
         className={`mt-1.5 min-h-4 text-xs ${
-          statusIsError ? "text-danger-dark dark:text-danger-light" : "text-caption"
+          statusIsError ? "text-danger-dark" : "text-caption"
         }`}
       >
         {status}
@@ -162,8 +162,8 @@ export function SavedPanel({
                 }
                 className={`rounded-control border px-2.5 py-1 text-xs font-medium interactive focus-ring ${
                   confirmingId === c.id
-                    ? "border-danger/40 bg-danger/10 text-danger-dark dark:text-danger-light"
-                    : "border-gray-200 bg-gray-50 text-danger-dark hover:bg-danger/10 dark:border-gray-700/50 dark:bg-gray-900/50 dark:text-danger-light"
+                    ? "border-danger/40 bg-danger/10 text-danger-dark"
+                    : "border-(--bd) bg-(--surface-accent-subtle) text-danger-dark hover:bg-danger/10"
                 }`}
               >
                 {confirmingId === c.id ? t("common.confirm") : t("common.delete")}

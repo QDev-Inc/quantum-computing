@@ -88,7 +88,7 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
       role="presentation"
     >
       <div
-        className="animate-backdrop-fade absolute inset-0 bg-abyss/70 backdrop-blur-sm"
+        className="animate-backdrop-fade absolute inset-0 bg-abyss/70"
         aria-hidden="true"
         onMouseDown={onClose}
       />
@@ -101,7 +101,7 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
         aria-describedby={descId}
         tabIndex={-1}
         style={{ "--hue": hue } as React.CSSProperties}
-        className="animate-modal-pop relative flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-card border border-gray-200/60 bg-(--surface-1) shadow-(--shadow-raised) outline-none dark:border-white/[0.08]"
+        className="animate-modal-pop relative flex max-h-full w-full max-w-[32rem] flex-col overflow-hidden rounded-card border border-(--bd) bg-(--surface-1) outline-none"
       >
         {/* Hue bleed header — the same identity the card established. */}
         <div className="section-bleed relative h-16 shrink-0">
@@ -112,7 +112,7 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
           type="button"
           onClick={onClose}
           aria-label={t("common.closeDialog")}
-          className="interactive focus-ring absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-control text-gray-500 hover:bg-gray-900/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
+          className="interactive focus-ring absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-control text-(--text-secondary) hover:bg-(--surface-accent-subtle) hover:text-(--text-primary)"
         >
           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -138,12 +138,12 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
 
           <h2
             id={titleId}
-            className="font-display text-display-md tracking-tight text-gray-900 text-balance dark:text-white"
+            className="font-display text-display-md tracking-tight text-(--text-primary) text-balance"
           >
             {displayTitle}
           </h2>
 
-          <p id={descId} className="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+          <p id={descId} className="mt-3 text-sm leading-relaxed text-(--text-secondary)">
             {pitch}
           </p>
 
@@ -174,7 +174,7 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
                 </Link>
                 <Link
                   href="/login"
-                  className="interactive focus-ring inline-flex items-center rounded-control border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-900/5 dark:border-white/20 dark:text-white dark:hover:bg-white/5"
+                  className="interactive focus-ring inline-flex items-center rounded-control border border-(--bd) px-5 py-2.5 text-sm font-medium text-(--text-primary) transition-colors hover:bg-(--surface-accent-subtle)"
                 >
                   {t("gate.signIn")}
                 </Link>

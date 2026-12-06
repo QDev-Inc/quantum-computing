@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Sora, Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Nav } from "@/components/nav";
 import { AskTutor } from "@/components/ask-tutor";
 import { ProgressSync } from "@/components/progress-sync";
 import { Footer } from "@/components/footer";
-import { FogField } from "@/components/fog-field";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { AuthWall } from "@/components/auth/auth-wall";
 import { LocaleProvider } from "@/i18n";
@@ -13,31 +11,10 @@ import { SkipToContent } from "@/components/skip-to-content";
 import { SITE_URL, SITE_NAME, OG_IMAGE } from "@/lib/site";
 import "./globals.css";
 
-// Instrument type system: Sora (light-weight display), Geist (UI/body),
-// Geist Mono (bra-ket, data, code). Self-hosted via next/font — same-origin,
-// no third-party font host (the licensed Config Mono VF the reference used
-// would require an Adobe Typekit runtime embed, incompatible with the static
-// export; Geist Mono is the sanctioned fallback).
-// Display weights are 300/400 ONLY (the type system's rule: display is light,
-// never bold) — loading a heavier Sora slice would be a standing invitation to
-// violate it, and no font-display element uses one.
-const sora = Sora({
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  variable: "--font-sora",
-});
-
-const geist = Geist({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-geist",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-geist-mono",
-});
+// Type: Sora (display and UI), Jost (lockups) and JetBrains Mono (anything
+// machine-shaped), the Quantum Design System's three faces. They are
+// self-hosted from src/fonts and declared by src/styles/qds/fonts.css, which
+// globals.css imports, so no request leaves this origin for a font.
 
 // Site name + branded social-share card come from lib/site.ts (one source of
 // truth shared with pages that override openGraph). Default for every route;
@@ -57,20 +34,21 @@ export const metadata: Metadata = {
   },
 };
 
-// Browser-chrome color (mobile toolbar/status bar) tracks --surface-base per
-// theme: warm white light / onyx dark. Statically
-// emitted, so it follows the OS scheme (the enableSystem default) rather than
-// a manual in-app override — an acceptable edge for a static export.
+// Browser-chrome colour (mobile toolbar/status bar) is the canvas of each
+// theme. Statically emitted, so it follows the OS scheme rather than the
+// in-app choice, an acceptable edge for a static export.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f3f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0b" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0e13" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sora.variable} ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    // data-theme="light" is in the markup so a reader without script gets the
+    // light theme, the site's default; next-themes rewrites it before paint.
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <body className="font-sans antialiased">
         {/*
           Pre-paint <html lang>, mirroring the blocking inline script next-themes
@@ -98,10 +76,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               'try{var l=localStorage.getItem("qc:locale");if(l==="en"||l==="es")document.documentElement.lang=l}catch(e){}',
           }}
         />
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+        {/* Light is the default and the OS setting is not consulted, as on
+            quantumdev.io. Both attributes are written: data-theme selects the
+            design system's token set, the class drives Tailwind's dark:
+            variant. */}
+        <ThemeProvider attribute={["class", "data-theme"]} defaultTheme="light" enableSystem={false}>
           <LocaleProvider>
             <AuthProvider>
-              <FogField />
               <SkipToContent />
               <Nav />
               <main id="main" tabIndex={-1} className="outline-none">

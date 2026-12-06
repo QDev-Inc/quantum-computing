@@ -155,7 +155,7 @@ export function TopUp({ navigate = defaultNavigate }: { navigate?: (url: string)
       </div>
 
       {invalid && (
-        <p id={hintId} className="mt-3 text-xs text-warm-dark dark:text-warm-light">
+        <p id={hintId} className="mt-3 text-xs text-warm-dark">
           {t("pricingUi.invalidAmount", {
             min: TOPUP_MIN_USD,
             max: TOPUP_MAX_USD,
@@ -165,12 +165,12 @@ export function TopUp({ navigate = defaultNavigate }: { navigate?: (url: string)
       {error === "needsPlan" && (
         // A refusal, not a fault: warm, the same tint the range hint uses, rather
         // than the danger tint a retryable failure earns.
-        <p role="alert" className="mt-3 text-xs text-warm-dark dark:text-warm-light">
+        <p role="alert" className="mt-3 text-xs text-warm-dark">
           {t("pricingUi.topUpNeedsPlan")}
         </p>
       )}
       {error === "failed" && (
-        <p role="alert" className="mt-3 text-xs text-danger-dark dark:text-danger-light">
+        <p role="alert" className="mt-3 text-xs text-danger-dark">
           {t("pricingUi.checkoutFailed")}
         </p>
       )}

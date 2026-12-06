@@ -30,10 +30,10 @@ import { CheckoutReturnNotice } from "@/components/pricing/checkout-return-notic
 // The rehoused QpuSubmitPanel gets the panel card shell; its internal mini-cards are
 // the one visible seam §1 names as out of scope. Present only when authed + configured.
 const QPU_SHELL =
-  "rounded-card border border-gray-200/60 dark:border-white/[0.06] bg-(--surface-1) p-5 shadow-(--shadow-resting)";
+  "rounded-card border border-(--bd) bg-(--surface-1) p-5";
 
 function Container({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">{children}</div>;
+  return <div className="max-w-6xl px-5 py-10 md:px-8">{children}</div>;
 }
 
 export default function WorkspacePage() {
@@ -180,7 +180,7 @@ function Bench({
 /** The rail's one note when accounts are not enabled on this build (§4). */
 function UnconfiguredNote() {
   return (
-    <div className="rounded-card border border-gray-200/60 bg-(--surface-1) px-5 py-4 text-sm text-caption shadow-(--shadow-resting) dark:border-white/[0.06]">
+    <div className="rounded-card border border-(--bd) bg-(--surface-1) px-5 py-4 text-sm text-caption">
       Accounts are not enabled on this build; progress is stored on this device.
     </div>
   );
@@ -193,7 +193,7 @@ function UnconfiguredNote() {
  */
 function SkeletonGrid() {
   const box = (h: string) =>
-    `rounded-card border border-gray-200/60 dark:border-white/[0.06] bg-(--surface-1) shadow-(--shadow-resting) animate-pulse motion-reduce:animate-none ${h}`;
+    `rounded-card border border-(--bd) bg-(--surface-1) animate-pulse motion-reduce:animate-none ${h}`;
   return (
     <div role="status" aria-busy="true" className="mt-6">
       <span className="sr-only">Loading your workspace</span>

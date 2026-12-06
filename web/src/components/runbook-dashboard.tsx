@@ -116,7 +116,7 @@ export function RunbookDashboard() {
     (ledger.totalActiveDays > 0 || ledger.cardCount > 0 || ledger.sectionsDone > 0);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-16">
+    <div className="max-w-4xl px-5 md:px-8 py-16">
       <header className="mb-10">
         <p className="eyebrow mb-3">
           Mastery
@@ -139,11 +139,11 @@ export function RunbookDashboard() {
 function EmptyShell() {
   const { t } = useLocale();
   return (
-    <div className="rounded-card glass px-6 py-10 text-center shadow-(--shadow-resting)">
+    <div className="rounded-card glass px-6 py-10 text-center">
       <p className="font-display text-display-md tracking-tight text-(--ink)">
         {t("runbookUi.emptyTitle")}
       </p>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-(--mut)">
+      <p className="mx-auto mt-2 max-w-[28rem] text-sm leading-relaxed text-(--mut)">
         {t("runbookUi.emptyBody")}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -172,7 +172,7 @@ function Ledger({ data }: { data: Ledger }) {
       {/* North-Star headline: the number this whole platform steers on. */}
       <section
         aria-label={t("runbookUi.skillsRetention")}
-        className="rounded-card glass px-6 py-7 shadow-(--shadow-resting) sm:px-8"
+        className="rounded-card glass px-6 py-7 sm:px-8"
       >
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div>
@@ -184,12 +184,12 @@ function Ledger({ data }: { data: Ledger }) {
                 {data.mastery}
               </span>
               {data.reinforcedThisWeek > 0 && (
-                <span className="text-sm font-medium text-accent-dark dark:text-accent-light">
+                <span className="text-sm font-medium text-accent-dark">
                   {data.reinforcedThisWeek} kept sharp this week
                 </span>
               )}
             </p>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-caption">
+            <p className="mt-2 max-w-[28rem] text-sm leading-relaxed text-caption">
               Cards whose spacing interval has grown past {RETENTION_STABILITY} days —
               knowledge that has survived being nearly forgotten and come back.
             </p>
@@ -204,7 +204,7 @@ function Ledger({ data }: { data: Ledger }) {
       </section>
 
       {/* A hairline-separated instrument strip — Linear/GitHub register. */}
-      <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-(--bd) bg-(--bd) shadow-(--shadow-resting) sm:grid-cols-4">
+      <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-(--bd) bg-(--bd) sm:grid-cols-4">
         <Stat label={t("runbookUi.longestStreak")} value={data.longestWeeks} unit={data.longestWeeks === 1 ? "week" : "weeks"} />
         <Stat
           label={t("runbookUi.activeThisWeek")}
@@ -227,7 +227,7 @@ function Ledger({ data }: { data: Ledger }) {
       {/* The contribution graph — the visual record of showing up. */}
       <section
         aria-label={`Activity over the last ${WEEKS} weeks`}
-        className="mt-4 rounded-card glass px-5 py-6 shadow-(--shadow-resting) sm:px-6"
+        className="mt-4 rounded-card glass px-5 py-6 sm:px-6"
       >
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="eyebrow eyebrow-mut">
@@ -255,11 +255,11 @@ function StreakBadge({
   freezesTotal: number;
 }) {
   return (
-    <div className="rounded-control border border-accent/25 bg-accent/[0.06] px-4 py-3 dark:bg-accent/10">
+    <div className="rounded-control border border-accent/25 bg-accent/[0.06] px-4 py-3">
       <p className="eyebrow">
         Week streak
       </p>
-      <p className="mt-0.5 font-mono text-display-md leading-none tracking-tight text-accent-dark tabular-nums dark:text-accent-light">
+      <p className="mt-0.5 font-mono text-display-md leading-none tracking-tight text-accent-dark tabular-nums">
         {weeks}
         <span className="ml-1 align-baseline text-sm font-sans">{weeks === 1 ? "week" : "weeks"}</span>
       </p>
@@ -396,8 +396,8 @@ function ContributionGraph({
       {/* legend */}
       <div className="mt-3 flex items-center gap-1.5 text-[0.6rem] text-caption">
         <span>{t("runbookUi.inactive")}</span>
-        <span className="h-[11px] w-[11px] rounded-[2px] bg-gray-200/80 dark:bg-white/[0.05]" />
-        <span className="h-[11px] w-[11px] rounded-[2px] bg-accent-dark dark:bg-accent" />
+        <span className="h-[11px] w-[11px] rounded-[2px] bg-(--surface-accent-subtle)" />
+        <span className="h-[11px] w-[11px] rounded-[2px] bg-accent-dark" />
         <span>{t("runbookUi.active")}</span>
       </div>
 
@@ -447,8 +447,8 @@ function Cell({ cell }: { cell: ContributionCell }) {
   // non-text contrast (~5:1 vs the card, ~4.3:1 vs the inactive gray); dark mode
   // keeps the brighter accent (already ~8:1).
   const cls = cell.active
-    ? "bg-accent-dark dark:bg-accent shadow-[inset_0_0_0_1px_rgba(0,0,0,0.04)]"
-    : "bg-gray-200/80 dark:bg-white/[0.05]";
+    ? "bg-accent-dark shadow-[inset_0_0_0_1px_rgba(0,0,0,0.04)]"
+    : "bg-(--surface-accent-subtle)";
   return (
     <span
       aria-hidden="true"

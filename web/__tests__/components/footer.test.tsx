@@ -61,7 +61,7 @@ describe("Footer", () => {
     expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
   });
 
-  it("lets the nav row wrap so nine links fit on narrow viewports", () => {
+  it("lets the nav row wrap so every link fits on narrow viewports", () => {
     render(<Footer />);
     const nav = screen.getByRole("navigation", { name: "Footer" });
     expect(nav).toHaveClass("flex-wrap");
@@ -70,8 +70,22 @@ describe("Footer", () => {
   it("links to the GitHub repo in a new tab, safely", () => {
     render(<Footer />);
     const gh = screen.getByRole("link", { name: "GitHub" });
-    expect(gh).toHaveAttribute("href", "https://github.com/AltivumInc-Admin/quantum-computing");
+    expect(gh).toHaveAttribute("href", "https://github.com/QDev-Inc/quantum-computing");
     expect(gh).toHaveAttribute("target", "_blank");
     expect(gh).toHaveAttribute("rel", expect.stringContaining("noopener"));
+  });
+
+  it("carries the QDEV mark as a link home to quantumdev.io", () => {
+    render(<Footer />);
+    expect(screen.getByRole("link", { name: "QDEV, home" })).toHaveAttribute(
+      "href",
+      "https://quantumdev.io/"
+    );
+  });
+
+  it("names the legal owner and the site's own domain in mono", () => {
+    render(<Footer />);
+    expect(screen.getByText("© 2026 QDEV INC")).toHaveClass("mono-label");
+    expect(screen.getByText("learn.quantumdev.io")).toHaveClass("mono-label");
   });
 });

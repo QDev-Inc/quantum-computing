@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-06-learn-on-qdev",
+    shipped: "2026-12-06",
+    kind: "improved",
+    title: "Quantum Learner is now Learn, on quantumdev.io",
+    body: "The site has moved to learn.quantumdev.io and now shares one look with the rest of QDEV: black and white, thin lines, and the QDEV mark in the corner. Light is the default, and the dark theme is one click away at the top right. Every lesson and widget works as before. Circuit diagrams, charts and code are drawn in one ink, so nothing on the page depends on telling two colours apart.",
+    href: "/",
+  },
+  {
     id: "2026-09-08-hero-buttons-clickable",
     shipped: "2026-09-08",
     kind: "fixed",

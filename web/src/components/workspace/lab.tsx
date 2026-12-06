@@ -98,7 +98,7 @@ export function Lab({
                 className={`shrink-0 whitespace-nowrap rounded-chip border px-2.5 py-1 text-xs font-semibold interactive focus-ring ${
                   on
                     ? "hue-border hue-soft-bg hue-text"
-                    : "border-gray-200 text-gray-600 dark:border-white/[0.08] dark:text-gray-300"
+                    : "border-(--bd) text-(--text-secondary)"
                 }`}
               >
                 {short}
@@ -108,25 +108,25 @@ export function Lab({
         </div>
       </div>
 
-      <div className="mt-3 border-t border-gray-200/60 pt-1 dark:border-white/[0.06]">
+      <div className="mt-3 border-t border-(--bd) pt-1">
         {active.runnable.length > 0 ? (
           <ul className="flex flex-col text-sm">
             {active.runnable.map((nb) => (
               <li
                 key={nb.filename}
-                className="flex items-center gap-3 border-t border-gray-200/60 py-2 first:border-t-0 dark:border-white/[0.06]"
+                className="flex items-center gap-3 border-t border-(--bd) py-2 first:border-t-0"
               >
                 <span className="min-w-[1.4rem] shrink-0 font-semibold tabular-nums text-caption">
                   {nb.index}
                 </span>
-                <span className="min-w-0 flex-1 truncate capitalize text-gray-700 dark:text-gray-200">
+                <span className="min-w-0 flex-1 truncate capitalize text-(--text-body)">
                   {nb.label}
                 </span>
                 <a
                   href={nb.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="shrink-0 text-xs font-semibold text-accent-dark dark:text-accent-light interactive focus-ring rounded-control"
+                  className="shrink-0 text-xs font-semibold text-accent-dark interactive focus-ring rounded-control"
                   aria-label={`Open ${nb.label} in the browser lab`}
                 >
                   Open ↗
@@ -141,7 +141,7 @@ export function Lab({
               href={`${getRepoUrl()}/tree/main/${active.dirName}/notebooks`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-accent-dark dark:text-accent-light interactive focus-ring rounded-control"
+              className="font-medium text-accent-dark interactive focus-ring rounded-control"
             >
               View on GitHub ↗
             </a>

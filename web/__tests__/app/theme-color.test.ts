@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { resolveToken } from "../_support/qds-tokens";
 
 /**
  * Binds layout.tsx's viewport.themeColor to the token system. The themeColor
@@ -11,18 +12,11 @@ import { join } from "node:path";
  */
 
 const layout = readFileSync(join(__dirname, "../../src/app/layout.tsx"), "utf8");
-const css = readFileSync(join(__dirname, "../../src/app/globals.css"), "utf8")
-  // Strip comments so prose mentioning tokens can never confuse the parser.
-  .replace(/\/\*[\s\S]*?\*\//g, "");
 
-function surfaceBase(selector: string): string {
-  const block = css.match(
-    new RegExp(selector.replace(/\./g, "\\.") + String.raw`\s*\{([\s\S]*?)\n  \}`)
-  );
-  if (!block) throw new Error(`token block not found for ${selector}`);
-  const m = block[1].match(/--surface-base:\s*([^;]+);/);
-  if (!m) throw new Error(`--surface-base not found in ${selector}`);
-  return m[1].trim().toLowerCase();
+// --surface-base is the app's name for the system's canvas; resolve it through
+// the design system's token file for each theme.
+function surfaceBase(theme: "light" | "dark"): string {
+  return resolveToken("surface-base", theme).toLowerCase();
 }
 
 function themeColor(scheme: "light" | "dark"): string {
@@ -36,9 +30,9 @@ function themeColor(scheme: "light" | "dark"): string {
 }
 
 test("light themeColor is the light --surface-base", () => {
-  expect(themeColor("light")).toBe(surfaceBase(":root"));
+  expect(themeColor("light")).toBe(surfaceBase("light"));
 });
 
 test("dark themeColor is the dark --surface-base", () => {
-  expect(themeColor("dark")).toBe(surfaceBase(".dark"));
+  expect(themeColor("dark")).toBe(surfaceBase("dark"));
 });

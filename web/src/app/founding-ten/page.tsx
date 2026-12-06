@@ -12,7 +12,7 @@ export const metadata: Metadata = articleMetadata({
 
 export default function FoundingTenPage() {
   return (
-    <div className="mx-auto max-w-2xl px-4 py-16">
+    <div className="max-w-2xl px-5 py-16 md:px-8">
       <h1 className="font-display text-display-lg tracking-tight text-(--ink)">
         The Founding Ten
       </h1>

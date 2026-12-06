@@ -26,20 +26,20 @@ export function GlossaryEntry({
   return (
     <article
       id={termSlug(term.term)}
-      className="scroll-mt-24 py-5 border-b border-gray-200/50 dark:border-white/[0.06]"
+      className="scroll-mt-24 py-5 border-b border-(--bd)"
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
         <h3 className="font-display text-display-md tracking-tight">
           <TransitionLink
             href={`/glossary/${termSlug(term.term)}`}
-            className="text-(--ink) hover:text-accent dark:hover:text-accent-light focus-ring rounded"
+            className="text-(--ink) hover:text-accent focus-ring rounded"
           >
             {displayTerm ?? term.term}
           </TransitionLink>
         </h3>
         <CategoryChip section={term.section} />
       </div>
-      <p className="mt-2 text-gray-600 dark:text-gray-300 leading-relaxed [&_code]:rounded [&_code]:bg-gray-100 dark:[&_code]:bg-white/10 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]">
+      <p className="mt-2 text-(--text-secondary) leading-relaxed [&_code]:rounded [&_code]:bg-(--surface-accent-subtle) [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]">
         <InlineMarkdown>{definition ?? term.definition}</InlineMarkdown>
       </p>
       <SeeAlsoLinks refs={term.seeAlso} labels={seeAlsoLabels} />

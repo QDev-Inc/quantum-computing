@@ -46,7 +46,7 @@ export function ManagePlan({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="inline-flex w-fit items-center rounded-control border border-accent/60 px-4 py-2 text-sm font-medium text-accent-dark dark:text-accent-light">
+      <span className="inline-flex w-fit items-center rounded-control border border-accent/60 px-4 py-2 text-sm font-medium text-accent-dark">
         {t("pricingUi.currentPlan")}
       </span>
       <button
@@ -60,7 +60,7 @@ export function ManagePlan({
         {busy ? t("pricingUi.starting") : t("pricingUi.managePlan")}
       </button>
       {error && (
-        <p role="alert" className="text-xs text-danger-dark dark:text-danger-light">
+        <p role="alert" className="text-xs text-danger-dark">
           {t("pricingUi.portalFailed")}
         </p>
       )}

@@ -68,7 +68,7 @@ export default function CallbackPage() {
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
-      <p className="text-sm text-gray-600 dark:text-gray-400">Signing you in…</p>
+      <p className="text-sm text-(--text-secondary)">Signing you in…</p>
     </div>
   );
 }

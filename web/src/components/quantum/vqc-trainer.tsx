@@ -146,8 +146,8 @@ function BoundaryPlot({
           r={POINT_R}
           className={
             d.y === 1
-              ? "fill-accent dark:fill-accent-light"
-              : "fill-gray-700 dark:fill-gray-300"
+              ? "fill-accent"
+              : "fill-(--text-primary)"
           }
           stroke="currentColor"
           strokeWidth={0.18}
@@ -222,7 +222,7 @@ function LossCurve({
           stroke="currentColor"
           strokeWidth={1.6}
           strokeLinejoin="round"
-          className="text-accent-dark dark:text-accent-light"
+          className="text-accent-dark"
         />
       )}
     </svg>
@@ -320,7 +320,7 @@ function VqcView() {
             className="font-mono text-sm tabular-nums text-(--ink)"
           >
             {`step ${step} · loss ${loss.toFixed(3)} · accuracy `}
-            <span className="text-accent-dark dark:text-accent-light">
+            <span className="text-accent-dark">
               {formatPercent(acc * 100, 0)}
             </span>
           </p>

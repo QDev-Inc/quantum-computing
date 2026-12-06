@@ -205,7 +205,7 @@ function Output({ result }: { result: RunResult }) {
         {result.output && (
           <span className="text-(--mut)">{result.output}</span>
         )}
-        <span className="text-warm-dark dark:text-warm-light">{result.error}</span>
+        <span className="text-warm-dark">{result.error}</span>
       </>
     );
   }

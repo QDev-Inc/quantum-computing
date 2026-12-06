@@ -153,7 +153,7 @@ function TimelineRow({
           y2={ROW_H + 6}
           stroke="currentColor"
           strokeWidth={1.2}
-          className="text-gray-500 dark:text-gray-400"
+          className="text-(--text-secondary)"
         />
       ))}
 
@@ -165,7 +165,7 @@ function TimelineRow({
         y2={ROW_H + 8}
         stroke="currentColor"
         strokeWidth={2}
-        className="text-danger dark:text-danger-light"
+        className="text-danger"
       />
 
     </svg>
@@ -316,7 +316,7 @@ export function CheckpointExplorer({ source }: { source: string }) {
             </p>
           </div>
           <div className="rounded-control border border-(--bd) bg-(--field) px-3 py-2">
-            <p className="font-mono text-lg font-medium tabular-nums text-accent-dark dark:text-accent-light">
+            <p className="font-mono text-lg font-medium tabular-nums text-accent-dark">
               {saving.toFixed(0)}
             </p>
             <p className="eyebrow eyebrow-mut">

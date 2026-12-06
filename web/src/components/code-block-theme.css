@@ -1,33 +1,75 @@
-/* github-dark syntax tokens for lesson code fences, route-scoped.
+/* Syntax tokens for lesson code fences, route-scoped.
  *
- * Imported by code-block.tsx (its only consumer) instead of globals.css, exactly
- * like katex.min.css ships with the two components that render math: hljs markup
- * exists on 4 of the 122 exported pages, so the other 118 no longer carry the
- * theme's ~2KB of unused .hljs-* rules in the render-blocking global chunk.
+ * Imported by code-block.tsx (its only consumer) instead of globals.css, as
+ * katex.min.css ships with the two components that render math: hljs markup
+ * exists on a handful of the exported pages, so the rest do not carry these
+ * rules in the render-blocking global chunk.
  *
- * The theme also ships BOX rules that CodeBlock — not highlight.js — must own:
+ * Monochrome, as the Quantum Design System's code block: keywords in medium
+ * weight; titles, functions and built-ins in primary ink; strings, numbers
+ * and literals one tier lighter, in secondary; comments italic in tertiary,
+ * stepping to secondary in dark, where tertiary is under 4.5:1; an
+ * interpolation inside a string back in body ink. Every other scope stays in
+ * body ink. No hue.
  *
- *   pre code.hljs { display: block; overflow-x: auto; padding: 1em }
- *   .hljs        { background: #0d1117 }
- *
- * Left alone those paint a square-cornered #0d1117 panel inset ~18px inside the
- * 12px-rounded wrapper, apply padding twice (pre 14px/16px + code 14px, ~62px of
- * dead headroom on touch where the chrome reserve stacks on top), and — the real
- * damage — make the <code> the horizontal scroller. That meant the <pre> never
- * overflowed, so CodeBlock's overflow measurement (which gates the WCAG 2.1.1 /
- * 1.4.10 keyboard scroll-region exposure) read a permanent false and no wide
- * fence was ever focusable or labelled.
- *
- * Neutralized here, in the SAME file and immediately after the import, so the
- * ordering is guaranteed by the CSS spec rather than by chunk-emission order:
- * same origin, same specificity, later declaration wins. `color: #c9d1d9` from
- * .hljs is deliberately left intact — that is the token base color we want.
+ * CodeBlock, not highlight.js, owns the box: the <pre> is the one horizontal
+ * scroller, so its overflow measurement (which gates the WCAG 2.1.1 / 1.4.10
+ * keyboard scroll-region exposure) reads true for a wide fence. The reset
+ * below keeps a <code class="hljs"> from scrolling or padding by itself.
  */
-@import "highlight.js/styles/github-dark.css";
-
 pre code.hljs {
   display: block;
   overflow: visible;
   padding: 0;
   background: transparent;
+}
+
+.hljs {
+  color: var(--text-body);
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  font-weight: 500;
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-built_in,
+.hljs-name {
+  color: var(--text-primary);
+}
+
+.hljs-string,
+.hljs-number,
+.hljs-literal,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-bullet {
+  color: var(--text-secondary);
+}
+
+.hljs-comment,
+.hljs-quote {
+  font-style: italic;
+  color: var(--text-tertiary);
+}
+
+.dark .hljs-comment,
+.dark .hljs-quote {
+  color: var(--text-secondary);
+}
+
+.hljs-subst {
+  color: var(--text-body);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 500;
 }

@@ -13,11 +13,11 @@ export function WorkspaceCta() {
   const { t } = useLocale();
   const configured = isAuthConfigured();
   return (
-    <aside className="mt-12 rounded-card border border-gray-200/60 dark:border-white/[0.06] bg-(--surface-1) p-6 shadow-(--shadow-resting)">
+    <aside className="mt-12 rounded-card border border-(--bd) bg-(--surface-1) p-6">
       <p className="font-display text-display-md tracking-tight text-(--ink)">
         {SITE_NAME}
       </p>
-      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+      <p className="mt-1 text-sm text-(--text-secondary)">
         {t("home.accountBody")}
       </p>
       <div className="mt-4">
@@ -29,7 +29,7 @@ export function WorkspaceCta() {
             {t("home.signUpFree")}
           </Link>
         ) : (
-          <span className="inline-flex items-center rounded-control border border-gray-200 dark:border-white/10 px-4 py-2 text-sm font-medium text-caption">
+          <span className="inline-flex items-center rounded-control border border-(--bd) px-4 py-2 text-sm font-medium text-caption">
             {t("home.signUpSoon")}
           </span>
         )}

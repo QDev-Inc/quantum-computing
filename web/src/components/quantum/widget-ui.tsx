@@ -162,7 +162,7 @@ export function Bar({
             // theme pairs DOWN to --accent-dark exactly like the text tier,
             // because the raw light --accent is 2.79:1 on --surface-base.
             // Pinned by token-contrast.test.ts's graphics-tier assertions.
-            className="absolute top-0 bottom-0 w-0.5 bg-accent-dark dark:bg-accent-light"
+            className="absolute top-0 bottom-0 w-0.5 bg-accent-dark"
             style={{ left: `${(Math.max(0, Math.min(1, marker.fraction)) * 100).toFixed(2)}%` }}
             title={marker.title}
           />
@@ -182,10 +182,10 @@ export function Bar({
  * Single-sourced because grover (gray-300/600) and qft (gray-400/500) had
  * drifted onto two different grays for the identical role.
  */
-export const NEUTRAL_BAR_FILL = "bg-gray-300 dark:bg-gray-600";
+export const NEUTRAL_BAR_FILL = "bg-(--track)";
 
 /** The "this row carries the verdict" label treatment. */
-export const EMPHASIS_LABEL = "text-accent-dark dark:text-accent-light font-semibold";
+export const EMPHASIS_LABEL = "text-accent-dark font-semibold";
 
 /** Probability bars: one row per basis state (|label⟩, accent fill, percentage). */
 export function ProbBars({
@@ -230,14 +230,14 @@ export function StateReadout({ state, n }: { state: Complex[]; n: number }) {
     <div className="mt-4 flex items-start gap-2">
       <p className="min-w-0 flex-1 break-words font-mono text-sm text-(--ink)">
         <span className="text-caption">|&#968;&#10217; = </span>
-        <span className="text-accent-dark dark:text-accent-light">{diracString(state, n)}</span>
+        <span className="text-accent-dark">{diracString(state, n)}</span>
       </p>
       <div className="flex shrink-0 items-center gap-1">
         <CopyButton getText={() => diracString(state, n)} label="Copy state notation" />
         <span className="flex items-center">
           <CopyButton getText={() => toPythonState(state)} label="Copy state as runnable Python" />
           {/* decorative — the copy button already says "runnable Python" to AT */}
-          <span aria-hidden="true" className="-ml-1 rounded bg-accent/10 px-1 py-0.5 font-mono text-[9px] text-accent-dark dark:text-accent-light">py</span>
+          <span aria-hidden="true" className="-ml-1 rounded bg-accent/10 px-1 py-0.5 font-mono text-[9px] text-accent-dark">py</span>
         </span>
       </div>
     </div>
@@ -261,7 +261,7 @@ export { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL, CheckIcon, VerdictBad
  */
 export const CHIP_TONE: Record<"neutral" | "warn", string> = {
   neutral: "border-(--bd) bg-(--field) text-caption",
-  warn: "border-warm/50 bg-warm/10 text-warm-dark dark:text-warm-light",
+  warn: "border-warm/50 bg-warm/10 text-warm-dark",
 };
 
 export function Chip({
@@ -386,8 +386,8 @@ export function BestGatesNote({
  * strengths for the same state. --bd (challenge's value) is canonical.
  */
 export const VERDICT_STYLES: Record<"solved" | "wrong" | "error", string> = {
-  solved: `${REVEAL_PANEL.accent} text-accent-dark dark:text-accent-light`,
-  wrong: `${REVEAL_PANEL.warm} text-warm-dark dark:text-warm-light`,
+  solved: `${REVEAL_PANEL.accent} text-accent-dark`,
+  wrong: `${REVEAL_PANEL.warm} text-warm-dark`,
   error: "border-l-2 border-(--bd) bg-(--field) text-caption",
 };
 
@@ -406,10 +406,10 @@ export const OPTION_BASE =
  */
 export const OPTION_TONE: Record<"neutral" | "selected" | "correct" | "wrong", string> = {
   neutral:
-    "border-(--bd) bg-(--field) text-caption hover:bg-gray-100 dark:hover:bg-gray-800",
-  selected: "border-accent/50 bg-accent/15 text-accent-dark dark:text-accent-light",
-  correct: "border-accent/60 bg-accent/15 text-accent-dark dark:text-accent-light",
-  wrong: "border-warm/60 bg-warm/10 text-warm-dark dark:text-warm-light",
+    "border-(--bd) bg-(--field) text-caption hover:bg-(--surface-accent-subtle)",
+  selected: "border-accent/50 bg-accent/15 text-accent-dark",
+  correct: "border-accent/60 bg-accent/15 text-accent-dark",
+  wrong: "border-warm/60 bg-warm/10 text-warm-dark",
 };
 
 // LiveStatus is now single-sourced in ../live-status and shared with the auth

@@ -11,7 +11,14 @@ import { useLocale } from "@/i18n";
  * so it stays in sync with grading anywhere on the site via the shared
  * "qc-progress" channel, and prerenders as 0 under static export.
  */
-export function ReviewNavBadge({ className }: { className?: string }) {
+export function ReviewNavBadge({
+  className,
+  current,
+}: {
+  className?: string;
+  /** True on the review page, so the nav can mark its current link. */
+  current?: boolean;
+}) {
   // Storage is namespaced per owner, so this count is already this account's.
   const count = useSyncExternalStore(subscribe, () => dueCount(), () => 0);
   const { t } = useLocale();
@@ -19,6 +26,7 @@ export function ReviewNavBadge({ className }: { className?: string }) {
   return (
     <Link
       href="/review"
+      aria-current={current ? "page" : undefined}
       // Without an explicit name the computed one is the concatenation
       // "Review 3", where nothing says 3 is a count of due cards rather than an
       // ordinal or a section number — and it mutates silently as cards are
@@ -34,14 +42,14 @@ export function ReviewNavBadge({ className }: { className?: string }) {
       // rendering forking into a second copy of the badge logic.
       className={
         className ??
-        "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-(--mut) hover:text-accent dark:hover:text-accent-light interactive focus-ring"
+        "inline-flex items-center gap-1.5 text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) interactive focus-ring"
       }
     >
       {t("nav.review")}
       {count > 0 && (
         <span
           aria-hidden="true"
-          className="chip-selected inline-flex min-w-5 items-center justify-center rounded-chip px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums"
+          className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-(--border-default) px-1.5 font-mono text-xs leading-none text-(--text-primary) tabular-nums"
         >
           {count}
         </span>

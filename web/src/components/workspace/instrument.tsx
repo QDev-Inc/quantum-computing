@@ -31,7 +31,7 @@ export function Instrument({
           </span>
           <span className="sr-only">{t("workspaceUi.skillsRetentionSr")}</span>
           {masteredThisWeek > 0 && (
-            <span className="text-sm font-medium text-accent-dark dark:text-accent-light">
+            <span className="text-sm font-medium text-accent-dark">
               +{masteredThisWeek}{" "}
               <span className="font-normal text-caption">{t("workspaceUi.keptSharp")}</span>
             </span>
@@ -44,7 +44,7 @@ export function Instrument({
       <div className="mt-3 text-right">
         <Link
           href="/runbook"
-          className="text-xs font-medium text-accent-dark dark:text-accent-light interactive focus-ring rounded-control"
+          className="text-xs font-medium text-accent-dark interactive focus-ring rounded-control"
         >
           Full ledger →
         </Link>
@@ -70,9 +70,9 @@ function SparseList({ sparse }: { sparse: { label: string; days: number }[] }) {
       {sparse.map((c, i) => (
         <li
           key={`${c.label}-${i}`}
-          className="flex items-center justify-between gap-3 border-t border-gray-200/60 py-2 first:border-t-0 dark:border-white/[0.06]"
+          className="flex items-center justify-between gap-3 border-t border-(--bd) py-2 first:border-t-0"
         >
-          <span className="min-w-0 truncate text-gray-700 dark:text-gray-200">{c.label}</span>
+          <span className="min-w-0 truncate text-(--text-body)">{c.label}</span>
           <span className="shrink-0 font-mono tabular-nums text-caption">
             {c.days} d
           </span>

@@ -29,7 +29,7 @@ import { useLocale } from "@/i18n";
 const primaryBtn =
   "w-full surface-accent inline-flex items-center justify-center rounded-control px-4 py-2.5 text-sm font-medium interactive focus-ring disabled:opacity-60";
 const linkBtn =
-  "text-sm text-accent-dark dark:text-accent-light hover:underline focus-ring rounded";
+  "text-sm text-accent-dark hover:underline focus-ring rounded";
 
 export function AuthForm() {
   const { t } = useLocale();
@@ -237,7 +237,7 @@ export function AuthForm() {
   const resetInvalid = !allCriteriaMet(newPassword) || newPassword !== confirm;
 
   return (
-    <div className="mx-auto w-full max-w-sm">
+    <div className="mx-auto w-full max-w-[24rem]">
       {/* The auth screen is the one full-page brand moment with no other
           chrome, so the |Q⟩ mark leads it. */}
       <LogoMark size={36} className="mb-5 text-(--ink)" />
@@ -250,7 +250,7 @@ export function AuthForm() {
       </h1>
 
       {error && (
-        <p role="alert" className="mt-4 text-sm text-warm-dark dark:text-warm-light">
+        <p role="alert" className="mt-4 text-sm text-warm-dark">
           {error}
         </p>
       )}

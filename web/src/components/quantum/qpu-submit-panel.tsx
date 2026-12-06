@@ -475,7 +475,7 @@ function LadderProgress({ budget }: { budget: Budget }) {
   // screen: a medal declared permanently lost because a field was missing.
   if (reach === null) {
     return (
-      <p role="status" className="mt-2 text-xs leading-relaxed text-warm-dark dark:text-warm-light">
+      <p role="status" className="mt-2 text-xs leading-relaxed text-warm-dark">
         {/* From the dictionary, not a module constant. This branch describes the SAME
             fact Within-reach reports one panel away on /workspace, and that panel is
             localized — so an English literal here put one fact on screen in two
@@ -503,7 +503,7 @@ function LadderProgress({ budget }: { budget: Budget }) {
         const lost = !earned && !tierReachable(tier, reach);
         return (
           <span key={`${tier.metric}:${tier.n}`}>
-            {i > 0 && <span aria-hidden="true" className="mr-1.5 text-gray-300 dark:text-gray-600">·</span>}
+            {i > 0 && <span aria-hidden="true" className="mr-1.5 text-(--text-disabled)">·</span>}
             <span className={earned ? "text-(--mut)" : undefined}>
               {t(`credentialsUi.tiers.hardware.${tier.metric}.${tier.n}`)}:{" "}
               {/* Count AND unit inside one emphasis span, because they arrive as one
@@ -519,7 +519,7 @@ function LadderProgress({ budget }: { budget: Budget }) {
                 })}
               </span>
               {lost && (
-                <span className="text-warm-dark dark:text-warm-light">
+                <span className="text-warm-dark">
                   {" — "}
                   {/* The wall's OWN verdict word, lowercased for this inline position
                       (the same toLocaleLowerCase idiom within-reach.tsx uses for its
@@ -888,12 +888,12 @@ function CredentialGate({
         </p>
       )}
       {state === "expired" && (
-        <p role="alert" className="mt-2 text-xs text-danger-dark dark:text-danger-light animate-fade-up">
+        <p role="alert" className="mt-2 text-xs text-danger-dark animate-fade-up">
           Your session expired. Sign in again.
         </p>
       )}
       {state === "unreachable" && (
-        <p role="alert" className="mt-2 text-xs text-danger-dark dark:text-danger-light animate-fade-up">
+        <p role="alert" className="mt-2 text-xs text-danger-dark animate-fade-up">
           Couldn&apos;t reach the hardware service. Try again.
         </p>
       )}
@@ -1219,14 +1219,14 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
         // overBudget implies remaining < micros <= $1.75, and below $1.75 the frontier
         // is always achieved in a single run — so this figure and the budget bar's can
         // never disagree on screen.
-        <p role="status" className="mt-2 text-xs tabular-nums text-danger-dark dark:text-danger-light">
+        <p role="status" className="mt-2 text-xs tabular-nums text-danger-dark">
           This run ({usd(micros)}) is more than your remaining budget (
           {usd(budget.remainingMicros)}), which covers at most{" "}
           {maxShotsAffordable(budget.remainingMicros).toLocaleString("en-US")} shots.
         </p>
       )}
       {outcome && !outcome.ok && (
-        <p role="alert" className="mt-2 text-sm text-danger-dark dark:text-danger-light animate-fade-up">
+        <p role="alert" className="mt-2 text-sm text-danger-dark animate-fade-up">
           {outcome.msg}
         </p>
       )}
@@ -1285,7 +1285,7 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
           )}
           {!walletFunded && deepSampleForeclosed && (
             // The consequence, stated before the money moves — not blocked, not softened.
-            <p className="mt-1.5 text-sm leading-relaxed text-warm-dark dark:text-warm-light">
+            <p className="mt-1.5 text-sm leading-relaxed text-warm-dark">
               This run closes off the{" "}
               <span className="font-medium">{DEEP_SAMPLE_TITLE}</span> medal for good. Counting this
               run, your record plus every shot the remaining budget
@@ -1382,9 +1382,9 @@ function RunHistory({ tasks }: { tasks: Budget["tasks"] }) {
 function StatusChip({ status }: { status: string }) {
   const tone =
     status === "COMPLETED"
-      ? "bg-accent/12 text-accent-dark dark:text-accent-light"
+      ? "bg-accent/12 text-accent-dark"
       : status === "FAILED" || status === "RELEASED"
-        ? "bg-gray-200/70 text-gray-500 dark:bg-white/[0.06] dark:text-gray-400"
+        ? "bg-(--surface-accent-subtle) text-(--text-secondary)"
         : "border border-(--bd) bg-(--field) text-caption";
   return (
     <span className={`rounded-chip px-1.5 py-0.5 text-[0.6rem] font-medium uppercase tracking-wide ${tone}`}>

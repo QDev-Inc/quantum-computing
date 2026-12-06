@@ -35,10 +35,11 @@ describe("ThemeToggle", () => {
     ).toBeInTheDocument();
   });
 
-  it("meets the 44px minimum touch target", () => {
+  it("draws at the system's 28px and still offers a 44px pointer target", () => {
     render(<ThemeToggle />);
     const button = screen.getByRole("button");
-    expect(button).toHaveClass("min-h-11", "min-w-11");
+    // 28px box plus an invisible 8px margin on every side.
+    expect(button).toHaveClass("h-7", "w-7", "relative", "after:absolute", "after:-inset-2");
   });
 
   it("announces switching to light when the resolved theme is dark", async () => {
@@ -58,8 +59,8 @@ describe("ThemeToggle", () => {
       const result = render(<ThemeToggle />);
       container = result.container;
     });
-    const path = container!.querySelector("svg")!.querySelector("path");
-    expect(path!.getAttribute("d")).toContain("20.354");
+    expect(container!.querySelector("svg")).toHaveAttribute("data-icon", "moon");
+    expect(container!.querySelector("svg circle")).toBeNull();
   });
 
   it("shows the sun icon when the resolved theme is dark", async () => {
@@ -69,8 +70,8 @@ describe("ThemeToggle", () => {
       const result = render(<ThemeToggle />);
       container = result.container;
     });
-    const path = container!.querySelector("svg")!.querySelector("path");
-    expect(path!.getAttribute("d")).toContain("M12 3v1");
+    expect(container!.querySelector("svg")).toHaveAttribute("data-icon", "sun");
+    expect(container!.querySelector("svg circle")).not.toBeNull();
   });
 
   it("calls setTheme('dark') when the resolved theme is light", async () => {

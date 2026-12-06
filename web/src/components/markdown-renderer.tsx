@@ -54,7 +54,7 @@ export function MarkdownRenderer({ content, lineSlugs: propLineSlugs }: Markdown
   const components = makeComponents(lineSlugs);
 
   return (
-    <article className="prose prose-gray dark:prose-invert max-w-none prose-headings:scroll-mt-20 prose-a:text-accent hover:prose-a:text-accent-dark">
+    <article className="prose max-w-none prose-headings:scroll-mt-20">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[

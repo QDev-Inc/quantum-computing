@@ -59,18 +59,17 @@ const SIZE = {
 // competing `text-*` utilities on one element would reintroduce the same
 // stylesheet-order coin flip this component exists to avoid.
 const TONE = {
-  // On the page's own surfaces: the shared muted tier, gold on hover.
+  // On the page's own surfaces: the shared muted tier, ink on hover.
   default: {
     surface: "",
-    text: "text-caption hover:bg-accent/10 hover:text-accent dark:hover:text-accent-light",
+    text: "text-caption hover:bg-(--surface-accent-subtle) hover:text-(--text-primary)",
   },
-  // On a pinned-dark chip (the code-fence chrome strip, identical in both
-  // themes): the fence's near-black chip ground with silver ink
-  // (#BDBDBD measures ~10.5:1 on rgb(10 10 10)).
-  "on-dark": { surface: "bg-[rgb(10_10_10/0.8)]", text: "text-[#BDBDBD] hover:text-white" },
+  // On the code fence's chrome strip: the fence's own surface, secondary ink
+  // stepping to primary. (The name is from when the fence was pinned dark.)
+  "on-dark": { surface: "bg-(--bg-surface)", text: "text-(--mut) hover:text-(--text-primary)" },
 } as const;
 
-const FAILED_TEXT = "text-warm-dark dark:text-warm-light";
+const FAILED_TEXT = "text-warm-dark";
 
 // Returns true only if the copy actually succeeded, so the caller never claims
 // success on a silent failure (execCommand returning false, or throwing).

@@ -117,8 +117,8 @@ export function DeviceTable() {
                   className={[
                     "border-b border-(--bd) last:border-0 transition-colors",
                     isAnalog
-                      ? "bg-warm/10 dark:bg-warm/15"
-                      : "hover:bg-gray-50 dark:hover:bg-gray-900/30",
+                      ? "bg-warm/10"
+                      : "hover:bg-(--surface-accent-subtle)",
                   ].join(" ")}
                 >
                   <td className="px-4 py-2.5 font-mono font-medium text-(--ink) whitespace-nowrap">
@@ -155,7 +155,7 @@ export function DeviceTable() {
       {hasAnalog && (
         <div className="flex items-center gap-1.5 border-t border-(--bd) px-4 py-2">
           <span
-            className="inline-block h-3 w-3 rounded bg-warm/10 dark:bg-warm/25 ring-1 ring-warm/40 dark:ring-warm-dark/50"
+            className="inline-block h-3 w-3 rounded bg-warm/10 ring-1 ring-warm/40"
             aria-hidden="true"
           />
           <span className="text-[11px] text-caption">
@@ -176,7 +176,7 @@ export function DeviceTable() {
 function StatusBadge({ device }: { device: Device }) {
   const tone =
     device.status === "online"
-      ? "bg-accent-light/15 text-accent-dark dark:text-accent-light ring-accent-dark/25"
+      ? "bg-accent-light/15 text-accent-dark ring-accent-dark/25"
       : device.status === "offline"
         ? "bg-warm/15 text-(--ink) ring-warm/40"
         : "bg-(--field) text-caption ring-(--bd)";
@@ -244,7 +244,7 @@ function SortIndicator({ active, dir }: { active: boolean; dir: "asc" | "desc" }
     );
   }
   return (
-    <span className="text-accent-dark dark:text-accent-light text-[10px] select-none" aria-hidden="true">
+    <span className="text-accent-dark text-[10px] select-none" aria-hidden="true">
       {dir === "asc" ? "↑" : "↓"}
     </span>
   );

@@ -138,7 +138,7 @@ export function ComposePanel({
         <button
           type="button"
           onClick={() => void copyShareLink()}
-          className="rounded px-1.5 py-0.5 text-xs font-medium text-accent-dark hover:underline dark:text-accent-light interactive focus-ring"
+          className="rounded px-1.5 py-0.5 text-xs font-medium text-accent-dark hover:underline interactive focus-ring"
         >
           {copied ? t("common.copied") : t("playgroundUi.copyShare")}
         </button>
@@ -162,7 +162,7 @@ export function ComposePanel({
 
       <p role="status" className="mt-2 min-h-4 text-xs">
         {parsed.error ? (
-          <span className="font-mono text-danger-dark dark:text-danger-light">{parsed.error}</span>
+          <span className="font-mono text-danger-dark">{parsed.error}</span>
         ) : (
           <span className="tabular-nums text-caption">{statusText}</span>
         )}

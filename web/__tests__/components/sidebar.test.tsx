@@ -186,19 +186,19 @@ describe("Sidebar", () => {
     const { container } = render(<Sidebar />);
 
     // No overlay initially
-    expect(container.querySelector("[class*='bg-black']")).not.toBeInTheDocument();
+    expect(container.querySelector("[class*='bg-(--bg-overlay)']")).not.toBeInTheDocument();
 
     await openDrawer();
 
     // Overlay appears
-    expect(container.querySelector("[class*='bg-black']")).toBeInTheDocument();
+    expect(container.querySelector("[class*='bg-(--bg-overlay)']")).toBeInTheDocument();
   });
 
   it("should close the sidebar when the overlay is clicked", async () => {
     const { container } = render(<Sidebar />);
     await openDrawer();
 
-    const overlay = container.querySelector("[class*='bg-black']");
+    const overlay = container.querySelector("[class*='bg-(--bg-overlay)']");
     expect(overlay).toBeInTheDocument();
 
     await act(async () => {

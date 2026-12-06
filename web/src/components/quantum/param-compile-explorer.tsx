@@ -263,7 +263,7 @@ export function ParamCompileExplorer({ source }: { source: string }) {
         {/* Saved readout */}
         <p className="mt-4 text-sm text-(--ink)">
           saved{" "}
-          <span className="font-semibold tabular-nums text-accent-dark dark:text-accent-light">
+          <span className="font-semibold tabular-nums text-accent-dark">
             {formatSec(saved)}
           </span>{" "}
           <span className="text-caption">

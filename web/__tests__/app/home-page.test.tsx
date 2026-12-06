@@ -3,7 +3,7 @@
  */
 // web/__tests__/app/home-page.test.tsx
 import "@testing-library/jest-dom";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import HomePage, { metadata } from "@/app/page";
 import { getSections } from "@/lib/sections";
 import { GLOSSARY } from "@/lib/glossary";
@@ -141,8 +141,7 @@ describe("HomePage (welcome page)", () => {
     await renderHome();
     const sections = getSections();
     for (const section of sections) {
-      // Two links may share the section's name now: its card and its dial
-      // station. Every one of them must point at the section.
+      // Every link that carries the section's name must point at the section.
       const links = screen.getAllByRole("link", { name: new RegExp(section.title, "i") });
       expect(links.length).toBeGreaterThanOrEqual(1);
       for (const link of links) {
@@ -155,79 +154,26 @@ describe("HomePage (welcome page)", () => {
     expect(document.getElementById("curriculum")).toBeInTheDocument();
   });
 
-  it("derives the dial HUD telemetry from the manifest and keeps its claims honest", async () => {
+  it("derives the head's counts from the manifest and keeps its claims honest", async () => {
     await renderHome();
     const sections = getSections();
     const notebookTotal = sections.reduce((n, s) => n + s.notebookCount, 0);
-    // The instrument-face HUD replaced the old CountUp stat row; its counts
-    // still derive from the manifest so the decoration can never lie. (The
-    // playground gate count left the hero with the dial redesign — the
-    // palette-vs-registry cross-check lives with the playground.)
-    const counts = screen.getByText(`${sections.length} sections · ${notebookTotal} notebooks`);
-    expect(counts.closest("[aria-hidden='true']")).not.toBeNull();
-    // The design kit's HUD read "QPU live" — hardware runs are not currently
-    // available, so the shipped telemetry states the in-browser simulator
-    // instead. This pin keeps the aspirational line from creeping back in.
+    // The counts derive from the manifest, so the line can never lie.
+    expect(
+      screen.getByText(`${sections.length} sections · ${notebookTotal} notebooks`)
+    ).toBeInTheDocument();
+    // Hardware runs are not currently available, so the head states the
+    // in-browser simulator, which is live. This pin keeps an aspirational
+    // "QPU live" line from creeping in.
     expect(screen.queryByText(/qpu live/i)).not.toBeInTheDocument();
     expect(screen.getByText(/simulator live · in-browser/i)).toBeInTheDocument();
-    // The mono micro-badges under the CTAs.
+    // The status labels under the actions.
     for (const badge of ["Free", "In-browser", "No install"]) {
       expect(screen.getByText(badge)).toBeInTheDocument();
     }
-    // The glossary count moved out of the hero but still appears on its
-    // toolkit card, sourced from the real glossary.
+    // The glossary count appears on its toolkit card, sourced from the real
+    // glossary.
     expect(screen.getByText(new RegExp(`${GLOSSARY.length} terms`))).toBeInTheDocument();
-  });
-
-  it("engraves every curriculum section on the dial as a station control", async () => {
-    await renderHome();
-    const sections = getSections();
-    // The stations are the one interactive hero layer: a labeled group of
-    // controls, one per manifest section. Selecting one opens the blurb —
-    // the blurb carries the real navigation.
-    const dial = screen.getByRole("group", { name: /curriculum sections on the dial/i });
-    const stations = within(dial).getAllByRole("button");
-    expect(stations).toHaveLength(sections.length);
-    for (const section of sections) {
-      expect(within(dial).getByRole("button", { name: section.title })).toBeInTheDocument();
-    }
-    // Station 00 carries the resting gold hand's flag and its engraved short
-    // name (the full manifest title stays the accessible name).
-    expect(within(dial).getByText(/start here/i)).toBeInTheDocument();
-    expect(
-      within(dial).getByText(
-        `${String(sections[0].index).padStart(2, "0")} · ${sections[0].title.split(":")[0]}`
-      )
-    ).toBeInTheDocument();
-  });
-
-  it("selecting a station opens its blurb with the summary and the section link", async () => {
-    await renderHome();
-    const sections = getSections();
-    const target = sections[3];
-    const dial = screen.getByRole("group", { name: /curriculum sections on the dial/i });
-    // No blurb at rest — the needle merely rests on Start here.
-    expect(screen.queryByRole("region", { name: target.title })).not.toBeInTheDocument();
-
-    fireEvent.click(within(dial).getByRole("button", { name: target.title }));
-    const blurb = screen.getByRole("region", { name: target.title });
-    // The station reports the open blurb it controls.
-    expect(within(dial).getByRole("button", { name: target.title })).toHaveAttribute(
-      "aria-expanded",
-      "true"
-    );
-    // The decision lives here: the module's manifest-derived count and the
-    // one real link into the section.
-    expect(within(blurb).getByText(`${target.notebookCount} notebooks`)).toBeInTheDocument();
-    expect(within(blurb).getByRole("link")).toHaveAttribute("href", `/learn/${target.slug}`);
-
-    // Escape closes it and the station stands down.
-    fireEvent.keyDown(blurb, { key: "Escape" });
-    expect(screen.queryByRole("region", { name: target.title })).not.toBeInTheDocument();
-    expect(within(dial).getByRole("button", { name: target.title })).toHaveAttribute(
-      "aria-expanded",
-      "false"
-    );
   });
 
   it("presents the AI tutor band with honest included-free copy", async () => {
@@ -259,19 +205,11 @@ describe("HomePage (welcome page)", () => {
     expect(screen.getByText(/challenges that grade themselves/i)).toBeInTheDocument();
   });
 
-  it("keeps the hero image decorative and gives feature imagery descriptive alt text", async () => {
+  it("has no hero image and gives feature imagery descriptive alt text", async () => {
     await renderHome();
     const images = Array.from(document.querySelectorAll("img"));
-    const hero = images.find((img) => img.getAttribute("src") === "/welcome/hero-fog.webp");
-    expect(hero).toBeDefined();
-    expect(hero).toHaveAttribute("aria-hidden", "true");
-    expect(hero).toHaveAttribute("alt", "");
-    // Responsive serving for the LCP-priority image: phones get the 960w cut.
-    expect(hero).toHaveAttribute(
-      "srcset",
-      "/welcome/hero-fog-960.webp 960w, /welcome/hero-fog.webp 2688w"
-    );
-    expect(hero).toHaveAttribute("sizes", "100vw");
+    // The head is type on the canvas: no photograph behind it.
+    expect(images.find((img) => img.getAttribute("src")?.includes("hero-fog"))).toBeUndefined();
     for (const src of ["/welcome/hardware.webp", "/welcome/bloch.webp"]) {
       const img = images.find((el) => el.getAttribute("src") === src);
       expect(img).toBeDefined();

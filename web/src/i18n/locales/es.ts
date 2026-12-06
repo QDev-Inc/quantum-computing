@@ -7,6 +7,9 @@ import type { TranslationDict } from "../types";
 export const es: TranslationDict = {
   nav: {
     brand: "Quantum Learner",
+    product: "Learn",
+    site: "Sitio",
+    qdev: "QDEV",
     playground: "Playground",
     runbook: "Runbook",
     credentials: "Credenciales",
@@ -26,8 +29,8 @@ export const es: TranslationDict = {
     languageMenu: "Elegir idioma",
   },
   footer: {
-    tagline: "{{site}} — aprender computación cuántica con Amazon Braket.",
-    builtWith: "Altivum Inc. — construido con Amazon Braket.",
+    copyright: "© 2026 QDEV INC",
+    qdevHome: "QDEV, inicio",
     ariaLabel: "Pie de página",
   },
   foundingTen: {
@@ -160,15 +163,11 @@ export const es: TranslationDict = {
     signUpSoon: "Registro próximamente",
     exploreCurriculum: "Explorar el currículo",
     poweredBy: "Impulsado por",
-    startHere: "Empieza aquí",
-    dialLabel: "Secciones del currículo en el dial",
     hudLive: "Simulador en vivo · en el navegador",
     hudCounts: "{{sections}} secciones · {{notebooks}} cuadernos",
     badgeFree: "Gratis",
     badgeInBrowser: "En el navegador",
     badgeNoInstall: "Sin instalación",
-    dialOpenSection: "Abrir la sección",
-    dialClose: "Cerrar",
     notebooksCount: {
       one: "{{count}} cuaderno",
       other: "{{count}} cuadernos",
