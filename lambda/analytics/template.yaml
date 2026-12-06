@@ -50,7 +50,7 @@ Parameters:
     Default: 30
   AlertEmail:
     Type: String
-    Default: hq@quantumlearner.dev
+    Default: info@quantumdev.io
     Description: >
       Operator email for the human notification path. Receives every CloudWatch
       alarm in this stack. Each SNS email subscription must be confirmed once

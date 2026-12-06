@@ -99,7 +99,7 @@ const noisePct = (shots: number) => (100 / (2 * Math.sqrt(shots))).toFixed(1);
  * this string to it, so renaming that heading reddens the suite instead of quietly
  * breaking the one link the terminal state has.
  */
-export const REPO_URL = "https://github.com/AltivumInc-Admin/quantum-computing";
+export const REPO_URL = "https://github.com/QDev-Inc/quantum-computing";
 export const README_QUICKSTART_ANCHOR = "path-c--full-workspace-aws-braket-real-hardware";
 
 /**

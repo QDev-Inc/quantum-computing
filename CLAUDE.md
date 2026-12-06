@@ -8,23 +8,28 @@ fundamentals (01-foundations) through
 production hybrid quantum-classical workloads (06-hybrid-jobs), with focused tracks on
 Quantum Machine Learning and Quantum Chemistry.
 
-## Project email addresses
+## Email addresses and domains
 
-This project has **two** addresses on its own domain, and they are not
-interchangeable. Neither is the founder's Altivum address.
+**Changed 2026-12-06. `quantumdev.io` is the only domain.** `quantumlearner.dev`
+is no longer registered to this project (founder, 2026-12-06), so every address
+on it is dead: `hq@`, `christian.perez@`, and the four AWS root addresses
+`aws-prod@`, `aws-dev@`, `braket@` and `hq@quantumlearner.dev`. Nothing may
+default to, notify, or name an address on that domain or on an Altivum domain.
 
 | Address | Use |
 |---|---|
-| `hq@quantumlearner.dev` | **Business / operational.** Automated mail: SNS alarm notifications, signup alerts, anything a system sends. Prefer this for `AlertEmail` parameters — it survives a person being unavailable. |
-| `christian.perez@quantumlearner.dev` | **Project-specific personal.** Correspondence addressed to a human about this project. |
+| `info@quantumdev.io` | QDEV's address for privacy questions and for alarms, as in `qdev-home`. It is the `AlertEmail` default of every template here and the contact on the privacy page. |
+| `support@quantumdev.io` | QDEV's reply-to for mail sent to members. |
 
-- **`christian.perez@altivum.io` is the ALTIVUM address, not this project's.** It is
-  still the default of the `AlertEmail` parameter in five Lambda templates
-  (`tutor`, `sync`, `qpu`, `review-email`, `stripe`) and in
-  `infra/workspace/cognito.yaml`, and it is the contact address rendered on the
-  public privacy page. Those are deliberate leftovers, not decisions — migrate one
-  when you are already deploying that stack, never as a drive-by.
-  `lambda/analytics` was moved to `hq@` on 2026-08-23 and is the pattern to follow.
+Do not invent an address. If work needs one that is not in this table, ask the
+founder to create it first.
+
+- **The four Delta Centric member accounts still carry root emails on the dead
+  domain** (QL-Prod, QL-Dev, Braket Workloads, Quantum Learner - HQ). Mail to
+  them goes nowhere, so a root password reset by email is impossible. The
+  organization's management account can change a member account's root email
+  from the AWS Organizations console; that, or closing an account that is no
+  longer needed, is owed for each of the four.
 - **An SNS email subscription delivers NOTHING until it is confirmed** from the
   inbox, once, per topic. Changing `AlertEmail` and redeploying replaces the
   subscription, which means the new address starts unconfirmed and the alarms go
@@ -33,23 +38,13 @@ interchangeable. Neither is the founder's Altivum address.
   `PendingConfirmation` subscription ARN is the symptom for the first 48 hours.
   **After 48 hours SNS deletes the unconfirmed subscription**, and the symptom
   becomes an EMPTY list while every alarm still reads OK/ALARM normally; a
-  later stack update does NOT recreate it. That is exactly what happened to all
-  eight QL-Prod alarm topics between 2026-08-30 and 2026-09-02. Re-subscribe
-  with `aws sns subscribe` and confirm the same day, from the API
-  (`aws sns confirm-subscription --token` with the token in the email) rather
-  than waiting on a click.
-- **`INTERNAL_DOMAIN` in `infra/workspace/cognito.yaml` is still `altivum.ai`.** It
-  is what the signup alert uses to say "internal account, does not occupy a
-  founding-cohort slot". A future `@quantumlearner.dev` team account would be
-  reported as an external signup. **The alerter IS deployed** — in QL-Prod
-  since 2026-08-29 as the pool's PostConfirmation trigger, inside the
-  `quantum-workspace-auth` stack — and has delivered since 2026-09-02; until
-  then every invocation died at load (an ESM `import` inside a CommonJS
-  `Code.ZipFile`), so no alert was ever sent and the decision is overdue, not
-  pending a deploy.
-- This repo is PUBLIC. These addresses are already published (the privacy page
-  renders one), so naming them here discloses nothing new — but do not add a
-  personal address that is not already public.
+  later stack update does NOT recreate it. Re-subscribe with `aws sns subscribe`
+  and confirm the same day.
+- **Any stack still deployed from before the move notifies a dead address**
+  (the earlier defaults were `hq@quantumlearner.dev` and an Altivum address).
+  Its alarms are silent until it is redeployed or its topic is re-subscribed.
+- This repo is PUBLIC. Do not add a personal address that is not already
+  published.
 
 ## AWS — this project runs under Delta Centric, not Altivum
 
@@ -70,6 +65,10 @@ Delta Centric Org (management)
         ├── Braket Workloads      braket@quantumlearner.dev     (created 2026-08-27)
         └── Quantum Learner - HQ  hq@quantumlearner.dev         (created 2026-08-25)
 ```
+
+The root emails in that tree are on `quantumlearner.dev`, which is gone (see
+"Email addresses and domains" above). They are shown as recorded, not as
+working addresses.
 
 **The intended split** (founder, 2026-08-27):
 
@@ -97,10 +96,11 @@ Name the account, never "Quantum Learner" — four accounts in this OU answer to
   `QDev-Inc/qdev-home`). The code names the new origin; the AWS side (domain
   association, DNS, Cognito callback URLs, CORS redeploys) is NOT done and is
   listed in `docs/learn-quantumdev-io-cutover.md`. qdev-home's PRODUCT.md records
-  every `.dev` domain as retired on 2026-10-31, which contradicts the "vanity
-  domains are PERMANENT" paragraph below and puts the four AWS root-email MX
-  records in doubt. Treat the paragraph below as history until someone with AWS
-  access confirms what still resolves. Founder decisions of 2026-12-06:
+  every `.dev` domain as retired on 2026-10-31, and the founder confirmed on
+  2026-12-06 that `quantumlearner.dev` is gone. The "vanity domains are
+  PERMANENT" paragraph below is therefore history: no redirect from an earlier
+  address exists, and the mail those domains carried is dead. Founder decisions
+  of 2026-12-06:
   - **The site is drawn in the Quantum Design System**, fully monochrome. See
     "Design system" below and `web/DESIGN.md`.
   - **Accounts start from a clean slate.** Learners sign in with their QDEV

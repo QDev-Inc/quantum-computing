@@ -5,9 +5,12 @@ import { useLocale } from "@/i18n";
 // Bumped 2026-09-04 with the aggregate-telemetry amendment: "What we store"
 // gained storeAggregates and "Retention" now says what happens to the host's
 // access logs. A policy change nobody can date is a policy change nobody can
-// audit, so this moves whenever privacyUi's claims do.
-const LAST_UPDATED = "2026-09-04";
-const CONTACT_EMAIL = "christian.perez@altivum.io";
+// audit, so this moves whenever privacyUi's claims do. Bumped 2026-12-06 when
+// the contact address became QDEV's.
+const LAST_UPDATED = "2026-12-06";
+// QDEV's address for anything about privacy, the one quantumdev.io's own
+// privacy page gives.
+const CONTACT_EMAIL = "info@quantumdev.io";
 
 export function PrivacyPageContent() {
   const { t } = useLocale();

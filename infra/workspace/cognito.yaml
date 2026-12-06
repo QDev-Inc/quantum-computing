@@ -1,3 +1,8 @@
+# RETIRED ARRANGEMENT, 2026-12-06. Learners sign in with their QDEV account,
+# the member pool QDev-Inc/qdev-home declares in infra/accounts.yaml, and no
+# account from the pool this template creates carries over. The template is
+# kept as the record of a stack that may still be deployed; do not deploy it
+# anew. See docs/learn-quantumdev-io-cutover.md.
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   The Quantum Workspace — Cognito user pool + public SPA app client + hosted
@@ -29,7 +34,7 @@ Parameters:
       sign-in rather than failing loudly.
   AlertEmail:
     Type: String
-    Default: christian.perez@altivum.io
+    Default: info@quantumdev.io
     Description: >
       Where new-signup alerts are sent. AWS emails a confirmation link to this
       address on first deploy; the subscription stays PendingConfirmation (and

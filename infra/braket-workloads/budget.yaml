@@ -29,7 +29,7 @@ Parameters:
     Description: Monthly USD ceiling for Braket spend in this account.
   AlertEmail:
     Type: String
-    Default: hq@quantumlearner.dev
+    Default: info@quantumdev.io
 
 Resources:
   SpendTopic:

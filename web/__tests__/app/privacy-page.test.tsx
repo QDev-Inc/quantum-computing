@@ -126,14 +126,15 @@ describe("PrivacyPage", () => {
   it("points at the real deletion control and gives a contact", () => {
     renderPrivacy();
     expect(screen.getByText(/delete account/i)).toBeInTheDocument();
-    const mail = screen.getByRole("link", { name: /christian\.perez@altivum\.io/ });
-    expect(mail).toHaveAttribute("href", "mailto:christian.perez@altivum.io");
+    const mail = screen.getByRole("link", { name: /info@quantumdev\.io/ });
+    expect(mail).toHaveAttribute("href", "mailto:info@quantumdev.io");
   });
 
   it("carries its last-updated date", () => {
     renderPrivacy();
     // Moves with the claims. Amended 2026-09-04 to disclose the aggregate
-    // telemetry; a policy change nobody can date is one nobody can audit.
-    expect(screen.getByText(/last updated 2026-09-04/i)).toBeInTheDocument();
+    // telemetry, and 2026-12-06 when the contact address became QDEV's. A
+    // policy change nobody can date is one nobody can audit.
+    expect(screen.getByText(/last updated 2026-12-06/i)).toBeInTheDocument();
   });
 });

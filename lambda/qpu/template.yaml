@@ -61,7 +61,7 @@ Parameters:
     Default: 30
   AlertEmail:
     Type: String
-    Default: christian.perez@altivum.io
+    Default: info@quantumdev.io
     Description: >
       Operator email for the human notification path. Receives budget threshold
       crossings, kill-switch trips, and every CloudWatch alarm in this stack.

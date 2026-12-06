@@ -67,7 +67,7 @@ Parameters:
       instead of the Lambda-auto-created group's never-expire default.
   AlertEmail:
     Type: String
-    Default: christian.perez@altivum.io
+    Default: info@quantumdev.io
     Description: >
       Operator email for the human notification path. Receives every CloudWatch
       alarm in this stack. Each SNS email subscription must be confirmed once

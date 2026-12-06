@@ -101,6 +101,24 @@ These are separate pieces of work, in this order.
 3. **Billing.** Record the new Stripe account's id in `scripts/stripe/lib/accounts.mjs` and `CLAUDE.md`, provision its sandbox with `scripts/stripe/provision-sandbox.mjs`, and run both parity checks before the store opens. The rules in `CLAUDE.md` under "Monetization" still apply.
 4. **Hardware.** The Braket workload account and its spend fences are unchanged by the move. Whether they stay under the Delta Centric organization is undecided.
 
-## One thing to check now
+## Addresses and subdomains
 
-`quantumlearner.dev` carried the mail for the root address of four AWS accounts (`hq@`, `braket@`, `aws-prod@`, `aws-dev@`), and that mail is how those accounts are recovered. If the domain's registration or its mail records lapsed when it was retired, those accounts can no longer be recovered by email, and every alarm that notifies `hq@quantumlearner.dev` goes nowhere. Send a test message to each address. If one bounces, change that account's root email before anything else.
+`quantumdev.io` is the only domain. `quantumlearner.dev` is no longer registered to the project, so every address on it is dead.
+
+**Subdomains.** One is needed now: `learn.quantumdev.io`, created by step 2 or 3 above. None of the backends needs a name of its own; each is reached at an address AWS gives it. Review reminder emails, when they are switched on, need a sending domain that Amazon SES has verified. `updates.quantumdev.io` already sends QDEV's member mail through another provider, so either verify it with SES as well or give reminders a subdomain of their own.
+
+**Email addresses.** The repository now uses only addresses QDEV already has.
+
+| Address | Used for | Exists |
+| --- | --- | --- |
+| `info@quantumdev.io` | The privacy page's contact, and the default recipient of every alarm | Yes, per `qdev-home` |
+| `support@quantumdev.io` | Reply-to on mail to members | Yes, per `qdev-home` |
+
+A separate address for alarms, such as `alerts@quantumdev.io`, would keep them out of the inbox people write to. If you create one, set it as `AlertEmail` when each stack is deployed.
+
+**The four AWS accounts.** QL-Prod, QL-Dev, Braket Workloads and Quantum Learner - HQ have root emails on the dead domain. A root password reset by email is impossible for them until that changes. For each one, either:
+
+- change its root email from the Delta Centric management account (the AWS Organizations console can update a member account's root user email); the new address must be one no other AWS account uses, so four are needed, for example `aws-prod@`, `aws-dev@`, `aws-braket@` and `aws-hq@quantumdev.io`, or aliases of one mailbox; or
+- close the account from the management account if Learn will run in the QDEV account and nothing in it is still needed.
+
+**Other logins.** Any outside service that signs in or recovers with a `quantumlearner.dev` address needs a new one: check the Stripe login, the Google Cloud project that holds the sign-in client, the password vault, and the domain registrar.

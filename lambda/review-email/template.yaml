@@ -16,7 +16,7 @@ Parameters:
     Description: The lambda/sync progress table (owned by quantum-workspace-sync).
   FromAddress:
     Type: String
-    Description: Verified SES sender, e.g. reviews@altivum.ai (domain must be SES-verified + out of the sandbox).
+    Description: Verified SES sender on a quantumdev.io subdomain (the domain must be SES-verified and out of the sandbox).
   SiteUrl:
     Type: String
     Default: https://learn.quantumdev.io
@@ -46,7 +46,7 @@ Parameters:
     Description: Production origin allowed by the prefs API CORS.
   AlertEmail:
     Type: String
-    Default: christian.perez@altivum.io
+    Default: info@quantumdev.io
     Description: Receives a CloudWatch alarm email whenever a reminder send fails.
 
 Resources:

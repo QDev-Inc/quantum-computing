@@ -1,3 +1,8 @@
+# RETIRED DOMAIN, 2026-12-06. quantumlearner.dev is no longer registered to this
+# project, so the hosted zone this template declares answers for nothing and
+# carries no mail. The template is kept as the record of a stack that may still
+# be deployed in the Quantum Learner - HQ account; do not deploy it anew.
+# Everything now lives on quantumdev.io.
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   quantum-hq-foundations: shared services for the Quantum Learner OU, deployed
@@ -11,8 +16,8 @@ Description: >
 Parameters:
   AlertEmail:
     Type: String
-    Default: hq@quantumlearner.dev
-    Description: Budget notifications. hq@ is the business/automated address.
+    Default: info@quantumdev.io
+    Description: Budget notifications.
   MonthlyOuBudget:
     Type: Number
     Default: 200
