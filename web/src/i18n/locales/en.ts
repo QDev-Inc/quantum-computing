@@ -161,6 +161,12 @@ export const en: TranslationDict = {
     signIn: "Sign in",
     signUpSoon: "Sign-up coming soon",
     exploreCurriculum: "Explore the curriculum",
+    sceneFridgeAlt:
+      "A dilution refrigerator, the cooling stage of a superconducting quantum computer: five stacked plates joined by posts, with coils and cables between them",
+    sceneBlochAlt:
+      "A wireframe Bloch sphere with a state vector pointing from its centre to its surface, above concentric ripples",
+    sceneMotionPause: "Pause motion",
+    sceneMotionPlay: "Play motion",
     poweredBy: "Powered by",
     hudLive: "Simulator live · in-browser",
     hudCounts: "{{sections}} sections · {{notebooks}} notebooks",

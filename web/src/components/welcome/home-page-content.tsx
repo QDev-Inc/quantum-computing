@@ -7,7 +7,8 @@ import { isAuthConfigured } from "@/lib/auth-config";
 import { pitchFor } from "@/lib/section-pitch";
 import { CurriculumGrid } from "@/components/curriculum-grid";
 import { WelcomeHero } from "@/components/welcome/hero";
-import { Band, BandImage, type FeatureBandProps } from "@/components/welcome/band";
+import { Band, type FeatureBandProps } from "@/components/welcome/band";
+import { SceneFrame } from "@/components/welcome/scene-frame";
 import { TutorMock } from "@/components/welcome/tutor-mock";
 import { PlaygroundMock } from "@/components/welcome/playground-mock";
 import { useLocale } from "@/i18n";
@@ -93,12 +94,7 @@ export function HomePageContent({
       body: t("home.bandHardwareBody"),
       href: "/runbook",
       linkLabel: t("home.bandHardwareCta"),
-      visual: (
-        <BandImage
-          src="/welcome/hardware.webp"
-          alt="The dilution refrigerator of a superconducting quantum computer, its stacked plates and wiring lit against darkness"
-        />
-      ),
+      visual: <SceneFrame kind="fridge" label={t("home.sceneFridgeAlt")} />,
       flip: true,
     },
     {
@@ -110,12 +106,7 @@ export function HomePageContent({
       }),
       href: "#curriculum",
       linkLabel: t("home.bandCurriculumCta"),
-      visual: (
-        <BandImage
-          src="/welcome/bloch.webp"
-          alt="A wireframe Bloch sphere drawn in fine lines with a state-vector arrow, above faint interference ripples"
-        />
-      ),
+      visual: <SceneFrame kind="bloch" label={t("home.sceneBlochAlt")} />,
     },
     {
       kicker: t("home.bandTutorKicker"),

@@ -56,7 +56,7 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     shipped: "2026-12-06",
     kind: "improved",
     title: "Quantum Learner is now Learn, on quantumdev.io",
-    body: "The site has moved to learn.quantumdev.io and now shares one look with the rest of QDEV: black and white, thin lines, and the QDEV mark in the corner. Light is the default, and the dark theme is one click away at the top right. Every lesson and widget works as before. Circuit diagrams, charts and code are drawn in one ink, so nothing on the page depends on telling two colours apart.",
+    body: "The site has moved to learn.quantumdev.io and now shares one look with the rest of QDEV: black and white, thin lines, and the QDEV mark in the corner. Light is the default, and the dark theme is one click away at the top right. Every lesson and widget works as before. The two photographs on the home page are now 3D figures, a dilution refrigerator and a Bloch sphere, that turn slowly and can be paused. Circuit diagrams, charts and code are drawn in one ink, so nothing on the page depends on telling two colours apart.",
     href: "/",
   },
   {

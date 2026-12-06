@@ -1,5 +1,7 @@
 # The Instrument, after dark — design-system application
 
+> **Superseded on 2026-12-06.** This is a dated record of the black-and-gold "Instrument" theme. The site now uses the Quantum Design System, the system quantumdev.io uses, and none of the palette, type or component rules below still apply. The current design is in [`web/DESIGN.md`](../web/DESIGN.md).
+
 **Date:** 2026-08-23 · **Branch:** `feat/instrument-after-dark` · **Scope:** the whole product (`web/`), brand assets, guard tests, design-sync inputs.
 
 The commissioned design system ("Quantum Learner Design System", delivered via the claude.ai design project *Logo review and iteration*) re-grounds the product's existing Instrument language — smoke-and-glass surfaces, signal-not-surface accent, Sora + Geist type — in a new brand palette: **racing green, gold, oxblood, abyss, silver**. This document records how the entirety of that system was applied.

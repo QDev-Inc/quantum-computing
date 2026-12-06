@@ -1,112 +1,106 @@
-# Moving Quantum Learner to learn.quantumdev.io
+# Putting Learn on learn.quantumdev.io
 
-Status: code prepared 2026-12-06. Nothing in AWS has been changed. The session
-that prepared this had no AWS credentials and could not reach any deployed
-site, so every statement below about deployed state is a thing to check.
+Status on 2026-12-06: the code names `https://learn.quantumdev.io` as its address and is drawn in the Quantum Design System. Nothing in AWS has been changed. The session that prepared this had no AWS credentials and could not reach any deployed site, so every statement below about deployed state is something to check, not something known.
 
-Quantum Learner becomes the Learn product of QDEV. Its canonical address is
-`https://learn.quantumdev.io`. The `.dev` domains (`quantumenv.dev`,
-`quantumlearner.dev`) were retired on 2026-10-31 according to the qdev-home
-repository's PRODUCT.md.
+## What is decided
 
-## What the code change does
+The founder decided these on 2026-12-06.
 
-- `web/src/lib/site.ts` `SITE_URL`, which feeds canonical links, the sitemap,
-  robots and social cards.
-- The `SiteOrigin` / `SiteUrl` parameter defaults of the tutor, sync, qpu,
-  stripe and review-email stacks, and of `infra/workspace/cognito.yaml`.
-- The analytics stack's `SiteHost` and `AmplifyDomain` defaults, and
-  `SITE_HOST` in `lambda/analytics/classify.mjs`.
+- **Address.** `learn.quantumdev.io`. The `.dev` domains were retired on 2026-10-31.
+- **Accounts start from a clean slate.** Learners sign in with their QDEV account. No account from an earlier user pool carries over, so there is no migration of users, progress, wallets or badges.
+- **Billing moves to a different Stripe account.** The account ids in `CLAUDE.md` and `scripts/stripe/lib/accounts.mjs` name the old one. Those scripts refuse a mismatched account, which is the right behaviour until the new id is recorded.
+- **Hold the merge.** Amplify builds `main`. Merge pull request #274 once the name resolves, or as the first build of a new app (step 2 below).
 
-A template default changes nothing until its stack is deployed.
+## What the site needs to run
 
-## Do not merge before step 3
+The site is a static export. With no build-time settings it runs in full: every lesson, the in-browser notebooks, the playground and the glossary, with progress kept in the browser. Sign-in reads "coming soon", the tutor is hidden, and the store is closed. Each backend switches on later through one build-time setting.
 
-Amplify deploys the web app from `main`. Once merged, every page declares
-`learn.quantumdev.io` as its canonical address. Merge when that name resolves.
+| Setting | Switches on |
+| --- | --- |
+| `NEXT_PUBLIC_COGNITO_USER_POOL_ID`, `_CLIENT_ID`, `_DOMAIN`, `NEXT_PUBLIC_AWS_REGION` | Sign-in and the account wall |
+| `NEXT_PUBLIC_SYNC_URL` | Progress sync across devices |
+| `NEXT_PUBLIC_TUTOR_URL` | The lesson tutor |
+| `NEXT_PUBLIC_QPU_URL` | Hardware submission |
+| `NEXT_PUBLIC_REVIEW_PREFS_URL` | Review reminder emails |
+| `NEXT_PUBLIC_BILLING_URL` | The store |
 
-## Steps, in order
+So the name can resolve before any backend exists.
 
-Pass `--profile` on every command. Resolve account ids by name at run time.
+## The steps
 
-### 1. Find out what is deployed
+`quantumdev.io`'s DNS zone is in Route 53, in the AWS account that serves quantumdev.io (the `qdev` CLI profile; its stack is `qdev-dns-quantumdev-io`). An Amplify app in that same account can write its own DNS records. An app in any other account cannot, and its records are added by hand.
+
+### 1. Decide where the app runs
+
+Check whether the earlier deployment still exists:
 
 ```sh
 aws amplify list-apps --profile ql-prod --region us-east-2 \
-  --query 'apps[].{id:appId,name:name,domain:defaultDomain}'
-aws amplify list-domain-associations --app-id <appId> --profile ql-prod --region us-east-2 \
-  --query 'domainAssociations[].{domain:domainName,status:domainStatus,subs:subDomains[].subDomainSetting.prefix}'
-aws cloudformation list-stacks --profile ql-prod --region us-east-2 \
-  --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE --query 'StackSummaries[].StackName'
+  --query 'apps[].{id:appId,name:name,repo:repository,domain:defaultDomain}'
 ```
 
-If the app is gone from QL-Prod, stop here: it needs a fresh deployment and
-the steps below need the new account's profile.
+- **If it is gone, or you want a clean start (recommended):** create a new app in the QDEV account. Go to step 2.
+- **If it exists and you want to keep it:** go to step 3.
 
-### 2. Attach the name
+A clean start fits the other decisions. The earlier app is tied to the old user pool, the old Stripe account and a repository address that has since moved.
 
-`quantumdev.io`'s zone belongs to the `qdev-dns-quantumdev-io` stack, whose
-template is in neither repository. Find which account holds it first.
+### 2. A new app in the QDEV account
+
+In the Amplify console of the QDEV account, in us-east-2:
+
+1. **Create new app**, **GitHub**, repository `QDev-Inc/quantum-computing`, branch `main`.
+2. Tick **My app is a monorepo** and enter `web` as the root directory. This sets `AMPLIFY_MONOREPO_APP_ROOT=web`. The build settings come from `amplify.yml` at the repository root; do not edit them in the console.
+3. Add no environment variables.
+4. Save and deploy. The first build takes longer than later ones because it builds the in-browser notebook environment.
+5. Open the app's `amplifyapp.com` address and check the home page, a lesson, and "Run in browser" on one notebook.
+6. **Hosting, Custom domains, Add domain.** Enter `quantumdev.io`. Remove the root and `www` rows Amplify offers, and add one subdomain: prefix `learn`, branch `main`. Because the zone is in this account, Amplify creates the certificate and the DNS records itself.
+7. Wait for the domain's status to read **Available**. Certificates have taken 7 to 15 minutes.
+
+**If Amplify refuses the domain.** quantumdev.io's own Amplify app, in this same account, already holds an association for `quantumdev.io`. AWS's documentation does not say whether a second app in the same account may hold a subdomain of that domain, and this was not tested. If step 6 is refused, add the domain as the full name instead: enter `learn.quantumdev.io` as the domain, with an empty prefix on `main`. Amplify finds no hosted zone of that exact name, so it prints two records for you to add to the `quantumdev.io` zone by hand: the certificate's validation CNAME, and `learn.quantumdev.io` as a CNAME to a CloudFront name. From the command line:
 
 ```sh
-aws amplify create-domain-association --app-id <appId> --domain-name quantumdev.io \
+aws amplify create-domain-association --app-id <new app id> --domain-name learn.quantumdev.io \
+  --sub-domain-settings prefix=,branchName=main --profile qdev --region us-east-2
+aws amplify get-domain-association --app-id <new app id> --domain-name learn.quantumdev.io \
+  --profile qdev --region us-east-2 \
+  --query 'domainAssociation.{status:domainStatus,cert:certificateVerificationDNSRecord,subs:subDomains}'
+```
+
+### 3. Keeping the earlier app (another account)
+
+```sh
+aws amplify create-domain-association --app-id <app id> --domain-name quantumdev.io \
   --sub-domain-settings prefix=learn,branchName=main --profile ql-prod --region us-east-2
-aws amplify get-domain-association --app-id <appId> --domain-name quantumdev.io \
+aws amplify get-domain-association --app-id <app id> --domain-name quantumdev.io \
   --profile ql-prod --region us-east-2 \
   --query 'domainAssociation.{status:domainStatus,cert:certificateVerificationDNSRecord,subs:subDomains}'
 ```
 
-Write the two records it returns (the certificate validation CNAME and
-`learn.quantumdev.io CNAME <cloudfront target>`) into the `quantumdev.io`
-zone. If quantumdev.io is itself an Amplify app with that domain associated
-in another account, the association must be created so the two coexist: each
-account proves ownership with its own certificate. Wait for `AVAILABLE`.
+Amplify in this account cannot write to the zone. Add the two records it prints to the `quantumdev.io` zone from the QDEV account, then wait for **Available**. AWS treats this as a cross-account association and verifies ownership by itself when the request names a subdomain, as this one does. If it answers "The requested domain cannot be used by this AWS account", follow "I get a 400 error for cross-account domain association" in Amplify's custom-domain troubleshooting page. Point the app at `QDev-Inc/quantum-computing` if it still builds from the repository's earlier address, and clear its `NEXT_PUBLIC_COGNITO_*` settings so the site does not offer sign-in to the retired user pool.
 
-### 3. Verify, then merge
+### 4. Check it
 
 ```sh
-curl -sI https://learn.quantumdev.io/ | head -5
-curl -sI https://learn.quantumdev.io/never-requested-$RANDOM | grep -i x-cache   # expect Miss
+curl -sI https://learn.quantumdev.io/ | head -5                                    # 200
+curl -sI https://learn.quantumdev.io/never-requested-$RANDOM | grep -i x-cache    # Miss
 ```
 
-Merge the pull request once both answer.
+Then open it in a browser: the home page, one lesson in each theme, the playground, and one notebook in the browser.
 
-### 4. Sign-in
+### 5. Tell the rest of QDEV
 
-This step is for the current Quantum Learner user pool. The decision of
-2026-12-06 is that learners will sign in with their QDEV account; that
-migration is separate work, and until it lands the current pool must accept
-the new origin.
+- In `qdev-home`, the home page lists Learn as coming soon and `PRODUCT.md` names `learner.quantumdev.io`. Both become `learn.quantumdev.io`, and the nav's Learn link returns.
+- Set the date of the newest entry in `web/src/lib/changelog.ts` and its Spanish twin to the day the site answered on the new name.
 
-- Add `https://learn.quantumdev.io/auth/callback` to the callback and logout
-  URLs of the live app client, alongside the existing entries. Do this on the
-  client directly. Do not deploy `cognito.yaml` with a new `SiteUrl` to do it:
-  the template declares one URL and would remove the others.
-- Add the same redirect URI to the Google OAuth client.
-- Sign in once for real with email and once with Google.
+## After the name resolves
 
-### 5. Backends
+These are separate pieces of work, in this order.
 
-Each stack's CORS allows one origin. Deploy `quantum-tutor`, `quantum-sync`,
-`quantum-qpu-submit`, `quantum-stripe`, `quantum-review-email` and
-`quantum-analytics` with the new origin (see each `lambda/*/README.md`), and
-check one request from the new site reaches each. For analytics, `SiteHost`
-and `AmplifyDomain` move together; a stale `SiteHost` reports zero visitors
-without raising an alarm.
+1. **Sign-in with a QDEV account.** QDEV's member accounts are a Cognito user pool in the QDEV account (`infra/accounts.yaml` in `qdev-home`). Learn needs an app client on that pool with `https://learn.quantumdev.io/auth/callback` as its callback and logout address, and the four `NEXT_PUBLIC_COGNITO_*` settings pointing at it. `infra/workspace/cognito.yaml` in this repository creates a pool of its own and is not the path any more.
+2. **Sync, tutor, review emails.** Deploy each stack fresh in the account that will run Learn, with `SiteOrigin=https://learn.quantumdev.io` (now the default) and the QDEV pool as its authorizer. Then set the matching `NEXT_PUBLIC_*` setting and rebuild.
+3. **Billing.** Record the new Stripe account's id in `scripts/stripe/lib/accounts.mjs` and `CLAUDE.md`, provision its sandbox with `scripts/stripe/provision-sandbox.mjs`, and run both parity checks before the store opens. The rules in `CLAUDE.md` under "Monetization" still apply.
+4. **Hardware.** The Braket workload account and its spend fences are unchanged by the move. Whether they stay under the Delta Centric organization is undecided.
 
-### 6. Announce and link
+## One thing to check now
 
-- Add a changelog entry in `web/src/lib/changelog.ts` and its twin in
-  `changelog-es.ts`, dated the day the site answered on the new name.
-- In qdev-home: the home page lists Learn as coming soon and PRODUCT.md
-  names `learner.quantumdev.io`. Both need `learn.quantumdev.io`.
-- Stripe: before the storefront opens, the live webhook endpoint and Checkout
-  return URLs must name the new origin.
-
-## Open risk to check today
-
-`quantumlearner.dev` carried the MX for the root email of four AWS accounts
-(`hq@`, `braket@`, `aws-prod@`, `aws-dev@`), which is also how those accounts
-are recovered. If that domain was retired, confirm each account's root email
-still receives mail, or change it, before anything else. Every `AlertEmail`
-default that names `hq@quantumlearner.dev` is in the same position.
+`quantumlearner.dev` carried the mail for the root address of four AWS accounts (`hq@`, `braket@`, `aws-prod@`, `aws-dev@`), and that mail is how those accounts are recovered. If the domain's registration or its mail records lapsed when it was retired, those accounts can no longer be recovered by email, and every alarm that notifies `hq@quantumlearner.dev` goes nowhere. Send a test message to each address. If one bounces, change that account's root email before anything else.

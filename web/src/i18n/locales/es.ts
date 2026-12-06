@@ -162,6 +162,12 @@ export const es: TranslationDict = {
     signIn: "Iniciar sesión",
     signUpSoon: "Registro próximamente",
     exploreCurriculum: "Explorar el currículo",
+    sceneFridgeAlt:
+      "Un refrigerador de dilución, la etapa de enfriamiento de una computadora cuántica superconductora: cinco placas apiladas unidas por postes, con bobinas y cables entre ellas",
+    sceneBlochAlt:
+      "Una esfera de Bloch en malla de alambre con un vector de estado que va del centro a la superficie, sobre ondas concéntricas",
+    sceneMotionPause: "Pausar movimiento",
+    sceneMotionPlay: "Reanudar movimiento",
     poweredBy: "Impulsado por",
     hudLive: "Simulador en vivo · en el navegador",
     hudCounts: "{{sections}} secciones · {{notebooks}} cuadernos",

@@ -100,11 +100,21 @@ Name the account, never "Quantum Learner" — four accounts in this OU answer to
   every `.dev` domain as retired on 2026-10-31, which contradicts the "vanity
   domains are PERMANENT" paragraph below and puts the four AWS root-email MX
   records in doubt. Treat the paragraph below as history until someone with AWS
-  access confirms what still resolves. Two founder decisions of 2026-12-06:
-  learners will sign in with their QDEV account (migration not started), and
-  the site is being restyled to the Quantum Design System (`tokens/` and
-  `DESIGN.md` in qdev-home), fully monochrome, which supersedes the "Design
-  system" section of this file once it lands.
+  access confirms what still resolves. Founder decisions of 2026-12-06:
+  - **The site is drawn in the Quantum Design System**, fully monochrome. See
+    "Design system" below and `web/DESIGN.md`.
+  - **Accounts start from a clean slate.** Learners sign in with their QDEV
+    account (the member pool in `qdev-home`'s `infra/accounts.yaml`). No account
+    from an earlier user pool carries over, so nothing is migrated: not users,
+    progress, wallets or badges. `infra/workspace/cognito.yaml` and every note
+    in this file about the QL-Prod pool describe the retired arrangement.
+  - **Billing moves to a different Stripe account.** The ids under "Stripe
+    account" below name the old one. Until the new id is recorded there and in
+    `scripts/stripe/lib/accounts.mjs`, the Stripe scripts refuse to act, which
+    is correct. The monetization RULES below are unchanged.
+  - The site needs no backend to run: with no `NEXT_PUBLIC_*` setting it is the
+    whole curriculum with progress kept in the browser. The cutover document
+    lists which setting switches on which backend.
 - **Deployed reality as of 2026-08-31: the platform RUNS on QL-Prod and its
   canonical domain is `learner.quantumenv.dev`** (the Quantum Env platform
   subdomain — see the quantum-env repo's `docs/platform-subdomain-migration.md`).
@@ -497,11 +507,15 @@ bound to the token file by a test), the 3D Bloch sphere's ring grey, and the
 browser-chrome `themeColor` in `layout.tsx` (also bound by a test). The social
 card is rendered from `scripts/og/share-card.html` by `scripts/og/render.mjs`.
 
+**The home page's 3D figures** (`web/src/components/welcome/scenes.tsx`) are
+three.js: a dilution refrigerator and a Bloch sphere, in ink, turning at the
+QDEV mark's speed, with a pause control. `scene-frame.tsx` owns loading,
+visibility, the pause and the still that stands in before three.js loads. After
+changing a scene, re-render the stills with `scripts/scenes/render-posters.mjs`.
+
 **Still owed.** The signed-in nav (the account menu beside the links) has not
-been looked at with a real session. The two home-page photographs are shown in
-greyscale rather than replaced. `.glass` is now simply the card recipe (a
-surface and a 1px outline) and keeps its old name. `README.md` and
-`docs/instrument-after-dark.md` still describe the retired theme.
+been looked at with a real session. `.glass` is now simply the card recipe (a
+surface and a 1px outline) and keeps its old name.
 
 The two claude.ai projects named "Quantum Learner Design System"
 (`eefe2a41-…` generated, `ed6de090-…` commissioned) and the `make design-sync`

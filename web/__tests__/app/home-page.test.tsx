@@ -205,17 +205,33 @@ describe("HomePage (welcome page)", () => {
     expect(screen.getByText(/challenges that grade themselves/i)).toBeInTheDocument();
   });
 
-  it("has no hero image and gives feature imagery descriptive alt text", async () => {
+  it("has no hero image and names each 3D figure for assistive technology", async () => {
     await renderHome();
     const images = Array.from(document.querySelectorAll("img"));
     // The head is type on the canvas: no photograph behind it.
     expect(images.find((img) => img.getAttribute("src")?.includes("hero-fog"))).toBeUndefined();
-    for (const src of ["/welcome/hardware.webp", "/welcome/bloch.webp"]) {
-      const img = images.find((el) => el.getAttribute("src") === src);
-      expect(img).toBeDefined();
-      expect(img!.getAttribute("alt")!.length).toBeGreaterThan(20);
-      expect(img).toHaveAttribute("loading", "lazy");
+    // The two feature figures are three.js scenes. Each frame is one image to
+    // assistive technology, with a description of what it shows.
+    for (const name of [/dilution refrigerator/i, /bloch sphere/i]) {
+      const figure = screen.getByRole("img", { name });
+      expect(figure.getAttribute("aria-label")!.length).toBeGreaterThan(40);
+      // A still of the scene is in the markup, so there is something to see
+      // before three.js loads and where WebGL is missing. It is decorative
+      // inside the named frame, and loads lazily.
+      const still = figure.querySelector("img")!;
+      expect(still).toHaveAttribute("alt", "");
+      expect(still).toHaveAttribute("loading", "lazy");
+      expect(still.getAttribute("src")).toMatch(/^\/welcome\/(fridge|bloch)\.webp$/);
     }
+  });
+
+  it("does not start a 3D scene where WebGL is missing", async () => {
+    await renderHome();
+    // jsdom has no WebGL, which is also the case for some real browsers. The
+    // frame keeps its still and offers no motion control for a figure that
+    // is not moving.
+    expect(document.querySelector("canvas")).toBeNull();
+    expect(screen.queryByRole("button", { name: /pause motion/i })).not.toBeInTheDocument();
   });
 
   it("renders the playground band as a live, inert demo instead of a photo", async () => {
