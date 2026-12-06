@@ -114,7 +114,7 @@ cd lambda/qpu && npm ci && sam build
 sam deploy --stack-name quantum-qpu-submit --region us-east-2 --profile ql-prod \
   --capabilities CAPABILITY_IAM --resolve-s3 \
   --parameter-overrides ResultsBucket=amazon-braket-eu-north-1-<account> \
-    SiteOrigin=https://learner.quantumenv.dev
+    SiteOrigin=https://learn.quantumdev.io
 ```
 
 The command above shows the same-account form only. The live stack's actual

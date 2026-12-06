@@ -21,7 +21,7 @@ Parameters:
       for the Google OAuth hop. Must be globally unique within the region.
   SiteUrl:
     Type: String
-    Default: https://learner.quantumenv.dev
+    Default: https://learn.quantumdev.io
     Description: >
       Production site origin (for callback/logout URLs). Must name the LIVE
       canonical origin: a deploy that takes the default writes it straight into

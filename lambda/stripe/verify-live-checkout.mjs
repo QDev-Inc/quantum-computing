@@ -80,7 +80,7 @@ const core = createHandlerCore({
   // value here verifies a return path no learner can reach while still
   // printing PASS. It read quantum.altivum.ai — two domains dead — which is
   // exactly the failure this harness exists to catch.
-  siteOrigin: process.env.SITE_ORIGIN || "https://learner.quantumenv.dev",
+  siteOrigin: process.env.SITE_ORIGIN || "https://learn.quantumdev.io",
 });
 
 let failures = 0;

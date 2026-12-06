@@ -1,9 +1,10 @@
 // Single source for the deployed site origin. Imported by the root layout
 // (metadataBase), the sitemap, and robots so the base URL is defined once.
-// learner.quantumenv.dev is the canonical home as of the platform-subdomain
-// migration; quantumlearner.dev remains associated with the app as a vanity
-// redirect (302 soak, then 301) and quantum.altivum.ai still 301s onward.
-export const SITE_URL = "https://learner.quantumenv.dev";
+// learn.quantumdev.io is the canonical home: Quantum Learner is the Learn
+// product of QDEV (quantumdev.io). The earlier origins (learner.quantumenv.dev,
+// quantumlearner.dev, quantum.altivum.ai) are retired; see
+// docs/learn-quantumdev-io-cutover.md.
+export const SITE_URL = "https://learn.quantumdev.io";
 
 // The one brand name (PR #170's rebrand, matching the nav). Consumed by the
 // layout metadata (title, og:site_name, OG alt), the home route's titles, the
@@ -12,7 +13,7 @@ export const SITE_URL = "https://learner.quantumenv.dev";
 export const SITE_NAME = "Quantum Learner";
 
 // Branded social-share card, resolved to an absolute URL via metadataBase so
-// it works when quantum.altivum.ai 301-redirects here. Default for every
+// it works from any origin that serves the page. Default for every
 // route; pages that override openGraph must spread this back in (Next.js
 // REPLACES a page-level openGraph object, it never deep-merges) so no route
 // silently drops og:image's width/height/alt structure.

@@ -92,7 +92,20 @@ Delta Centric Org (management)
 
 Name the account, never "Quantum Learner" — four accounts in this OU answer to that.
 
-- **Deployed reality (updated 2026-08-31): the platform RUNS on QL-Prod and its
+- **Domain (updated 2026-12-06): the canonical address is `learn.quantumdev.io`.**
+  Quantum Learner is the Learn product of QDEV (quantumdev.io, repo
+  `QDev-Inc/qdev-home`). The code names the new origin; the AWS side (domain
+  association, DNS, Cognito callback URLs, CORS redeploys) is NOT done and is
+  listed in `docs/learn-quantumdev-io-cutover.md`. qdev-home's PRODUCT.md records
+  every `.dev` domain as retired on 2026-10-31, which contradicts the "vanity
+  domains are PERMANENT" paragraph below and puts the four AWS root-email MX
+  records in doubt. Treat the paragraph below as history until someone with AWS
+  access confirms what still resolves. Two founder decisions of 2026-12-06:
+  learners will sign in with their QDEV account (migration not started), and
+  the site is being restyled to the Quantum Design System (`tokens/` and
+  `DESIGN.md` in qdev-home), fully monochrome, which supersedes the "Design
+  system" section of this file once it lands.
+- **Deployed reality as of 2026-08-31: the platform RUNS on QL-Prod and its
   canonical domain is `learner.quantumenv.dev`** (the Quantum Env platform
   subdomain — see the quantum-env repo's `docs/platform-subdomain-migration.md`).
   `quantumlearner.dev` + www 301 to it, `quantum.altivum.ai` still 301s onward,

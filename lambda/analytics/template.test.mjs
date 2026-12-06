@@ -194,11 +194,11 @@ test("the alerts topic reaches a human by email, and every alarm notifies it", (
 });
 
 test("the Amplify domain parameter is the apex, which is the one that works", () => {
-  // Passing a subdomain (learner.quantumenv.dev) to GenerateAccessLogs returns
+  // Passing a subdomain (learn.quantumdev.io) to GenerateAccessLogs returns
   // NotFoundException; the association is the apex, and the subdomain is
   // selected inside the handler by x-host-header.
   const params = blocks(section(template, "Parameters"));
-  assert.match(params.AmplifyDomain.join("\n"), /Default: quantumenv\.dev\s*$/m);
+  assert.match(params.AmplifyDomain.join("\n"), /Default: quantumdev\.io\s*$/m);
 });
 
 test("the ops script reads this stack's identity rather than restating it", () => {

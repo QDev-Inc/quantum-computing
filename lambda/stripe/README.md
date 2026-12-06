@@ -132,7 +132,7 @@ sam deploy --stack-name quantum-stripe --region us-east-2 --profile ql-prod \
   --capabilities CAPABILITY_IAM --resolve-s3 \
   --parameter-overrides \
     StripeSecretName=quantum-stripe \
-    SiteOrigin=https://learner.quantumenv.dev \
+    SiteOrigin=https://learn.quantumdev.io \
     AlertEmail=<operator email>
 ```
 
