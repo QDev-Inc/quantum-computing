@@ -1,6 +1,8 @@
 # Putting Learn on learn.quantumdev.io
 
-Status on 2026-12-06: the code names `https://learn.quantumdev.io` as its address and is drawn in the Quantum Design System. Nothing in AWS has been changed. The session that prepared this had no AWS credentials and could not reach any deployed site, so every statement below about deployed state is something to check, not something known.
+Status on 2026-12-07: **live.** `https://learn.quantumdev.io` serves the site from a new Amplify app in the QDEV account, built from `main` with no environment variables, so it runs with no backend. The founder followed step 2 below, and Amplify accepted `learn` as a subdomain (step 6) without the fallback. Checked from outside on 2026-12-07: the home page, a section page, the playground, the glossary and the privacy page answer 200 in both themes with no console errors and no third-party requests, both 3D figures draw, and `01-first-circuit.ipynb` runs to its expected output under Pyodide.
+
+What follows is kept as the record of how it was done, and as the steps for a rebuild. "After the name resolves" is the work still owed.
 
 ## What is decided
 
@@ -9,7 +11,7 @@ The founder decided these on 2026-12-06.
 - **Address.** `learn.quantumdev.io`. The `.dev` domains were retired on 2026-10-31.
 - **Accounts start from a clean slate.** Learners sign in with their QDEV account. No account from an earlier user pool carries over, so there is no migration of users, progress, wallets or badges.
 - **Billing moves to a different Stripe account.** The account ids in `CLAUDE.md` and `scripts/stripe/lib/accounts.mjs` name the old one. Those scripts refuse a mismatched account, which is the right behaviour until the new id is recorded.
-- **Hold the merge.** Amplify builds `main`. Merge pull request #274 once the name resolves, or as the first build of a new app (step 2 below).
+- **Merge order.** Amplify builds `main`. The app's first build ran from the earlier `main`; pull request #274 was merged after it went green, and the next build carried the redesign.
 
 ## What the site needs to run
 
@@ -56,7 +58,7 @@ In the Amplify console of the QDEV account, in us-east-2:
 6. **Hosting, Custom domains, Add domain.** Enter `quantumdev.io`. Remove the root and `www` rows Amplify offers, and add one subdomain: prefix `learn`, branch `main`. Because the zone is in this account, Amplify creates the certificate and the DNS records itself.
 7. Wait for the domain's status to read **Available**. Certificates have taken 7 to 15 minutes.
 
-**If Amplify refuses the domain.** quantumdev.io's own Amplify app, in this same account, already holds an association for `quantumdev.io`. AWS's documentation does not say whether a second app in the same account may hold a subdomain of that domain, and this was not tested. If step 6 is refused, add the domain as the full name instead: enter `learn.quantumdev.io` as the domain, with an empty prefix on `main`. Amplify finds no hosted zone of that exact name, so it prints two records for you to add to the `quantumdev.io` zone by hand: the certificate's validation CNAME, and `learn.quantumdev.io` as a CNAME to a CloudFront name. From the command line:
+**If Amplify refuses the domain.** quantumdev.io's own Amplify app, in this same account, already holds an association for `quantumdev.io`. AWS's documentation does not say whether a second app in the same account may hold a subdomain of that domain. On 2026-12-07 Amplify accepted it, so this fallback was not needed. If step 6 is ever refused, add the domain as the full name instead: enter `learn.quantumdev.io` as the domain, with an empty prefix on `main`. Amplify finds no hosted zone of that exact name, so it prints two records for you to add to the `quantumdev.io` zone by hand: the certificate's validation CNAME, and `learn.quantumdev.io` as a CNAME to a CloudFront name. From the command line:
 
 ```sh
 aws amplify create-domain-association --app-id <new app id> --domain-name learn.quantumdev.io \
