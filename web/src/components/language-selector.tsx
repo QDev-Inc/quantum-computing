@@ -126,7 +126,7 @@ export function LanguageSelector() {
               setOpen(false);
             }
           }}
-          className="absolute right-0 z-50 mt-1 min-w-[10.5rem] overflow-hidden rounded-card border border-(--bd) bg-(--glass) py-1 shadow-(--shadow-resting) backdrop-blur-xl"
+          className="absolute right-0 z-50 mt-1 min-w-[10.5rem] overflow-hidden rounded-card border border-(--bd) bg-(--glass) py-1"
         >
           {LOCALES.map((loc, i) => {
             const selected = loc === locale;
@@ -143,7 +143,7 @@ export function LanguageSelector() {
                 onMouseEnter={() => setFocusedIndex(i)}
                 className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm interactive focus-ring ${
                   selected
-                    ? "bg-accent/10 font-medium text-accent-dark dark:text-accent-light"
+                    ? "bg-accent/10 font-medium text-accent-dark"
                     : "text-(--ink) hover:bg-(--field)"
                 }`}
               >

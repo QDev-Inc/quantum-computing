@@ -11,7 +11,7 @@ function Row({ met, label }: { met: boolean; label: string }) {
       data-met={met ? "true" : "false"}
       aria-label={`${label}: ${met ? t("auth.criterionMet") : t("auth.criterionNotMet")}`}
       className={`flex items-center gap-2 text-xs ${
-        met ? "text-success-dark dark:text-success-light" : "text-danger-dark dark:text-danger-light"
+        met ? "text-success-dark" : "text-danger-dark"
       }`}
     >
       <span aria-hidden="true" className="inline-flex h-4 w-4 shrink-0 items-center justify-center">

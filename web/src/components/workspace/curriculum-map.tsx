@@ -34,19 +34,22 @@ export function CurriculumMap({
             <Link
               href={`/learn/${s.slug}`}
               aria-label={`${s.title} — ${s.done ? "done" : "open"}`}
-              className="relative flex items-center gap-3 border-t border-gray-200/60 py-2.5 pl-3.5 interactive focus-ring rounded-control dark:border-white/[0.06] [li:first-child_&]:border-t-0"
+              className="relative flex items-center gap-3 border-t border-(--bd) py-2.5 pl-3.5 interactive focus-ring rounded-control [li:first-child_&]:border-t-0"
             >
+              {/* A rule at the row's edge: ink once the module is done. The
+                  status word at the right says the same thing. */}
               <span
                 aria-hidden="true"
-                style={{ backgroundColor: `oklch(0.62 0.16 ${s.hue})` }}
-                className="absolute inset-y-2 left-0 w-[3px] rounded-full"
+                className={`absolute inset-y-2 left-0 w-px ${
+                  s.done ? "bg-(--text-primary)" : "bg-(--border-strong)"
+                }`}
               />
               <span className="min-w-[1.4rem] shrink-0 text-sm font-semibold tabular-nums text-caption">
                 {String(s.index).padStart(2, "0")}
               </span>
               <span
                 title={s.title}
-                className="min-w-0 flex-1 truncate text-sm text-gray-800 dark:text-gray-100"
+                className="min-w-0 flex-1 truncate text-sm text-(--text-primary)"
               >
                 {s.title}
               </span>
@@ -68,7 +71,7 @@ function Status({ done }: { done: boolean }) {
     return <span className="shrink-0 text-xs font-semibold text-caption">{t("common.open")}</span>;
   }
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent-dark dark:text-accent-light">
+    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent-dark">
       <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
       </svg>

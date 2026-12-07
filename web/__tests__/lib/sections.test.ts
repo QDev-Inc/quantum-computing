@@ -1,4 +1,4 @@
-import { getSections, getSectionBySlug, hueFor, sectionHue } from "@/lib/sections";
+import { getSections, getSectionBySlug } from "@/lib/sections";
 import { getManifestSections } from "@/lib/manifest";
 
 describe("sections", () => {
@@ -35,21 +35,4 @@ describe("sections", () => {
     expect(getSectionBySlug("99-unknown")).toBeUndefined();
   });
 
-  describe("hueFor", () => {
-    it("maps each section index to its identity hue", () => {
-      expect(hueFor(0)).toBe(330);
-      expect(hueFor(1)).toBe(192);
-      expect(hueFor(4)).toBe(160);
-      expect(hueFor(6)).toBe(230);
-    });
-
-    it("gives every section its own hue, with nothing wrapping", () => {
-      // One hue per section is the invariant: 00-linear-algebra arriving as a
-      // new first module is exactly what would have re-collided 06-hybrid-jobs
-      // onto another section's color if the table had stayed short.
-      expect(sectionHue).toHaveLength(8);
-      expect(sectionHue).toHaveLength(getSections().length);
-      expect(new Set(sectionHue).size).toBe(sectionHue.length);
-    });
-  });
 });

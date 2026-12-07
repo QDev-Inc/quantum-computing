@@ -39,7 +39,7 @@ export function Panel({
   return (
     <Tag
       aria-labelledby={headingId}
-      className={`rounded-card border border-gray-200/60 dark:border-white/[0.06] bg-(--surface-1) shadow-(--shadow-resting) ${className}`}
+      className={`rounded-card border border-(--bd) bg-(--surface-1) ${className}`}
     >
       <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
         <h2

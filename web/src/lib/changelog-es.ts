@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-06-learn-on-qdev": {
+    title: "Quantum Learner ahora es Learn, en quantumdev.io",
+    body: "El sitio se mudó a learn.quantumdev.io y ahora comparte un mismo aspecto con el resto de QDEV: blanco y negro, líneas finas y la marca de QDEV en la esquina. El tema claro es el predeterminado, y el oscuro está a un clic, arriba a la derecha. Cada lección y cada widget funciona igual que antes. Las dos fotografías de la página de inicio ahora son figuras en 3D, un refrigerador de dilución y una esfera de Bloch, que giran despacio y se pueden pausar. Los diagramas de circuitos, las gráficas y el código se dibujan con una sola tinta, así que nada en la página depende de distinguir dos colores.",
+  },
   "2026-09-08-hero-buttons-clickable": {
     title: "Los botones de la página de inicio vuelven a funcionar",
     body: "Los tres botones de la parte superior de la página de inicio no hacían nada al pulsarlos en un navegador de escritorio. El dial del plan de estudios que está detrás se dibuja como una sola capa de ancho completo, y esa capa quedaba encima de los botones y se quedaba con cada clic dirigido a ellos. El dial sigue funcionando igual que antes; ya no tapa nada más. Los teléfonos nunca se vieron afectados, porque a ese tamaño el dial no se dibuja.",

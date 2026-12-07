@@ -2,7 +2,14 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Durable product truth for Quantum Learner (quantum.altivum.ai). Written from the
+Durable product truth for Quantum Learner, the Learn product of QDEV
+(learn.quantumdev.io since 2026-12-06; earlier quantum.altivum.ai, then
+quantumlearner.dev and learner.quantumenv.dev). Three founder decisions of
+2026-12-06 override anything below that disagrees with them: the site is drawn
+in the Quantum Design System (`web/DESIGN.md`); accounts start from a clean
+slate on QDEV's own sign-in, and no account from an earlier user pool carries
+over; and billing will run through a different Stripe account from the one
+named in CLAUDE.md. Written from the
 founder-confirmed 2026-07 strategy pass and re-grounded against the codebase on
 2026-08-02, when five independent read-only passes found 41 contradictions in the
 previous record — including an inverted claim about who pays for quantum

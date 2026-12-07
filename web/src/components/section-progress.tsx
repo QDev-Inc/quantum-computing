@@ -44,14 +44,14 @@ export function SectionProgress({ slug }: { slug: string }) {
       aria-pressed={complete}
       className={`group inline-flex items-center gap-2.5 rounded-control px-4 py-2.5 text-sm font-medium interactive focus-ring transition-[color,background-color,border-color,box-shadow] duration-200 ${
         complete
-          ? "border hue-border hue-soft-bg hue-text shadow-sm"
-          : "border border-(--bd) text-(--mut) hover:border-accent/30 hover:bg-accent/5 hover:text-accent-dark dark:hover:text-accent-light"
+          ? "border border-(--border-accent) bg-(--surface-accent-subtle) text-(--text-primary)"
+          : "border border-(--bd) text-(--mut) hover:border-accent/30 hover:bg-accent/5 hover:text-accent-dark"
       }`}
     >
       <span
         className={`flex h-5 w-5 items-center justify-center rounded-full transition-all duration-300 ${
           complete
-            ? "bg-accent-dark text-white shadow-sm shadow-accent/40"
+            ? "bg-accent text-(--text-on-accent)"
             : "border border-(--bd-2) text-transparent group-hover:border-accent/50"
         }`}
       >

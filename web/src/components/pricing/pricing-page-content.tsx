@@ -144,17 +144,16 @@ export function PricingPageContent() {
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-atmosphere" />
       <div className="absolute inset-0 bg-grid-dots [mask-image:radial-gradient(ellipse_70%_40%_at_50%_0%,black,transparent)]" />
 
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-        <header className="max-w-3xl animate-hero-enter">
+      <div className="relative max-w-6xl px-5 md:px-8 py-24">
+        <header className="max-w-3xl">
           <p className="eyebrow mb-5">
             {t("pricingUi.eyebrow")}
           </p>
           <h1 className="font-display text-display-2xl tracking-tight text-(--ink)">
             {t("pricingUi.headlineBefore")}{" "}
-            <span className="bg-gradient-to-br from-(--bar-fill-a) to-accent-dark dark:to-(--bar-fill-b) bg-clip-text text-transparent">
+            <span>
               {t("pricingUi.headlineFree")}
             </span>
             {t("pricingUi.headlineAfter")}
@@ -163,7 +162,7 @@ export function PricingPageContent() {
             {t("pricingUi.heroBody")}
           </p>
           <div
-            className="mt-8 flex flex-wrap items-center gap-3 animate-slide-in"
+            className="mt-8 flex flex-wrap items-center gap-3"
             style={{ animationDelay: "200ms" }}
           >
             <span className="inline-flex items-center rounded-chip border border-(--bd) bg-(--field) px-3 py-1.5 text-sm font-medium text-(--mut) tabular-nums">
@@ -176,16 +175,16 @@ export function PricingPageContent() {
           </div>
         </header>
 
-        <div className="mt-20 grid gap-5 sm:grid-cols-3 reveal">
+        <div className="mt-20 grid gap-5 sm:grid-cols-3">
           {principles.map((p) => (
-            <div key={p.title} className="rounded-card glass p-6 shadow-(--shadow-resting)">
+            <div key={p.title} className="rounded-card glass p-6">
               <h2 className="font-display text-display-md text-(--ink)">{p.title}</h2>
               <p className="mt-2 text-sm text-(--mut) leading-relaxed">{p.body}</p>
             </div>
           ))}
         </div>
 
-        <section aria-labelledby="tiers-heading" className="mt-24 reveal">
+        <section aria-labelledby="tiers-heading" className="mt-24">
           {/* The Lambda's cancel_url lands here. Without this, a learner who backed
               out of Checkout returned to a page indistinguishable from a fresh
               visit, with no acknowledgement that nothing was charged. */}
@@ -194,7 +193,7 @@ export function PricingPageContent() {
             <h2 id="tiers-heading" className="font-display text-display-xl text-(--ink)">
               {t("pricingUi.tiersHeading")}
             </h2>
-            <div className="flex-1 h-px bg-gradient-to-r from-(--bd) to-transparent" />
+            <div className="flex-1 h-px bg-(--border-hairline)" />
           </div>
           <p className="max-w-3xl text-base text-(--mut) mb-6">{t("pricingUi.tiersIntro")}</p>
 
@@ -231,7 +230,7 @@ export function PricingPageContent() {
                   key={tier.id}
                   className={`relative rounded-card glass p-7 flex flex-col ${
                     featured
-                      ? "border-accent/60 shadow-(--shadow-raised) lg:-translate-y-2"
+                      ? "border-accent/60 lg:-translate-y-2"
                       : "shadow-(--shadow-resting)"
                   }`}
                 >
@@ -264,7 +263,7 @@ export function PricingPageContent() {
                     </span>
                   </p>
                   {tier.monthlyCredits > 0 && (
-                    <p className="mt-1 font-mono text-sm text-accent-dark dark:text-accent-light font-medium tabular-nums">
+                    <p className="mt-1 font-mono text-sm text-accent-dark font-medium tabular-nums">
                       {t("pricingUi.creditsEveryMonth", {
                         credits: credits(tier.monthlyCredits),
                       })}
@@ -275,7 +274,7 @@ export function PricingPageContent() {
                     {copy.features.map((f) => (
                       <li key={f} className="flex gap-2.5 text-sm text-(--mut)">
                         <svg
-                          className="w-4 h-4 mt-0.5 shrink-0 text-accent-dark dark:text-accent-light"
+                          className="w-4 h-4 mt-0.5 shrink-0 text-accent-dark"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -315,7 +314,7 @@ export function PricingPageContent() {
                         {configured && (
                           <Link
                             href="/login?mode=signup"
-                            className="text-sm font-medium text-accent-dark dark:text-accent-light hover:underline underline-offset-4 focus-ring rounded w-fit"
+                            className="text-sm font-medium text-accent-dark hover:underline underline-offset-4 focus-ring rounded w-fit"
                           >
                             {t("pricingUi.startFreeWhileWait")}
                           </Link>
@@ -336,7 +335,7 @@ export function PricingPageContent() {
           )}
         </section>
 
-        <section aria-labelledby="estimator-heading" className="mt-24 reveal">
+        <section aria-labelledby="estimator-heading" className="mt-24">
           <div className="flex items-center gap-4 mb-4">
             <h2
               id="estimator-heading"
@@ -344,7 +343,7 @@ export function PricingPageContent() {
             >
               {t("pricingUi.estimatorHeading")}
             </h2>
-            <div className="flex-1 h-px bg-gradient-to-r from-(--bd) to-transparent" />
+            <div className="flex-1 h-px bg-(--border-hairline)" />
           </div>
           <p className="max-w-3xl text-base text-(--mut) mb-10">
             {t("pricingUi.estimatorIntro")}
@@ -352,12 +351,12 @@ export function PricingPageContent() {
           <CostEstimator />
         </section>
 
-        <section aria-labelledby="rates-heading" className="mt-24 reveal">
+        <section aria-labelledby="rates-heading" className="mt-24">
           <div className="flex items-center gap-4 mb-4">
             <h2 id="rates-heading" className="font-display text-display-xl text-(--ink)">
               {t("pricingUi.ratesHeading")}
             </h2>
-            <div className="flex-1 h-px bg-gradient-to-r from-(--bd) to-transparent" />
+            <div className="flex-1 h-px bg-(--border-hairline)" />
             <span className="text-sm text-caption">
               {t("pricingUi.ratesAsOf", { date: PRICES_AS_OF })}
             </span>
@@ -367,7 +366,7 @@ export function PricingPageContent() {
           </p>
 
           <div className="grid gap-5 lg:grid-cols-5">
-            <div className="lg:col-span-2 rounded-card glass shadow-(--shadow-resting) overflow-hidden">
+            <div className="lg:col-span-2 rounded-card glass overflow-hidden">
               <h3
                 id={tutorRatesHeadingId}
                 className="font-display text-display-md text-(--ink) px-6 pt-6"
@@ -413,7 +412,7 @@ export function PricingPageContent() {
               </table>
             </div>
 
-            <div className="lg:col-span-3 rounded-card glass shadow-(--shadow-resting) overflow-hidden">
+            <div className="lg:col-span-3 rounded-card glass overflow-hidden">
               <h3
                 id={hardwareRatesHeadingId}
                 className="font-display text-display-md text-(--ink) px-6 pt-6"
@@ -508,7 +507,7 @@ export function PricingPageContent() {
           </div>
         </section>
 
-        <section aria-labelledby="faq-heading" className="mt-24 max-w-3xl reveal">
+        <section aria-labelledby="faq-heading" className="mt-24 max-w-3xl">
           <h2 id="faq-heading" className="font-display text-display-xl text-(--ink) mb-8">
             {t("pricingUi.faqHeading")}
           </h2>
@@ -516,7 +515,7 @@ export function PricingPageContent() {
             {faqs.map((f) => (
               <details
                 key={f.q}
-                className="group rounded-card glass shadow-(--shadow-resting)"
+                className="group rounded-card glass"
               >
                 <summary className="cursor-pointer list-none px-6 py-4 flex items-center justify-between gap-4 font-medium text-(--ink) focus-ring rounded-card">
                   {f.q}
@@ -539,7 +538,7 @@ export function PricingPageContent() {
 
         <section
           aria-labelledby="pricing-cta-heading"
-          className="mt-24 rounded-card glass shadow-(--shadow-raised) px-6 py-12 sm:px-12 text-center reveal"
+          className="mt-24 rounded-card glass px-6 py-12 sm:px-12 text-center"
         >
           <h2
             id="pricing-cta-heading"
@@ -547,7 +546,7 @@ export function PricingPageContent() {
           >
             {t("pricingUi.ctaHeading")}
           </h2>
-          <p className="mt-4 max-w-xl mx-auto text-base text-(--mut)">
+          <p className="mt-4 max-w-[36rem] mx-auto text-base text-(--mut)">
             {t("pricingUi.ctaBody")}
           </p>
           <div className="mt-8 flex justify-center">

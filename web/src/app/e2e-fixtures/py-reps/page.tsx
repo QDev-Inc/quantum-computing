@@ -26,10 +26,10 @@ export default function PyRepsFixturePage() {
   const fences = getPyChallengeFences();
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+      <h1 className="text-lg font-semibold text-(--text-primary)">
         Shipped tier:&quot;py&quot; Rep E2E fixtures
       </h1>
-      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-sm text-(--text-secondary)">
         Each shipped py Rep, rendered from its real GUIDE fence and graded with
         real Pyodide + the qcsim wheel, in-browser. Not part of the curriculum.
       </p>

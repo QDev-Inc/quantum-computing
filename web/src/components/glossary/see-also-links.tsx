@@ -22,7 +22,7 @@ export function SeeAlsoLinks({
         <span key={ref}>
           <TransitionLink
             href={`/glossary/${termSlug(ref)}`}
-            className="text-accent-dark dark:text-accent-light hover:underline focus-ring rounded"
+            className="text-accent-dark hover:underline focus-ring rounded"
           >
             {labels?.[ref] ?? ref}
           </TransitionLink>

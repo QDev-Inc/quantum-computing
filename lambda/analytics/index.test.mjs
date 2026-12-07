@@ -38,14 +38,14 @@ const HEADER =
  */
 const LOG = [
   HEADER,
-  "2026-08-19,10:00:00,198.51.100.4,/,200,-,Mozilla/5.0,learner.quantumenv.dev,text/html",
-  "2026-08-19,10:00:01,198.51.100.4,/_next/static/x.js,200,-,Mozilla/5.0,learner.quantumenv.dev,text/javascript",
-  "2026-08-19,10:01:00,198.51.100.4,/learn/00-prereqs,200,-,Mozilla/5.0,learner.quantumenv.dev,text/html",
-  "2026-08-19,10:02:00,198.51.100.4,/learn/01-foundations,200,-,Mozilla/5.0,learner.quantumenv.dev,text/html",
-  "2026-08-19,10:03:00,198.51.100.4,/lab/files/01-foundations/notebooks/01-first-circuit.ipynb,200,-,Mozilla/5.0,learner.quantumenv.dev,application/octet-stream",
-  "2026-08-19,10:03:01,198.51.100.4,/lab/files/01-foundations/notebooks/01-first-circuit.ipynb,304,-,Mozilla/5.0,learner.quantumenv.dev,-",
-  "2026-08-19,10:05:00,10.0.0.9,/,200,-,Googlebot/2.1,learner.quantumenv.dev,text/html",
-  "2026-08-19,10:05:01,10.0.0.9,/lab/files/03-algorithms/notebooks/02-grovers-search.ipynb,200,-,Googlebot/2.1,learner.quantumenv.dev,application/octet-stream",
+  "2026-08-19,10:00:00,198.51.100.4,/,200,-,Mozilla/5.0,learn.quantumdev.io,text/html",
+  "2026-08-19,10:00:01,198.51.100.4,/_next/static/x.js,200,-,Mozilla/5.0,learn.quantumdev.io,text/javascript",
+  "2026-08-19,10:01:00,198.51.100.4,/learn/00-prereqs,200,-,Mozilla/5.0,learn.quantumdev.io,text/html",
+  "2026-08-19,10:02:00,198.51.100.4,/learn/01-foundations,200,-,Mozilla/5.0,learn.quantumdev.io,text/html",
+  "2026-08-19,10:03:00,198.51.100.4,/lab/files/01-foundations/notebooks/01-first-circuit.ipynb,200,-,Mozilla/5.0,learn.quantumdev.io,application/octet-stream",
+  "2026-08-19,10:03:01,198.51.100.4,/lab/files/01-foundations/notebooks/01-first-circuit.ipynb,304,-,Mozilla/5.0,learn.quantumdev.io,-",
+  "2026-08-19,10:05:00,10.0.0.9,/,200,-,Googlebot/2.1,learn.quantumdev.io,text/html",
+  "2026-08-19,10:05:01,10.0.0.9,/lab/files/03-algorithms/notebooks/02-grovers-search.ipynb,200,-,Googlebot/2.1,learn.quantumdev.io,application/octet-stream",
 ].join("\n");
 
 function makeCore({ logText = LOG, rangesOk = true, amplifyResponse, siteHost } = {}) {
@@ -405,8 +405,8 @@ test("a day with no lab or lesson traffic writes empty maps, not missing ones", 
   // and read as "never collected".
   const bare = [
     HEADER,
-    "2026-08-19,10:00:00,198.51.100.4,/,200,-,Mozilla/5.0,learner.quantumenv.dev,text/html",
-    "2026-08-19,10:00:01,198.51.100.4,/_next/static/x.js,200,-,Mozilla/5.0,learner.quantumenv.dev,text/javascript",
+    "2026-08-19,10:00:00,198.51.100.4,/,200,-,Mozilla/5.0,learn.quantumdev.io,text/html",
+    "2026-08-19,10:00:01,198.51.100.4,/_next/static/x.js,200,-,Mozilla/5.0,learn.quantumdev.io,text/javascript",
   ].join("\n");
   const { core, ddb } = makeCore({ logText: bare });
   await core({ today: "2026-08-20" });
@@ -738,7 +738,7 @@ test("a handful of bad lines does NOT page — incidental damage is not a broken
   const mostlyFine = [
     HEADER,
     ...Array.from({ length: 20 }, (_, i) =>
-      `2026-08-19,10:00:${String(i).padStart(2, "0")},198.51.100.4,/,200,-,Mozilla/5.0,learner.quantumenv.dev,text/html`,
+      `2026-08-19,10:00:${String(i).padStart(2, "0")},198.51.100.4,/,200,-,Mozilla/5.0,learn.quantumdev.io,text/html`,
     ),
     "truncated,row",
   ].join("\n");

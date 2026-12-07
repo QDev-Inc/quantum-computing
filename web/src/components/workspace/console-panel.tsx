@@ -20,19 +20,19 @@ export function ConsolePanel({
   onSignOut: () => void;
 }) {
   const { t } = useLocale();
-  const row = "border-t border-gray-200/60 py-3 first:border-t-0 dark:border-white/[0.06]";
+  const row = "border-t border-(--bd) py-3 first:border-t-0";
   return (
     <Panel title="Console" id="ws-console" as="aside">
       <ReminderPrefs className={row} />
 
       <div className={`flex items-center justify-between gap-3 ${row}`}>
-        <span className="min-w-0 truncate text-sm text-gray-700 dark:text-gray-200">
+        <span className="min-w-0 truncate text-sm text-(--text-body)">
           {email ?? t("common.signedIn")}
         </span>
         <button
           type="button"
           onClick={onSignOut}
-          className="shrink-0 rounded-control border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 interactive focus-ring dark:border-gray-700/50 dark:text-gray-200"
+          className="shrink-0 rounded-control border border-(--bd) px-3 py-1.5 text-xs font-medium text-(--text-body) interactive focus-ring"
         >
           Sign out
         </button>

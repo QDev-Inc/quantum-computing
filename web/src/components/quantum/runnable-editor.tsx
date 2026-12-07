@@ -177,7 +177,7 @@ export function RunnableEditor({ source }: { source: string }) {
           {...outputScroll.regionProps}
           className={
             showOutput
-              ? `${outputScroll.regionProps.className} bg-(--field) px-4 pb-4 pt-2 sm:px-5 animate-fade-up`
+              ? `${outputScroll.regionProps.className} bg-(--field) px-4 pb-4 pt-2 sm:px-5`
               : "sr-only"
           }
         >
@@ -205,7 +205,7 @@ function Output({ result }: { result: RunResult }) {
         {result.output && (
           <span className="text-(--mut)">{result.output}</span>
         )}
-        <span className="text-warm-dark dark:text-warm-light">{result.error}</span>
+        <span className="text-warm-dark">{result.error}</span>
       </>
     );
   }

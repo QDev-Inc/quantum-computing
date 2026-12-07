@@ -1,0 +1,40 @@
+:root{
+/* 4px base */
+--space-0:0;
+--space-1:4px;
+--space-2:8px;
+--space-3:12px;
+--space-4:16px;
+--space-5:20px;
+--space-6:24px;
+--space-8:32px;
+--space-10:40px;
+--space-12:48px;
+--space-16:64px;
+--space-20:80px;
+--space-24:96px;
+--space-32:128px;
+/* Layout */
+--container-sm:640px;
+--container-md:960px;
+--container-lg:1200px;
+--container-xl:1440px;
+--gutter:var(--space-6);
+--section-gap:var(--space-24);
+--nav-height:56px;
+--sidebar-width:240px;
+/* Control sizing */
+--control-h-sm:28px;
+--control-h-md:36px;
+--control-h-lg:44px;
+--control-px-sm:10px;
+--control-px-md:14px;
+--control-px-lg:20px;
+/* Radii — small and consistent; nothing pill-shaped except Tag */
+--radius-none:0;
+--radius-xs:2px;
+--radius-sm:3px;
+--radius-md:4px;
+--radius-lg:6px;
+--radius-full:999px;
+}

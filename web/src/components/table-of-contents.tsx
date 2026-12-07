@@ -101,7 +101,7 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
                   h.level === 3 ? "pl-6" : "pl-4"
                 } ${
                   isActive
-                    ? "hue-border hue-text font-medium"
+                    ? "border-(--border-accent) text-(--text-primary) font-medium"
                     : "border-transparent text-(--mut) hover:border-(--bd-2) hover:text-(--ink)"
                 }`}
               >

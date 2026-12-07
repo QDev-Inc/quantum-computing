@@ -47,7 +47,7 @@ Parameters:
     Description: The quantum-workspace-web app client (JWT audience).
   SiteOrigin:
     Type: String
-    Default: https://learner.quantumenv.dev
+    Default: https://learn.quantumdev.io
     Description: Production origin allowed by CORS and used for Checkout return URLs.
   StripeSecretName:
     Type: String
@@ -68,7 +68,7 @@ Parameters:
     Default: 30
   AlertEmail:
     Type: String
-    Default: christian.perez@altivum.io
+    Default: info@quantumdev.io
     Description: >
       Operator email for the human notification path. Receives every CloudWatch
       alarm in this stack. The SNS email subscription must be confirmed once

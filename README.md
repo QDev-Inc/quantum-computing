@@ -1,19 +1,21 @@
 <div align="center">
 
-# Quantum Computing Workspace
+# Quantum Learner
 
 ### A zero-to-production learning path for quantum computing on Amazon Braket — with a math-native web portal and notebooks that run in your browser.
 
 **The Braket-native learning platform where the code you write runs _unmodified_ — free in your browser, or on real Braket hardware from your own AWS account.**
 
-[![CI](https://github.com/AltivumInc-Admin/quantum-computing/actions/workflows/ci.yml/badge.svg)](https://github.com/AltivumInc-Admin/quantum-computing/actions/workflows/ci.yml)
+The Learn product of [QDEV](https://quantumdev.io), at [learn.quantumdev.io](https://learn.quantumdev.io).
+
+[![CI](https://github.com/QDev-Inc/quantum-computing/actions/workflows/ci.yml/badge.svg)](https://github.com/QDev-Inc/quantum-computing/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Node](https://img.shields.io/badge/node-20-339933?logo=node.js&logoColor=white)](web/package.json)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)](web)
 [![Amazon Braket](https://img.shields.io/badge/Amazon-Braket-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/braket/)
-[![Run in browser](https://img.shields.io/badge/notebooks-run%20in%20browser-22c3c9)](#-run-notebooks-in-your-browser-jupyterlite--qcsim)
+[![Run in browser](https://img.shields.io/badge/notebooks-run%20in%20browser-22c3c9)](#run-notebooks-in-your-browser-jupyterlite--qcsim)
 
-**[Learning path](#-the-learning-path) · [Quick start](#-quick-start) · [In-browser notebooks](#-run-notebooks-in-your-browser-jupyterlite--qcsim) · [Architecture](#-architecture) · [Commands](#-command-reference) · [Cost awareness](#-cost-awareness)**
+**[Learning path](#the-learning-path) · [Quick start](#quick-start) · [In-browser notebooks](#run-notebooks-in-your-browser-jupyterlite--qcsim) · [Architecture](#architecture) · [Commands](#command-reference) · [Cost awareness](#cost-awareness)**
 
 </div>
 
@@ -31,7 +33,7 @@ A single repository that teaches quantum computing **from "I've never seen a com
 - **Six serverless backends** (`lambda/`) — the streaming lesson tutor, per-user progress sync, the hard-capped real-QPU submission path, an opt-in review-email sender, the Stripe checkout/webhook, and product analytics — each an independently tested Node.js Lambda with its own SAM template.
 - **A CI gate and an auto-deploy pipeline** so `main` is always green and the live site is always built from a passing commit.
 
-> **Philosophy:** prototype on the **free local simulator** first, validate, then spend. Real QPU/managed-simulator runs are always opt-in and cost-estimated before execution. (Hardware runs are not currently available on quantum.altivum.ai; in this repo, running against your own AWS account bills you.)
+> **Philosophy:** prototype on the **free local simulator** first, validate, then spend. Real QPU/managed-simulator runs are always opt-in and cost-estimated before execution. (Hardware runs are not currently available on learn.quantumdev.io; in this repo, running against your own AWS account bills you.)
 
 ---
 
@@ -48,7 +50,7 @@ A single repository that teaches quantum computing **from "I've never seen a com
 
 ---
 
-## 🧭 Who this is for
+## Who this is for
 
 A **beginner-friendly on-ramp for the self-directed learner who intends to actually _run_ quantum hardware** — not just read about it. Start with no quantum background and no AWS account; the platform is built to carry you the whole way.
 
@@ -61,28 +63,28 @@ The path has three rungs — **Newcomer → Practitioner → Subject-matter expe
 
 ## Table of contents
 
-- [Who this is for](#-who-this-is-for)
-- [The learning path](#-the-learning-path)
-- [Quick start](#-quick-start)
-- [Run notebooks in your browser](#-run-notebooks-in-your-browser-jupyterlite--qcsim)
-- [Architecture](#-architecture)
-- [Repository layout](#-repository-layout)
-- [The `lib/` toolkit](#-the-lib-toolkit)
-- [`qcsim` — the in-browser simulator](#-qcsim--the-in-browser-simulator)
-- [The web portal](#-the-web-portal)
-- [The serverless backends](#-the-serverless-backends-lambda)
-- [Command reference](#-command-reference)
-- [Testing & CI](#-testing--ci)
-- [AWS infrastructure & cost controls](#-aws-infrastructure--cost-controls)
-- [Cost awareness](#-cost-awareness)
-- [Deployment](#-deployment)
-- [Contributing](#-contributing)
-- [Tech stack](#-tech-stack)
-- [License](#-license)
+- [Who this is for](#who-this-is-for)
+- [The learning path](#the-learning-path)
+- [Quick start](#quick-start)
+- [Run notebooks in your browser](#run-notebooks-in-your-browser-jupyterlite--qcsim)
+- [Architecture](#architecture)
+- [Repository layout](#repository-layout)
+- [The `lib/` toolkit](#the-lib-toolkit)
+- [`qcsim` — the in-browser simulator](#qcsim--the-in-browser-simulator)
+- [The web portal](#the-web-portal)
+- [The serverless backends](#the-serverless-backends-lambda)
+- [Command reference](#command-reference)
+- [Testing & CI](#testing--ci)
+- [AWS infrastructure & cost controls](#aws-infrastructure--cost-controls)
+- [Cost awareness](#cost-awareness)
+- [Deployment](#deployment)
+- [Contributing](#contributing)
+- [Tech stack](#tech-stack)
+- [License](#license)
 
 ---
 
-## 🎓 The learning path
+## The learning path
 
 The curriculum is **strictly numbered and cumulative.** Each module's GUIDE names the exact prior modules it requires; setup ramps from `pip install numpy` (prereqs) → `make setup` (hardware) → `make deploy-infra` (hybrid jobs).
 
@@ -119,7 +121,7 @@ Each module's `GUIDE.md` follows the same shape: **Learning Objectives → Prere
 
 ---
 
-## 🚀 Quick start
+## Quick start
 
 Pick the on-ramp that matches how far you want to go. **None of the first two require an AWS account.**
 
@@ -127,13 +129,13 @@ Pick the on-ramp that matches how far you want to go. **None of the first two re
 
 Open the deployed portal, read a module, and click **Run in browser** on any notebook badged **Pyodide**. Nothing to install — the notebook executes in a WebAssembly Python kernel with `qcsim` standing in for Braket.
 
-> Running the portal locally? See [The web portal](#-the-web-portal).
+> Running the portal locally? See [The web portal](#the-web-portal).
 
 ### Path B — Local notebooks (free simulator, no AWS)
 
 ```bash
 # Python 3.10+ recommended (CI pins 3.12)
-git clone https://github.com/AltivumInc-Admin/quantum-computing.git
+git clone https://github.com/QDev-Inc/quantum-computing.git
 cd quantum-computing
 
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -150,7 +152,7 @@ Everything in `00-linear-algebra`, `00-prereqs`, `01-foundations`, and the first
 ### Path C — Full workspace (AWS Braket, real hardware)
 
 ```bash
-git clone https://github.com/AltivumInc-Admin/quantum-computing.git
+git clone https://github.com/QDev-Inc/quantum-computing.git
 cd quantum-computing
 python -m venv .venv && source .venv/bin/activate
 
@@ -188,9 +190,9 @@ print(result.measurement_counts)
 
 ---
 
-## 🌐 Run notebooks in your browser (JupyterLite + qcsim)
+## Run notebooks in your browser (JupyterLite + qcsim)
 
-The headline feature: **32 notebooks run with zero install**, directly in the browser. The site is a fully static export, and every circuit, simulator, and grader executes client-side on a WebAssembly Python kernel — the only servers involved are the small [serverless backends](#-the-serverless-backends-lambda) powering optional, env-gated features (tutor, progress sync, QPU submission, review email, checkout, analytics). The learning core needs nothing but a browser tab.
+The headline feature: **32 notebooks run with zero install**, directly in the browser. The site is a fully static export, and every circuit, simulator, and grader executes client-side on a WebAssembly Python kernel — the only servers involved are the small [serverless backends](#the-serverless-backends-lambda) powering optional, env-gated features (tutor, progress sync, QPU submission, review email, checkout, analytics). The learning core needs nothing but a browser tab.
 
 ### How it works
 
@@ -240,7 +242,7 @@ A notebook is only offered as runnable if it **provably** works under Pyodide. T
 
 ---
 
-## 🏛 Architecture
+## Architecture
 
 This is a **dual-stack monorepo**: a Python curriculum/toolkit and a TypeScript learning portal, joined by `qcsim` (which runs in both worlds) and shipped as a single static site.
 
@@ -290,7 +292,7 @@ flowchart TB
 
 ---
 
-## 🗂 Repository layout
+## Repository layout
 
 ```text
 quantum-computing/
@@ -335,7 +337,7 @@ quantum-computing/
 │   ├── cloudformation/      #   main + s3 + iam + budget + (optional) notebook
 │   ├── scripts/             #   deploy / teardown / validate-setup / cost-report
 │   ├── workspace/           #   Cognito user pool for the Workspace login
-│   ├── redirect/            #   quantumlearner.dev → quantum.altivum.ai (CloudFront)
+│   ├── redirect/            #   redirect stacks for the earlier domains (retired)
 │   └── ci-standby/          #   CodeBuild warm-standby CI mirror + failover script
 │
 ├── tests/                   # pytest suite (lib + qcsim parity + notebook contract + content guards)
@@ -349,7 +351,7 @@ quantum-computing/
 
 ---
 
-## 🧰 The `lib/` toolkit
+## The `lib/` toolkit
 
 `lib/` is the workspace's simulator-first toolkit — notebooks compose building blocks from it instead of re-implementing primitives. Imports are subpackage-qualified (`from lib.circuits import bell_pair`).
 
@@ -414,7 +416,7 @@ quantum-computing/
 
 ---
 
-## ⚛ `qcsim` — the in-browser simulator
+## `qcsim` — the in-browser simulator
 
 [`qcsim`](qcsim/) is a **separate, pure-NumPy package** (`numpy` is its only dependency) that mirrors *exactly the subset* of the Braket SDK the curriculum uses — so notebooks run unmodified in Pyodide. See [`qcsim/API.md`](qcsim/API.md).
 
@@ -439,11 +441,13 @@ Notebooks that import `braket.aws` **must not** be marked browser-runnable — t
 
 ---
 
-## 💻 The web portal
+## The web portal
 
 `web/` is a **Next.js 16 + React 19** app, **statically exported** (`output: "export"`) — no server, no API routes. It turns each `GUIDE.md` into an interactive page and bundles the JupyterLite lab as static assets.
 
-**Stack:** Next.js 16 · React 19 · Tailwind CSS v4 (configured entirely in `globals.css` via `@theme`/`@plugin`/`@variant`, no `tailwind.config`) · `next-themes` (dark default) · `react-markdown` + `remark-gfm`/`remark-math` + `rehype-katex`/`rehype-highlight` · KaTeX · fonts **Instrument Serif** (display) + **Plus Jakarta Sans** (body).
+**Stack:** Next.js 16 · React 19 · Tailwind CSS v4 (configured entirely in `globals.css` via `@theme`/`@plugin`/`@variant`, no `tailwind.config`) · `next-themes` (light default) · `react-markdown` + `remark-gfm`/`remark-math` + `rehype-katex`/`rehype-highlight` · KaTeX · three.js through React Three Fiber · fonts **Sora** (display and UI), **Jost** (names) and **JetBrains Mono** (code and data), self-hosted.
+
+**Design.** The portal is drawn in the Quantum Design System, the system [quantumdev.io](https://quantumdev.io) uses: one ink on a white or near-black canvas, 1px hairlines, no accent colour. Its token files are copied unchanged into [`web/src/styles/qds/`](web/src/styles/qds/), and [`web/DESIGN.md`](web/DESIGN.md) records how this site applies them.
 
 **Content pipeline.** [`web/src/lib/sections.ts`](web/src/lib/sections.ts) is the 8-entry section manifest; [`content.ts`](web/src/lib/content.ts) reads each sibling `GUIDE.md` at build time and lists its notebooks (detecting the `<!-- browser-runnable -->` marker). `learn/[section]/page.tsx` is statically materialized via `generateStaticParams()`.
 
@@ -466,7 +470,7 @@ npm run build    # static export → web/out/
 
 ---
 
-## 🔌 The serverless backends (`lambda/`)
+## The serverless backends (`lambda/`)
 
 The static site is backed by six small, independently deployed Node.js Lambdas — each a self-contained npm package with its own SAM `template.yaml`, tests that stub AWS, and (where noted) a README with deploy and ops details. CI matrixes over all six:
 
@@ -491,7 +495,7 @@ The portal treats these as optional: front-end features gate on their configurat
 
 ---
 
-## 📋 Command reference
+## Command reference
 
 ### Make targets (repo root)
 
@@ -534,7 +538,7 @@ The portal treats these as optional: front-end features gate on their configurat
 
 ---
 
-## ✅ Testing & CI
+## Testing & CI
 
 Every PR and every push to `main` runs four jobs ([`ci.yml`](.github/workflows/ci.yml)) — but the `lambdas` job is a **matrix** that fans out over every backend in `lambda/`, so the four jobs produce more than four status-check contexts. `main` is a **protected branch** with required status checks, so Amplify only ever builds a commit that already passed CI.
 
@@ -569,7 +573,7 @@ Pinning: **Python 3.12** (matches the Amplify image; `pyscf`/`openfermionpyscf` 
 
 ---
 
-## ☁ AWS infrastructure & cost controls
+## AWS infrastructure & cost controls
 
 `make deploy-infra` provisions a nested CloudFormation stack ([`infra/cloudformation/`](infra/cloudformation/)) — least-privilege, encrypted, and budget-guarded by default.
 
@@ -593,7 +597,7 @@ flowchart TB
 
 ---
 
-## 💸 Cost awareness
+## Cost awareness
 
 **Always prototype on the free local simulator, then escalate only when validated.** Helper utilities (`lib.utils.cost`, the per-section `cost_estimator.py`, and `make cost`) estimate spend before you submit.
 
@@ -618,9 +622,9 @@ Recommended workflow: **local sim → SV1 for larger circuits → DM1 when you n
 
 ---
 
-## 🚢 Deployment
+## Deployment
 
-The live portal is hosted on **AWS Amplify**, which auto-deploys `main` on every push using [`amplify.yml`](amplify.yml):
+The live portal is served at [learn.quantumdev.io](https://learn.quantumdev.io) from **AWS Amplify**, which auto-deploys `main` on every push using [`amplify.yml`](amplify.yml). The steps that attach the domain are in [`docs/learn-quantumdev-io-cutover.md`](docs/learn-quantumdev-io-cutover.md).
 
 1. **preBuild** → `cd web/jupyterlite-build && bash build.sh` builds the qcsim wheel, stages notebooks + `lib/`, injects the Pyodide bootstrap, and runs `jupyter lite build` into `web/public/lab/`; then `npm ci`.
 2. **build** → `npm run build` (Next.js static export). The pre-built JupyterLite lab is copied in as static assets.
@@ -630,7 +634,7 @@ Because `main` is protected by the CI gate, **only CI-green commits ever deploy.
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 1. **Branch from `main`** (it's protected — changes land via PR with CI green).
 2. **`make setup`** then `make test` / `make lint` / `make guards`; for web changes, `cd web && npm test && npm run lint`. `make guards` is the fast one (~1 s, offline) and it is the half of CI that has no other local entry point.
@@ -643,20 +647,20 @@ Design specs and implementation plans live in [`docs/`](docs/).
 
 ---
 
-## 🧱 Tech stack
+## Tech stack
 
 | Layer | Technologies |
 |---|---|
 | **Quantum** | Amazon Braket SDK · `qcsim` (NumPy) · PennyLane · OpenFermion + PySCF |
 | **Scientific Python** | NumPy · SciPy · Matplotlib · boto3 |
 | **Notebooks** | JupyterLab · JupyterLite · Pyodide · nbclient · nbstripout |
-| **Web** | Next.js 16 · React 19 · Tailwind CSS v4 · KaTeX · react-markdown · next-themes |
+| **Web** | Next.js 16 · React 19 · Tailwind CSS v4 · KaTeX · react-markdown · next-themes · three.js |
 | **Cloud** | AWS Braket · Lambda · DynamoDB · Bedrock · Cognito · S3 · IAM · Budgets · SageMaker · CloudFormation · CloudFront · Amplify Hosting |
 | **Tooling** | pytest · ruff · pip-tools · Jest · ESLint · GitHub Actions |
 
 ---
 
-## 📄 License
+## License
 
 This workspace is released under the **MIT License** — see [`LICENSE`](LICENSE). The bundled [`qcsim`](qcsim/) package is MIT-licensed as well.
 

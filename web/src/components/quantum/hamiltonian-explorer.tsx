@@ -92,13 +92,12 @@ function signed(x: number, digits: number): string {
   return s.startsWith("-") ? s : `+${s}`;
 }
 
-// A negative coefficient stays hue-free — muted silver, clearly off the
-// bronze→gold magnitude ramp without borrowing the phase scale (whose tokens
-// are "phase only, never magnitude", and whose mid step recedes below the
-// 3:1 graphics floor against the rail). The printed signed coefficient
-// beside each bar carries the sign; the silver fill keeps an equal-magnitude
-// negative bar at comparable salience (5.6:1 light / 4.9:1 dark vs track).
-const NEGATIVE_FILL = "bg-(--mut)";
+// A negative coefficient is a hollow bar: the same ink, drawn as an outline
+// where a positive one is filled. The printed signed coefficient beside each
+// bar carries the sign too; the form lets the eye sort the list without
+// reading it. (Not the phase scale, whose tokens are "phase only, never
+// magnitude".)
+const NEGATIVE_FILL = "box-border border border-(--text-primary) bg-(--bg-canvas)";
 
 // ---------------------------------------------------------------------------
 // Magnitude-bar term list (one shared renderer for tapered + untapered)

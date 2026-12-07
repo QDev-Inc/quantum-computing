@@ -38,10 +38,10 @@ const SPEC = JSON.stringify({
 export default function PyChallengeFixturePage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+      <h1 className="text-lg font-semibold text-(--text-primary)">
         Pyodide grader E2E fixture
       </h1>
-      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-sm text-(--text-secondary)">
         Exercises the tier:&quot;py&quot; grading path (real Pyodide + the qcsim
         wheel, in-browser). Not part of the curriculum.
       </p>

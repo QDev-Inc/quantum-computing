@@ -37,7 +37,7 @@ export function ErrorCard({
 }) {
   return (
     <div className={`not-prose ${className} ${cardShell} px-4 py-3`}>
-      <p className="font-mono text-sm text-warm-dark dark:text-warm-light">
+      <p className="font-mono text-sm text-warm-dark">
         {message ? `${label} error: ${message}` : `${label} error`}
       </p>
     </div>
@@ -95,10 +95,10 @@ export function VerdictBadge({
   const scale = VERDICT_BADGE_SIZE[size];
   return (
     <span
-      className={`inline-flex items-center rounded-chip px-2 py-0.5 font-semibold ${scale.box} ${
+      className={`inline-flex items-center rounded-chip px-2 py-0.5 font-medium ${scale.box} ${
         tone === "accent"
-          ? "bg-accent/10 text-accent-dark dark:text-accent-light"
-          : "bg-warm/10 text-warm-dark dark:text-warm-light"
+          ? "border border-(--border-accent) text-(--text-primary)"
+          : "border border-dashed border-(--border-strong) text-(--text-secondary)"
       }`}
     >
       {showCheck && <CheckIcon size={scale.icon} />}
@@ -116,8 +116,8 @@ export function VerdictBadge({
  * been hand-written verbatim in five widgets.
  */
 export const REVEAL_PANEL: Record<"accent" | "warm", string> = {
-  accent: "border-l-2 border-accent/60 bg-accent/5 dark:bg-accent/10",
-  warm: "border-l-2 border-warm/60 bg-warm/5 dark:bg-warm/10",
+  accent: "border-l border-(--border-accent) bg-(--surface-accent-subtle)",
+  warm: "border-l border-dashed border-(--border-strong) bg-(--surface-accent-subtle)",
 };
 
 /**

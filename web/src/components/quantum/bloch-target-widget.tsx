@@ -239,13 +239,13 @@ export function BlochTargetWidget({
         )}
         <div ref={outcomeRef} role="status" tabIndex={-1} className="focus:outline-none">
           {!solved && missDeg !== null && (
-            <p className="mt-2 text-sm tabular-nums text-warm-dark dark:text-warm-light">
+            <p className="mt-2 text-sm tabular-nums text-warm-dark">
               Off by {fmtDegCeil(missDeg)} — outside the {fmtDegFloor(tolDeg)} tolerance.
             </p>
           )}
           {solved && (
             <>
-              <p className="text-sm font-medium tabular-nums text-accent-dark dark:text-accent-light animate-fade-up">
+              <p className="text-sm font-medium tabular-nums text-accent-dark">
                 On target — {fmtDeg(solvedDeg)} from {targetKet}.
               </p>
               {scheduled !== null && (
@@ -256,7 +256,7 @@ export function BlochTargetWidget({
         </div>
         {/* Once earned, the hint stays: it teaches even after the readout clears. */}
         {!solved && wrongAttempts > 0 && spec.hint && (
-          <p className="mt-2 text-sm leading-relaxed text-warm-dark dark:text-warm-light">
+          <p className="mt-2 text-sm leading-relaxed text-warm-dark">
             {spec.hint}
           </p>
         )}

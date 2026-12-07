@@ -13,14 +13,16 @@ bump cannot silently revert them.
 
 2. Branding + theme ground
    The lab is the platform's headline surface and shipped with none of the
-   site's identity: the tab read "JupyterLite", carried JupyterLite's own
-   favicon, and painted ``#fff`` before the kernel booted — so a learner on the
-   site's dark default clicked "Run in browser" and got a full-screen white
-   flash from a tab they could not identify by icon. We set ``appName`` and
-   ``faviconUrl`` on every emitted config, stage the site's own favicon beside
-   them, and rewrite the pre-boot ``<title>``/body ground in the emitted app
-   HTML so the dark ground is painted on the FIRST frame rather than after
-   JupyterLab's theme manager runs.
+   site's identity: the tab read "JupyterLite" and carried JupyterLite's own
+   favicon, so a learner who clicked "Run in browser" landed in a tab they
+   could not identify. We set ``appName`` and ``faviconUrl`` on every emitted
+   config, stage the site's own favicon beside them, and rewrite the pre-boot
+   ``<title>`` in the emitted app HTML.
+
+   The site is light by default (the Quantum Design System's website theme),
+   so the lab is too. JupyterLite's stock pre-boot ground is already white,
+   which is what JupyterLab Light settles on, so it is left as emitted and
+   only ASSERTED: the first frame and the themed frame agree, with no flash.
 
    The theme itself is set by ``overrides.json`` (jupyterlite-core's
    SettingsAddon copies it into the output and merges it into
@@ -30,10 +32,11 @@ bump cannot silently revert them.
 
    Honest scoping note: JupyterLab has no hook for following ANOTHER app's
    theme. Its ``adaptive-theme`` follows the OS, which is not what the site does
-   (next-themes with ``defaultTheme="dark"`` renders dark regardless of OS), and
-   true sync would mean shipping a custom theme extension — new scope. So the
-   lab takes a fixed dark default matching the site's ground, and a learner who
-   prefers light can still switch it in Settings, which persists.
+   (next-themes with ``defaultTheme="light"`` and no system setting renders
+   light regardless of OS), and true sync would mean shipping a custom theme
+   extension — new scope. So the lab takes a fixed light default matching the
+   site's ground, and a learner who prefers dark can still switch it in
+   Settings, which persists.
 
 Usage::
 
@@ -61,19 +64,27 @@ SITE_FAVICON = Path("../src/app/favicon.ico")
 BRAND_FAVICON_NAME = "brand-favicon.ico"
 BRAND_FAVICON_URL = "/lab/brand-favicon.ico"
 
-#: Must match overrides.json. JupyterLab Dark is the built-in theme; the site's
-#: ground is dark by default (web/src/app/layout.tsx ThemeProvider defaultTheme).
-EXPECTED_THEME = "JupyterLab Dark"
+#: Must match overrides.json. JupyterLab Light is the built-in theme; the site's
+#: ground is light by default (web/src/app/layout.tsx ThemeProvider defaultTheme).
+EXPECTED_THEME = "JupyterLab Light"
 
-#: The pre-boot ground the emitted app HTML paints before JupyterLab's theme
-#: manager adds jp-mod-dark. #111 is what JupyterLab Dark itself settles on, so
-#: there is no second flash when the theme lands.
-BOOT_BG = "#111"
-BOOT_FG = "#fff"
-
-_LIGHT_BODY_RE = re.compile(r"(body\s*\{\s*)background-color:\s*#fff;(\s*)color:\s*#000;(\s*\})")
+#: The pre-boot ground JupyterLite emits, before JupyterLab's theme manager
+#: runs: white, which is what JupyterLab Light settles on. It is left alone and
+#: asserted, so a jupyterlite bump that changed it would fail the build.
+_LIGHT_BODY_RE = re.compile(r"body\s*\{\s*background-color:\s*#fff;\s*color:\s*#000;\s*\}")
 _TITLE_RE = re.compile(r"<title>JupyterLite</title>")
-_BODY_TAG_RE = re.compile(r'(<body class="jp-ThemedContainer)(")')
+_DARK_BODY_TAG_RE = re.compile(r"<body[^>]*\bjp-mod-dark\b")
+
+#: JupyterLite's loading spinner is bright yellow. The site has one ink, so the
+#: spinner takes it: the design system's satin on the light ground, and its
+#: gray-50 under the stylesheet's own dark rule, for a learner who switches the
+#: lab's theme.
+STOCK_SPINNER = "#FFDC00"
+_SPINNER_RULE_RE = re.compile(
+    r"(body\.jp-mod-dark \.jupyterlite-loading-indicator-spinner\s*\{[^}]*?border-top:\s*6px solid )#FFDC00"
+)
+SPINNER_LIGHT = "#0F1013"
+SPINNER_DARK = "#F3F5F7"
 
 
 def site_name(site_ts: Path = SITE_TS) -> str:
@@ -131,7 +142,7 @@ def stage_brand_favicon(out: Path, source: Path = SITE_FAVICON) -> Path:
 
 
 def brand_app_html(out: Path, title: str) -> int:
-    """Rewrite the pre-boot title and light ground in every emitted app index.html.
+    """Rewrite the pre-boot title and spinner colour in every emitted app index.html.
 
     Returns the number of files changed. These are the frames a learner sees
     while 31 MB of Pyodide loads, long before any JupyterLab setting applies.
@@ -140,10 +151,9 @@ def brand_app_html(out: Path, title: str) -> int:
     for html_path in sorted(out.glob("*/index.html")):
         original = html_path.read_text(encoding="utf-8")
         patched = _TITLE_RE.sub(f"<title>{title}</title>", original)
-        patched = _LIGHT_BODY_RE.sub(
-            rf"\1background-color: {BOOT_BG};\2color: {BOOT_FG};\3", patched
-        )
-        patched = _BODY_TAG_RE.sub(r"\1 jp-mod-dark\2", patched)
+        # The dark rule first, by its selector; whatever is left is the light one.
+        patched = _SPINNER_RULE_RE.sub(rf"\g<1>{SPINNER_DARK}", patched)
+        patched = patched.replace(STOCK_SPINNER, SPINNER_LIGHT)
         if patched != original:
             html_path.write_text(patched, encoding="utf-8")
             changed += 1
@@ -175,8 +185,14 @@ def assert_branding(out: Path, app_name: str, title: str) -> None:
     lab_html = (out / "lab" / "index.html").read_text(encoding="utf-8")
     if f"<title>{title}</title>" not in lab_html:
         raise SystemExit("  ERROR: lab/index.html still carries the stock <title>")
-    if "background-color: #fff;" in lab_html:
-        raise SystemExit("  ERROR: lab/index.html still paints a white pre-boot ground")
+    if not _LIGHT_BODY_RE.search(lab_html):
+        raise SystemExit("  ERROR: lab/index.html no longer paints the white pre-boot ground")
+    # The stylesheet itself mentions jp-mod-dark (it carries rules for a body
+    # that has the class), so look at the body TAG, not the whole page.
+    if _DARK_BODY_TAG_RE.search(lab_html):
+        raise SystemExit("  ERROR: lab/index.html marks its pre-boot body as dark")
+    if STOCK_SPINNER in lab_html:
+        raise SystemExit("  ERROR: lab/index.html still draws the stock yellow spinner")
 
 
 def main(argv: list[str]) -> int:

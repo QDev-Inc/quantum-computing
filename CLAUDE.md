@@ -8,23 +8,28 @@ fundamentals (01-foundations) through
 production hybrid quantum-classical workloads (06-hybrid-jobs), with focused tracks on
 Quantum Machine Learning and Quantum Chemistry.
 
-## Project email addresses
+## Email addresses and domains
 
-This project has **two** addresses on its own domain, and they are not
-interchangeable. Neither is the founder's Altivum address.
+**Changed 2026-12-06. `quantumdev.io` is the only domain.** `quantumlearner.dev`
+is no longer registered to this project (founder, 2026-12-06), so every address
+on it is dead: `hq@`, `christian.perez@`, and the four AWS root addresses
+`aws-prod@`, `aws-dev@`, `braket@` and `hq@quantumlearner.dev`. Nothing may
+default to, notify, or name an address on that domain or on an Altivum domain.
 
 | Address | Use |
 |---|---|
-| `hq@quantumlearner.dev` | **Business / operational.** Automated mail: SNS alarm notifications, signup alerts, anything a system sends. Prefer this for `AlertEmail` parameters — it survives a person being unavailable. |
-| `christian.perez@quantumlearner.dev` | **Project-specific personal.** Correspondence addressed to a human about this project. |
+| `info@quantumdev.io` | QDEV's address for privacy questions and for alarms, as in `qdev-home`. It is the `AlertEmail` default of every template here and the contact on the privacy page. |
+| `support@quantumdev.io` | QDEV's reply-to for mail sent to members. |
 
-- **`christian.perez@altivum.io` is the ALTIVUM address, not this project's.** It is
-  still the default of the `AlertEmail` parameter in five Lambda templates
-  (`tutor`, `sync`, `qpu`, `review-email`, `stripe`) and in
-  `infra/workspace/cognito.yaml`, and it is the contact address rendered on the
-  public privacy page. Those are deliberate leftovers, not decisions — migrate one
-  when you are already deploying that stack, never as a drive-by.
-  `lambda/analytics` was moved to `hq@` on 2026-08-23 and is the pattern to follow.
+Do not invent an address. If work needs one that is not in this table, ask the
+founder to create it first.
+
+- **The four Delta Centric member accounts still carry root emails on the dead
+  domain** (QL-Prod, QL-Dev, Braket Workloads, Quantum Learner - HQ). Mail to
+  them goes nowhere, so a root password reset by email is impossible. The
+  organization's management account can change a member account's root email
+  from the AWS Organizations console; that, or closing an account that is no
+  longer needed, is owed for each of the four.
 - **An SNS email subscription delivers NOTHING until it is confirmed** from the
   inbox, once, per topic. Changing `AlertEmail` and redeploying replaces the
   subscription, which means the new address starts unconfirmed and the alarms go
@@ -33,23 +38,13 @@ interchangeable. Neither is the founder's Altivum address.
   `PendingConfirmation` subscription ARN is the symptom for the first 48 hours.
   **After 48 hours SNS deletes the unconfirmed subscription**, and the symptom
   becomes an EMPTY list while every alarm still reads OK/ALARM normally; a
-  later stack update does NOT recreate it. That is exactly what happened to all
-  eight QL-Prod alarm topics between 2026-08-30 and 2026-09-02. Re-subscribe
-  with `aws sns subscribe` and confirm the same day, from the API
-  (`aws sns confirm-subscription --token` with the token in the email) rather
-  than waiting on a click.
-- **`INTERNAL_DOMAIN` in `infra/workspace/cognito.yaml` is still `altivum.ai`.** It
-  is what the signup alert uses to say "internal account, does not occupy a
-  founding-cohort slot". A future `@quantumlearner.dev` team account would be
-  reported as an external signup. **The alerter IS deployed** — in QL-Prod
-  since 2026-08-29 as the pool's PostConfirmation trigger, inside the
-  `quantum-workspace-auth` stack — and has delivered since 2026-09-02; until
-  then every invocation died at load (an ESM `import` inside a CommonJS
-  `Code.ZipFile`), so no alert was ever sent and the decision is overdue, not
-  pending a deploy.
-- This repo is PUBLIC. These addresses are already published (the privacy page
-  renders one), so naming them here discloses nothing new — but do not add a
-  personal address that is not already public.
+  later stack update does NOT recreate it. Re-subscribe with `aws sns subscribe`
+  and confirm the same day.
+- **Any stack still deployed from before the move notifies a dead address**
+  (the earlier defaults were `hq@quantumlearner.dev` and an Altivum address).
+  Its alarms are silent until it is redeployed or its topic is re-subscribed.
+- This repo is PUBLIC. Do not add a personal address that is not already
+  published.
 
 ## AWS — this project runs under Delta Centric, not Altivum
 
@@ -70,6 +65,10 @@ Delta Centric Org (management)
         ├── Braket Workloads      braket@quantumlearner.dev     (created 2026-08-27)
         └── Quantum Learner - HQ  hq@quantumlearner.dev         (created 2026-08-25)
 ```
+
+The root emails in that tree are on `quantumlearner.dev`, which is gone (see
+"Email addresses and domains" above). They are shown as recorded, not as
+working addresses.
 
 **The intended split** (founder, 2026-08-27):
 
@@ -92,7 +91,31 @@ Delta Centric Org (management)
 
 Name the account, never "Quantum Learner" — four accounts in this OU answer to that.
 
-- **Deployed reality (updated 2026-08-31): the platform RUNS on QL-Prod and its
+- **Domain (updated 2026-12-06): the canonical address is `learn.quantumdev.io`.**
+  Quantum Learner is the Learn product of QDEV (quantumdev.io, repo
+  `QDev-Inc/qdev-home`). The code names the new origin; the AWS side (domain
+  association, DNS, Cognito callback URLs, CORS redeploys) is NOT done and is
+  listed in `docs/learn-quantumdev-io-cutover.md`. qdev-home's PRODUCT.md records
+  every `.dev` domain as retired on 2026-10-31, and the founder confirmed on
+  2026-12-06 that `quantumlearner.dev` is gone. The "vanity domains are
+  PERMANENT" paragraph below is therefore history: no redirect from an earlier
+  address exists, and the mail those domains carried is dead. Founder decisions
+  of 2026-12-06:
+  - **The site is drawn in the Quantum Design System**, fully monochrome. See
+    "Design system" below and `web/DESIGN.md`.
+  - **Accounts start from a clean slate.** Learners sign in with their QDEV
+    account (the member pool in `qdev-home`'s `infra/accounts.yaml`). No account
+    from an earlier user pool carries over, so nothing is migrated: not users,
+    progress, wallets or badges. `infra/workspace/cognito.yaml` and every note
+    in this file about the QL-Prod pool describe the retired arrangement.
+  - **Billing moves to a different Stripe account.** The ids under "Stripe
+    account" below name the old one. Until the new id is recorded there and in
+    `scripts/stripe/lib/accounts.mjs`, the Stripe scripts refuse to act, which
+    is correct. The monetization RULES below are unchanged.
+  - The site needs no backend to run: with no `NEXT_PUBLIC_*` setting it is the
+    whole curriculum with progress kept in the browser. The cutover document
+    lists which setting switches on which backend.
+- **Deployed reality as of 2026-08-31: the platform RUNS on QL-Prod and its
   canonical domain is `learner.quantumenv.dev`** (the Quantum Env platform
   subdomain — see the quantum-env repo's `docs/platform-subdomain-migration.md`).
   `quantumlearner.dev` + www 301 to it, `quantum.altivum.ai` still 301s onward,
@@ -436,31 +459,68 @@ runs daily at 13:00 UTC via the read-only OIDC role `quantum-ci-drift-check` (re
 tutor is **free and unmetered** (`UserPoolId`/`WalletTableName` both `""`) and the live QPU
 function has **no wallet metering**.
 
-## Design system — two projects share one name
+## Design system — the Quantum Design System
 
-The product's design system lives in **two** claude.ai projects, both named
-"Quantum Learner Design System". They are not interchangeable:
+**Changed 2026-12-06.** The site is built on the **Quantum Design System**, the
+system quantumdev.io uses (Claude Design project "Quantum Design System";
+`DESIGN.md` and `tokens/` in `QDev-Inc/qdev-home` are the working reference).
+It replaces the black-and-gold "Instrument" theme. The rules that change how you
+write code:
 
-| Project | What it is | May a sync write to it? |
-|---|---|---|
-| `eefe2a41-…` | **Generated.** The flat 17-component bundle `.ds-sync/resync.mjs` produces from `web/src`. | Yes — that is its purpose. |
-| `ed6de090-…` | **Commissioned.** Hand-authored tokens, guidelines, `ui_kits/`, brand components, imagery. The system the product was themed from. | **Never.** A driver run replaces hand work with generated output and deletes what it cannot regenerate. |
+- **Monochrome.** White, satin black and a cold grey ramp. There is no accent
+  hue: `--accent` is ink. No gradient, glow, drop shadow or fog. Status
+  (right, wrong, caution) is tonal and must carry a label or an icon.
+- **Semantic tokens only.** `web/src/styles/qds/` holds byte-for-byte copies of
+  the system's token files; do not edit them, re-copy them. Colour in a
+  component is a token (`text-(--text-secondary)`, `border-(--bd)`), never a
+  raw palette utility: `__tests__/caption-contrast.test.ts` fails on any
+  `text-gray-*`, `bg-white` and the like, and `__tests__/token-contrast.test.ts`
+  computes real contrast for the tokens in both themes.
+- **Two themes, light by default.** The system's root is dark;
+  `[data-theme="light"]` on `<html>` is light. next-themes writes both
+  `data-theme` (the token set) and the `dark` class (Tailwind's `dark:`
+  variant). The OS setting is not consulted.
+- **Type.** Sora for display and UI, Jost 400 uppercase +0.05em for names only
+  (`.lockup`), JetBrains Mono for anything machine-shaped. Self-hosted from
+  `web/src/fonts`. Sentence case everywhere else; no emoji.
+- **Shape and motion.** Radii of 2, 3, 4 and 6px, no pills. Nothing enters,
+  slides, bounces or scales; hover and press change colour over 120ms.
+- **Layout.** A 56px nav on a hairline, content hung from the page edge at 32px
+  (20px below 768px), sections separated by hairlines and space.
 
-Because the names are identical in every listing, the id is the only thing
-telling them apart. Before any design-sync work:
+**State with one ink.** Because there is no hue, every state that used to be a
+colour is now a different FORM, and new work must follow the same rule:
 
-```sh
-make design-sync    # preflight (refuses a drifted config, and STOPS the run)
-                    # then restage (rebuilds gitignored .ds-sync/ state)
-```
+- a selected option is filled; the true answer after a reveal wears a solid
+  outline and a check before its label; a wrong pick a dashed outline and a
+  cross (`OPTION_TONE` in `quantum/widget-ui.tsx`);
+- a verdict panel is headed by its word, "Solved" or "Not quite"
+  (`VERDICT_LABEL`), with a solid left rule for right and a dashed one for
+  wrong;
+- caution is a dashed outline (`CHIP_TONE.warn`, the paused wallet badge);
+- a negative magnitude is a hollow bar where a positive one is filled;
+- an earned medal is a filled disc, a locked one a dashed ring.
 
-The ordering lives in that target, not in prose here. The pin itself is
-`SYNC_TARGET` in `scripts/design-sync/targets.mjs`, and CI asserts it still
-matches `.design-sync/config.json` — a retarget is both edits in one commit.
+**Where the system's values are written as literals**, because the consumer
+cannot read a CSS variable: the code editor's themes (`src/lib/editor-theme.ts`,
+bound to the token file by a test), the 3D Bloch sphere's ring grey, and the
+browser-chrome `themeColor` in `layout.tsx` (also bound by a test). The social
+card is rendered from `scripts/og/share-card.html` by `scripts/og/render.mjs`.
 
-Hand-maintained assets (imagery, guideline cards) go to the commissioned
-project by targeted `finalize_plan` + `write_files` — never by the driver.
-Details and the re-sync procedure: `.design-sync/NOTES.md`.
+**The home page's 3D figures** (`web/src/components/welcome/scenes.tsx`) are
+three.js: a dilution refrigerator and a Bloch sphere, in ink, turning at the
+QDEV mark's speed, with a pause control. `scene-frame.tsx` owns loading,
+visibility, the pause and the still that stands in before three.js loads. After
+changing a scene, re-render the stills with `scripts/scenes/render-posters.mjs`.
+
+**Still owed.** The signed-in nav (the account menu beside the links) has not
+been looked at with a real session. `.glass` is now simply the card recipe (a
+surface and a 1px outline) and keeps its old name.
+
+The two claude.ai projects named "Quantum Learner Design System"
+(`eefe2a41-…` generated, `ed6de090-…` commissioned) and the `make design-sync`
+tooling describe the retired theme. Do not sync either from this repo until
+that tooling is retargeted or removed; `.design-sync/NOTES.md` has the history.
 
 ## Development Guidelines
 
@@ -538,16 +598,16 @@ Managed via pyproject.toml. Key packages:
 ### Stack
 - Next.js 16 + React 19, static export via `output: "export"`
 - Tailwind CSS v4 (PostCSS plugin) — uses `@theme inline` for compile-time tokens
-- Fonts: Sora (display) + Geist (body) + Geist Mono (code/data) via `next/font/google` — the Instrument type system, exposed as `--font-sora`/`--font-geist`/`--font-geist-mono`
-- Dark mode: `next-themes` with `@variant dark (&:where(.dark, .dark *));` in globals.css
+- Fonts: Sora (display and UI), Jost (lockups) and JetBrains Mono (code/data), self-hosted from `web/src/fonts` and declared by `web/src/styles/qds/fonts.css`
+- Themes: `next-themes` writes `data-theme` and the `dark` class; light is the default. `@variant dark (&:where(.dark, .dark *));` in globals.css
 - Deployment: AWS Amplify (auto-deploys from git push, `amplify.yml` at repo root)
 - Optional lesson tutor ("Ask the margin"): a streaming Lambda in `lambda/tutor/` calling Anthropic's first-party API (deploy separately; see its README). The `<AskTutor />` affordance stays hidden until `NEXT_PUBLIC_TUTOR_URL` is set in Amplify env, so the static site is unaffected when it is absent.
 
 ### Key Patterns
-- `@theme inline` values compile statically — they cannot be overridden at runtime via CSS classes. Use standard Tailwind `dark:` utilities for theme-dependent values.
-- Custom animation keyframes live in `globals.css`; utility classes (`.animate-*`) reference them. All animations must have `prefers-reduced-motion` coverage.
-- CSS utilities `.bg-atmosphere`, `.bg-grid-dots` provide layered background depth — theme-resolved through the `--atmosphere`/`--grid-dot` runtime vars (one class serves both themes; no `-light` variants).
-- `FogField` component is the purely decorative fixed fog canvas behind every page (`aria-hidden="true"`, sprite-cached, live `prefers-reduced-motion` listener).
+- The design system's token files are imported unlayered, so where a token shares a name with a Tailwind theme variable the system's value wins: `text-sm` is 13px, `rounded-lg` is 6px, `max-w-md` is 960px. The list is at the top of `globals.css`. For a fixed width use an arbitrary value (`max-w-[28rem]`).
+- `@theme inline` values compile statically — they cannot be overridden at runtime via CSS classes. Colour tokens resolve per theme by themselves; reach for `dark:` only where two themes need different tokens.
+- Things pinned under the header use `--site-nav-h` (the bar plus, below lg, the links row).
+- After editing `globals.css` under `next dev`, a stale stylesheet is usually the dev cache: stop the server and delete `web/.next`.
 
 ### Commands
 - `npm run dev` — Start dev server (port 3000)

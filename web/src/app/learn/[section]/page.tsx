@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSections, getSectionBySlug, hueFor } from "@/lib/sections";
+import { getSections, getSectionBySlug } from "@/lib/sections";
 import { getContent, getContentSummary } from "@/lib/content";
 import { articleMetadata, truncateAtWord } from "@/lib/seo";
 import { Sidebar } from "@/components/sidebar";
@@ -50,11 +50,6 @@ export default async function SectionPage({ params }: PageProps) {
   const content = await getContent(slug);
   if (!content) notFound();
 
-  // The section's identity hue cascades to the sidebar active pill, the "On this
-  // page" rail, the Notebooks divider, and the completion toggle — so the color
-  // the home card established carries through the whole lesson (see .hue-* in
-  // globals.css).
-  const hue = hueFor(section.index);
 
   // Both GUIDEs are rendered HERE, on the server, at build — markdown, KaTeX and
   // syntax highlighting resolved once per locale. The client <LessonBody> only
@@ -68,12 +63,12 @@ export default async function SectionPage({ params }: PageProps) {
   const headingsEs = extractHeadings(content.markdownEs);
 
   return (
-    <div className="flex" style={{ "--hue": hue } as React.CSSProperties}>
+    <div className="flex">
       {/* Reading-progress rail — its width tracks scroll depth through the lesson
           (pure CSS scroll-driven animation; collapsed/invisible where unsupported). */}
       <div
         aria-hidden="true"
-        className="read-progress fixed inset-x-0 top-16 z-40 h-0.5 bar-fill"
+        className="read-progress fixed inset-x-0 top-[calc(var(--site-nav-h)-1px)] z-50 h-px bg-(--text-primary)"
       />
       <div id={LESSON_CONTENT_ID} className="min-w-0 flex-1 lg:ml-72">
         <LessonBody

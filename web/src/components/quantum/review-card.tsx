@@ -68,7 +68,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark dark:text-accent-light"
+          className="rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark"
         >
           {part.slice(1, -1)}
         </code>
@@ -95,11 +95,15 @@ function useCardState(id: string): CardState | null {
   return useMemo(() => parseCardState(raw), [raw]);
 }
 
+// The four ratings are four words on one button form. They are choices of
+// equal standing, so none is tinted ahead of another.
+const RATING_TONE =
+  "border-(--bd) text-(--text-primary) hover:border-(--bd-2) hover:bg-(--surface-accent-subtle)";
 const RATING_TONES: Record<Rating, string> = {
-  again: "border-warm/40 bg-warm/5 text-warm-dark dark:text-warm-light hover:bg-warm/10",
-  hard: "border-(--bd) bg-(--field) text-(--mut) hover:bg-gray-100 dark:hover:bg-gray-800",
-  good: "border-accent/30 bg-accent/5 text-accent-dark dark:text-accent-light hover:bg-accent/10",
-  easy: "border-accent/40 bg-accent/10 text-accent-dark dark:text-accent-light hover:bg-accent/20",
+  again: RATING_TONE,
+  hard: RATING_TONE,
+  good: RATING_TONE,
+  easy: RATING_TONE,
 };
 
 const RATING_ORDER: Rating[] = ["again", "hard", "good", "easy"];
@@ -168,7 +172,7 @@ export function ReviewCard({ source }: { source: string }) {
           <button
             type="button"
             onClick={() => setRevealed(true)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-3 py-1.5 text-sm font-medium text-accent-dark dark:text-accent-light interactive focus-ring hover:bg-accent/10"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-3 py-1.5 text-sm font-medium text-accent-dark interactive focus-ring hover:bg-accent/10"
           >
             {t("reviewCard.showAnswer")}
           </button>
@@ -178,7 +182,7 @@ export function ReviewCard({ source }: { source: string }) {
               id={answerId}
               role="region"
               aria-label={t("reviewCard.answerLabel")}
-              className={`mt-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3 animate-fade-up`}
+              className={`mt-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
             >
               <EyebrowLabel strong className="block mb-1">
                 {t("reviewCard.answerLabel")}
@@ -211,7 +215,7 @@ export function ReviewCard({ source }: { source: string }) {
         {outcome && (
           <p
             role="status"
-            className="mt-3 text-sm text-caption animate-fade-up"
+            className="mt-3 text-sm text-caption"
           >
             {outcome.kind === "noop"
               ? t("reviewCard.outcomeNoop")

@@ -44,16 +44,16 @@ function SidebarItem({
       aria-current={isActive ? "page" : undefined}
       className={`flex items-center gap-3 px-3 py-3 rounded-xl text-sm transition-all duration-150 focus-ring ${
         isActive
-          ? "hue-soft-bg hue-text font-medium shadow-sm"
+          ? "bg-(--surface-accent-subtle) text-(--text-primary) font-medium"
           : "text-(--mut) hover:bg-(--field) hover:text-(--ink)"
       }`}
     >
       <span
         className={`shrink-0 w-6 h-6 rounded-md text-[10px] font-bold flex items-center justify-center transition-all duration-300 ${
           complete
-            ? "bg-accent-dark text-white shadow-sm shadow-accent/40"
+            ? "bg-accent text-(--text-on-accent)"
             : isActive
-              ? "hue-soft-bg hue-text"
+              ? "bg-(--surface-accent-subtle) text-(--text-primary)"
               : "bg-(--field) text-caption"
         }`}
       >
@@ -143,7 +143,7 @@ export function Sidebar() {
         aria-controls={asideId}
         className={`lg:hidden fixed bottom-4 right-4 ${
           open ? "z-[70]" : "z-50"
-        } p-3 rounded-full surface-accent interactive focus-ring`}
+        } p-3 rounded-md surface-accent interactive focus-ring`}
       >
         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={open ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
@@ -155,7 +155,7 @@ export function Sidebar() {
           while the drawer claims aria-modal. */}
       {open && (
         <div
-          className="lg:hidden fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
+          className="lg:hidden fixed inset-0 z-[60] bg-(--bg-overlay)"
           onClick={close}
         />
       )}
@@ -175,7 +175,7 @@ export function Sidebar() {
         role={open ? "dialog" : undefined}
         aria-modal={open || undefined}
         aria-label={open ? t("sidebar.drawerLabel") : undefined}
-        className={`fixed top-16 left-0 w-72 h-[calc(100vh-4rem)] supports-[height:100dvh]:h-[calc(100dvh-4rem)] overflow-y-auto border-r border-(--bd) bg-[color-mix(in_oklab,var(--surface-1)_95%,transparent)] dark:bg-[color-mix(in_oklab,var(--surface-2)_95%,transparent)] backdrop-blur-xl p-6 outline-none transition-[transform,visibility] motion-reduce:transition-none lg:translate-x-0 ${
+        className={`fixed top-(--site-nav-h) left-0 w-72 h-[calc(100vh-var(--site-nav-h))] supports-[height:100dvh]:h-[calc(100dvh-var(--site-nav-h))] overflow-y-auto border-r border-(--bd) bg-(--bg-canvas) p-6 outline-none transition-[transform,visibility] motion-reduce:transition-none lg:translate-x-0 ${
           open
             ? "z-[60] translate-x-0 max-lg:visible"
             : "z-40 -translate-x-full max-lg:invisible"
@@ -191,7 +191,7 @@ export function Sidebar() {
             <span className="text-xs font-medium text-caption">
               {t("sidebar.ofComplete", { completed, total })}
             </span>
-            <span className="font-mono text-sm font-medium text-accent-dark dark:text-accent-light tabular-nums">
+            <span className="font-mono text-sm font-medium text-accent-dark tabular-nums">
               {pct}%
             </span>
           </div>
@@ -201,11 +201,11 @@ export function Sidebar() {
             aria-valuemin={0}
             aria-valuemax={total}
             aria-label={t("sidebar.progressLabel")}
-            className="h-1.5 w-full overflow-hidden rounded-full bg-(--track)"
+            className="h-0.5 w-full overflow-hidden bg-(--track)"
           >
             <div
               // The shared magnitude recipe: the bronze→gold ramp, glow included.
-              className="h-full rounded-full bar-fill transition-[width] duration-700 ease-out motion-reduce:transition-none"
+              className="h-full bar-fill transition-[width] duration-300 ease-out motion-reduce:transition-none"
               style={{ width: `${pct}%` }}
             />
           </div>

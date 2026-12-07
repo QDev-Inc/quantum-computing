@@ -139,7 +139,7 @@ export function WavefunctionScrubber({ source }: { source: string }) {
               // engaged": the exact inverse of the state. The label plus the
               // icon already convey it unambiguously.
               aria-label={isPlaying ? "Pause animation" : "Play animation"}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent/10 text-accent-dark hover:bg-accent/20 dark:text-accent-light interactive focus-ring"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent/10 text-accent-dark hover:bg-accent/20 interactive focus-ring"
             >
               <PlayIcon playing={isPlaying} />
             </button>

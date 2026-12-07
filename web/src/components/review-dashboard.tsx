@@ -158,7 +158,7 @@ export function ReviewDashboard() {
   const sessionComplete = items.length > 0 && dueIds.length === 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-16">
+    <div className="max-w-3xl px-5 md:px-8 py-16">
       <div className="mb-10">
         <p className="eyebrow mb-3">
           {t("review.eyebrow")}
@@ -189,9 +189,9 @@ export function ReviewDashboard() {
       {sessionComplete && (
         <div
           role="status"
-          className="mb-8 rounded-card border border-accent/30 bg-accent/5 dark:bg-accent/10 px-4 py-3 animate-fade-up"
+          className="mb-8 rounded-card border border-accent/30 bg-accent/5 px-4 py-3"
         >
-          <p className="inline-flex items-center gap-2 text-sm font-medium text-accent-dark dark:text-accent-light">
+          <p className="inline-flex items-center gap-2 text-sm font-medium text-accent-dark">
             <CheckIcon size="h-3 w-3" />
             {t("review.sessionCompleteTitle")}
           </p>
@@ -202,7 +202,7 @@ export function ReviewDashboard() {
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-card glass shadow-(--shadow-resting) px-6 py-12 text-center">
+        <div className="rounded-card glass px-6 py-12 text-center">
           <p className="text-base font-medium text-caption">
             {total === 0 ? t("review.emptyNoCards") : t("review.emptyUpToDate")}
           </p>

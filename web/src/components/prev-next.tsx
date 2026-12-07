@@ -41,7 +41,7 @@ function PrevNextCard({
   return (
     <TransitionLink
       href={`/learn/${section.slug}`}
-      className={`group flex-1 flex items-center gap-3 p-4 rounded-xl border border-(--bd) hover:border-accent/30 dark:hover:border-accent/30 hover:bg-accent/5 interactive focus-ring transition-all duration-200 ${
+      className={`group flex-1 flex items-center gap-3 p-4 rounded-xl border border-(--bd) hover:border-accent/30 hover:bg-accent/5 interactive focus-ring transition-all duration-200 ${
         isNext ? "justify-end text-right" : ""
       }`}
     >
@@ -50,7 +50,7 @@ function PrevNextCard({
         <p className="eyebrow eyebrow-mut">
           {isNext ? t("common.next") : t("common.previous")}
         </p>
-        <p className="text-sm font-medium text-(--mut) group-hover:text-accent dark:group-hover:text-accent-light truncate transition-colors">
+        <p className="text-sm font-medium text-(--mut) group-hover:text-accent truncate transition-colors">
           {title}
         </p>
       </div>

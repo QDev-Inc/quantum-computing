@@ -147,12 +147,12 @@ export function Bar({
         {ket ? <>|{label}&#10217;</> : label}
       </span>
       <span
-        className={`relative h-3 flex-1 rounded-full bg-(--track) ${
+        className={`relative h-1.5 flex-1 bg-(--track) ${
           marker ? "overflow-visible" : "overflow-hidden"
         }`}
       >
         <span
-          className={`absolute inset-y-0 left-0 overflow-hidden rounded-full transition-[width] duration-200 motion-reduce:transition-none bar-shimmer ${fillClass}`}
+          className={`absolute inset-y-0 left-0 overflow-hidden transition-[width] duration-200 motion-reduce:transition-none ${fillClass}`}
           style={{ width: `${pct.toFixed(2)}%` }}
         />
         {marker && (
@@ -162,7 +162,7 @@ export function Bar({
             // theme pairs DOWN to --accent-dark exactly like the text tier,
             // because the raw light --accent is 2.79:1 on --surface-base.
             // Pinned by token-contrast.test.ts's graphics-tier assertions.
-            className="absolute top-0 bottom-0 w-0.5 bg-accent-dark dark:bg-accent-light"
+            className="absolute -top-1 -bottom-1 w-px bg-(--text-primary)"
             style={{ left: `${(Math.max(0, Math.min(1, marker.fraction)) * 100).toFixed(2)}%` }}
             title={marker.title}
           />
@@ -182,10 +182,10 @@ export function Bar({
  * Single-sourced because grover (gray-300/600) and qft (gray-400/500) had
  * drifted onto two different grays for the identical role.
  */
-export const NEUTRAL_BAR_FILL = "bg-gray-300 dark:bg-gray-600";
+export const NEUTRAL_BAR_FILL = "bg-(--track)";
 
 /** The "this row carries the verdict" label treatment. */
-export const EMPHASIS_LABEL = "text-accent-dark dark:text-accent-light font-semibold";
+export const EMPHASIS_LABEL = "text-accent-dark font-semibold";
 
 /** Probability bars: one row per basis state (|label⟩, accent fill, percentage). */
 export function ProbBars({
@@ -230,14 +230,14 @@ export function StateReadout({ state, n }: { state: Complex[]; n: number }) {
     <div className="mt-4 flex items-start gap-2">
       <p className="min-w-0 flex-1 break-words font-mono text-sm text-(--ink)">
         <span className="text-caption">|&#968;&#10217; = </span>
-        <span className="text-accent-dark dark:text-accent-light">{diracString(state, n)}</span>
+        <span className="text-accent-dark">{diracString(state, n)}</span>
       </p>
       <div className="flex shrink-0 items-center gap-1">
         <CopyButton getText={() => diracString(state, n)} label="Copy state notation" />
         <span className="flex items-center">
           <CopyButton getText={() => toPythonState(state)} label="Copy state as runnable Python" />
           {/* decorative — the copy button already says "runnable Python" to AT */}
-          <span aria-hidden="true" className="-ml-1 rounded bg-accent/10 px-1 py-0.5 font-mono text-[9px] text-accent-dark dark:text-accent-light">py</span>
+          <span aria-hidden="true" className="-ml-1 rounded bg-accent/10 px-1 py-0.5 font-mono text-[9px] text-accent-dark">py</span>
         </span>
       </div>
     </div>
@@ -261,7 +261,8 @@ export { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL, CheckIcon, VerdictBad
  */
 export const CHIP_TONE: Record<"neutral" | "warn", string> = {
   neutral: "border-(--bd) bg-(--field) text-caption",
-  warn: "border-warm/50 bg-warm/10 text-warm-dark dark:text-warm-light",
+  // Caution is a dashed outline, a form the neutral chip does not have.
+  warn: "border-dashed border-(--border-strong) bg-(--field) text-(--text-primary)",
 };
 
 export function Chip({
@@ -342,7 +343,7 @@ export function ScheduleNote({
 }) {
   const phrase = reviewDayPhrase(days);
   return (
-    <p className="mt-2 text-xs text-caption animate-fade-up">
+    <p className="mt-2 text-xs text-caption">
       {surface === "review"
         ? `Reviewed — next review ${phrase}.`
         : `Added to your review — back ${phrase}.`}
@@ -369,7 +370,7 @@ export function BestGatesNote({
   best: number | null;
 }) {
   return (
-    <p className="mt-2 text-xs text-caption tabular-nums animate-fade-up">
+    <p className="mt-2 text-xs text-caption tabular-nums">
       {verb} in {gates} gate{gates === 1 ? "" : "s"}
       {best !== null && best < gates
         ? ` — your best is ${best}. Can you match it?`
@@ -386,8 +387,8 @@ export function BestGatesNote({
  * strengths for the same state. --bd (challenge's value) is canonical.
  */
 export const VERDICT_STYLES: Record<"solved" | "wrong" | "error", string> = {
-  solved: `${REVEAL_PANEL.accent} text-accent-dark dark:text-accent-light`,
-  wrong: `${REVEAL_PANEL.warm} text-warm-dark dark:text-warm-light`,
+  solved: `${REVEAL_PANEL.accent} text-(--text-primary)`,
+  wrong: `${REVEAL_PANEL.warm} text-(--text-body)`,
   error: "border-l-2 border-(--bd) bg-(--field) text-caption",
 };
 
@@ -404,12 +405,26 @@ export const OPTION_BASE =
  * (--bd / --field / the muted tier) rather than the raw grays expectation-widget
  * had drifted onto, so a token retune reaches all three widgets.
  */
+// The system has one ink, so each state is a different FORM, never a different
+// colour: a selected option is filled; after the reveal the true answer wears
+// a solid ink outline with a check before its label, and a wrong pick a dashed
+// outline with a cross. The mark is in the label's own text, so it is read
+// aloud with it.
 export const OPTION_TONE: Record<"neutral" | "selected" | "correct" | "wrong", string> = {
   neutral:
-    "border-(--bd) bg-(--field) text-caption hover:bg-gray-100 dark:hover:bg-gray-800",
-  selected: "border-accent/50 bg-accent/15 text-accent-dark dark:text-accent-light",
-  correct: "border-accent/60 bg-accent/15 text-accent-dark dark:text-accent-light",
-  wrong: "border-warm/60 bg-warm/10 text-warm-dark dark:text-warm-light",
+    "border-(--bd) bg-(--field) text-caption hover:bg-(--surface-accent-subtle)",
+  selected: "border-(--accent) bg-(--accent) text-(--text-on-accent)",
+  correct:
+    "border-(--border-accent) bg-(--field) font-medium text-(--text-primary) before:mr-1.5 before:content-['✓']",
+  wrong:
+    "border-dashed border-(--border-strong) bg-(--field) text-(--text-secondary) before:mr-1.5 before:content-['×']",
+};
+
+/** The word that heads a verdict panel, so the outcome never rests on tone. */
+export const VERDICT_LABEL: Record<"solved" | "wrong" | "error", string> = {
+  solved: "Solved",
+  wrong: "Not quite",
+  error: "Could not check",
 };
 
 // LiveStatus is now single-sourced in ../live-status and shared with the auth
@@ -418,13 +433,13 @@ export const OPTION_TONE: Record<"neutral" | "selected" | "correct" | "wrong", s
 export { LiveStatus } from "../live-status";
 
 export const primaryActionClass =
-  "rounded-control surface-accent px-4 py-1.5 text-sm font-semibold focus-ring interactive disabled:opacity-60";
+  "rounded-xs surface-accent px-4 py-1.5 text-sm font-medium focus-ring interactive disabled:opacity-40";
 
 // Tokenized on the same --bd/--field/--ink tier as fieldClass and Chip: the
 // raw cool grays rendered a #6b7280-family control beside warm --mut captions
 // inside the same card, and a token retune (like #172's) skipped them.
 export const secondaryActionClass =
-  "rounded-control border border-(--bd) bg-(--field) px-4 py-1.5 text-sm font-medium text-(--ink) hover:bg-(--glass-2) focus-ring transition-colors motion-reduce:transition-none";
+  "rounded-xs border border-(--bd) px-4 py-1.5 text-sm font-medium text-(--text-primary) hover:border-(--bd-2) hover:bg-(--surface-accent-subtle) focus-ring interactive";
 
 // Deliberately carries NO sizing (padding/text-size): appending conflicting
 // Tailwind utilities after a token is resolved by stylesheet order, not class

@@ -7,6 +7,9 @@ import type { TranslationDict } from "../types";
 export const es: TranslationDict = {
   nav: {
     brand: "Quantum Learner",
+    product: "Learn",
+    site: "Sitio",
+    qdev: "QDEV",
     playground: "Playground",
     runbook: "Runbook",
     credentials: "Credenciales",
@@ -26,8 +29,8 @@ export const es: TranslationDict = {
     languageMenu: "Elegir idioma",
   },
   footer: {
-    tagline: "{{site}} — aprender computación cuántica con Amazon Braket.",
-    builtWith: "Altivum Inc. — construido con Amazon Braket.",
+    copyright: "© 2026 QDEV INC",
+    qdevHome: "QDEV, inicio",
     ariaLabel: "Pie de página",
   },
   foundingTen: {
@@ -159,16 +162,18 @@ export const es: TranslationDict = {
     signIn: "Iniciar sesión",
     signUpSoon: "Registro próximamente",
     exploreCurriculum: "Explorar el currículo",
+    sceneFridgeAlt:
+      "Un refrigerador de dilución, la etapa de enfriamiento de una computadora cuántica superconductora: cinco placas apiladas unidas por postes, con bobinas y cables entre ellas",
+    sceneBlochAlt:
+      "Una esfera de Bloch en malla de alambre con un vector de estado que va del centro a la superficie, sobre ondas concéntricas",
+    sceneMotionPause: "Pausar movimiento",
+    sceneMotionPlay: "Reanudar movimiento",
     poweredBy: "Impulsado por",
-    startHere: "Empieza aquí",
-    dialLabel: "Secciones del currículo en el dial",
     hudLive: "Simulador en vivo · en el navegador",
     hudCounts: "{{sections}} secciones · {{notebooks}} cuadernos",
     badgeFree: "Gratis",
     badgeInBrowser: "En el navegador",
     badgeNoInstall: "Sin instalación",
-    dialOpenSection: "Abrir la sección",
-    dialClose: "Cerrar",
     notebooksCount: {
       one: "{{count}} cuaderno",
       other: "{{count}} cuadernos",
@@ -215,7 +220,6 @@ export const es: TranslationDict = {
       other: "{{count}} secciones",
     },
     summaryFallback: "Lecciones y ejercicios prácticos.",
-    exploreSection: "Explorar sección",
     notebookCount: {
       one: "{{count}} cuaderno",
       other: "{{count}} cuadernos",

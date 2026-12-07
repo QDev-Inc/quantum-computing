@@ -7,6 +7,9 @@ import type { TranslationDict } from "../types";
 export const en: TranslationDict = {
   nav: {
     brand: "Quantum Learner",
+    product: "Learn",
+    site: "Site",
+    qdev: "QDEV",
     playground: "Playground",
     runbook: "Runbook",
     credentials: "Credentials",
@@ -26,8 +29,8 @@ export const en: TranslationDict = {
     languageMenu: "Choose language",
   },
   footer: {
-    tagline: "{{site}} — learn quantum computing with Amazon Braket.",
-    builtWith: "Altivum Inc. — built with Amazon Braket.",
+    copyright: "© 2026 QDEV INC",
+    qdevHome: "QDEV, home",
     ariaLabel: "Footer",
   },
   foundingTen: {
@@ -158,16 +161,18 @@ export const en: TranslationDict = {
     signIn: "Sign in",
     signUpSoon: "Sign-up coming soon",
     exploreCurriculum: "Explore the curriculum",
+    sceneFridgeAlt:
+      "A dilution refrigerator, the cooling stage of a superconducting quantum computer: five stacked plates joined by posts, with coils and cables between them",
+    sceneBlochAlt:
+      "A wireframe Bloch sphere with a state vector pointing from its centre to its surface, above concentric ripples",
+    sceneMotionPause: "Pause motion",
+    sceneMotionPlay: "Play motion",
     poweredBy: "Powered by",
-    startHere: "Start here",
-    dialLabel: "Curriculum sections on the dial",
     hudLive: "Simulator live · in-browser",
     hudCounts: "{{sections}} sections · {{notebooks}} notebooks",
     badgeFree: "Free",
     badgeInBrowser: "In-browser",
     badgeNoInstall: "No install",
-    dialOpenSection: "Open section",
-    dialClose: "Close",
     notebooksCount: {
       one: "{{count}} notebook",
       other: "{{count}} notebooks",
@@ -214,7 +219,6 @@ export const en: TranslationDict = {
       other: "{{count}} sections",
     },
     summaryFallback: "Hands-on lessons and exercises.",
-    exploreSection: "Explore section",
     notebookCount: {
       one: "{{count}} notebook",
       other: "{{count}} notebooks",

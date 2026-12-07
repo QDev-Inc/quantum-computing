@@ -294,7 +294,7 @@ export function JwExplorer({ source }: { source: string }) {
           <p className="font-mono text-sm tabular-nums text-(--ink)">
             {opName}
             {" = "}
-            <span className="text-accent-dark dark:text-accent-light">
+            <span className="text-accent-dark">
               (X{" "}
               {sign}
               {" iY) / 2"}

@@ -223,8 +223,8 @@ function KernelView({ config }: { config: Config }) {
           r={3}
           className={
             p.y === 1
-              ? "fill-accent dark:fill-accent-light stroke-white dark:stroke-gray-900"
-              : "fill-gray-400 dark:fill-gray-500 stroke-white dark:stroke-gray-900"
+              ? "fill-accent stroke-(--bg-canvas)"
+              : "fill-(--text-tertiary) stroke-(--bg-canvas)"
           }
           strokeWidth={0.75}
         />

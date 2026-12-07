@@ -176,7 +176,7 @@ export function PesExplorer({ source }: { source: string }) {
               y2={PLOT.h - PLOT.padB}
               stroke="currentColor"
               strokeWidth={1}
-              className="text-gray-300 dark:text-gray-600"
+              className="text-(--text-disabled)"
             />
             <line
               x1={PLOT.padL}
@@ -185,7 +185,7 @@ export function PesExplorer({ source }: { source: string }) {
               y2={PLOT.h - PLOT.padB}
               stroke="currentColor"
               strokeWidth={1}
-              className="text-gray-300 dark:text-gray-600"
+              className="text-(--text-disabled)"
             />
 
             {/* right-edge FCI reference (NOT the true dissociation asymptote —
@@ -198,7 +198,7 @@ export function PesExplorer({ source }: { source: string }) {
               stroke="currentColor"
               strokeWidth={0.8}
               strokeDasharray="3 3"
-              className="text-gray-400 dark:text-gray-500"
+              className="text-(--text-tertiary)"
             />
 
             {/* HF curve — dashed ("6 3", distinct from the asymptote's "3 3") so the
@@ -210,7 +210,7 @@ export function PesExplorer({ source }: { source: string }) {
               strokeWidth={1.6}
               strokeLinejoin="round"
               strokeDasharray="6 3"
-              className="text-gray-500 dark:text-gray-400"
+              className="text-(--text-secondary)"
             />
             {/* FCI curve */}
             <path
@@ -219,7 +219,7 @@ export function PesExplorer({ source }: { source: string }) {
               stroke="currentColor"
               strokeWidth={1.8}
               strokeLinejoin="round"
-              className="text-accent-dark dark:text-accent-light"
+              className="text-accent-dark"
             />
 
             {/* sparse VQE dots — land on the FCI curve */}
@@ -241,7 +241,7 @@ export function PesExplorer({ source }: { source: string }) {
               cx={sx(geom.eqR)}
               cy={sy(geom.eqFci)}
               r={3}
-              className="fill-success-dark dark:fill-success-light"
+              className="fill-success-dark"
             />
 
             {/* scrubber position + FCI/HF readout dots */}
@@ -252,19 +252,19 @@ export function PesExplorer({ source }: { source: string }) {
               y2={PLOT.h - PLOT.padB}
               stroke="currentColor"
               strokeWidth={1}
-              className="text-gray-400/70 dark:text-gray-500/70"
+              className="text-(--text-tertiary)"
             />
             <circle
               cx={markX}
               cy={markHfY}
               r={3}
-              className="fill-gray-600 dark:fill-gray-300"
+              className="fill-(--text-secondary)"
             />
             <circle
               cx={markX}
               cy={markFciY}
               r={3}
-              className="fill-accent dark:fill-accent-light"
+              className="fill-accent"
             />
 
             {/* axis ticks. The plot's aria-label already spells the domain and
@@ -277,7 +277,7 @@ export function PesExplorer({ source }: { source: string }) {
                 y={PLOT.h - PLOT.padB + 9}
                 textAnchor={i === 0 ? "start" : "end"}
                 fontSize={7}
-                className="fill-gray-500 dark:fill-gray-400 font-mono"
+                className="fill-(--text-secondary) font-mono"
                 aria-hidden="true"
               >
                 {formatFixed(r, 1)}
@@ -290,7 +290,7 @@ export function PesExplorer({ source }: { source: string }) {
                 y={i === 0 ? PLOT.padT + 6 : PLOT.h - PLOT.padB - 1}
                 textAnchor="end"
                 fontSize={7}
-                className="fill-gray-500 dark:fill-gray-400 font-mono"
+                className="fill-(--text-secondary) font-mono"
                 aria-hidden="true"
               >
                 {formatFixed(e, 2)}
@@ -303,7 +303,7 @@ export function PesExplorer({ source }: { source: string }) {
               y={PLOT.h - 6}
               textAnchor="middle"
               fontSize={9}
-              className="fill-gray-500 dark:fill-gray-400 font-mono"
+              className="fill-(--text-secondary) font-mono"
               aria-hidden="true"
             >
               bond length R (&#8491;)
@@ -314,7 +314,7 @@ export function PesExplorer({ source }: { source: string }) {
               textAnchor="middle"
               fontSize={9}
               transform={`rotate(-90 10 ${PLOT.padT + innerH / 2})`}
-              className="fill-gray-500 dark:fill-gray-400 font-mono"
+              className="fill-(--text-secondary) font-mono"
               aria-hidden="true"
             >
               energy (Ha)
@@ -324,7 +324,7 @@ export function PesExplorer({ source }: { source: string }) {
           {/* legend */}
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-mono text-caption">
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-0.5 w-4 bg-accent dark:bg-accent-light" aria-hidden="true" />
+              <span className="inline-block h-0.5 w-4 bg-accent" aria-hidden="true" />
               STO-3G FCI
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -338,17 +338,17 @@ export function PesExplorer({ source }: { source: string }) {
                   stroke="currentColor"
                   strokeWidth="2"
                   strokeDasharray="6 3"
-                  className="text-gray-500 dark:text-gray-400"
+                  className="text-(--text-secondary)"
                 />
               </svg>
               restricted HF
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full border border-gray-900 dark:border-white" aria-hidden="true" />
+              <span className="inline-block h-2 w-2 rounded-full border border-(--border-accent)" aria-hidden="true" />
               VQE
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-success-dark dark:bg-success-light" aria-hidden="true" />
+              <span className="inline-block h-2 w-2 rounded-full bg-success-dark" aria-hidden="true" />
               equilibrium
             </span>
           </div>
@@ -375,7 +375,7 @@ export function PesExplorer({ source }: { source: string }) {
           {/* readout */}
           <dl className="mt-4 space-y-1.5 font-mono text-xs tabular-nums">
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-accent-dark dark:text-accent-light">FCI</dt>
+              <dt className="text-accent-dark">FCI</dt>
               <dd className="text-(--ink)">{formatHartree(readout.fci)}</dd>
             </div>
             <div className="flex items-center justify-between gap-2">

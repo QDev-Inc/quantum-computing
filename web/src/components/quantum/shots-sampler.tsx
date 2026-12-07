@@ -164,7 +164,7 @@ export function ShotsSampler({ source }: { source: string }) {
         <div className="flex items-center gap-1.5">
           {/* Matches Bar's marker exactly — including the light-theme pair-down
               to --accent-dark for the 3:1 non-text floor. */}
-          <span className="inline-block h-3 w-0.5 bg-accent-dark dark:bg-accent-light" />
+          <span className="inline-block h-3 w-0.5 bg-accent-dark" />
           <span className="text-[11px] text-caption">Exact probability</span>
         </div>
       </div>

@@ -27,7 +27,6 @@ import {
   notebookHref,
   LAB_INDEX_HREF,
 } from "./manifest";
-import { hueFor } from "./sections";
 import {
   streak,
   masteryCount,
@@ -77,7 +76,6 @@ export interface WorkspaceSection {
   notebookCount: number;
   runnableCount: number;
   done: boolean;
-  hue: number;
   runnable: WorkspaceNotebook[];
 }
 
@@ -271,7 +269,6 @@ export function readWorkspace(today: number): WorkspaceModel {
       notebookCount: s.notebookCount,
       runnableCount: runnable.length,
       done: isSectionComplete(s.slug),
-      hue: hueFor(s.index),
       runnable,
     };
   });

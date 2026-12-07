@@ -51,7 +51,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark dark:text-accent-light"
+          className="rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark"
         >
           {part.slice(1, -1)}
         </code>
@@ -96,11 +96,15 @@ function HintIcon() {
 }
 
 // Same four-button strip as ReviewCard — tones stay local; labels come from t().
+// Four words on one button form: choices of equal standing, none tinted
+// ahead of another.
+const RATING_TONE =
+  "border-(--bd) text-(--text-primary) hover:border-(--bd-2) hover:bg-(--surface-accent-subtle)";
 const RATING_TONES: Record<Rating, string> = {
-  again: "border-warm/40 bg-warm/5 text-warm-dark dark:text-warm-light hover:bg-warm/10",
-  hard: "border-(--bd) bg-(--field) text-(--mut) hover:bg-gray-100 dark:hover:bg-gray-800",
-  good: "border-accent/30 bg-accent/5 text-accent-dark dark:text-accent-light hover:bg-accent/10",
-  easy: "border-accent/40 bg-accent/10 text-accent-dark dark:text-accent-light hover:bg-accent/20",
+  again: RATING_TONE,
+  hard: RATING_TONE,
+  good: RATING_TONE,
+  easy: RATING_TONE,
 };
 const RATING_ORDER: Rating[] = ["again", "hard", "good", "easy"];
 
@@ -185,7 +189,7 @@ export function Quiz({ source }: { source: string }) {
         <button
           type="button"
           onClick={toggleAll}
-          className="inline-flex items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium text-caption hover:text-accent-dark dark:hover:text-accent-light hover:bg-accent/5 interactive focus-ring"
+          className="inline-flex items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium text-caption hover:text-accent-dark hover:bg-accent/5 interactive focus-ring"
         >
           {allOpen ? t("quiz.hideAll") : t("quiz.showAll")}
           <ChevronIcon open={allOpen} />
@@ -201,7 +205,7 @@ export function Quiz({ source }: { source: string }) {
           const outcome = outcomes.get(item.id);
           return (
             <li key={item.id} className="flex gap-3 sm:gap-4 px-4 sm:px-5 py-4">
-              <span className="shrink-0 w-9 h-9 rounded-chip bg-accent/10 text-accent-dark dark:text-accent-light font-medium text-sm flex items-center justify-center font-mono tabular-nums">
+              <span className="shrink-0 w-9 h-9 rounded-chip bg-accent/10 text-accent-dark font-medium text-sm flex items-center justify-center font-mono tabular-nums">
                 {String(i + 1).padStart(2, "0")}
               </span>
 
@@ -217,7 +221,7 @@ export function Quiz({ source }: { source: string }) {
                       onClick={() => toggle(setOpenHints, i)}
                       aria-expanded={hintOpen}
                       aria-controls={hintOpen ? hintId : undefined}
-                      className="inline-flex items-center gap-1.5 rounded-control border border-warm/40 bg-warm/5 px-2.5 py-1 text-xs font-medium text-warm-dark dark:text-warm-light interactive focus-ring hover:bg-warm/10"
+                      className="inline-flex items-center gap-1.5 rounded-control border border-(--bd) px-2.5 py-1 text-xs font-medium text-(--text-primary) hover:border-(--bd-2) hover:bg-(--surface-accent-subtle) interactive focus-ring hover:bg-warm/10"
                     >
                       <HintIcon />
                       {hintOpen ? t("quiz.hideHint") : t("quiz.hint")}
@@ -228,7 +232,7 @@ export function Quiz({ source }: { source: string }) {
                     onClick={() => toggle(setOpenAnswers, i)}
                     aria-expanded={answerOpen}
                     aria-controls={answerOpen ? answerId : undefined}
-                    className="inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent-dark dark:text-accent-light interactive focus-ring hover:bg-accent/10"
+                    className="inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent-dark interactive focus-ring hover:bg-accent/10"
                   >
                     {answerOpen ? t("quiz.hideAnswer") : t("quiz.showAnswer")}
                     <ChevronIcon open={answerOpen} />
@@ -246,7 +250,7 @@ export function Quiz({ source }: { source: string }) {
                     id={hintId}
                     role="group"
                     aria-label={`Hint for question ${i + 1}`}
-                    className={`mt-3 rounded-control ${REVEAL_PANEL.warm} px-3.5 py-3 animate-fade-up`}
+                    className={`mt-3 rounded-control ${REVEAL_PANEL.warm} px-3.5 py-3`}
                   >
                     <EyebrowLabel strong tone="warm" className="block mb-1">
                       {t("quiz.hintLabel")}
@@ -262,7 +266,7 @@ export function Quiz({ source }: { source: string }) {
                     id={answerId}
                     role="group"
                     aria-label={`Answer to question ${i + 1}`}
-                    className={`mt-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3 animate-fade-up`}
+                    className={`mt-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
                   >
                     <EyebrowLabel strong className="block mb-1">
                       {t("quiz.answerLabel")}
@@ -294,7 +298,7 @@ export function Quiz({ source }: { source: string }) {
                 {outcome && (
                   <p
                     role="status"
-                    className="mt-3 text-sm text-caption animate-fade-up"
+                    className="mt-3 text-sm text-caption"
                   >
                     {outcome.kind === "noop"
                       ? t("quiz.outcomeNoop")

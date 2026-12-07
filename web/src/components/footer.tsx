@@ -2,38 +2,40 @@
 
 import Link from "next/link";
 import { LogoMark } from "@/components/logo";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 import { SITE_FOOTER_ID } from "@/lib/layout-regions";
 import { useLocale } from "@/i18n";
 import { FoundingTenLink } from "@/components/founding-ten/founding-ten-link";
 
-const REPO_URL = "https://github.com/AltivumInc-Admin/quantum-computing";
+const REPO_URL = "https://github.com/QDev-Inc/quantum-computing";
+const QDEV_URL = "https://quantumdev.io/";
 
+// The design system's footer link: the label type in secondary ink that steps
+// to primary on hover.
 const linkClass =
-  "text-gray-600 dark:text-gray-400 hover:text-accent dark:hover:text-accent-light interactive focus-ring rounded transition-colors";
+  "text-sm leading-none font-medium text-(--text-secondary) hover:text-(--text-primary) interactive focus-ring rounded-xs";
 
+/* The quantumdev.io footer: a hairline top, the mark and the links on one
+   line, the copyright and the domain in mono on another, with Privacy in
+   caption ink between them. */
 export function Footer() {
   const { t, locale } = useLocale();
   return (
     <footer
       id={SITE_FOOTER_ID}
-      className="mt-24 border-t border-gray-200/60 dark:border-gray-800/40"
+      className="mt-32 border-t border-(--border-hairline) px-5 py-10 md:px-8"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-3">
-          {/* The mono |Q⟩ mark, one-ink in the muted tier — decorative: the
-              tagline beside it carries the name. */}
-          <div className="flex items-center gap-3">
-            <LogoMark size={20} tone="mono" className="shrink-0 text-(--mut)" />
-            <p className="text-sm text-caption">
-              {t("footer.tagline", { site: SITE_NAME })}
-            </p>
-          </div>
-          <FoundingTenLink locale={locale} />
-        </div>
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <a
+          href={QDEV_URL}
+          aria-label={t("footer.qdevHome")}
+          className="inline-flex shrink-0 self-start rounded-xs text-(--text-primary) focus-ring"
+        >
+          <LogoMark size={20} />
+        </a>
         <nav
           aria-label={t("footer.ariaLabel")}
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium"
+          className="flex flex-wrap items-center gap-x-8 gap-y-3"
         >
           <Link href="/playground" className={linkClass}>
             {t("nav.playground")}
@@ -59,17 +61,21 @@ export function Footer() {
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
             {t("nav.github")}
           </a>
-          <Link
-            href="/privacy"
-            className="text-caption hover:text-accent dark:hover:text-accent-light interactive focus-ring rounded transition-colors"
-          >
-            {t("nav.privacy")}
-          </Link>
         </nav>
       </div>
-      <p className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 text-xs text-caption">
-        {t("footer.builtWith")}
-      </p>
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <Link
+          href="/privacy"
+          className="text-xs text-(--text-secondary) hover:text-(--text-primary) interactive focus-ring rounded-xs"
+        >
+          {t("nav.privacy")}
+        </Link>
+        <FoundingTenLink locale={locale} />
+      </div>
+      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <p className="mono-label">{t("footer.copyright")}</p>
+        <p className="mono-label">{new URL(SITE_URL).host}</p>
+      </div>
     </footer>
   );
 }

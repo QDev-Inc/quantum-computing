@@ -1,6 +1,6 @@
 # quantum-analytics
 
-A daily count of who actually reached learner.quantumenv.dev.
+A daily count of who actually reached learn.quantumdev.io.
 
 ## What it is
 
@@ -203,8 +203,8 @@ cd lambda/analytics && npm ci && sam build
 sam deploy --stack-name quantum-analytics --region us-east-2 --profile ql-prod \
   --capabilities CAPABILITY_IAM --resolve-s3 \
   --parameter-overrides AlertEmail=<operator email> \
-    AmplifyAppId=d2o7mzaq4cktxf AmplifyDomain=quantumenv.dev \
-    SiteHost=learner.quantumenv.dev
+    AmplifyAppId=d2o7mzaq4cktxf AmplifyDomain=quantumdev.io \
+    SiteHost=learn.quantumdev.io
 ```
 
 > **`SiteHost` and `AmplifyDomain` move together with the site's domain.**

@@ -298,7 +298,7 @@ export const MAX_PAGES_PER_DAY = 100;
  * and template.test.mjs asserts it equals both the SiteHost parameter default
  * and the hostname of SITE_URL in web/src/lib/site.ts.
  */
-export const SITE_HOST = "learner.quantumenv.dev";
+export const SITE_HOST = "learn.quantumdev.io";
 
 export const isHostilePath = (path) => HOSTILE_PATH.test(path ?? "");
 export const isDeclaredBot = (ua) => DECLARED_BOT.test(ua ?? "");

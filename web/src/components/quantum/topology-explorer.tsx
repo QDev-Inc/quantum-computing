@@ -219,7 +219,7 @@ function TopologyGraph({ topo, n, gateA, gateB, path, swaps }: GraphProps) {
             y2={e.y2}
             stroke="currentColor"
             strokeWidth={1}
-            className="text-gray-300 dark:text-gray-600"
+            className="text-(--text-disabled)"
             strokeOpacity={0.5}
           />
         ))}
@@ -235,7 +235,7 @@ function TopologyGraph({ topo, n, gateA, gateB, path, swaps }: GraphProps) {
             y2={e.y2}
             stroke="currentColor"
             strokeWidth={2.5}
-            className="text-accent-dark dark:text-accent-light"
+            className="text-accent-dark"
           />
         ))}
       {/* Nodes */}
@@ -253,8 +253,8 @@ function TopologyGraph({ topo, n, gateA, gateB, path, swaps }: GraphProps) {
                     // the raw light accent computes 3.04:1, below the 4.5:1 AA
                     // floor for this ~7.5px label. accent-dark takes it to
                     // 5.38:1. (Dark theme's accent-light/gray-900 is 12.2:1.)
-                    "fill-accent-dark dark:fill-accent-light stroke-white dark:stroke-gray-900"
-                  : "fill-gray-100 dark:fill-gray-700 stroke-gray-400 dark:stroke-gray-500"
+                    "fill-accent-dark stroke-(--bg-canvas)"
+                  : "fill-(--bg-canvas) stroke-(--wire)"
               }
               strokeWidth={isGate ? 2 : 1}
             />
@@ -266,8 +266,8 @@ function TopologyGraph({ topo, n, gateA, gateB, path, swaps }: GraphProps) {
               fontSize={7}
               className={
                 isGate
-                  ? "fill-white dark:fill-gray-900 font-semibold"
-                  : "fill-gray-600 dark:fill-gray-300"
+                  ? "fill-(--bg-canvas) font-semibold"
+                  : "fill-(--text-secondary)"
               }
               aria-hidden="true"
             >

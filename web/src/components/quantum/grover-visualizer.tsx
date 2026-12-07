@@ -139,7 +139,7 @@ export function GroverVisualizer({ source }: { source: string }) {
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
           <p className="font-mono text-sm text-caption">
             <span className="text-caption">success P(marked) = </span>
-            <span className="text-accent-dark dark:text-accent-light tabular-nums">
+            <span className="text-accent-dark tabular-nums">
               {successPct}
             </span>
           </p>

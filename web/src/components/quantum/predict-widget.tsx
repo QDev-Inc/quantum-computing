@@ -207,7 +207,7 @@ export function PredictWidget({
             <div
               role="region"
               aria-label="Simulated outcome"
-              className={`mt-4 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3 animate-fade-up`}
+              className={`mt-4 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
             >
               <EyebrowLabel strong className="mb-2 block">
                 Simulated outcome
@@ -217,7 +217,7 @@ export function PredictWidget({
             </div>
 
             {spec.hint && !correct && (
-              <p className="mt-3 text-sm leading-relaxed text-warm-dark dark:text-warm-light">{spec.hint}</p>
+              <p className="mt-3 text-sm leading-relaxed text-warm-dark">{spec.hint}</p>
             )}
           </>
         )}
@@ -227,10 +227,10 @@ export function PredictWidget({
         <div ref={outcomeRef} role="status" tabIndex={-1} className="focus:outline-none">
           {committed && (
             <p
-              className={`mt-3 text-sm font-medium animate-fade-up ${
+              className={`mt-3 text-sm font-medium ${
                 correct
-                  ? "text-accent-dark dark:text-accent-light"
-                  : "text-warm-dark dark:text-warm-light"
+                  ? "text-accent-dark"
+                  : "text-warm-dark"
               }`}
             >
               {correct

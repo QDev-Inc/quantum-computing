@@ -1,0 +1,25 @@
+:root{
+/* Lines — the primary decorative system. Hairline first, bold only when necessary. */
+--line-hair:0.5px;
+--line-thin:1px;
+--line-bold:2px;
+/* Shadows are near-absent; depth comes from surface steps + borders. */
+--shadow-none:none;
+--shadow-sm:0 1px 0 rgba(0,0,0,.4);
+--shadow-md:0 8px 24px -12px rgba(0,0,0,.6);
+--shadow-overlay:0 24px 64px -24px rgba(0,0,0,.8);
+--shadow-focus:0 0 0 2px var(--bg-canvas),0 0 0 3.5px var(--border-focus);
+/* Blur — overlays and sticky nav only */
+--blur-nav:blur(12px);/* @kind other */
+/* Motion — precise, short, no bounce */
+--ease-out:cubic-bezier(.2,.7,.2,1);/* @kind other */
+--ease-in-out:cubic-bezier(.6,0,.2,1);/* @kind other */
+--dur-fast:120ms;/* @kind other */
+--dur-base:180ms;/* @kind other */
+--dur-slow:320ms;/* @kind other */
+/* Backgrounds — measurement grid, hairline wires */
+--grid-size:32px;
+--bg-grid:linear-gradient(var(--grid-line) var(--line-thin),transparent var(--line-thin)),linear-gradient(90deg,var(--grid-line) var(--line-thin),transparent var(--line-thin));
+--opacity-hover:.8;/* @kind other */
+--opacity-disabled:.4;/* @kind other */
+}

@@ -27,9 +27,18 @@ describe("CircuitDiagram", () => {
     expect(container.querySelectorAll('[data-testid="meter"]')).toHaveLength(2);
   });
 
-  it("draws the CNOT target in the x-family color with its dark variant", () => {
-    const { container } = render(<CircuitDiagram program={prog("H 0\nCNOT 0 1")} />);
-    expect(container.querySelector('[class*="dark:fill-[#4589FF]"]')).not.toBeNull();
+  it("draws every mark from the design system's tokens, with no hue of its own", () => {
+    const { container } = render(<CircuitDiagram program={prog("H 0\nCNOT 0 1\nRY 0 0.5")} />);
+    const classes = Array.from(container.querySelectorAll("svg *"))
+      .map((el) => el.getAttribute("class") ?? "")
+      .join(" ");
+    // The system's circuit is monochrome: wires in --wire, gate boxes outlined
+    // in --border-strong on the canvas, dots and rings in ink.
+    expect(classes).toContain("stroke-(--wire)");
+    expect(classes).toContain("stroke-(--border-strong)");
+    expect(classes).toContain("fill-(--text-primary)");
+    expect(classes).not.toMatch(/#[0-9a-fA-F]{3,6}/);
+    expect(classes).not.toMatch(/\bdark:/);
   });
 
   it("labels a bound rotation with θ and a literal with its 2-dp angle", () => {

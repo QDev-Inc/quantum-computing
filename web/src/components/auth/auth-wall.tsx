@@ -35,7 +35,7 @@ function isPublicPath(pathname: string): boolean {
 function GateScreen() {
   const { t } = useLocale();
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center px-4 py-16">
+    <div className="mx-auto flex min-h-[60vh] max-w-[36rem] items-center justify-center px-4 py-16">
       <p className="flex items-center gap-3 text-sm text-caption" role="status">
         <span
           className="h-4 w-4 animate-spin motion-reduce:animate-none rounded-full border-2 border-(--bd) border-t-accent"

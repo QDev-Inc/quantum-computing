@@ -12,7 +12,7 @@ export function GlossaryPageHeader() {
       <h1 className="font-display text-display-2xl tracking-tight text-(--ink)">
         {t("glossaryUi.pageTitle")}
       </h1>
-      <p className="mt-4 text-lg text-gray-600 dark:text-gray-400 max-w-2xl leading-relaxed">
+      <p className="mt-4 text-lg text-(--text-secondary) max-w-2xl leading-relaxed">
         {t("glossaryUi.pageBody")}
       </p>
     </header>

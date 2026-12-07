@@ -161,7 +161,7 @@ export function AccountMenu() {
             // still-mounted menu and lands on the correct next element.
             if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
           }}
-          className="absolute right-0 mt-2 w-44 rounded-card border border-(--bd) bg-(--surface-1) p-1.5 shadow-(--shadow-resting)"
+          className="absolute right-0 mt-2 w-44 rounded-card border border-(--bd) bg-(--surface-1) p-1.5"
         >
           <Link
             href="/workspace"

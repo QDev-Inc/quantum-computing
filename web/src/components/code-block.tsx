@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useScrollRegion } from "@/hooks/use-scroll-region";
 import { CopyButton } from "./copy-button";
-// github-dark token colors, route-scoped to this component (the only consumer),
+// Monochrome syntax tokens, route-scoped to this component (the only consumer),
 // bundled with the reset that keeps the <pre> the sole horizontal scroller.
 import "./code-block-theme.css";
 
@@ -12,7 +12,7 @@ import "./code-block-theme.css";
  * rehype-highlight token spans by rendering the original <code> children,
  * adds a copy button (copying the RAW source, never the chip or token markup),
  * a language chip, and a word-wrap toggle. Uses not-prose and owns the entire
- * dark block recipe — wrapper background/border/radius here, padding/overflow/
+ * block recipe — wrapper background/border/radius here, padding/overflow/
  * type on the <pre> — so the chrome is fully controlled from one place.
  */
 
@@ -55,9 +55,9 @@ export function CodeBlock({
     // headroom for it (pt-12); hover-capable devices keep the compact padding
     // since their chrome only appears on hover/focus. Without the reserve, the
     // tail of the first code lines scrolls under ~120px of opaque chip/buttons
-    // on a phone. rounded-xl matches the wrapper so the pre clips its own
+    // on a phone. rounded-sm matches the wrapper so the pre clips its own
     // scrolled content (and its scrollbar) to the same corner radius.
-    className: `rounded-xl px-4 pb-3.5 pt-12 can-hover:pt-3.5 text-sm leading-relaxed text-[#E0E0E0] ${
+    className: `rounded-sm px-4 pb-4 pt-12 can-hover:pt-4 font-mono text-sm leading-normal text-(--ink) ${
       wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre"
     }`,
   });
@@ -70,14 +70,13 @@ export function CodeBlock({
     // outline-none had already removed the UA fallback — a keyboard user tabbing
     // into a wide fence got no visual indication at all. Nothing needs the clip:
     // the pre is transparent and rounds its own content.
-    // The design system's commissioned fence: a carbon→abyss gradient
-    // pinned in both themes, a silver hairline, and an inset top
-    // highlight — the code island reads as machined glass, not a flat slab.
-    <div className="not-prose group relative my-5 rounded-xl border border-[rgb(224_224_224/0.12)] bg-[linear-gradient(180deg,rgb(16_16_16/0.92),rgb(5_5_5/0.96))] shadow-[inset_0_1px_0_rgb(224_224_224/0.05)]">
+    // The design system's code block: the surface step inside a 1px outline
+    // with a 3px radius. No fill of its own, no shadow.
+    <div className="not-prose group relative my-5 rounded-sm border border-(--bd) bg-(--bg-surface)">
       <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
         {showLang && (
           <span
-            className={`rounded-chip border border-[rgb(224_224_224/0.14)] bg-[rgb(10_10_10/0.8)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#C2A379] ${CHROME_REVEAL}`}
+            className={`rounded-chip border border-(--bd) bg-(--bg-surface) px-2 py-0.5 font-mono text-[11px] text-(--mut) ${CHROME_REVEAL}`}
           >
             {language!.toUpperCase()}
           </span>
@@ -88,8 +87,8 @@ export function CodeBlock({
             onClick={() => setWrap((w) => !w)}
             aria-label="Toggle word wrap"
             aria-pressed={wrap}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-control bg-[rgb(10_10_10/0.8)] interactive focus-ring ${
-              wrap ? "text-[#C2A379]" : "text-[#BDBDBD] hover:text-gray-100"
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-control bg-(--bg-surface) interactive focus-ring ${
+              wrap ? "text-(--text-primary)" : "text-(--mut) hover:text-(--text-primary)"
             }`}
           >
             <WrapIcon />
@@ -97,7 +96,7 @@ export function CodeBlock({
           {/* A lesson carries many fences, so the accessible name is qualified by
               language — an unlabelled run of identical "Copy" entries in a screen
               reader's button list tells a learner nothing about which fence is
-              which. `tone` selects the on-dark chrome as a PROP, never as a
+              which. `tone` selects the fence's chrome as a PROP, never as a
               trailing className: same-layer utilities resolve by stylesheet
               order, so an override string loses to the component's own base. */}
           <CopyButton

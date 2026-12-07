@@ -281,7 +281,7 @@ export function MetricsExplorer({ source }: { source: string }) {
           <span
             className={
               phase === "met"
-                ? "rounded-chip bg-success/12 px-2 py-0.5 text-[11px] font-mono text-success-dark dark:text-success-light"
+                ? "rounded-chip bg-success/12 px-2 py-0.5 text-[11px] font-mono text-success-dark"
                 : phase === "running"
                   ? "inline-flex items-center gap-1.5 rounded-chip border border-(--bd) bg-(--field) px-2 py-0.5 text-[11px] font-mono text-caption"
                   : "rounded-chip border border-(--bd) bg-(--field) px-2 py-0.5 text-[11px] font-mono text-caption"
@@ -289,7 +289,7 @@ export function MetricsExplorer({ source }: { source: string }) {
           >
             {phase === "running" && (
               <span
-                className="h-1.5 w-1.5 rounded-full bg-accent-dark dark:bg-accent animate-signal"
+                className="h-1.5 w-1.5 rounded-full bg-accent-dark"
                 aria-hidden="true"
               />
             )}
@@ -320,7 +320,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               y2={PLOT.h - PLOT.padB}
               stroke="currentColor"
               strokeWidth={1}
-              className="text-gray-300 dark:text-gray-600"
+              className="text-(--text-disabled)"
             />
             <line
               x1={PLOT.padL}
@@ -329,7 +329,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               y2={PLOT.h - PLOT.padB}
               stroke="currentColor"
               strokeWidth={1}
-              className="text-gray-300 dark:text-gray-600"
+              className="text-(--text-disabled)"
             />
 
             {/* convergence tolerance line (an ENERGY target — see the naming
@@ -342,14 +342,14 @@ export function MetricsExplorer({ source }: { source: string }) {
               stroke="currentColor"
               strokeWidth={1}
               strokeDasharray="4 3"
-              className="text-warm-dark dark:text-warm-light"
+              className="text-warm-dark"
             />
             <text
               x={PLOT.w - PLOT.padR}
               y={thresholdY - 3}
               textAnchor="end"
               fontSize={8}
-              className="fill-warm-dark dark:fill-warm-light font-mono"
+              className="fill-warm-dark font-mono"
               aria-hidden="true"
             >
               convergence tol
@@ -364,7 +364,7 @@ export function MetricsExplorer({ source }: { source: string }) {
                 strokeWidth={1.2}
                 strokeDasharray="3 4"
                 strokeLinejoin="round"
-                className="text-gray-300 dark:text-gray-700"
+                className="text-(--text-disabled)"
                 aria-hidden="true"
               />
             )}
@@ -379,7 +379,7 @@ export function MetricsExplorer({ source }: { source: string }) {
                 strokeWidth={1.8}
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                className="text-accent-dark dark:text-accent-light"
+                className="text-accent-dark"
               />
             )}
 
@@ -389,7 +389,7 @@ export function MetricsExplorer({ source }: { source: string }) {
                 cx={sx(lastIndex)}
                 cy={sy(lastEnergy)}
                 r={3}
-                className="fill-accent dark:fill-accent-light"
+                className="fill-accent"
               />
             )}
 
@@ -399,7 +399,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               y={PLOT.h - 6}
               textAnchor="middle"
               fontSize={9}
-              className="fill-gray-500 dark:fill-gray-400 font-mono"
+              className="fill-(--text-secondary) font-mono"
               aria-hidden="true"
             >
               iteration
@@ -410,7 +410,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               textAnchor="middle"
               fontSize={9}
               transform={`rotate(-90 11 ${PLOT.padT + innerH / 2})`}
-              className="fill-gray-500 dark:fill-gray-400 font-mono"
+              className="fill-(--text-secondary) font-mono"
               aria-hidden="true"
             >
               energy (Ha)
@@ -429,7 +429,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-accent-dark dark:text-accent-light">energy</dt>
+              <dt className="text-accent-dark">energy</dt>
               <dd className="text-(--ink)">
                 {formatHartree(lastEnergy)}
               </dd>

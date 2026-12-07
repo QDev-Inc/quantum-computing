@@ -5,15 +5,18 @@ import { useLocale } from "@/i18n";
 // Bumped 2026-09-04 with the aggregate-telemetry amendment: "What we store"
 // gained storeAggregates and "Retention" now says what happens to the host's
 // access logs. A policy change nobody can date is a policy change nobody can
-// audit, so this moves whenever privacyUi's claims do.
-const LAST_UPDATED = "2026-09-04";
-const CONTACT_EMAIL = "christian.perez@altivum.io";
+// audit, so this moves whenever privacyUi's claims do. Bumped 2026-12-06 when
+// the contact address became QDEV's.
+const LAST_UPDATED = "2026-12-06";
+// QDEV's address for anything about privacy, the one quantumdev.io's own
+// privacy page gives.
+const CONTACT_EMAIL = "info@quantumdev.io";
 
 export function PrivacyPageContent() {
   const { t } = useLocale();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-24 sm:px-6 lg:px-8">
+    <div className="max-w-3xl px-5 py-24 md:px-8">
       <header>
         <p className="eyebrow mb-4">
           {t("privacyUi.eyebrow")}
@@ -21,7 +24,7 @@ export function PrivacyPageContent() {
         <h1 className="font-display text-display-2xl tracking-tight text-(--ink)">
           {t("privacyUi.title")}
         </h1>
-        <p className="mt-4 text-lg leading-relaxed text-gray-600 dark:text-gray-400">
+        <p className="mt-4 text-lg leading-relaxed text-(--text-secondary)">
           {t("privacyUi.lead")}
         </p>
       </header>
@@ -64,7 +67,7 @@ export function PrivacyPageContent() {
             {t("privacyUi.contactBody")}{" "}
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="text-accent-dark dark:text-accent-light underline underline-offset-2 focus-ring rounded"
+              className="text-accent-dark underline underline-offset-2 focus-ring rounded"
             >
               {CONTACT_EMAIL}
             </a>
@@ -84,7 +87,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section>
       <h2 className="text-base font-semibold text-(--ink)">{title}</h2>
-      <div className="mt-3 space-y-3 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+      <div className="mt-3 space-y-3 text-sm leading-relaxed text-(--text-secondary)">
         {children}
       </div>
     </section>

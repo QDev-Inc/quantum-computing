@@ -24,7 +24,7 @@ export function MyFoundingBadges() {
           return (
             <div
               key={slug}
-              className="flex items-center gap-4 rounded-card border border-gray-200/60 bg-(--surface-1) p-4 shadow-(--shadow-resting) dark:border-white/[0.06]"
+              className="flex items-center gap-4 rounded-card border border-(--bd) bg-(--surface-1) p-4"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
               <img
@@ -43,7 +43,7 @@ export function MyFoundingBadges() {
                 </p>
                 <Link
                   href={`/founding-ten/${slug}`}
-                  className="mt-2 inline-block text-sm text-accent-dark hover:underline focus-ring rounded dark:text-accent-light"
+                  className="mt-2 inline-block text-sm text-accent-dark hover:underline focus-ring rounded"
                 >
                   View public record
                 </Link>

@@ -46,7 +46,7 @@ export function WithinReach({
       </div>
       <Link
         href="/credentials"
-        className="mt-3 block border-t border-(--bd) pt-3 text-xs font-medium text-accent-dark dark:text-accent-light interactive focus-ring rounded-control"
+        className="mt-3 block border-t border-(--bd) pt-3 text-xs font-medium text-accent-dark interactive focus-ring rounded-control"
       >
         {t("workspaceUi.allCredentialsLink", { n: totalCredentials })}
       </Link>
@@ -66,8 +66,8 @@ function RungShell({ group, children }: { group: string; children: React.ReactNo
 function Bar({ current, target }: { current: number; target: number }) {
   const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
   return (
-    <div className="mt-2 h-0.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
-      <div className="h-full rounded-full bg-accent-dark dark:bg-accent" style={{ width: `${pct}%` }} />
+    <div className="mt-2 h-0.5 w-full overflow-hidden bg-(--track)">
+      <div className="h-full bar-fill" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -205,7 +205,7 @@ function HardwareRung({ status, budget }: { status: string; budget: Budget | nul
   if (status === "throttled") {
     return (
       <RungShell group={group}>
-        <p role="status" className="mt-1 text-xs text-warm-dark dark:text-warm-light">
+        <p role="status" className="mt-1 text-xs text-warm-dark">
           {t("qpuUi.rateLimitedService")}
         </p>
       </RungShell>
@@ -216,7 +216,7 @@ function HardwareRung({ status, budget }: { status: string; budget: Budget | nul
   if (status !== "ready" || !budget || budget.completedRuns === null || budget.completedShots === null) {
     return (
       <RungShell group={group}>
-        <p role="status" className="mt-1 text-xs text-warm-dark dark:text-warm-light">
+        <p role="status" className="mt-1 text-xs text-warm-dark">
           {t("workspaceUi.hardwareUnavailable")}
         </p>
       </RungShell>
@@ -270,13 +270,13 @@ function HardwareRung({ status, budget }: { status: string; budget: Budget | nul
           <>
             {" · "}
             {usd(plan.micros)} ·{" "}
-            <span className="font-medium text-accent-dark dark:text-accent-light">
+            <span className="font-medium text-accent-dark">
               {t("workspaceUi.fits")}
             </span>
           </>
         ) : (
           // Not "Locked" — a word that promises attainability the finite allowance denies.
-          <span className="font-medium text-warm-dark dark:text-warm-light">
+          <span className="font-medium text-warm-dark">
             {" · "}
             {t("workspaceUi.outOfAllowance")}
           </span>

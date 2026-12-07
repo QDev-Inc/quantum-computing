@@ -186,19 +186,19 @@ describe("Sidebar", () => {
     const { container } = render(<Sidebar />);
 
     // No overlay initially
-    expect(container.querySelector("[class*='bg-black']")).not.toBeInTheDocument();
+    expect(container.querySelector("[class*='bg-(--bg-overlay)']")).not.toBeInTheDocument();
 
     await openDrawer();
 
     // Overlay appears
-    expect(container.querySelector("[class*='bg-black']")).toBeInTheDocument();
+    expect(container.querySelector("[class*='bg-(--bg-overlay)']")).toBeInTheDocument();
   });
 
   it("should close the sidebar when the overlay is clicked", async () => {
     const { container } = render(<Sidebar />);
     await openDrawer();
 
-    const overlay = container.querySelector("[class*='bg-black']");
+    const overlay = container.querySelector("[class*='bg-(--bg-overlay)']");
     expect(overlay).toBeInTheDocument();
 
     await act(async () => {
@@ -240,16 +240,16 @@ describe("Sidebar", () => {
     mockPathname = "/learn/03-algorithms";
     render(<Sidebar />);
     const activeLink = screen.getByText("Quantum Algorithms").closest("a");
-    // The active item takes the section's identity hue (see .hue-* in globals.css).
-    expect(activeLink!.className).toContain("hue-text");
-    expect(activeLink!.className).toContain("hue-soft-bg");
+    // The active item is ink on a tint; the system has no per-section hue.
+    expect(activeLink!.className).toContain("text-(--text-primary)");
+    expect(activeLink!.className).toContain("bg-(--surface-accent-subtle)");
   });
 
   it("should not highlight non-active sections", () => {
     mockPathname = "/learn/03-algorithms";
     render(<Sidebar />);
     const inactiveLink = screen.getByText("Quantum Computing Foundations").closest("a");
-    expect(inactiveLink!.className).not.toContain("hue-soft-bg");
+    expect(inactiveLink!.className).not.toContain("bg-(--surface-accent-subtle)");
   });
 
   it("should expose an overall progress bar reflecting completed sections", () => {

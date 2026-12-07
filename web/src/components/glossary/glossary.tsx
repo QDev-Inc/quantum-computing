@@ -46,7 +46,7 @@ export function Glossary({ entriesEn, entriesEs }: GlossaryProps) {
 
   return (
     <div>
-      <div className="sticky top-16 z-10 -mx-4 px-4 py-4 bg-(--surface-base)/80 backdrop-blur-md">
+      <div className="sticky top-(--site-nav-h) z-10 -mx-4 px-4 py-4 bg-(--bg-canvas)">
         <label htmlFor={searchId} className="sr-only">
           {t("glossaryUi.searchLabel")}
         </label>
@@ -57,7 +57,7 @@ export function Glossary({ entriesEn, entriesEs }: GlossaryProps) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("glossaryUi.searchPlaceholder")}
           autoComplete="off"
-          className="w-full rounded-control border border-(--bd) bg-(--surface-1) px-4 py-2.5 text-sm text-(--ink) placeholder:text-gray-400 focus-ring shadow-(--shadow-resting)"
+          className="w-full rounded-control border border-(--bd) bg-(--surface-1) px-4 py-2.5 text-sm text-(--ink) placeholder:text-(--text-tertiary) focus-ring"
         />
         <nav aria-label={t("glossaryUi.jumpToLetter")} className="mt-3 flex flex-wrap gap-1">
           {ALPHABET.map((letter) =>
@@ -66,7 +66,7 @@ export function Glossary({ entriesEn, entriesEs }: GlossaryProps) {
                 key={letter}
                 href={`#letter-${letter}`}
                 aria-label={t("glossaryUi.jumpTo", { letter })}
-                className="w-7 h-7 flex items-center justify-center rounded-chip text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10 interactive focus-ring"
+                className="w-7 h-7 flex items-center justify-center rounded-chip text-xs font-medium text-(--text-secondary) hover:bg-(--surface-accent-subtle) interactive focus-ring"
               >
                 {letter}
               </a>
@@ -74,7 +74,7 @@ export function Glossary({ entriesEn, entriesEs }: GlossaryProps) {
               <span
                 key={letter}
                 aria-hidden="true"
-                className="w-7 h-7 flex items-center justify-center rounded-chip text-xs font-medium text-gray-300 dark:text-gray-700 select-none"
+                className="w-7 h-7 flex items-center justify-center rounded-chip text-xs font-medium text-(--text-disabled) select-none"
               >
                 {letter}
               </span>
@@ -88,7 +88,7 @@ export function Glossary({ entriesEn, entriesEs }: GlossaryProps) {
       </p>
 
       {groups.length === 0 ? (
-        <p className="py-16 text-center text-gray-500 dark:text-gray-400">
+        <p className="py-16 text-center text-(--text-secondary)">
           {t("glossaryUi.noMatch", { query })}
         </p>
       ) : (
@@ -96,7 +96,7 @@ export function Glossary({ entriesEn, entriesEs }: GlossaryProps) {
           <section key={group.letter} aria-labelledby={`letter-${group.letter}`} className="mt-8">
             <h2
               id={`letter-${group.letter}`}
-              className="scroll-mt-36 font-display text-display-lg text-accent-dark dark:text-accent-light"
+              className="scroll-mt-36 font-display text-display-lg text-accent-dark"
             >
               {group.letter}
             </h2>

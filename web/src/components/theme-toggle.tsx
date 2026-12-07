@@ -6,32 +6,53 @@ import { useLocale } from "@/i18n";
 
 const emptySubscribe = () => () => {};
 
+/* The design system's ghost icon button (28px, 4px radius) with Lucide's sun
+   and moon at stroke 1.5, as on quantumdev.io. The accessible name states the
+   switch it performs. The button draws at 28px; an invisible 8px margin
+   around it brings the pointer target to 44px. */
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const { t } = useLocale();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
-  if (!mounted) return <div className="w-11 h-11" />;
+  if (!mounted) return <div className="h-7 w-7 shrink-0" />;
 
-  // resolvedTheme is always "light" | "dark" (never the stale "system" value), so
-  // the icon and the toggle target stay correct under enableSystem.
   const isDark = resolvedTheme === "dark";
 
   return (
     <button
+      type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-(--field) interactive focus-ring"
+      className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--surface-accent-subtle) hover:text-(--text-primary) active:bg-(--surface-accent-muted) after:absolute after:-inset-2 after:content-[''] interactive focus-ring"
       aria-label={isDark ? t("theme.switchToLight") : t("theme.switchToDark")}
     >
-      {isDark ? (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-        </svg>
-      ) : (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-        </svg>
-      )}
+      <svg
+        className="h-3.5 w-3.5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        data-icon={isDark ? "sun" : "moon"}
+      >
+        {isDark ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </>
+        ) : (
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        )}
+      </svg>
     </button>
   );
 }

@@ -72,8 +72,8 @@ export function DjDemo({ source }: { source: string }) {
         <span
           className={`rounded-chip px-2 py-0.5 text-xs font-semibold ${
             result.constant
-              ? "bg-accent/10 text-accent-dark dark:text-accent-light"
-              : "bg-warm/10 text-warm-dark dark:text-warm-light"
+              ? "bg-accent/10 text-accent-dark"
+              : "bg-warm/10 text-warm-dark"
           }`}
         >
           {verdict}

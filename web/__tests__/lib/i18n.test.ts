@@ -15,7 +15,7 @@ describe("translate", () => {
   });
 
   it("interpolates template values", () => {
-    expect(translate("en", "footer.tagline", { site: "QL" })).toContain("QL");
+    expect(translate("en", "home.hudCounts", { sections: 8, notebooks: 49 })).toContain("49");
     expect(translate("es", "reviewCard.outcomeScheduled", { phrase: "mañana" })).toBe(
       "Próximo repaso mañana.",
     );

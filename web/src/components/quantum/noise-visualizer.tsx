@@ -148,9 +148,9 @@ export function NoiseVisualizer({ source }: { source: string }) {
                 {/* Ideal bar */}
                 <div className="flex items-center gap-1.5">
                   <span className="w-8 shrink-0 text-[10px] text-caption">ideal</span>
-                  <span className="relative h-2.5 flex-1 rounded-full bg-(--track) overflow-hidden">
+                  <span className="relative h-1.5 flex-1 bg-(--track) overflow-hidden">
                     <span
-                      className="absolute inset-y-0 left-0 rounded-full bar-fill"
+                      className="absolute inset-y-0 left-0 bar-fill"
                       style={{ width: `${(idealP * 100).toFixed(2)}%` }}
                     />
                   </span>
@@ -161,9 +161,9 @@ export function NoiseVisualizer({ source }: { source: string }) {
                 {/* Noisy bar */}
                 <div className="flex items-center gap-1.5">
                   <span className="w-8 shrink-0 text-[10px] text-caption">noisy</span>
-                  <span className="relative h-2.5 flex-1 rounded-full bg-(--track) overflow-hidden">
+                  <span className="relative h-1.5 flex-1 bg-(--track) overflow-hidden">
                     <span
-                      className="absolute inset-y-0 left-0 rounded-full bg-gray-300 dark:bg-gray-600"
+                      className="absolute inset-y-0 left-0 bg-(--track)"
                       style={{ width: `${(noisyP * 100).toFixed(2)}%` }}
                     />
                   </span>

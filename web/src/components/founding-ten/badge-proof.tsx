@@ -18,7 +18,7 @@ export function BadgeProof({ badge }: { badge: FoundingBadge }) {
         alt={`${label} badge, serial ${serial} of ${COHORT_SIZE}`}
         width={600}
         height={600}
-        className="mx-auto w-full max-w-sm rounded-card"
+        className="mx-auto w-full max-w-[24rem] rounded-card"
       />
 
       <div className="mt-8 text-center">

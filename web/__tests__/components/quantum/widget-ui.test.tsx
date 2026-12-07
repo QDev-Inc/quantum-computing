@@ -317,13 +317,13 @@ describe("VerdictBadge", () => {
   it("carries the accent tone and a check glyph for a correct verdict", () => {
     const { container } = render(<VerdictBadge tone="accent">Solved</VerdictBadge>);
     const badge = screen.getByText(/Solved/);
-    expect(badge.className).toContain("bg-accent/10");
+    expect(badge.className).toContain("border-(--border-accent)");
     expect(container.querySelector("svg")).toBeInTheDocument();
   });
 
-  it("carries the warm failure tone and no check for a miss", () => {
+  it("wears a dashed outline and no check for a miss", () => {
     const { container } = render(<VerdictBadge tone="warm">Not quite</VerdictBadge>);
-    expect(screen.getByText(/Not quite/).className).toContain("bg-warm/10");
+    expect(screen.getByText(/Not quite/).className).toContain("border-dashed");
     expect(container.querySelector("svg")).toBeNull();
   });
 });

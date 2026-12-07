@@ -67,7 +67,7 @@ export function CheckoutButton({
         {busy ? t("pricingUi.starting") : label}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-xs text-danger-dark dark:text-danger-light">
+        <p role="alert" className="mt-2 text-xs text-danger-dark">
           {t("pricingUi.checkoutFailed")}
         </p>
       )}

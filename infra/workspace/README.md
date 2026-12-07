@@ -1,6 +1,6 @@
 # The Quantum Workspace — Cognito auth (sub-project #1)
 
-Provisions the free-account identity layer for learner.quantumenv.dev (the origin
+Provisions the free-account identity layer for learn.quantumdev.io (the origin
 `SiteUrl` defaults to; quantum.altivum.ai still 301s onward): a Cognito user
 pool, a public SPA app client (PKCE, no secret), a hosted domain (for the Google
 OAuth hop), and Google as an identity provider. The web app (`web/`) consumes the

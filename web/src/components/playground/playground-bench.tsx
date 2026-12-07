@@ -96,7 +96,7 @@ export function PlaygroundBench() {
     // Source order (Compose -> State -> Sampling -> Hardware -> Saved) IS the
     // single-column reading order below lg; at lg the grid places Saved back
     // under Compose in the left column. No CSS `order` anywhere.
-    <div className="grid animate-fade-up gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+    <div className="grid gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
       <div className="lg:col-span-5">
         <ComposePanel
           source={source}

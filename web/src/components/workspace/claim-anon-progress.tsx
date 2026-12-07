@@ -49,7 +49,7 @@ export function ClaimAnonProgress() {
   return (
     <section
       aria-label="Unclaimed progress on this device"
-      className="animate-fade-up mt-6 rounded-card border border-gray-200/60 bg-(--surface-1) shadow-(--shadow-resting) dark:border-white/[0.06]"
+      className="mt-6 rounded-card border border-(--bd) bg-(--surface-1)"
     >
       <div className="flex flex-wrap items-center gap-x-8 gap-y-5 px-5 py-4 sm:px-6">
         {/* The measurement, in the cockpit's own instrument voice. */}
@@ -66,7 +66,7 @@ export function ClaimAnonProgress() {
             row wraps, so the two halves never collide on a narrow viewport. */}
         <span
           aria-hidden="true"
-          className="hidden h-8 w-px bg-gray-200/60 sm:block dark:bg-white/[0.06]"
+          className="hidden h-8 w-px bg-(--bd) sm:block"
         />
 
         <div className="min-w-56 flex-1">

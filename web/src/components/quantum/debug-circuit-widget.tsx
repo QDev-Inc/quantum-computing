@@ -16,6 +16,7 @@ import {
   ErrorCard,
   EyebrowLabel,
   ScheduleNote,
+  VERDICT_LABEL,
   VERDICT_STYLES,
   VerdictBadge,
 } from "./widget-ui";
@@ -219,13 +220,16 @@ export function DebugCircuitWidget({
         <div role="status">
           {result && (
             <div
-              className={`mt-3 rounded-control px-3.5 py-3 text-sm leading-relaxed animate-fade-up ${VERDICT_STYLES[result.status]}`}
+              className={`mt-3 rounded-control px-3.5 py-3 text-sm leading-relaxed ${VERDICT_STYLES[result.status]}`}
             >
+              <EyebrowLabel strong className="mb-2 block">
+                {VERDICT_LABEL[result.status]}
+              </EyebrowLabel>
               {result.message}
             </div>
           )}
           {!result && resetNote && (
-            <p className="mt-3 text-sm text-caption animate-fade-up">
+            <p className="mt-3 text-sm text-caption">
               Editor restored to the original broken circuit.
             </p>
           )}

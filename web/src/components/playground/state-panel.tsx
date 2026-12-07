@@ -138,7 +138,7 @@ export function StatePanel({ program, theta }: { program: Program; theta: number
               onClick={togglePlay}
               aria-label={isPlaying ? "Pause animation" : "Play animation"}
               aria-pressed={isPlaying}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent/10 text-accent-dark hover:bg-accent/20 dark:text-accent-light interactive focus-ring"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent/10 text-accent-dark hover:bg-accent/20 interactive focus-ring"
             >
               <PlayIcon playing={isPlaying} />
             </button>

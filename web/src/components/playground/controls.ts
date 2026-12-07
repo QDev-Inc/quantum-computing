@@ -4,14 +4,14 @@
 
 /** Small secondary action (Download, Resample, Load, Save, preset buttons). */
 export const benchButtonClass =
-  "rounded-control border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium " +
-  "text-gray-700 hover:bg-gray-100 dark:border-gray-700/50 dark:bg-gray-900/50 " +
-  "dark:text-gray-200 dark:hover:bg-gray-800 interactive focus-ring";
+  "rounded-control border border-(--bd) px-2.5 py-1 text-xs font-medium " +
+  "text-(--text-body) hover:bg-(--surface-accent-subtle) hover:border-(--bd-2) " +
+  "interactive focus-ring";
 
 /** Small mono field (seed, circuit name inherits sizing per control). */
 export const benchFieldClass =
-  "rounded-control border border-gray-200 bg-gray-50 text-gray-900 " +
-  "dark:border-gray-700/50 dark:bg-gray-900/50 dark:text-gray-100 focus-ring";
+  "rounded-control border border-(--bd) bg-(--field) text-(--text-primary) " +
+  "focus-ring";
 
 /** Tiny uppercase group label for palette / preset rows. */
 export const benchGroupLabelClass = "eyebrow eyebrow-mut w-16 shrink-0";

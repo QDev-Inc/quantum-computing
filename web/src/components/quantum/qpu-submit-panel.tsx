@@ -99,7 +99,7 @@ const noisePct = (shots: number) => (100 / (2 * Math.sqrt(shots))).toFixed(1);
  * this string to it, so renaming that heading reddens the suite instead of quietly
  * breaking the one link the terminal state has.
  */
-export const REPO_URL = "https://github.com/AltivumInc-Admin/quantum-computing";
+export const REPO_URL = "https://github.com/QDev-Inc/quantum-computing";
 export const README_QUICKSTART_ANCHOR = "path-c--full-workspace-aws-braket-real-hardware";
 
 /**
@@ -234,7 +234,7 @@ function Panel({ className }: { className?: string }) {
         // the RIGHT. Below lg it collapses to one column in this exact DOM order
         // (budget, guide, run, history) — the same order the narrow rail always used,
         // so reading order and focus order never diverge from the visual.
-        <div className="mt-4 animate-fade-up grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
           <div className="flex flex-col gap-4">
             {/* The sponsored bar ONLY for learners who actually hold an
                 allowance. Everyone else buys their runs, so the funding surface
@@ -408,7 +408,7 @@ function BudgetBar({ budget }: { budget: Budget }) {
           so a screen-reader user and a sighted user were read different numbers off the
           same bar. */}
       <div
-        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-(--track)"
+        className="mt-2 h-1.5 w-full overflow-hidden bg-(--track)"
         role="progressbar"
         aria-label="Lifetime sponsored QPU budget"
         aria-valuemin={0}
@@ -416,7 +416,7 @@ function BudgetBar({ budget }: { budget: Budget }) {
         aria-valuenow={budget.remainingMicros}
         aria-valuetext={left}
       >
-        <div className="h-full rounded-full bar-fill" style={{ width: `${pct}%` }} />
+        <div className="h-full bar-fill" style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-2 text-xs text-caption">
         {affordable > 0 ? (
@@ -475,7 +475,7 @@ function LadderProgress({ budget }: { budget: Budget }) {
   // screen: a medal declared permanently lost because a field was missing.
   if (reach === null) {
     return (
-      <p role="status" className="mt-2 text-xs leading-relaxed text-warm-dark dark:text-warm-light">
+      <p role="status" className="mt-2 text-xs leading-relaxed text-warm-dark">
         {/* From the dictionary, not a module constant. This branch describes the SAME
             fact Within-reach reports one panel away on /workspace, and that panel is
             localized — so an English literal here put one fact on screen in two
@@ -503,7 +503,7 @@ function LadderProgress({ budget }: { budget: Budget }) {
         const lost = !earned && !tierReachable(tier, reach);
         return (
           <span key={`${tier.metric}:${tier.n}`}>
-            {i > 0 && <span aria-hidden="true" className="mr-1.5 text-gray-300 dark:text-gray-600">·</span>}
+            {i > 0 && <span aria-hidden="true" className="mr-1.5 text-(--text-disabled)">·</span>}
             <span className={earned ? "text-(--mut)" : undefined}>
               {t(`credentialsUi.tiers.hardware.${tier.metric}.${tier.n}`)}:{" "}
               {/* Count AND unit inside one emphasis span, because they arrive as one
@@ -519,7 +519,7 @@ function LadderProgress({ budget }: { budget: Budget }) {
                 })}
               </span>
               {lost && (
-                <span className="text-warm-dark dark:text-warm-light">
+                <span className="text-warm-dark">
                   {" — "}
                   {/* The wall's OWN verdict word, lowercased for this inline position
                       (the same toLocaleLowerCase idiom within-reach.tsx uses for its
@@ -879,7 +879,7 @@ function CredentialGate({
         </button>
       </div>
       {state === "wrong" && (
-        <p role="status" className="mt-2 text-xs text-caption animate-fade-up">
+        <p role="status" className="mt-2 text-xs text-caption">
           Not quite. Recompute:{" "}
           <span className="tabular-nums">
             {PER_TASK_USD} per task + {PER_SHOT_USD} × {shots.toLocaleString("en-US")} shots
@@ -888,17 +888,17 @@ function CredentialGate({
         </p>
       )}
       {state === "expired" && (
-        <p role="alert" className="mt-2 text-xs text-danger-dark dark:text-danger-light animate-fade-up">
+        <p role="alert" className="mt-2 text-xs text-danger-dark">
           Your session expired. Sign in again.
         </p>
       )}
       {state === "unreachable" && (
-        <p role="alert" className="mt-2 text-xs text-danger-dark dark:text-danger-light animate-fade-up">
+        <p role="alert" className="mt-2 text-xs text-danger-dark">
           Couldn&apos;t reach the hardware service. Try again.
         </p>
       )}
       {state === "throttled" && (
-        <p role="status" className="mt-2 text-xs text-caption animate-fade-up">
+        <p role="status" className="mt-2 text-xs text-caption">
           {t("qpuUi.rateLimitedService")}
         </p>
       )}
@@ -1113,7 +1113,7 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
   if (phase === "done") {
     return (
       <div className={`${card} px-5 py-4`}>
-        <p role="status" className="text-sm leading-relaxed text-(--ink) animate-fade-up">
+        <p role="status" className="text-sm leading-relaxed text-(--ink)">
           {outcome?.msg}
         </p>
         <button
@@ -1219,14 +1219,14 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
         // overBudget implies remaining < micros <= $1.75, and below $1.75 the frontier
         // is always achieved in a single run — so this figure and the budget bar's can
         // never disagree on screen.
-        <p role="status" className="mt-2 text-xs tabular-nums text-danger-dark dark:text-danger-light">
+        <p role="status" className="mt-2 text-xs tabular-nums text-danger-dark">
           This run ({usd(micros)}) is more than your remaining budget (
           {usd(budget.remainingMicros)}), which covers at most{" "}
           {maxShotsAffordable(budget.remainingMicros).toLocaleString("en-US")} shots.
         </p>
       )}
       {outcome && !outcome.ok && (
-        <p role="alert" className="mt-2 text-sm text-danger-dark dark:text-danger-light animate-fade-up">
+        <p role="alert" className="mt-2 text-sm text-danger-dark">
           {outcome.msg}
         </p>
       )}
@@ -1243,7 +1243,7 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
       ) : (
         <div
           role="status"
-          className="mt-4 rounded-control border border-accent/40 bg-accent/[0.06] px-4 py-3 animate-fade-up"
+          className="mt-4 rounded-control border border-accent/40 bg-accent/[0.06] px-4 py-3"
         >
           {/* WHICH money is about to move. The sponsored allowance and the paid
               wallet are different money with different consequences, so the
@@ -1285,7 +1285,7 @@ function SubmitForm({ budget, onSubmitted }: { budget: Budget; onSubmitted: () =
           )}
           {!walletFunded && deepSampleForeclosed && (
             // The consequence, stated before the money moves — not blocked, not softened.
-            <p className="mt-1.5 text-sm leading-relaxed text-warm-dark dark:text-warm-light">
+            <p className="mt-1.5 text-sm leading-relaxed text-warm-dark">
               This run closes off the{" "}
               <span className="font-medium">{DEEP_SAMPLE_TITLE}</span> medal for good. Counting this
               run, your record plus every shot the remaining budget
@@ -1382,9 +1382,9 @@ function RunHistory({ tasks }: { tasks: Budget["tasks"] }) {
 function StatusChip({ status }: { status: string }) {
   const tone =
     status === "COMPLETED"
-      ? "bg-accent/12 text-accent-dark dark:text-accent-light"
+      ? "bg-accent/12 text-accent-dark"
       : status === "FAILED" || status === "RELEASED"
-        ? "bg-gray-200/70 text-gray-500 dark:bg-white/[0.06] dark:text-gray-400"
+        ? "bg-(--surface-accent-subtle) text-(--text-secondary)"
         : "border border-(--bd) bg-(--field) text-caption";
   return (
     <span className={`rounded-chip px-1.5 py-0.5 text-[0.6rem] font-medium uppercase tracking-wide ${tone}`}>

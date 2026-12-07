@@ -15,9 +15,9 @@ export function Records({ records }: { records: RecordRow[] }) {
         {records.map((r) => (
           <li
             key={r.id}
-            className="flex items-center justify-between gap-3 border-t border-gray-200/60 py-2 first:border-t-0 dark:border-white/[0.06]"
+            className="flex items-center justify-between gap-3 border-t border-(--bd) py-2 first:border-t-0"
           >
-            <span className="min-w-0 truncate text-gray-700 dark:text-gray-200">{r.title}</span>
+            <span className="min-w-0 truncate text-(--text-body)">{r.title}</span>
             <span className="shrink-0 tabular-nums text-caption">
               {r.gates} {r.gates === 1 ? "gate" : "gates"}
             </span>
