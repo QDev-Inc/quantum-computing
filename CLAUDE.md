@@ -93,9 +93,13 @@ Name the account, never "Quantum Learner" — four accounts in this OU answer to
 
 - **Domain (updated 2026-12-06): the canonical address is `learn.quantumdev.io`.**
   Quantum Learner is the Learn product of QDEV (quantumdev.io, repo
-  `QDev-Inc/qdev-home`). The code names the new origin; the AWS side (domain
-  association, DNS, Cognito callback URLs, CORS redeploys) is NOT done and is
-  listed in `docs/learn-quantumdev-io-cutover.md`. qdev-home's PRODUCT.md records
+  `QDev-Inc/qdev-home`). **Live since 2026-12-07** from a new Amplify app in the
+  QDEV account (the one that serves quantumdev.io), building `main` with `web` as
+  the monorepo root and no environment variables, so it runs with no backend.
+  Amplify accepted `learn` as a subdomain of `quantumdev.io` beside the root
+  site's own association and wrote the DNS itself. Sign-in, sync, tutor, review
+  emails and billing are NOT wired; `docs/learn-quantumdev-io-cutover.md` lists
+  them in order. qdev-home's PRODUCT.md records
   every `.dev` domain as retired on 2026-10-31, and the founder confirmed on
   2026-12-06 that `quantumlearner.dev` is gone. The "vanity domains are
   PERMANENT" paragraph below is therefore history: no redirect from an earlier
