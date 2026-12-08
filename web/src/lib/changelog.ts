@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-08-glossary-spanish-and-lesson-links",
+    shipped: "2026-12-08",
+    kind: "fixed",
+    title: "Glossary and lesson links fixed",
+    body: "The glossary's search bar now stays at the top while you scroll. In Spanish, each term is filed under the first letter of its Spanish name, and search finds a word whether or not you type its accents, so \"cubit\" finds \"cúbit\". The links at the end of the first two sections now open the next section. They used to lead to a missing page. A mistyped address now shows a page that says so, with links back to the curriculum.",
+    href: "/glossary",
+  },
+  {
     id: "2026-12-07-learn-on-qdev",
     shipped: "2026-12-07",
     kind: "improved",

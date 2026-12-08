@@ -5,6 +5,8 @@ import {
   GLOSSARY,
   groupByLetter,
   matchesQuery,
+  normalize,
+  plainText,
   ALPHABET,
   type GlossaryTerm,
 } from "@/lib/glossary";
@@ -25,11 +27,15 @@ interface GlossaryProps {
 function matchesLocaleQuery(term: GlossaryTerm, query: string, locale: string): boolean {
   if (matchesQuery(term, query)) return true;
   if (locale !== "es" || !query.trim()) return false;
-  const q = query.trim().toLowerCase();
-  const esTerm = (GLOSSARY_TERM_ES[term.term] ?? "").toLowerCase();
-  const esDef = (GLOSSARY_ES[term.term] ?? "").toLowerCase();
+  // Accent-insensitive, like the English matcher: "cubit" must find "cúbit".
+  const q = normalize(query.trim());
+  const esTerm = normalize(GLOSSARY_TERM_ES[term.term] ?? "");
+  const esDef = normalize(plainText(GLOSSARY_ES[term.term] ?? ""));
   return esTerm.includes(q) || esDef.includes(q);
 }
+
+/** The Spanish name a term is listed under, falling back to the English one. */
+const spanishName = (term: GlossaryTerm) => GLOSSARY_TERM_ES[term.term] ?? term.term;
 
 export function Glossary({ entriesEn, entriesEs }: GlossaryProps) {
   const { locale, t } = useLocale();
@@ -41,7 +47,12 @@ export function Glossary({ entriesEn, entriesEs }: GlossaryProps) {
     () => GLOSSARY.filter((term) => matchesLocaleQuery(term, query, locale)),
     [query, locale],
   );
-  const groups = useMemo(() => groupByLetter(filtered), [filtered]);
+  // Group under the name on the page: in Spanish "Par de Bell" belongs under
+  // P, not under the B of its English key.
+  const groups = useMemo(
+    () => (locale === "es" ? groupByLetter(filtered, spanishName, "es") : groupByLetter(filtered)),
+    [filtered, locale],
+  );
   const present = useMemo(() => new Set(groups.map((g) => g.letter)), [groups]);
 
   return (

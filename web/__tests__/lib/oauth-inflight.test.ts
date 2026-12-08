@@ -9,6 +9,7 @@
  * callback page's timeout fired. See lib/oauth-inflight.ts.
  */
 import {
+  isSafeNext,
   OAUTH_HANDSHAKE_KEYS,
   clearStaleOAuthHandshake,
   isOAuthRedirect,
@@ -118,5 +119,30 @@ describe("clearStaleOAuthHandshake", () => {
     const s = store(handshake());
     const cleared = clearStaleOAuthHandshake(s, CLIENT, "");
     expect(cleared.join(" ")).not.toMatch(/verifier-abc|state-xyz/);
+  });
+});
+
+describe("isSafeNext refuses every way off the site", () => {
+  it.each(["/workspace", "/learn/01-foundations#bell", "/glossary/qubit?x=1"])("allows %s", (p) => {
+    expect(isSafeNext(p)).toBe(true);
+  });
+
+  it.each([
+    ["protocol-relative", "//evil.example"],
+    ["backslash read as a slash", "/\\evil.example"],
+    ["backslash later in the path", "/a\\b"],
+    ["tab that the URL parser drops", "/\t/evil.example"],
+    ["newline that the URL parser drops", "/\n/evil.example"],
+    ["absolute URL", "https://evil.example/"],
+    ["scheme-only", "javascript:alert(1)"],
+    ["relative path", "workspace"],
+    ["empty", ""],
+  ])("refuses a %s target", (_name, p) => {
+    expect(isSafeNext(p)).toBe(false);
+  });
+
+  it("refuses null and undefined", () => {
+    expect(isSafeNext(null)).toBe(false);
+    expect(isSafeNext(undefined)).toBe(false);
   });
 });

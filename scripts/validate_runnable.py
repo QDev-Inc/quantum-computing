@@ -38,7 +38,7 @@ BROWSER_RUNNABLE_MARKER = "<!-- browser-runnable -->"
 # Canonical repository URL (resolved from `git remote`); the web portal's
 # "View on GitHub" links derive from this via the content manifest so the link
 # can never silently point at a stale fork.
-REPO_URL = "https://github.com/AltivumInc-Admin/quantum-computing"
+REPO_URL = "https://github.com/QDev-Inc/quantum-computing"
 
 # Source of the qcsim version so the in-browser lab's wheel pin is generated
 # from one place rather than hand-edited in jupyter_lite_config.json

@@ -33,6 +33,14 @@ export const es: TranslationDict = {
     qdevHome: "QDEV, inicio",
     ariaLabel: "Pie de página",
   },
+  notFound: {
+    eyebrow: "404",
+    title: "Esta página no existe",
+    body: "Puede que la dirección esté mal escrita, o que la página se haya movido cuando Quantum Learner pasó a ser Learn en quantumdev.io.",
+    home: "Ir a la página de inicio",
+    curriculum: "Explorar el currículo",
+    glossary: "Abrir el glosario",
+  },
   foundingTen: {
     label: "Los Diez Fundadores",
     ariaLabel: "Los Diez Fundadores: {{claimed}} de {{total}} plazas ocupadas",

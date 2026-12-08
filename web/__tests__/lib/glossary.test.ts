@@ -77,6 +77,15 @@ describe("glossary helpers", () => {
     expect(groups[0].terms.map((t) => t.term)).toEqual(["amplitude", "Ansatz"]);
   });
 
+  it("groups and sorts under the displayed name when one is given", () => {
+    // Spanish lists "Bell pair" as "Par de Bell": it belongs under P, and an
+    // accented initial files with its plain letter.
+    const names: Record<string, string> = { Qubit: "Cúbit", amplitude: "Ángulo", Ansatz: "Par de Bell" };
+    const groups = groupByLetter(sample, (t) => names[t.term], "es");
+    expect(groups.map((g) => g.letter)).toEqual(["A", "C", "P"]);
+    expect(groups.map((g) => g.terms[0].term)).toEqual(["amplitude", "Qubit", "Ansatz"]);
+  });
+
   it("matches a query against term, alias, and definition (case/diacritic-insensitive)", () => {
     const t: GlossaryTerm = {
       term: "CNOT gate", definition: "entangling gate", section: "01-foundations", aliases: ["CX"],

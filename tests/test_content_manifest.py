@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import validate_runnable as vr  # noqa: E402
 
-REPO_URL = "https://github.com/AltivumInc-Admin/quantum-computing"
+REPO_URL = "https://github.com/QDev-Inc/quantum-computing"
 
 
 def test_build_content_manifest_lists_every_section_in_order():

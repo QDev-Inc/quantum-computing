@@ -46,7 +46,9 @@ export default function GlossaryPage() {
     ]),
   );
   return (
-    <div className="relative overflow-hidden">
+    // No overflow-hidden here: it would make this wrapper a scroll container
+    // and the search bar inside <Glossary> could no longer stick to the nav.
+    <div className="relative">
       <div className="relative max-w-4xl px-5 md:px-8 py-24">
         <GlossaryPageHeader />
         <Glossary entriesEn={entriesEn} entriesEs={entriesEs} />
