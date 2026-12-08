@@ -371,7 +371,7 @@ const WILDCARD_PATH = "Resources.DriftCheckRole.Properties.Policies.1.PolicyDocu
  * the repo is then the same kind of visible diff changing a literal already is.
  */
 const PARAM_DEFAULTS = {
-  GitHubRepo: "AltivumInc-Admin/quantum-computing",
+  GitHubRepo: "QDev-Inc/quantum-computing",
   GitHubRef: "refs/heads/main",
   FunctionRegion: "us-east-2",
 };
@@ -820,7 +820,7 @@ test("the parser reads the real template (this guard must not no-op)", () => {
   // The deployed values: this template is deployed with no --parameter-overrides.
   assert.equal(doc.Parameters.FunctionRegion.Default, "us-east-2");
   assert.match(doc.Parameters.FunctionRegion.Default, REGION_SEGMENT);
-  assert.equal(doc.Parameters.GitHubRepo.Default, "AltivumInc-Admin/quantum-computing");
+  assert.equal(doc.Parameters.GitHubRepo.Default, "QDev-Inc/quantum-computing");
   assert.equal(doc.Parameters.GitHubRef.Default, "refs/heads/main");
   assert.equal(props.Policies.length, 2);
   assert.deepEqual(props.Policies.map((p) => p.PolicyName), ["read-lambda-code-only", "list-braket-devices-only"]);
@@ -1019,7 +1019,7 @@ test("the widenings that defeated the positional guard are all rejected", () => 
     ],
     [
       "the GitHubRepo default repointed at another repository",
-      (t) => t.replace("    Default: AltivumInc-Admin/quantum-computing\n", "    Default: attacker/evil-repo\n"),
+      (t) => t.replace("    Default: QDev-Inc/quantum-computing\n", "    Default: attacker/evil-repo\n"),
     ],
     [
       "the GitHubRef default widened to every branch",
@@ -1052,7 +1052,7 @@ test("a repointed parameter DEFAULT is named, and the ARN it resolves to is audi
   );
 
   const repo = auditRoleTemplate(
-    roleTemplateText().replace("    Default: AltivumInc-Admin/quantum-computing\n", "    Default: attacker/evil-repo\n"),
+    roleTemplateText().replace("    Default: QDev-Inc/quantum-computing\n", "    Default: attacker/evil-repo\n"),
     ROLE_NAMES(),
   );
   assert.ok(repo.findings.some((f) => /Parameters\.GitHubRepo\.Default/.test(f)), "a repointed repo default was not named");

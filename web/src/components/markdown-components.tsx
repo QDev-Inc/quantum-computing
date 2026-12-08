@@ -4,6 +4,7 @@ import { WidgetFence } from "./quantum/widget-fence";
 import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { CodeBlock } from "./code-block";
 import { MarkdownTable } from "./markdown-table";
+import { lessonHref } from "@/lib/lesson-links";
 
 /**
  * The hast-to-React override map for the lesson renderer, and the two pure hast
@@ -53,6 +54,15 @@ export function headingId(
  */
 export function makeComponents(lineSlugs: Map<number, string>): Components {
   return {
+    // A guide's link to another guide's file becomes a link to that lesson.
+    a({ node, href, children, ...rest }) {
+      void node;
+      return (
+        <a href={lessonHref(href)} {...rest}>
+          {children}
+        </a>
+      );
+    },
     h2({ node, children, ...rest }) {
       return (
         <h2 id={headingId(node, lineSlugs)} {...rest}>

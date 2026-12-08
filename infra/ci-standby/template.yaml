@@ -14,7 +14,7 @@ Parameters:
       i.e. the one-time console handshake is complete).
   RepoUrl:
     Type: String
-    Default: https://github.com/AltivumInc-Admin/quantum-computing.git
+    Default: https://github.com/QDev-Inc/quantum-computing.git
     Description: HTTPS clone URL of the GitHub repository to mirror CI for.
   FoundingTenUserPoolId:
     Type: String

@@ -25,7 +25,7 @@ describe("NotebookLink", () => {
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute(
       "href",
-      "https://github.com/AltivumInc-Admin/quantum-computing/blob/main/01-foundations/notebooks/01-first-circuit.ipynb"
+      "https://github.com/QDev-Inc/quantum-computing/blob/main/01-foundations/notebooks/01-first-circuit.ipynb"
     );
   });
 
@@ -72,7 +72,7 @@ describe("NotebookLink", () => {
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute(
       "href",
-      "https://github.com/AltivumInc-Admin/quantum-computing/blob/main/04-quantum-ml/notebooks/01-data-encoding.ipynb"
+      "https://github.com/QDev-Inc/quantum-computing/blob/main/04-quantum-ml/notebooks/01-data-encoding.ipynb"
     );
   });
 

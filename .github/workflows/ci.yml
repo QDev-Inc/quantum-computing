@@ -23,6 +23,11 @@ on:
   push:
     branches: [main]
 
+# Every job here only reads the repository. Without this block the token takes
+# the repository's default scope, which can include write.
+permissions:
+  contents: read
+
 env:
   PYTHON_VERSION: "3.12"
   NODE_VERSION: "20"

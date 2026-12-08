@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-08-glossary-spanish-and-lesson-links": {
+    title: "Glosario y enlaces de las lecciones corregidos",
+    body: "La barra de búsqueda del glosario ahora se queda arriba mientras te desplazas. En español, cada término aparece bajo la primera letra de su nombre en español, y la búsqueda encuentra una palabra la escribas con acentos o sin ellos, así que \"cubit\" encuentra \"cúbit\". Los enlaces al final de las dos primeras secciones ahora abren la sección siguiente. Antes llevaban a una página que no existía. Una dirección mal escrita ahora muestra una página que lo dice, con enlaces de vuelta al currículo.",
+  },
   "2026-12-07-learn-on-qdev": {
     title: "Quantum Learner ahora es Learn, en quantumdev.io",
     body: "El sitio se mudó a learn.quantumdev.io y ahora comparte un mismo aspecto con el resto de QDEV: blanco y negro, líneas finas y la marca de QDEV en la esquina. El tema claro es el predeterminado, y el oscuro está a un clic, arriba a la derecha. Cada lección y cada widget funciona igual que antes. Las dos fotografías de la página de inicio ahora son figuras en 3D, un refrigerador de dilución y una esfera de Bloch, que giran despacio y se pueden pausar. Los diagramas de circuitos, las gráficas y el código se dibujan con una sola tinta, así que nada en la página depende de distinguir dos colores.",

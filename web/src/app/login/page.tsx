@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
 import { useAuth } from "@/components/auth/auth-provider";
 import { isAuthConfigured } from "@/lib/auth-config";
+import { isSafeNext } from "@/lib/oauth-inflight";
 import { SITE_NAME } from "@/lib/site";
 
 export default function LoginPage() {
@@ -16,7 +17,7 @@ export default function LoginPage() {
     // Honor ?next= from the sign-up wall so a deep-linked visitor lands back
     // where they were headed; only same-origin paths, never an open redirect.
     const next = new URLSearchParams(window.location.search).get("next");
-    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/workspace");
+    router.replace(isSafeNext(next) ? next : "/workspace");
   }, [status, router]);
 
   return (

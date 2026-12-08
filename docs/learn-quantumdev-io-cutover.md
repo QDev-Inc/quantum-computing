@@ -89,6 +89,16 @@ curl -sI https://learn.quantumdev.io/never-requested-$RANDOM | grep -i x-cache  
 
 Then open it in a browser: the home page, one lesson in each theme, the playground, and one notebook in the browser.
 
+### 4a. Serve the 404 page for a missing address
+
+Amplify answers a missing path with the home page under a 404 status. The build writes a real page for this case to `/404.html`. In the Amplify console, under **Hosting, Rewrites and redirects**, add one rule and keep it last in the list:
+
+| Source address | Target address | Type |
+| --- | --- | --- |
+| `/<*>` | `/404.html` | 404 (Rewrite) |
+
+Check it with an address that does not exist: the page should read "This page does not exist".
+
 ### 5. Tell the rest of QDEV
 
 - In `qdev-home`, the home page lists Learn as coming soon and `PRODUCT.md` names `learner.quantumdev.io`. Both become `learn.quantumdev.io`, and the nav's Learn link returns.

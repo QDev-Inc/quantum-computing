@@ -32,7 +32,7 @@ describe("manifest", () => {
 
   it("exposes the canonical repo URL", () => {
     expect(getRepoUrl()).toBe(
-      "https://github.com/AltivumInc-Admin/quantum-computing"
+      "https://github.com/QDev-Inc/quantum-computing"
     );
   });
 });

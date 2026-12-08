@@ -42,13 +42,30 @@ export function termSlug(term: string): string {
   return slugify(term);
 }
 
+/**
+ * The index letter a name files under: its first character with any accent
+ * removed, so "Ángulo" files under A beside the unaccented names.
+ */
 export function firstLetter(term: string): string {
-  return term.trim().charAt(0).toUpperCase();
+  return term.trim().charAt(0).normalize("NFD").charAt(0).toUpperCase();
 }
 
-export function sortedTerms(terms: GlossaryTerm[] = GLOSSARY): GlossaryTerm[] {
+/** The name a term is listed under. English lists a term under itself. */
+export type TermName = (term: GlossaryTerm) => string;
+const ownName: TermName = (t) => t.term;
+
+/**
+ * Sort by the name the reader sees. Spanish passes its display names and
+ * "es", so the order and the letter headings follow what is on the page
+ * instead of the English keys underneath.
+ */
+export function sortedTerms(
+  terms: GlossaryTerm[] = GLOSSARY,
+  nameOf: TermName = ownName,
+  locale: string = "en",
+): GlossaryTerm[] {
   return [...terms].sort((a, b) =>
-    a.term.localeCompare(b.term, "en", { sensitivity: "base" })
+    nameOf(a).localeCompare(nameOf(b), locale, { sensitivity: "base" })
   );
 }
 
@@ -57,10 +74,14 @@ export interface LetterGroup {
   terms: GlossaryTerm[];
 }
 
-export function groupByLetter(terms: GlossaryTerm[]): LetterGroup[] {
+export function groupByLetter(
+  terms: GlossaryTerm[],
+  nameOf: TermName = ownName,
+  locale: string = "en",
+): LetterGroup[] {
   const groups: LetterGroup[] = [];
-  for (const t of sortedTerms(terms)) {
-    const letter = firstLetter(t.term);
+  for (const t of sortedTerms(terms, nameOf, locale)) {
+    const letter = firstLetter(nameOf(t));
     const last = groups[groups.length - 1];
     if (last && last.letter === letter) last.terms.push(t);
     else groups.push({ letter, terms: [t] });
@@ -68,7 +89,8 @@ export function groupByLetter(terms: GlossaryTerm[]): LetterGroup[] {
   return groups;
 }
 
-function normalize(s: string): string {
+/** Lower-cased with accents removed, so "cubit" finds "cúbit". */
+export function normalize(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 

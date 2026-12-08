@@ -65,9 +65,24 @@ export function isOAuthRedirect(search: string): boolean {
 // clicked, which is the same "we lost your place" the wall exists to prevent.
 export const OAUTH_NEXT_KEY = "qc:oauth:next";
 
-/** Only same-origin absolute paths; never an open redirect. */
-export function isSafeNext(path: string | null | undefined): boolean {
-  return typeof path === "string" && path.startsWith("/") && !path.startsWith("//");
+/**
+ * Only same-origin absolute paths; never an open redirect.
+ *
+ * A leading "//" is a protocol-relative URL, and browsers read "\" as "/"
+ * when they parse one, so "/\evil.example" leaves the site just the same.
+ * Tabs and newlines are stripped by the URL parser, which lets "/\t/evil"
+ * collapse into "//evil". All three are refused before the path is used, and
+ * the path is then resolved the way a browser would to confirm it stays here.
+ */
+export function isSafeNext(path: string | null | undefined): path is string {
+  if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return false;
+  // Backslashes and control characters.
+  if (/[\\\u0000-\u001f\u007f]/.test(path)) return false;
+  try {
+    return new URL(path, "https://same.invalid").origin === "https://same.invalid";
+  } catch {
+    return false;
+  }
 }
 
 /** Minimal storage shape, so tests need no browser and no Amplify. */

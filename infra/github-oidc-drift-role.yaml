@@ -54,7 +54,7 @@ Description: >
 Parameters:
   GitHubRepo:
     Type: String
-    Default: AltivumInc-Admin/quantum-computing
+    Default: QDev-Inc/quantum-computing
     Description: owner/repo permitted to assume this role.
   GitHubRef:
     Type: String
