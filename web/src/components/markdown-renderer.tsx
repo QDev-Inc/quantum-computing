@@ -5,6 +5,7 @@ import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
 import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { makeComponents } from "./markdown-components";
+import { rehypeChapters } from "@/lib/rehype-chapters";
 import { buildLineSlugMap } from "@/lib/extract-headings";
 import { KATEX_OPTIONS } from "@/lib/katex-macros";
 // KaTeX styles ship only with the routes that render math (here and the
@@ -64,6 +65,8 @@ export function MarkdownRenderer({ content, lineSlugs: propLineSlugs }: Markdown
           // export to make sure one never ships).
           [rehypeKatex, KATEX_OPTIONS],
           [rehypeHighlight, HIGHLIGHT_OPTIONS],
+          // Last, so each chapter's reading estimate sees the rendered text.
+          rehypeChapters,
         ]}
         components={components}
       >

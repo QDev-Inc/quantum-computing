@@ -8,6 +8,7 @@ import { TableOfContents } from "@/components/table-of-contents";
 import type { Heading } from "@/lib/extract-headings";
 import type { NotebookEntry } from "@/lib/content";
 import { useLocale } from "@/i18n";
+import { ChaptersProvider } from "@/components/lesson-chapters";
 
 interface LessonBodyProps {
   slug: string;
@@ -79,6 +80,9 @@ export function LessonBody({
   const headings = spanish ? headingsEs : headingsEn;
 
   return (
+    // One provider for the lesson and its outline, so the rail can show which
+    // chapters are read and open the one a reader picks.
+    <ChaptersProvider lesson={slug}>
     <div className="max-w-6xl px-5 md:px-8 py-16 xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12">
       <div className="mx-auto w-full max-w-3xl xl:mx-0">
         <div>{body}</div>
@@ -125,5 +129,6 @@ export function LessonBody({
         </aside>
       )}
     </div>
+    </ChaptersProvider>
   );
 }

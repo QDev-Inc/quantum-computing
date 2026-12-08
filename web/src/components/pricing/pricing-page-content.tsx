@@ -144,8 +144,6 @@ export function PricingPageContent() {
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-grid-dots [mask-image:radial-gradient(ellipse_70%_40%_at_50%_0%,black,transparent)]" />
-
       <div className="relative max-w-6xl px-5 md:px-8 py-24">
         <header className="max-w-3xl">
           <p className="eyebrow mb-5">

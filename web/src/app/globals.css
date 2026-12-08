@@ -446,12 +446,6 @@
   .bar-fill {
     background: var(--bar-fill);
   }
-
-  /* The system's 32px measurement grid. */
-  .bg-grid-dots {
-    background-image: var(--bg-grid);
-    background-size: var(--grid-size) var(--grid-size);
-  }
 }
 
 /* Reading-progress rail: a thin bar whose scaleX tracks document scroll depth.

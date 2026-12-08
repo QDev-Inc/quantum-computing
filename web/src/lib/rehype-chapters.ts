@@ -1,0 +1,128 @@
+import type { Element, ElementContent, Root, RootContent } from "hast";
+import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
+
+/**
+ * Splits a rendered lesson into chapters.
+ *
+ * A lesson guide is one long document: 13,000 to 20,000 pixels of prose and
+ * widgets under ten or so `##` headings. This rehype step wraps each `##`
+ * heading and everything up to the next one in a `<lesson-chapter>` element,
+ * which the renderer maps to a client component that can open and close it.
+ * Whatever comes before the first `##` (the title and the lede) is left alone
+ * and always shows.
+ *
+ * It runs LAST in the pipeline, after KaTeX and the highlighter, so the
+ * chapter's reading estimate counts the text a reader actually sees.
+ */
+
+/** Words a minute for prose with equations in it. */
+const WORDS_PER_MINUTE = 180;
+/** A widget is worked, not read: allow it this long. */
+const MINUTES_PER_WIDGET = 1.5;
+
+function textOf(node: ElementContent | RootContent): string {
+  if (node.type === "text") return node.value;
+  if (node.type !== "element") return "";
+  // KaTeX renders each expression twice (MathML for assistive tech, HTML for
+  // the eye). Count it once, and cheaply: an equation is about three words.
+  const cls = node.properties?.className;
+  if (Array.isArray(cls) && cls.includes("katex")) return " eq eq eq ";
+  return node.children.map(textOf).join(" ");
+}
+
+/** A fenced block in a widget language renders as an interactive widget. */
+function isWidget(node: ElementContent | RootContent): boolean {
+  if (node.type !== "element" || node.tagName !== "pre") return false;
+  const code = node.children[0];
+  if (!code || code.type !== "element") return false;
+  const cls = code.properties?.className;
+  return (
+    Array.isArray(cls) &&
+    cls.some((c) => WIDGET_LANGS.has(String(c).replace(/^language-/, "")))
+  );
+}
+
+export interface ChapterMeta {
+  index: number;
+  minutes: number;
+  widgets: number;
+}
+
+export function chapterMeta(body: Array<ElementContent | RootContent>): Omit<ChapterMeta, "index"> {
+  const widgets = body.filter(isWidget).length;
+  const words = body
+    .filter((n) => !isWidget(n))
+    .map(textOf)
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE + widgets * MINUTES_PER_WIDGET));
+  return { minutes, widgets };
+}
+
+/**
+ * A `##` section this long, with at least two `###` parts, is a container
+ * and not a chapter: "Concepts" in the two on-ramp guides runs to half an hour
+ * across four to six parts. Its parts become the chapters, and its own heading
+ * stays on the page as a plain divider above them.
+ */
+const SPLIT_MINUTES = 10;
+
+const isHeading = (node: RootContent, tag: "h2" | "h3"): node is Element =>
+  node.type === "element" && node.tagName === tag;
+
+export function rehypeChapters() {
+  return (tree: Root) => {
+    // 1. Group the document under its `##` headings.
+    const lead: RootContent[] = [];
+    const groups: Array<{ heading: Element; body: RootContent[] }> = [];
+    for (const node of tree.children) {
+      if (isHeading(node, "h2")) groups.push({ heading: node, body: [] });
+      else if (groups.length > 0) groups[groups.length - 1].body.push(node);
+      else lead.push(node);
+    }
+
+    // 2. Turn each group into one chapter, or into a divider and its parts.
+    const out: RootContent[] = [...lead];
+    const chapters: Element[] = [];
+    const chapter = (heading: Element, body: RootContent[]) => {
+      const meta = chapterMeta(body);
+      const el: Element = {
+        type: "element",
+        tagName: "lesson-chapter",
+        properties: {
+          dataIndex: chapters.length,
+          dataLevel: heading.tagName === "h3" ? 3 : 2,
+          dataMinutes: meta.minutes,
+          dataWidgets: meta.widgets,
+        },
+        // The heading stays the first child, position and all, so the
+        // renderer can stamp the same id the table of contents links to.
+        children: [heading, ...(body as ElementContent[])],
+      };
+      chapters.push(el);
+      out.push(el);
+    };
+
+    for (const { heading, body } of groups) {
+      const parts = body.filter((n) => isHeading(n, "h3")).length;
+      if (parts < 2 || chapterMeta(body).minutes < SPLIT_MINUTES) {
+        chapter(heading, body);
+        continue;
+      }
+      out.push(heading);
+      let part: { heading: Element; body: RootContent[] } | null = null;
+      for (const node of body) {
+        if (isHeading(node, "h3")) {
+          if (part) chapter(part.heading, part.body);
+          part = { heading: node, body: [] };
+        } else if (part) part.body.push(node);
+        else out.push(node); // the container's own opening lines
+      }
+      if (part) chapter(part.heading, part.body);
+    }
+
+    for (const el of chapters) el.properties.dataTotal = chapters.length;
+    tree.children = out;
+  };
+}

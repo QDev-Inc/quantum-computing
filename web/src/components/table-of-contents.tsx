@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Heading } from "@/lib/extract-headings";
 import { useLocale } from "@/i18n";
+import { useChapters } from "@/components/lesson-chapters";
 
 // Track which heading the reader is at. The rootMargin confines intersection
 // to the top ~30% of the viewport (the trigger band): the topmost heading in
@@ -78,15 +79,26 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
   const slugs = useMemo(() => headings.map((h) => h.slug), [headings]);
   const active = useActiveHeading(slugs);
 
+  const chapters = useChapters();
+  // Which outline entry is which chapter. A long section's parts are chapters
+  // too, so the page is asked: each chapter is labelled by its heading's id.
+  const [chapterIndex, setChapterIndex] = useState<ReadonlyMap<string, number>>(() => new Map());
+  useEffect(() => {
+    const map = new Map<string, number>();
+    for (const el of document.querySelectorAll<HTMLElement>("[data-chapter-index]")) {
+      const id = el.getAttribute("aria-labelledby");
+      if (id) map.set(id, Number(el.dataset.chapterIndex));
+    }
+    // Read from the rendered lesson, which only exists after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setChapterIndex(map);
+  }, [slugs]);
+
   if (headings.length === 0) return null;
 
   return (
     <nav aria-label={t("lesson.onThisPage")} className="text-sm">
-      <p className="eyebrow mb-3 flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="h-px w-4 bg-gradient-to-r from-accent/70 to-transparent"
-        />
+      <p className="eyebrow mb-3">
         {t("lesson.onThisPage")}
       </p>
       <ul className="space-y-px border-l border-(--bd)">
@@ -106,6 +118,15 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
                 }`}
               >
                 {h.text}
+                {chapters && chapterIndex.has(h.slug) && chapters.read.has(chapterIndex.get(h.slug)!) && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="ml-2 inline-block size-1.5 bg-(--text-primary) align-middle"
+                    />
+                    <span className="sr-only"> ({t("lesson.chapterRead")})</span>
+                  </>
+                )}
               </a>
             </li>
           );

@@ -1,3 +1,4 @@
+import { Children, isValidElement, type ReactNode } from "react";
 import type { Components } from "react-markdown";
 import type { Element, ElementContent } from "hast";
 import { WidgetFence } from "./quantum/widget-fence";
@@ -5,6 +6,7 @@ import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { CodeBlock } from "./code-block";
 import { MarkdownTable } from "./markdown-table";
 import { lessonHref } from "@/lib/lesson-links";
+import { LessonChapter } from "./lesson-chapters";
 
 /**
  * The hast-to-React override map for the lesson renderer, and the two pure hast
@@ -63,6 +65,29 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
         </a>
       );
     },
+    // `rehypeChapters` wraps each `##` heading and what follows it. The
+    // heading is the wrapper's first child: its id and its text move onto the
+    // chapter, which draws the heading itself as the control that opens it.
+    ...({
+      "lesson-chapter"({ node, children }: { node?: Element; children?: ReactNode }) {
+        const [heading, ...body] = Children.toArray(children);
+        const h2 = node?.children[0];
+        const props = node?.properties ?? {};
+        return (
+          <LessonChapter
+            level={Number(props.dataLevel) === 3 ? 3 : 2}
+            index={Number(props.dataIndex)}
+            total={Number(props.dataTotal)}
+            minutes={Number(props.dataMinutes)}
+            widgets={Number(props.dataWidgets)}
+            slug={h2 && h2.type === "element" ? (headingId(h2, lineSlugs) ?? "") : ""}
+            title={isValidElement<{ children?: ReactNode }>(heading) ? heading.props.children : null}
+          >
+            {body}
+          </LessonChapter>
+        );
+      },
+    } as Components),
     h2({ node, children, ...rest }) {
       return (
         <h2 id={headingId(node, lineSlugs)} {...rest}>
