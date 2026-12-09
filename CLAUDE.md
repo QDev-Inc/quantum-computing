@@ -503,7 +503,8 @@ colour is now a different FORM, and new work must follow the same rule:
   wrong;
 - caution is a dashed outline (`CHIP_TONE.warn`, the paused wallet badge);
 - a negative magnitude is a hollow bar where a positive one is filled;
-- an earned medal is a filled disc, a locked one a dashed ring.
+- an earned medal is a filled disc, a locked one a dashed ring;
+- a chapter that has been read is a filled square, an unread one a hollow square.
 
 **Where the system's values are written as literals**, because the consumer
 cannot read a CSS variable: the code editor's themes (`src/lib/editor-theme.ts`,
@@ -516,6 +517,15 @@ three.js: a dilution refrigerator and a Bloch sphere, in ink, turning at the
 QDEV mark's speed, with a pause control. `scene-frame.tsx` owns loading,
 visibility, the pause and the still that stands in before three.js loads. After
 changing a scene, re-render the stills with `scripts/scenes/render-posters.mjs`.
+
+**Lessons render as chapters** (`web/src/lib/rehype-chapters.ts`,
+`web/src/components/lesson-chapters.tsx`). The renderer wraps each `##` section
+of a guide in a chapter that opens and closes; a `##` section of ten minutes or
+more with two or more `###` parts lists its parts as the chapters instead. A
+guide needs no markup for this, but its heading structure now decides how the
+lesson is paged, so keep one idea per `##`. Reading position is stored under
+`ql-read:<lesson>`, outside `qc:*` on purpose: it is a bookmark for this
+browser and does not sync.
 
 **Still owed.** The signed-in nav (the account menu beside the links) has not
 been looked at with a real session. `.glass` is now simply the card recipe (a

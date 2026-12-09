@@ -38,6 +38,7 @@ Colour in a component is always a token: `text-(--text-secondary)`, `border-(--b
 - **Sections.** Separated by a hairline and space, never by a colour band.
 - **Footer.** A hairline top, the mark and the links on one line, the copyright and the domain in mono on another.
 - **Lessons.** A fixed sidebar of the eight sections, the lesson at a reading measure, and an "On this page" rail from 1280px. A 1px ink line on the nav's hairline shows how far the reader has scrolled.
+- **Chapters.** A lesson is listed as chapters, one per `##` heading; a long container section such as "Concepts" lists its `###` parts instead. A closed chapter is one row on a hairline: its index in mono, its title, its reading time and count of interactive exercises in mono, a square that is filled once read, and a chevron. One chapter is open to begin with, the first the reader has not finished or the one their link points into. An open chapter's heading stays pinned under the nav. "Mark read and continue" closes it and opens the next. Nothing animates: a chapter opens in place. A closed chapter stays in the document, so the browser's find-in-page reaches it and opens it.
 
 ## Type roles
 
@@ -65,6 +66,7 @@ The system has no hue, so nothing may depend on telling two colours apart. Every
 | Caution | A dashed outline |
 | A negative magnitude | A hollow bar, where a positive one is filled |
 | A medal earned | A filled disc with a check; locked is a dashed ring |
+| A chapter read | A filled square, where an unread one is hollow |
 | Relative phase | Grey steps, with ink at zero phase |
 
 ## Components

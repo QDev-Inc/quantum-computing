@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-08-lessons-in-chapters",
+    shipped: "2026-12-08",
+    kind: "improved",
+    title: "Lessons now open one chapter at a time",
+    body: "Each lesson is split into chapters, listed with a reading time and the number of interactive exercises inside. One chapter is open at a time, and its heading stays in view while you read it. \"Mark read and continue\" closes the chapter and opens the next, and the site remembers where you stopped on this device. \"Open all\" shows the whole lesson on one page, as before.",
+    href: "/learn/01-foundations",
+  },
+  {
     id: "2026-12-08-glossary-spanish-and-lesson-links",
     shipped: "2026-12-08",
     kind: "fixed",

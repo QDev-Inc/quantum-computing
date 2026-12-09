@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 /**
  * The welcome head, set as quantumdev.io sets a page head: hung from the page
  * edge on the canvas, two mono lines above a statement in Sora, one line of
- * body-large under it, then the actions. The system's 32px measurement grid
- * is the only ornament.
+ * body-large under it, then the actions. It carries no ornament: the grid it
+ * once had was removed on 2026-12-08.
  *
  * The first mono line must state something the product really does. Hardware
  * runs are not currently available (the pricing and credentials copy says so,
@@ -37,7 +37,6 @@ export function WelcomeHero({
 }) {
   return (
     <section className="relative border-b border-(--border-hairline)">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-grid-dots" />
       <div className="relative px-5 pt-8 pb-20 md:px-8 md:pb-24">
         <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
           <p className="mono-label">{hudLive}</p>
