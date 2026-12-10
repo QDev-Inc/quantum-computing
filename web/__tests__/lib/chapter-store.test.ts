@@ -43,3 +43,38 @@ describe("chapter-store", () => {
     expect(firstUnread(new Set([0, 1, 2]), 3)).toBe(0);
   });
 });
+
+describe("chapter progress for the sidebar and the home page", () => {
+  // Imported lazily so this block reads on its own.
+  const store = () => jest.requireActual<typeof import("@/lib/chapter-store")>("@/lib/chapter-store");
+
+  it("has nothing to say about a lesson this browser has never opened", () => {
+    expect(store().progressSnapshot("01-foundations")).toBe("");
+    expect(store().parseProgress("")).toBeNull();
+  });
+
+  it("reports chapters read out of the total the lesson recorded", () => {
+    store().noteChapterTotal("01-foundations", 10);
+    setChapterRead("01-foundations", 0, true);
+    setChapterRead("01-foundations", 3, true);
+    expect(store().progressSnapshot("01-foundations")).toBe("2/10");
+    expect(store().parseProgress("2/10")).toEqual({ read: 2, total: 10 });
+  });
+
+  it("does not count a read mark past the end, after a lesson is restructured", () => {
+    store().noteChapterTotal("a", 3);
+    setChapterRead("a", 1, true);
+    setChapterRead("a", 9, true);
+    expect(store().progressSnapshot("a")).toBe("1/3");
+  });
+
+  it("remembers the lesson a chapter was last marked in", () => {
+    expect(store().lastLessonSnapshot()).toBe("");
+    setChapterRead("01-foundations", 0, true);
+    setChapterRead("03-algorithms", 0, true);
+    expect(store().lastLessonSnapshot()).toBe("03-algorithms");
+    // Un-marking is not reading.
+    setChapterRead("01-foundations", 0, false);
+    expect(store().lastLessonSnapshot()).toBe("03-algorithms");
+  });
+});

@@ -12,8 +12,10 @@ import {
   type ReactNode,
 } from "react";
 import { useLocale } from "@/i18n";
+import { setSectionComplete } from "@/lib/progress-store";
 import {
   firstUnread,
+  noteChapterTotal,
   parseRead,
   readSnapshot,
   setChapterRead,
@@ -93,8 +95,9 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
       return id ? revealId(id, alone) : false;
     };
     const onHashChange = () => void fromHash();
+    const total = document.querySelectorAll("[data-chapter-index]").length;
+    noteChapterTotal(lesson, total);
     if (!fromHash(true)) {
-      const total = document.querySelectorAll("[data-chapter-index]").length;
       const start = firstUnread(parseRead(readSnapshot(lesson)), total);
       // A deliberate one-off sync from storage the server cannot see.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -139,6 +142,12 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
       },
       continueFrom(index, total) {
         setChapterRead(lesson, index, true);
+        // Reading the last unread chapter finishes the section. The learner
+        // can still clear the mark with the section's own control.
+        const done = parseRead(readSnapshot(lesson));
+        if (Array.from({ length: total }, (_, i) => i).every((i) => done.has(i))) {
+          setSectionComplete(lesson, true);
+        }
         const nextIndex = index + 1;
         pendingScroll.current = nextIndex < total ? nextIndex : index;
         setOpen((prev) => {

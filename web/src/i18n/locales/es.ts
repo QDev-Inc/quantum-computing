@@ -160,6 +160,8 @@ export const es: TranslationDict = {
     },
   },
   home: {
+    continueReading: "Continuar: {{title}}",
+    continueReview: "Leer de nuevo: {{title}}",
     eyebrow: "Aprende computación cuántica, de forma práctica",
     headlineLead: "Domina la computación cuántica",
     headlineDimPre: "de",
@@ -330,6 +332,7 @@ export const es: TranslationDict = {
     switchToDark: "Cambiar a tema oscuro",
   },
   sidebar: {
+    chaptersRead: "{{read}} de {{total}} capítulos leídos",
     learningPath: "Ruta de aprendizaje",
     toggleNav: "Alternar navegación",
     ofComplete: "{{completed}} de {{total}} completadas",
