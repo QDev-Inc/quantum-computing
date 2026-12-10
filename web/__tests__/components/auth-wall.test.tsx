@@ -52,6 +52,22 @@ describe("AuthWall", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("leaves the glossary and its term pages public, so they can be found by search", () => {
+    for (const p of ["/glossary", "/glossary/qubit"]) {
+      mockPathname = p;
+      const { unmount } = renderWall();
+      expect(screen.getByText(CHILD)).toBeInTheDocument();
+      unmount();
+    }
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("keeps lessons behind the wall", () => {
+    mockPathname = "/learn/01-foundations";
+    renderWall();
+    expect(screen.queryByText(CHILD)).not.toBeInTheDocument();
+  });
+
   it("leaves the Founding Ten proof pages public — they are third-party verifiable", () => {
     for (const p of ["/founding-ten", "/founding-ten/charter-01"]) {
       mockPathname = p;

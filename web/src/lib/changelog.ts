@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-10-glossary-open-to-everyone",
+    shipped: "2026-12-10",
+    kind: "improved",
+    title: "The glossary is open to everyone",
+    body: "All 100 glossary terms can be read and shared without an account, and search engines can now list them. Each term has its own page with a link you can copy.",
+    href: "/glossary",
+  },
+  {
     id: "2026-12-08-lessons-in-chapters",
     shipped: "2026-12-08",
     kind: "improved",

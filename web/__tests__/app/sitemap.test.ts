@@ -1,19 +1,39 @@
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
 import { SITE_URL } from "@/lib/site";
+import { GLOSSARY, termSlug } from "@/lib/glossary";
+import { isPublicPath } from "@/components/auth/auth-wall";
 
 describe("sitemap", () => {
   it("lists only the public routes, all absolute", () => {
     const urls = sitemap().map((e) => e.url);
-    expect(urls).toEqual([
+    expect(urls.slice(0, 7)).toEqual([
       `${SITE_URL}`,
       `${SITE_URL}/pricing`,
       `${SITE_URL}/privacy`,
       `${SITE_URL}/founding-ten`,
       `${SITE_URL}/changelog`,
+      `${SITE_URL}/glossary`,
       `${SITE_URL}/founding-ten/charter-01`,
     ]);
     expect(urls.every((u) => u.startsWith("https://"))).toBe(true);
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+
+  it("lists every glossary term, derived from the glossary", () => {
+    const urls = sitemap().map((e) => e.url);
+    for (const term of GLOSSARY) {
+      expect(urls).toContain(`${SITE_URL}/glossary/${termSlug(term.term)}`);
+    }
+    expect(urls.filter((u) => u.includes("/glossary/"))).toHaveLength(GLOSSARY.length);
+  });
+
+  it("lists nothing the sign-up wall would turn away", () => {
+    // The wall and the sitemap must agree: a walled URL in the sitemap sends
+    // crawlers into a redirect to /login.
+    for (const url of sitemap().map((e) => e.url)) {
+      expect(isPublicPath(url.slice(SITE_URL.length) || "/")).toBe(true);
+    }
   });
 
   it("advertises the changelog — it is public, and it is the freshness signal", () => {
@@ -24,7 +44,6 @@ describe("sitemap", () => {
     const urls = sitemap().map((e) => e.url);
     for (const walled of [
       "/playground",
-      "/glossary",
       "/review",
       "/runbook",
       "/credentials",
