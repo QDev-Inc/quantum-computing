@@ -16,6 +16,16 @@ export function readStoredLocale(): Locale {
   }
 }
 
+/** Whether the learner has ever chosen a language in this browser. */
+export function hasStoredLocale(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return isLocale(localStorage.getItem(LOCALE_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function writeStoredLocale(locale: Locale): void {
   if (typeof window === "undefined") return;
   try {

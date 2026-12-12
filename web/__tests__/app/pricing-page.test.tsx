@@ -5,6 +5,7 @@
 import "@testing-library/jest-dom";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import PricingPage, { metadata } from "@/app/pricing/page";
+import { metadata as metadataEs } from "@/app/es/pricing/page";
 import { LocaleProvider, getDict, localeCode } from "@/i18n";
 import { TIERS, CREDIT_USD, formatCreditNumber } from "@/lib/pricing";
 import {
@@ -403,6 +404,17 @@ describe("PricingPage copy honesty", () => {
       "metadata.twitter.description",
     ]);
     for (const { path, text } of strings) assertNoUndeliverableClaims(text, path);
+
+    // /es/pricing ships a Spanish description to Spanish search results and
+    // share cards. It is new copy on the same surface, so the same scan reads it.
+    const stringsEs = metadataStrings(metadataEs);
+    const describedEs = stringsEs.filter(({ path }) => /description$/i.test(path));
+    expect(describedEs.map(({ path }) => path).sort()).toEqual([
+      "metadata.description",
+      "metadata.openGraph.description",
+      "metadata.twitter.description",
+    ]);
+    for (const { path, text } of stringsEs) assertNoUndeliverableClaims(text, `es:${path}`);
   });
 
   it.each(SHIPPED_LOCALES)(

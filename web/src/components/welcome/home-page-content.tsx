@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { LocaleLink as Link } from "@/components/locale-link";
 import { GLOSSARY } from "@/lib/glossary";
 import { isAuthConfigured } from "@/lib/auth-config";
 import { pitchFor } from "@/lib/section-pitch";

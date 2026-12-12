@@ -9,6 +9,7 @@
     "stage:monaco": "node ../scripts/stage-monaco.mjs",
     "prebuild": "npm run gen:tutor-core && npm run stage:monaco",
     "build": "next build",
+    "postbuild": "node ../scripts/i18n/set-es-lang.mjs",
     "start": "next start",
     "lint": "eslint",
     "pretest": "npm run gen:tutor-core",

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_NAME } from "@/lib/site";
+import { languageAlternates } from "@/lib/seo";
 import { ChangelogPageContent } from "@/components/changelog/changelog-page-content";
 
 export const metadata: Metadata = {
@@ -10,12 +11,13 @@ export const metadata: Metadata = {
   // the kind of page a crawler reaches through a fragment (/changelog#<id>) or
   // a tracking parameter. Matches the pricing page, the repo's other indexed
   // public funnel route.
-  alternates: { canonical: "/changelog" },
+  alternates: languageAlternates("/changelog", "en"),
 };
 
 /**
  * The public record of what changed. Body copy is localized in
- * ChangelogPageContent; metadata stays English for SEO (public funnel).
+ * ChangelogPageContent; the Spanish page, with Spanish metadata, is
+ * app/es/changelog/page.tsx.
  *
  * Deliberately NOT marked noindex, unlike the walled pages: a changelog nobody
  * can find is not a freshness signal. It is registered in PUBLIC_PATHS

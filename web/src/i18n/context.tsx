@@ -9,13 +9,12 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import type { Locale, TFunction, TranslateValues } from "./types";
-import { DEFAULT_LOCALE, LOCALE_STORAGE_KEY } from "./types";
+import { DEFAULT_LOCALE, LOCALE_EVENT, LOCALE_STORAGE_KEY } from "./types";
 import { translate } from "./translate";
 import { isLocale, readStoredLocale, writeStoredLocale } from "./storage";
-
-/** Same-tab locale changes (storage events only fire across tabs). */
-const LOCALE_EVENT = "qc-locale-change";
+import { pathLocale } from "./routes";
 
 interface LocaleContextValue {
   locale: Locale;
@@ -48,20 +47,30 @@ function getServerLocale(): Locale {
 }
 
 /**
- * Learner locale preference — mirrors next-themes' role for color scheme.
- * Persists under qc:locale (syncs with progress), updates <html lang>, and
- * provides a bound t() for the tree.
+ * The language the tree renders in, a bound t(), and the setter behind the
+ * language selector.
  *
- * Locale is read via useSyncExternalStore (not useEffect+setState) so the
- * static-export prerender stays on "en" and the client hydrates from storage
- * without cascading-render lint failures.
+ * Two sources, in this order:
+ *
+ * 1. The URL. A page under /es is Spanish for everyone, at build and in the
+ *    browser, whatever this browser has saved. That is what lets the static
+ *    export prerender Spanish HTML a search engine can read.
+ * 2. The saved preference (qc:locale, which syncs with progress), on every
+ *    other page. It is read via useSyncExternalStore (not useEffect+setState)
+ *    so those pages prerender in English and the client hydrates from storage
+ *    without cascading-render lint failures.
+ *
+ * setLocale only records the choice. Moving a page to its twin in the other
+ * language is LocaleRouteSync's job, so this provider needs no router and
+ * renders in a test without one.
  */
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const locale = useSyncExternalStore(
+  const stored = useSyncExternalStore(
     subscribeLocale,
     getClientLocale,
     getServerLocale,
   );
+  const locale = pathLocale(usePathname()) ?? stored;
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -70,7 +79,6 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const setLocale = useCallback((next: Locale) => {
     if (!isLocale(next)) return;
     writeStoredLocale(next);
-    document.documentElement.lang = next;
     window.dispatchEvent(new Event(LOCALE_EVENT));
   }, []);
 

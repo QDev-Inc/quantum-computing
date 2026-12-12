@@ -22,7 +22,7 @@
  */
 import { readFileSync } from "fs";
 import path from "path";
-import { LOCALE_STORAGE_KEY, LOCALES } from "@/i18n";
+import { ES_PREFIX, LOCALE_STORAGE_KEY, LOCALES, pathLocale } from "@/i18n";
 
 const LAYOUT = path.join(__dirname, "../../src/app/layout.tsx");
 const source = readFileSync(LAYOUT, "utf8");
@@ -37,6 +37,11 @@ const script = (() => {
 describe("layout.tsx pre-paint locale script", () => {
   it("reads the SAME storage key i18n/storage.ts writes", () => {
     expect(script).toContain(`localStorage.getItem("${LOCALE_STORAGE_KEY}")`);
+  });
+
+  it("tests the SAME /es prefix i18n/routes.ts defines", () => {
+    expect(script).toContain(`p==="${ES_PREFIX}"`);
+    expect(script).toContain(`p.indexOf("${ES_PREFIX}/")===0`);
   });
 
   it("accepts exactly the LOCALES set — no more, no fewer", () => {
@@ -60,6 +65,33 @@ describe("layout.tsx pre-paint locale script", () => {
       localStorage.setItem(LOCALE_STORAGE_KEY, locale);
       new Function(script)();
       expect(document.documentElement.lang).toBe(locale);
+    }
+  });
+
+  it("declares Spanish on a page under /es, whatever is stored", () => {
+    // The provider's rule (i18n/routes.ts): the URL decides under /es.
+    const original = window.location.pathname;
+    try {
+      for (const path of ["/es", "/es/glossary", "/es/glossary/qubit"]) {
+        window.history.replaceState(null, "", path);
+        expect(pathLocale(path)).toBe("es");
+        for (const stored of ["en", null]) {
+          document.documentElement.lang = "en";
+          if (stored) localStorage.setItem(LOCALE_STORAGE_KEY, stored);
+          else localStorage.removeItem(LOCALE_STORAGE_KEY);
+          new Function(script)();
+          expect(document.documentElement.lang).toBe("es");
+        }
+      }
+      // A path that merely starts with the letters is not a Spanish page.
+      window.history.replaceState(null, "", "/essay");
+      expect(pathLocale("/essay")).toBeNull();
+      document.documentElement.lang = "en";
+      localStorage.removeItem(LOCALE_STORAGE_KEY);
+      new Function(script)();
+      expect(document.documentElement.lang).toBe("en");
+    } finally {
+      window.history.replaceState(null, "", original);
     }
   });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink as Link } from "@/components/locale-link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
@@ -8,7 +8,7 @@ import { ReviewNavBadge } from "./review-nav-badge";
 import { AccountMenu } from "./auth/account-menu";
 import { LanguageSelector } from "./language-selector";
 import { SITE_HEADER_ID } from "@/lib/layout-regions";
-import { useLocale } from "@/i18n";
+import { stripLocale, useLocale } from "@/i18n";
 
 // The design system's nav link: the label type in secondary ink that steps to
 // primary on hover. The current page's link is primary with a 1px ink
@@ -17,8 +17,12 @@ import { useLocale } from "@/i18n";
 const navLink =
   "inline-flex h-full shrink-0 items-center border-b border-transparent text-sm leading-none font-medium whitespace-nowrap text-(--text-secondary) hover:text-(--text-primary) aria-[current=page]:border-(--accent) aria-[current=page]:text-(--text-primary) interactive focus-ring";
 
+// hrefs here are the English paths; the Spanish twin of a page (/es/pricing)
+// is the same destination, so the prefix is dropped before comparing.
 function isCurrent(pathname: string | null, href: string) {
-  return pathname === href || !!pathname?.startsWith(`${href}/`);
+  if (!pathname) return false;
+  const here = stripLocale(pathname);
+  return here === href || here.startsWith(`${href}/`);
 }
 
 function SiteLinks() {
