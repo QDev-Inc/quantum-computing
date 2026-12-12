@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink as Link } from "@/components/locale-link";
 import { LogoMark } from "@/components/logo";
 import { SITE_URL } from "@/lib/site";
 import { SITE_FOOTER_ID } from "@/lib/layout-regions";

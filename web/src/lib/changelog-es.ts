@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-12-spanish-pages-have-addresses": {
+    title: "Las páginas en español tienen su propia dirección",
+    body: "La página de inicio, el glosario y cada uno de sus 100 términos, precios, privacidad y este registro de cambios ahora existen en español en direcciones que empiezan con /es, por ejemplo /es/glossary/qubit. Una página en español carga en español desde el primer momento, sin un destello de inglés, y un buscador puede encontrarla. Al elegir un idioma en el menú pasas a la misma página en ese idioma. Las lecciones y las herramientas conservan una sola dirección y siguen el idioma que elegiste.",
+  },
   "2026-12-12-hybrid-jobs-in-the-browser": {
     title: "Los hybrid jobs ahora se ejecutan en tu navegador",
     body: "Cinco de los siete notebooks de la última sección necesitaban una cuenta de AWS antes de hacer algo interesante. Ahora se ejecutan en el navegador. Cada uno ejecuta su script de algoritmo como un job simulado: lo consultas mientras pasa por en cola, en ejecución y completado, lees sus métricas y su resultado, y en el notebook de checkpoints ves fallar un job y a un segundo reanudarse desde su checkpoint. Un job simulado no tiene instancia, ni cola, ni factura, y se ejecuta en el simulador local. El script y las reglas bajo las que corre son los reales, y la llamada real a AWS aparece junto a cada ejemplo para cuando tengas una cuenta. Los notebooks de contenedores personalizados y de PennyLane siguen ejecutándose solo en local.",

@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { allBadges, badgeSlug } from "@/lib/founding-ten";
 import { GLOSSARY, termSlug } from "@/lib/glossary";
+import { hasSpanishTwin, localizePath } from "@/i18n/routes";
 
 export const dynamic = "force-static";
 
@@ -21,8 +22,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // derived from the registry, so an open slot never gets an entry.
   //
   // /changelog is public as the freshness signal a prospective learner checks.
+  //
+  // A page that exists in both languages (i18n/routes.ts) is listed twice, once
+  // per URL, and both entries carry the same hreflang set, which is how a
+  // sitemap tells a search engine the two are one page in two languages.
   const staticPaths = ["", "/pricing", "/privacy", "/founding-ten", "/changelog", "/glossary"];
   const badgePaths = allBadges().map((b) => `/founding-ten/${badgeSlug(b)}`);
   const termPaths = GLOSSARY.map((t) => `/glossary/${termSlug(t.term)}`);
-  return [...staticPaths, ...badgePaths, ...termPaths].map((p) => ({ url: `${SITE_URL}${p}` }));
+  const abs = (p: string) => `${SITE_URL}${p === "/" ? "" : p}`;
+  return [...staticPaths, ...badgePaths, ...termPaths].flatMap((p) => {
+    const english = p === "" ? "/" : p;
+    if (!hasSpanishTwin(english)) return [{ url: abs(english) }];
+    const spanish = localizePath(english, "es");
+    const alternates = { languages: { en: abs(english), es: abs(spanish) } };
+    return [
+      { url: abs(english), alternates },
+      { url: abs(spanish), alternates },
+    ];
+  });
 }
