@@ -60,6 +60,14 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     href: "/",
   },
   {
+    id: "2026-12-10-glossary-open-to-everyone",
+    shipped: "2026-12-10",
+    kind: "improved",
+    title: "The glossary is open to everyone",
+    body: "All 100 glossary terms can be read and shared without an account, and search engines can now list them. Each term has its own page with a link you can copy.",
+    href: "/glossary",
+  },
+  {
     id: "2026-12-08-lessons-in-chapters",
     shipped: "2026-12-08",
     kind: "improved",

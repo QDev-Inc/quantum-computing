@@ -11,8 +11,12 @@ import { useLocale } from "@/i18n";
  * loop if gated; `/privacy` is legal and must always be reachable; `/changelog`
  * is the public record of what shipped, and a changelog only signals a living
  * product if a prospective learner can read it; the `/e2e-fixtures/*` pages are
- * Playwright scaffolding. Everything else — the whole learning platform — sits
- * behind the sign-up wall.
+ * Playwright scaffolding. Everything else sits behind the sign-up wall.
+ *
+ * `/glossary/*` is public by the founder's decision of 2026-12-10: its 100
+ * term pages answer the questions people type into a search engine, and a
+ * page behind a wall cannot be indexed. Lessons stay walled. The sitemap and
+ * each page's robots setting must agree with this list (sitemap.test.ts).
  *
  * `/founding-ten/*` is proof of record: a third party verifying a holder's
  * credential must reach it without an account, so it cannot sit behind the wall.
@@ -25,9 +29,9 @@ const PUBLIC_PATHS = new Set([
   "/privacy",
   "/changelog",
 ]);
-const PUBLIC_PREFIXES = ["/e2e-fixtures", "/founding-ten"];
+const PUBLIC_PREFIXES = ["/e2e-fixtures", "/founding-ten", "/glossary"];
 
-function isPublicPath(pathname: string): boolean {
+export function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
