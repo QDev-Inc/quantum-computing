@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { GLOSSARY, getTermBySlug, termSlug, plainText } from "@/lib/glossary";
+import { GLOSSARY, getTermBySlug, termSlug, plainText, type GlossaryTerm } from "@/lib/glossary";
+import { SITE_URL } from "@/lib/site";
 import { GLOSSARY_ES } from "@/lib/glossary-es";
 import { articleMetadata, truncateAtWord } from "@/lib/seo";
 import { InlineMarkdown } from "@/components/glossary/inline-markdown";
@@ -20,16 +21,35 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { term: slug } = await params;
   const term = getTermBySlug(slug);
   if (!term) return { title: "Not Found" };
-  return {
-    ...articleMetadata({
-      title: `${term.term} — Quantum Glossary`,
-      ogTitle: term.term,
-      description: truncateAtWord(plainText(term.definition), 155),
-      path: `/glossary/${termSlug(term.term)}`,
-    }),
-    // Behind the sign-up wall — keep it out of the index (see auth-wall.tsx).
-    robots: { index: false, follow: false },
-  };
+  // Public and indexable (see auth-wall.tsx): no robots override here.
+  return articleMetadata({
+    title: `${term.term} — Quantum Glossary`,
+    ogTitle: term.term,
+    description: truncateAtWord(plainText(term.definition), 155),
+    path: `/glossary/${termSlug(term.term)}`,
+  });
+}
+
+/**
+ * schema.org markup for one term, so a search engine can read the page as a
+ * definition: the term, its plain-text definition, its other names, and the
+ * glossary it belongs to. `<` is escaped so a definition can never close the
+ * script element.
+ */
+function definedTermJsonLd(term: GlossaryTerm): string {
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "DefinedTerm",
+    name: term.term,
+    description: plainText(term.definition),
+    ...(term.aliases?.length ? { alternateName: term.aliases } : {}),
+    url: `${SITE_URL}/glossary/${termSlug(term.term)}`,
+    inDefinedTermSet: {
+      "@type": "DefinedTermSet",
+      name: "Quantum computing glossary",
+      url: `${SITE_URL}/glossary`,
+    },
+  }).replace(/</g, "\\u003c");
 }
 
 export default async function GlossaryTermPage({ params }: PageProps) {
@@ -39,6 +59,10 @@ export default async function GlossaryTermPage({ params }: PageProps) {
 
   return (
     <div className="relative overflow-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: definedTermJsonLd(term) }}
+      />
       <div className="relative max-w-3xl px-5 md:px-8 py-24">
         {/* The definition (markdown + KaTeX) is rendered HERE, on the server, at
             build — once in English and once in Spanish. The client <TermDetail>

@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-10-glossary-open-to-everyone": {
+    title: "El glosario está abierto a todos",
+    body: "Los 100 términos del glosario se pueden leer y compartir sin una cuenta, y los buscadores ya pueden listarlos. Cada término tiene su propia página con un enlace que puedes copiar.",
+  },
   "2026-12-08-lessons-in-chapters": {
     title: "Las lecciones ahora se abren un capítulo a la vez",
     body: "Cada lección está dividida en capítulos, con su tiempo de lectura y el número de ejercicios interactivos que contiene. Hay un capítulo abierto a la vez, y su título se queda a la vista mientras lo lees. \"Marcar como leído y continuar\" cierra el capítulo y abre el siguiente, y el sitio recuerda en este dispositivo dónde te quedaste. \"Abrir todos\" muestra la lección completa en una sola página, como antes.",

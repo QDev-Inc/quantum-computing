@@ -6,13 +6,16 @@ import { GlossaryPageHeader } from "@/components/glossary/glossary-page-header";
 import { GLOSSARY } from "@/lib/glossary";
 import { GLOSSARY_ES, GLOSSARY_TERM_ES } from "@/lib/glossary-es";
 import { SITE_NAME } from "@/lib/site";
+import { articleMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: `Glossary — ${SITE_NAME}`,
-  robots: { index: false, follow: false },
+// Public and indexable (see auth-wall.tsx): no robots override here.
+export const metadata: Metadata = articleMetadata({
+  title: `Quantum computing glossary — ${SITE_NAME}`,
+  ogTitle: "Quantum computing glossary",
   description:
-    "An A-Z reference of quantum computing terms, from qubits and gates to VQE and QAOA, each linked to the lesson that teaches it.",
-};
+    "An A-Z reference of 100 quantum computing terms, from qubits and gates to VQE and QAOA, each linked to the lesson that teaches it.",
+  path: "/glossary",
+});
 
 export default function GlossaryPage() {
   // Every entry (markdown + KaTeX) is rendered HERE, on the server, at build —

@@ -37,10 +37,23 @@ describe("glossary/[term] route", () => {
     expect((md.openGraph as Record<string, unknown>).images).toEqual([
       expect.objectContaining({ url: "/og.jpg" }),
     ]);
-    // Walled route: the per-page noindex is the sole index guard.
-    expect(md.robots).toEqual({ index: false, follow: false });
+    // Public and indexable: the page must not opt out of search.
+    expect(md.robots).toBeUndefined();
     expect(String(md.description)).not.toMatch(/\\ket|\$/);
     expect(String(md.description).length).toBeLessThanOrEqual(156);
+  });
+
+  it("describes the term to search engines as a schema.org DefinedTerm", async () => {
+    const ui = await GlossaryTermPage({ params: Promise.resolve({ term: "bell-pair" }) });
+    const { container } = render(ui);
+    const data = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
+    expect(data["@type"]).toBe("DefinedTerm");
+    expect(data.name).toBe("Bell pair");
+    expect(data.url).toBe("https://learn.quantumdev.io/glossary/bell-pair");
+    expect(data.alternateName).toContain("EPR pair");
+    // Plain text: no LaTeX source in what a search result would show.
+    expect(data.description).not.toMatch(/\\ket|\$/);
+    expect(data.inDefinedTermSet.url).toBe("https://learn.quantumdev.io/glossary");
   });
 
   it("renders the term detail for a valid slug", async () => {
