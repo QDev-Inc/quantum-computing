@@ -65,7 +65,9 @@ def test_parameters_are_reported_by_name_like_braket():
 
 
 def test_numeric_circuit_has_no_parameters():
-    assert QCircuit().h(0).rx(0, 0.3).parameters == BraketCircuit().h(0).rx(0, 0.3).parameters == set()
+    assert (
+        QCircuit().h(0).rx(0, 0.3).parameters == BraketCircuit().h(0).rx(0, 0.3).parameters == set()
+    )
 
 
 @pytest.mark.parametrize(
@@ -307,7 +309,9 @@ def test_sampled_probability_matches_the_counts_and_brakets_exact_vector():
     for bits, count in result.measurement_counts.items():
         assert probs[int(bits, 2)] == pytest.approx(count / SHOTS)
     # ...and it estimates Braket's exact distribution.
-    exact = BraketSimulator().run(_entangled(BraketCircuit).probability(), shots=0).result().values[0]
+    exact = (
+        BraketSimulator().run(_entangled(BraketCircuit).probability(), shots=0).result().values[0]
+    )
     assert np.all(np.abs(probs - exact) < SIGMA * np.sqrt(exact * (1 - exact) / SHOTS) + 1e-9)
 
 
@@ -344,8 +348,11 @@ def test_two_bases_on_one_qubit_cannot_be_sampled_together(sdk):
 
 def test_a_deterministic_sampled_expectation_is_exact():
     # |++> is the +1 eigenstate of XX: every shot must agree.
-    circ = QCircuit().h(0).h(1).expectation(
-        observable=QObservable.X() @ QObservable.X(), target=[0, 1]
+    circ = (
+        QCircuit()
+        .h(0)
+        .h(1)
+        .expectation(observable=QObservable.X() @ QObservable.X(), target=[0, 1])
     )
     result = QSimulator().run(circ, shots=200).result()
     assert result.values == [1.0]

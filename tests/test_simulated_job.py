@@ -20,7 +20,7 @@ from lib.jobs.simulated import parse_metrics
 
 LOCAL = "local:braket/braket.local.qubit"
 
-SCRIPT = '''
+SCRIPT = """
 import os
 from braket.jobs import (
     get_hyperparameters, get_job_name, load_job_checkpoint,
@@ -51,7 +51,7 @@ def main():
 
 if __name__ == "__main__":
     main()
-'''
+"""
 
 
 @pytest.fixture
@@ -338,9 +338,10 @@ def test_copying_checkpoints_from_an_unknown_job_is_refused(script):
 def test_sys_exit_zero_completes_and_nonzero_fails(tmp_path):
     ok = _write(tmp_path, "exit0.py", "import sys\ndef main():\n    sys.exit(0)\n")
     bad = _write(tmp_path, "exit3.py", "import sys\ndef main():\n    sys.exit(3)\n")
-    assert _poll(SimulatedJob.create(device=LOCAL, source_module=ok, entry_point="exit0:main"))[
-        -1
-    ] == "COMPLETED"
+    assert (
+        _poll(SimulatedJob.create(device=LOCAL, source_module=ok, entry_point="exit0:main"))[-1]
+        == "COMPLETED"
+    )
     job = SimulatedJob.create(device=LOCAL, source_module=bad, entry_point="exit3:main")
     assert _poll(job)[-1] == "FAILED"
     assert "exited with code 3" in job.metadata()["failureReason"]

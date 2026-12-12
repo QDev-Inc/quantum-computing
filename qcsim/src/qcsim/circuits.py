@@ -193,6 +193,7 @@ def _angle_text(label: str) -> str:
     """The angle part of a parameterized gate's label (``"Rz(0.400)"`` -> ``"0.400"``)."""
     return label[len(_gate_key(label)) + 1 : -1]
 
+
 # adjoint() label mapping for the two gates whose inverse Braket names differently.
 _ADJOINT_LABELS = {"S": "Si", "T": "Ti", "Si": "S", "Ti": "T"}
 
