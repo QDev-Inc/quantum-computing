@@ -152,6 +152,8 @@ $\ket{1}$. Comprométete con una predicción antes de que el simulador responda:
 }
 ```
 
+## Las puertas con nombre, y lo que hace la fase
+
 Con la geometría en la mano, las puertas con nombre son solo rotaciones especiales memorables. Aquí está la
 tarjeta de referencia — pero ya sabes qué *hace* cada una antes de leer su matriz:
 
@@ -357,6 +359,8 @@ $\ket{\Psi^\pm} = \tfrac{1}{\sqrt{2}}(\ket{01}\pm\ket{10})$. Son el combustible 
 teleportación cuántica y la codificación superdensa. El patrón escala: el **estado GHZ** de $n$ cúbits
 $\tfrac{1}{\sqrt{2}}(\ket{0\dots0} + \ket{1\dots1})$ está entrelazado de forma tan total que medir cualquier
 cúbit colapsa a todos.
+
+## Construye y depura estados entrelazados
 
 Ahora lo construyes tú. Escribe el circuito, pulsa Check, y tu estado se califica en el navegador
 contra $\ket{\Phi^+}$ (salvo fase global). Ya viste la receta — superponer, luego
