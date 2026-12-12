@@ -218,6 +218,7 @@ def _all_gates(C):
         .cz(0, 1)
         .swap(0, 1)
         .cphaseshift(0, 1, 0.5)
+        .zz(0, 1, 0.6)
         .ccnot(0, 1, 2)
     )
 
@@ -286,6 +287,14 @@ def _descending_qubit_order(C):
     return C().h(2).h(1).cnot(2, 0).ccnot(2, 1, 0).swap(2, 0).cphaseshift(2, 0, 0.4).cz(2, 1)
 
 
+def _zz_on_superposition(C):
+    """zz on |++>, then with the qubits swapped, where its phases are relative and observable.
+
+    The QAOA cost layer in 06-hybrid-jobs is built from this gate.
+    """
+    return C().h(0).h(1).zz(0, 1, 0.7).rx(0, 0.3).zz(1, 0, -1.1).ry(1, 0.4)
+
+
 CIRCUITS = [
     ("single_h", _single_h, True),  # name, builder, probabilistic
     ("bell", _bell, True),
@@ -306,6 +315,7 @@ CIRCUITS = [
     ("cphaseshift_pair", _cphaseshift_pair, True),
     ("ccnot_superposed_controls", _ccnot_superposed_controls, True),
     ("descending_qubit_order", _descending_qubit_order, True),
+    ("zz_on_superposition", _zz_on_superposition, True),
 ]
 
 
@@ -657,7 +667,9 @@ def test_adjoint_negates_rotation_angle_in_the_label():
 
 def _public_gate_methods() -> set[str]:
     """Every public Circuit method that appends a gate (i.e. returns a Circuit)."""
-    skip = {"add_circuit", "adjoint", "state_vector"}
+    # Not gates: composition, evaluation, and the two result-type requests
+    # (covered against real Braket in tests/test_qcsim_hybrid_parity.py).
+    skip = {"add_circuit", "adjoint", "state_vector", "expectation", "probability"}
     return {
         name
         for name in dir(QCircuit)

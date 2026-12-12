@@ -8,10 +8,13 @@ state index. This matches Braket's default for measurement output, where
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import NamedTuple
 
 import numpy as np
+
+from .observables import TensorProduct, _Pauli
+from .parametric import FreeParameter, FreeParameterExpression
 
 
 # ---------------------------------------------------------------------------
@@ -52,6 +55,13 @@ def _rz(theta: float) -> np.ndarray:
 
 def _cphaseshift(angle: float) -> np.ndarray:
     return np.diag([1, 1, 1, np.exp(1j * angle)]).astype(np.complex128)
+
+
+def _zz(angle: float) -> np.ndarray:
+    """Ising ZZ coupling exp(-i*angle/2 * Z(x)Z): the QAOA cost-layer gate."""
+    minus = np.exp(-1j * angle / 2)
+    plus = np.exp(1j * angle / 2)
+    return np.diag([minus, plus, plus, minus]).astype(np.complex128)
 
 
 _CNOT = np.array(
@@ -135,6 +145,7 @@ _GATE_SPECS: dict[str, _GateSpec] = {
     "CNOT": _GateSpec("CNot", ("C", "X"), _CNOT, "cnot"),
     "CZ": _GateSpec("CZ", ("C", "Z"), _CZ, "cz"),
     "CP": _GateSpec("CPhaseShift", ("C", "P"), _cphaseshift, "cphaseshift"),
+    "ZZ": _GateSpec("ZZ", ("ZZ", "ZZ"), _zz, "zz"),
     "SWAP": _GateSpec("Swap", ("S", "W"), _SWAP, "swap"),
     "CCNOT": _GateSpec("CCNot", ("C", "C", "X"), _CCNOT, "ccnot"),
     # Adjoint-only labels. adjoint() daggers S -> Si and T -> Ti so the reported
@@ -147,7 +158,40 @@ _GATE_SPECS: dict[str, _GateSpec] = {
 # Gate labels that carry an angle render as "Key(angle)"; the bare key is the
 # registry lookup. adjoint() negates the angle in the label so it stays in step
 # with the daggered matrix (real Braket prints ``Rz(-0.40)`` for the inverse).
-_PARAMETERIZED = frozenset({"Rx", "Ry", "Rz", "CP"})
+_PARAMETERIZED = frozenset({"Rx", "Ry", "Rz", "CP", "ZZ"})
+
+
+class _Deferred:
+    """A gate whose angle is a free parameter: its matrix exists only at run time.
+
+    Holds the matrix factory and the angle expression. ``resolve(inputs)``
+    evaluates the angle and builds the matrix; ``dagger`` records that the
+    gate was inverted by :meth:`Circuit.adjoint`.
+    """
+
+    __slots__ = ("factory", "angle", "dagger")
+
+    def __init__(
+        self,
+        factory: Callable[[float], np.ndarray],
+        angle: FreeParameterExpression,
+        dagger: bool = False,
+    ) -> None:
+        self.factory = factory
+        self.angle = angle
+        self.dagger = dagger
+
+    def resolve(self, inputs: Mapping[str, float] | None) -> np.ndarray:
+        matrix = self.factory(self.angle._evaluate(inputs))
+        return np.conj(matrix).T.copy() if self.dagger else matrix
+
+    def inverse(self) -> _Deferred:
+        return _Deferred(self.factory, self.angle, not self.dagger)
+
+
+def _angle_text(label: str) -> str:
+    """The angle part of a parameterized gate's label (``"Rz(0.400)"`` -> ``"0.400"``)."""
+    return label[len(_gate_key(label)) + 1 : -1]
 
 # adjoint() label mapping for the two gates whose inverse Braket names differently.
 _ADJOINT_LABELS = {"S": "Si", "T": "Ti", "Si": "S", "Ti": "T"}
@@ -196,7 +240,13 @@ def _adjoint_label(label: str) -> str:
     if key in _ADJOINT_LABELS:
         return _ADJOINT_LABELS[key]
     if key in _PARAMETERIZED:
-        angle = -float(label[len(key) + 1 : -1])
+        text = _angle_text(label)
+        try:
+            angle = -float(text)
+        except ValueError:
+            # A free-parameter angle: negate the expression's text. The matrix
+            # side is handled by _Deferred.inverse().
+            return f"{key}({text[1:] if text.startswith('-') else '-' + text})"
         return f"{key}({angle if angle else 0.0:.3f})"
     return label
 
@@ -317,8 +367,12 @@ class Circuit:
     """
 
     def __init__(self) -> None:
-        # Each gate is (label, matrix, qubits-tuple)
-        self._gates: list[tuple[str, np.ndarray, tuple[int, ...]]] = []
+        # Each gate is (label, matrix, qubits-tuple). The matrix slot holds a
+        # _Deferred instead when the gate's angle is a free parameter.
+        self._gates: list[tuple[str, np.ndarray | _Deferred, tuple[int, ...]]] = []
+        # Result types requested with .expectation() / .probability(), in order:
+        # ("expectation", observable factors, targets) or ("probability", targets).
+        self._result_types: list[tuple] = []
 
     # ----- bookkeeping -----
 
@@ -352,6 +406,15 @@ class Circuit:
             matrix = _spec(label).matrix
         self._gates.append((label, matrix, qubits))
         return self
+
+    def _add_angle(self, key: str, qubits: tuple[int, ...], angle: object) -> Circuit:
+        """Append a parameterized gate whose angle is a number or a free parameter."""
+        factory = _GATE_SPECS[key].matrix
+        if isinstance(angle, FreeParameterExpression):
+            self._touch(qubits)
+            self._gates.append((f"{key}({angle})", _Deferred(factory, angle), qubits))
+            return self
+        return self._add(f"{key}({angle:.3f})", qubits, factory(angle))
 
     def _used_qubits(self) -> list[int]:
         """The distinct qubit indices touched by any gate, ascending.
@@ -454,7 +517,7 @@ class Circuit:
             q: Target qubit.
             theta: Rotation angle in radians.
         """
-        return self._add(f"Rx({theta:.3f})", (q,), _rx(theta))
+        return self._add_angle("Rx", (q,), theta)
 
     def ry(self, q: int, theta: float) -> Circuit:
         """Rotation about the Y axis of the Bloch sphere by ``theta`` radians.
@@ -463,7 +526,7 @@ class Circuit:
             q: Target qubit.
             theta: Rotation angle in radians.
         """
-        return self._add(f"Ry({theta:.3f})", (q,), _ry(theta))
+        return self._add_angle("Ry", (q,), theta)
 
     def rz(self, q: int, theta: float) -> Circuit:
         """Rotation about the Z axis of the Bloch sphere by ``theta`` radians.
@@ -472,7 +535,7 @@ class Circuit:
             q: Target qubit.
             theta: Rotation angle in radians.
         """
-        return self._add(f"Rz({theta:.3f})", (q,), _rz(theta))
+        return self._add_angle("Rz", (q,), theta)
 
     # ----- two-qubit gates -----
 
@@ -507,7 +570,20 @@ class Circuit:
             target: The qubit the phase is conditioned on.
             angle: Phase angle in radians.
         """
-        return self._add(f"CP({angle:.3f})", (control, target), _cphaseshift(angle))
+        return self._add_angle("CP", (control, target), angle)
+
+    def zz(self, q1: int, q2: int, angle: float) -> Circuit:
+        """Ising ZZ coupling: ``exp(-i * angle/2 * Z(x)Z)`` on two qubits.
+
+        The cost layer of QAOA for MaxCut is one of these per graph edge. The
+        two qubits are symmetric.
+
+        Args:
+            q1: First qubit.
+            q2: Second qubit.
+            angle: Rotation angle in radians, or a free parameter.
+        """
+        return self._add_angle("ZZ", (q1, q2), angle)
 
     def swap(self, a: int, b: int) -> Circuit:
         """Exchange the states of two qubits.
@@ -546,6 +622,10 @@ class Circuit:
             mapped = tuple(remap.get(q, q) for q in qubits)
             self._touch(mapped)
             self._gates.append((label, gate, mapped))
+        for kind, *rest in other._result_types:
+            *head, targets = rest
+            mapped_targets = None if targets is None else tuple(remap.get(q, q) for q in targets)
+            self._result_types.append((kind, *head, mapped_targets))
         return self
 
     def adjoint(self) -> Circuit:
@@ -565,10 +645,84 @@ class Circuit:
         """
         inv = Circuit()
         inv._gates = [
-            (_adjoint_label(label), np.conj(gate).T.copy(), qubits)
+            (
+                _adjoint_label(label),
+                gate.inverse() if isinstance(gate, _Deferred) else np.conj(gate).T.copy(),
+                qubits,
+            )
             for label, gate, qubits in reversed(self._gates)
         ]
         return inv
+
+    # ----- free parameters -----
+
+    @property
+    def parameters(self) -> set[FreeParameter]:
+        """The free parameters this circuit still needs a value for.
+
+        Mirrors ``braket.circuits.Circuit.parameters``: a set of
+        :class:`FreeParameter`, empty for a fully numeric circuit.
+        """
+        names: set[str] = set()
+        for _label, gate, _qubits in self._gates:
+            if isinstance(gate, _Deferred):
+                names |= gate.angle._names
+        return {FreeParameter(name) for name in names}
+
+    # ----- result types -----
+
+    def expectation(self, observable: object, target: object = None) -> Circuit:
+        """Ask the device for the expectation value of an observable.
+
+        Mirrors Braket: this REGISTERS a result type and returns the circuit,
+        so it chains. The number arrives in ``result.values`` after a run, in
+        the order result types were requested.
+
+        Args:
+            observable: ``Observable.Z()``, ``Observable.X() @ Observable.X()``
+                and so on: Pauli observables and their tensor products.
+            target: The qubit, or list of qubits, the observable acts on. One
+                per tensor factor.
+
+        Raises:
+            TypeError: If ``observable`` is not a Pauli observable or a tensor
+                product of them.
+            ValueError: If the number of targets does not match the observable.
+        """
+        if not isinstance(observable, (_Pauli, TensorProduct)):
+            raise TypeError(
+                "qcsim supports Pauli observables (Observable.I/X/Y/Z) and their tensor "
+                f"products; got {observable!r}"
+            )
+        if target is None:
+            raise ValueError(
+                "qcsim needs an explicit target for an expectation value, e.g. "
+                "circuit.expectation(observable=Observable.Z(), target=0)"
+            )
+        targets = (target,) if isinstance(target, (int, np.integer)) else tuple(target)
+        self._touch(targets)
+        if len(targets) != observable.qubit_count:
+            raise ValueError(
+                f"Observable's qubit count {observable.qubit_count} and the size of the "
+                f"target qubit set {targets} must be equal"
+            )
+        self._result_types.append(("expectation", observable._factors, targets))
+        return self
+
+    def probability(self, target: object = None) -> Circuit:
+        """Ask the device for the probability of each computational-basis outcome.
+
+        Mirrors Braket: registers a result type and returns the circuit. With
+        no target the vector covers every qubit the circuit uses; with targets
+        it is the marginal over just those qubits, in the order given.
+        """
+        if target is None:
+            targets = None
+        else:
+            targets = (target,) if isinstance(target, (int, np.integer)) else tuple(target)
+            self._touch(targets)
+        self._result_types.append(("probability", targets))
+        return self
 
     # ----- properties -----
 
@@ -601,6 +755,9 @@ class Circuit:
     def state_vector(self) -> np.ndarray:
         """Apply all gates to |0...0> and return the final state vector.
 
+        A circuit with free parameters cannot be evaluated here: it has no
+        angles yet. Run it on a device with ``inputs={...}`` instead.
+
         The vector spans the COMPACTED register (one axis per distinct used
         qubit), so ``Circuit().h(0).cnot(0, 2)`` is the 4-element Bell state, not
         an 8-element padded one — matching Braket. Each gate's original qubit
@@ -612,6 +769,15 @@ class Circuit:
                 :meth:`qcsim.LocalSimulator.run`; returning a phantom
                 one-qubit |0> here would contradict ``qubit_count == 0``.
         """
+        return self._state(None)
+
+    def _state(self, inputs: Mapping[str, float] | None) -> np.ndarray:
+        """The final state vector, with ``inputs`` bound to any free parameters.
+
+        Raises:
+            ValueError: If the circuit has no gates.
+            NameError: If a free parameter has no value in ``inputs``.
+        """
         cmap = self._compaction_map()
         n = len(cmap)
         if n == 0:
@@ -619,6 +785,8 @@ class Circuit:
         state = np.zeros(2**n, dtype=np.complex128)
         state[0] = 1.0
         for _label, gate, qubits in self._gates:
+            if isinstance(gate, _Deferred):
+                gate = gate.resolve(inputs)
             mapped = tuple(cmap[q] for q in qubits)
             if len(mapped) == 1:
                 state = _apply_single(state, gate, mapped[0], n)
@@ -662,13 +830,29 @@ class Circuit:
             col = columns[moment - 1]
             for glyph, q in zip(_spec(label).glyphs, qubits):
                 col[cmap[q]] = glyph
+        # Result types get one trailing column each, as Braket draws them.
+        for kind, *rest in self._result_types:
+            col = [""] * n
+            if kind == "probability":
+                for q in rest[0] if rest[0] is not None else used:
+                    col[cmap[q]] = "Probability"
+            else:
+                factors, targets = rest
+                for factor, q in zip(factors, targets):
+                    if q in cmap:
+                        col[cmap[q]] = f"Expectation({factor.name})"
+            columns.append(col)
         rows = [f"q{q} :" for q in used]
         for col in columns:
             width = max((len(glyph) for glyph in col if glyph), default=1)
             for i in range(n):
                 cell = col[i] or "-" * width
                 rows[i] += f" {cell:^{width}} "
-        return "\n".join(rows)
+        diagram = "\n".join(rows)
+        if self.parameters:
+            names = ", ".join(sorted(p.name for p in self.parameters))
+            diagram += f"\n\nUnassigned parameters: [{names}]."
+        return diagram
 
     def __repr__(self) -> str:
         return f"Circuit(n_qubits={self.qubit_count}, depth={self.depth}, gates={len(self._gates)})"
