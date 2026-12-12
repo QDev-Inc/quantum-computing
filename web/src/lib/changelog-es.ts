@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-12-foundations-shorter-chapters": {
+    title: "Dos capítulos largos de Fundamentos ahora son cuatro",
+    body: "\"Puertas como rotaciones\" y \"Entrelazamiento\" tomaban unos 17 minutos cada uno, con nueve ejercicios. Cada uno es ahora dos capítulos: las puertas con nombre y la fase tienen el suyo, y también construir y depurar estados entrelazados. No se quitó nada. Si ya habías leído alguno de los dos, revisa el capítulo nuevo que le sigue, porque los números de capítulo de esta sección cambiaron.",
+  },
   "2026-12-10-pick-up-where-you-left-off": {
     title: "Continúa donde lo dejaste",
     body: "La página de inicio ahora ofrece un enlace a la lección que estabas leyendo, y la lección se abre en tu primer capítulo sin leer. La ruta de aprendizaje junto a cada lección muestra cuántos capítulos has leído en cada sección. Leer el último capítulo de una sección la marca como completa.",

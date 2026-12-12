@@ -52,6 +52,15 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-12-foundations-shorter-chapters",
+    shipped: "2026-12-12",
+    kind: "improved",
+    title: "Two long chapters in Foundations are now four",
+    body: "\"Gates as rotations\" and \"Entanglement\" each took about 17 minutes with nine exercises. Each is now two chapters: the named gates and phase have their own, and so does building and debugging entangled states. Nothing was removed. If you had read either chapter, check the new one after it, since chapter numbers in this section have shifted.",
+    href: "/learn/01-foundations",
+    section: "01-foundations",
+  },
+  {
     id: "2026-12-10-pick-up-where-you-left-off",
     shipped: "2026-12-10",
     kind: "new",

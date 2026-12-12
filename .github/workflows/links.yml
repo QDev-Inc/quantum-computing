@@ -1,0 +1,36 @@
+# Checks every outside link in the lesson guides, once a week.
+#
+# The lessons cite about 150 pages on other sites: papers, videos, vendor
+# documentation. Nothing in the repository can tell when one of them moves, so
+# this asks each one. A link that is certainly gone (404, 410, no such host)
+# fails the run, and GitHub emails the failure. A host that refuses a script
+# is listed in the run summary as unverified and does not fail it.
+#
+# It makes no change to the repository and needs no secret.
+
+name: Outside links
+
+on:
+  schedule:
+    - cron: "17 14 * * 1" # Mondays, 14:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: links
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Outside links in the lesson guides
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check every outside link
+        run: node scripts/links/check.mjs

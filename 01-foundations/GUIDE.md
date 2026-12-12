@@ -152,6 +152,8 @@ $\ket{1}$. Commit to a prediction before the simulator answers:
 }
 ```
 
+## The named gates, and what phase does
+
 With the geometry in hand, the named gates are just memorable special rotations. Here is the
 reference card — but you now know what each one *does* before you read its matrix:
 
@@ -357,6 +359,8 @@ $\ket{\Psi^\pm} = \tfrac{1}{\sqrt{2}}(\ket{01}\pm\ket{10})$. They are the raw fu
 teleportation and superdense coding. The pattern scales: the $n$-qubit **GHZ state**
 $\tfrac{1}{\sqrt{2}}(\ket{0\dots0} + \ket{1\dots1})$ is entangled so totally that measuring any
 one qubit collapses them all.
+
+## Build and debug entangled states
 
 Now you build it. Write the circuit, press Check, and your state is graded in your browser
 against $\ket{\Phi^+}$ (up to global phase). You already saw the recipe — superpose, then
