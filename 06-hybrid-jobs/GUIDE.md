@@ -225,19 +225,21 @@ For circuits beyond ~20 qubits on a simulator, **CUDA-Q** provides GPU-accelerat
 
 ## Hands-On Exercises
 
-1. **`notebooks/01-first-hybrid-job.ipynb`** — Create your first Hybrid Job: a simple bell-state circuit repeated with different parameters. Submit, monitor status, retrieve results from S3.
+Five of the seven notebooks run in your browser with no AWS account. They run each algorithm script as a **simulated job**: the same script, the same hyperparameters, metrics, checkpoints and result that a real job has, on the local simulator, with no instance, no queue and no bill. The real `AwsQuantumJob.create(...)` call sits beside each one behind a `RUN_ON_AWS` switch, for when you have an account. Notebooks 5 and 6 need the chemistry stack and PennyLane, so they run locally only.
 
-2. **`notebooks/02-parametric-compilation.ipynb`** — Compare execution time with and without parametric compilation for a variational circuit. Measure the speedup for 50 parameter updates.
+1. **`notebooks/01-first-hybrid-job.ipynb`** — Create your first Hybrid Job: a Bell-state script packaged as an entry point. Run it as a simulated job, poll it through QUEUED, RUNNING and COMPLETED, and read back its result.
 
-3. **`notebooks/03-monitoring-metrics.ipynb`** — Log custom metrics (energy, loss) during a VQE job. View them in CloudWatch. Set up basic alerting.
+2. **`notebooks/02-parametric-compilation.ipynb`** — Build one `FreeParameter` circuit and drive it with 50 sets of inputs inside a job. Model the speedup of compiling once instead of 50 times.
 
-4. **`notebooks/04-checkpointing.ipynb`** — Implement checkpointing in a long-running QAOA optimization. Simulate a failure. Restart from checkpoint. Verify correct resumption.
+3. **`notebooks/03-monitoring-metrics.ipynb`** — Log the energy of a VQE loop with `log_metric`, stop early once it converges, and read the curve back with `job.metrics()`. On AWS the same series appears in CloudWatch.
+
+4. **`notebooks/04-checkpointing.ipynb`** — Checkpoint a QAOA optimization. Run a job that fails partway, start a second job that resumes from the first one's checkpoint, and verify it ends where an uninterrupted run would.
 
 5. **`notebooks/05-custom-containers.ipynb`** — Build a custom container with extra chemistry libraries. Push to ECR. Run a job using the custom image.
 
 6. **`notebooks/06-pennylane-jobs.ipynb`** — Run a full PennyLane variational training loop as a Hybrid Job. Use PennyLane optimizers, log training curves, retrieve optimal parameters.
 
-7. **`notebooks/07-production-patterns.ipynb`** — Production-grade patterns: error handling, retries, timeout configuration, cost estimation before submission, result validation after completion.
+7. **`notebooks/07-production-patterns.ipynb`** — Production-grade patterns: cost estimation before submission, retries, a runtime cap, and result validation, composed around a job that either returns a validated result or fails with a reason.
 
 **Algorithms (production scripts):**
 - `algorithms/qaoa_maxcut_job.py` — Production QAOA solver: accepts graph as input, outputs optimal partition

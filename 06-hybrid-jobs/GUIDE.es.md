@@ -225,19 +225,21 @@ Para circuitos de más de ~20 qubits en un simulador, **CUDA-Q** ofrece simulaci
 
 ## Ejercicios prácticos
 
-1. **`notebooks/01-first-hybrid-job.ipynb`** — Crea tu primer Hybrid Job: un circuito simple de estado de Bell repetido con distintos parámetros. Envía, monitorea el estado, recupera resultados desde S3.
+Cinco de los siete notebooks se ejecutan en tu navegador sin una cuenta de AWS. Ejecutan cada script de algoritmo como un **job simulado**: el mismo script, con los mismos hiperparámetros, métricas, checkpoints y resultado que tiene un job real, en el simulador local, sin instancia, sin cola y sin factura. La llamada real `AwsQuantumJob.create(...)` aparece junto a cada uno detrás de un interruptor `RUN_ON_AWS`, para cuando tengas una cuenta. Los notebooks 5 y 6 necesitan las librerías de química y PennyLane, así que solo se ejecutan en local.
 
-2. **`notebooks/02-parametric-compilation.ipynb`** — Compara el tiempo de ejecución con y sin compilación paramétrica para un circuito variacional. Mide la aceleración en 50 actualizaciones de parámetros.
+1. **`notebooks/01-first-hybrid-job.ipynb`** — Crea tu primer Hybrid Job: un script de estado de Bell empaquetado como punto de entrada. Ejecútalo como job simulado, consúltalo mientras pasa por QUEUED, RUNNING y COMPLETED, y lee su resultado.
 
-3. **`notebooks/03-monitoring-metrics.ipynb`** — Registra métricas personalizadas (energía, pérdida) durante un job de VQE. Visualízalas en CloudWatch. Configura alertas básicas.
+2. **`notebooks/02-parametric-compilation.ipynb`** — Construye un circuito con `FreeParameter` y ejecútalo con 50 conjuntos de valores dentro de un job. Modela la aceleración de compilar una vez en lugar de 50.
 
-4. **`notebooks/04-checkpointing.ipynb`** — Implementa checkpointing en una optimización QAOA de larga duración. Simula un fallo. Reinicia desde el checkpoint. Verifica la reanudación correcta.
+3. **`notebooks/03-monitoring-metrics.ipynb`** — Registra la energía de un bucle VQE con `log_metric`, detente antes cuando converja y lee la curva con `job.metrics()`. En AWS la misma serie aparece en CloudWatch.
+
+4. **`notebooks/04-checkpointing.ipynb`** — Guarda checkpoints de una optimización QAOA. Ejecuta un job que falla a mitad de camino, inicia un segundo job que se reanuda desde el checkpoint del primero y verifica que termina donde lo haría una ejecución sin interrupciones.
 
 5. **`notebooks/05-custom-containers.ipynb`** — Construye un contenedor personalizado con librerías extra de química. Súbelo a ECR. Ejecuta un job usando la imagen personalizada.
 
 6. **`notebooks/06-pennylane-jobs.ipynb`** — Ejecuta un bucle completo de entrenamiento variacional de PennyLane como Hybrid Job. Usa optimizadores de PennyLane, registra curvas de entrenamiento, recupera los parámetros óptimos.
 
-7. **`notebooks/07-production-patterns.ipynb`** — Patrones de nivel producción: manejo de errores, reintentos, configuración de timeout, estimación de costo antes del envío, validación de resultados después de completar.
+7. **`notebooks/07-production-patterns.ipynb`** — Patrones de nivel producción: estimación de costo antes del envío, reintentos, un límite de tiempo de ejecución y validación de resultados, compuestos alrededor de un job que devuelve un resultado validado o falla con un motivo.
 
 **Algoritmos (scripts de producción):**
 - `algorithms/qaoa_maxcut_job.py` — Solver QAOA de producción: acepta un grafo como entrada, produce la partición óptima

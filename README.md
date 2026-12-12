@@ -27,7 +27,7 @@ A single repository that teaches quantum computing **from "I've never seen a com
 
 - **An 8-module, 49-notebook curriculum** on [Amazon Braket](https://aws.amazon.com/braket/), strictly numbered and cumulative, with cost-awareness woven through every step.
 - **A statically-exported Next.js learning portal** (`web/`) that renders each module's `GUIDE.md` as a math-native page with **live, interactive circuit widgets** and an **interactive placement quiz**.
-- **In-browser, zero-install notebooks**: 36 of the 49 notebooks run entirely in your browser via **JupyterLite + Pyodide**, with a custom NumPy simulator (`qcsim`) that drop-in replaces the Braket SDK.
+- **In-browser, zero-install notebooks**: 41 of the 49 notebooks run entirely in your browser via **JupyterLite + Pyodide**, with a custom NumPy simulator (`qcsim`) that drop-in replaces the Braket SDK.
 - **A shared Python toolkit** (`lib/`) of circuits, device abstractions, QML, and quantum-chemistry building blocks the notebooks import instead of reinventing.
 - **Production AWS infrastructure as code** (`infra/`) — least-privilege IAM, encrypted result storage with lifecycle cleanup, and a hard monthly budget alarm.
 - **Six serverless backends** (`lambda/`) — the streaming lesson tutor, per-user progress sync, the hard-capped real-QPU submission path, an opt-in review-email sender, the Stripe checkout/webhook, and product analytics — each an independently tested Node.js Lambda with its own SAM template.

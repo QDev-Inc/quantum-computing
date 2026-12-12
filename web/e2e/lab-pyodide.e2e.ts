@@ -102,3 +102,33 @@ test("06-bloch-playground: matplotlib renders + ipywidgets degrades gracefully, 
 
   assertSameOrigin(external, "lab");
 });
+
+test("06 checkpointing: a simulated hybrid job fails, a second one resumes, fully same-origin", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(420_000);
+
+  // The section 06 path, which nothing else exercises in a real browser: qcsim's
+  // free parameters and shots=0 result types, its braket.jobs helpers writing
+  // checkpoint files to the kernel's in-memory filesystem, and lib.jobs
+  // importing and running an entry-point file inside the one Pyodide process.
+  const { external } = instrument(page, baseURL, "lab");
+  await runAllCells(page, "06-hybrid-jobs/notebooks/04-checkpointing.ipynb");
+
+  // The first job ran its script and died where it was told to.
+  await expect(
+    outputs(page).filter({ hasText: "reason : RuntimeError: instance reclaimed at iteration 12" }).first()
+  ).toBeVisible({ timeout: 240_000 });
+  // The second job found the first job's checkpoint and did not start over.
+  await expect(
+    outputs(page).filter({ hasText: "Resumed from qaoa-attempt-1 at iteration 10; continuing at 11" }).first()
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(
+    outputs(page).filter({ hasText: "ran iterations 11 to 19" }).first()
+  ).toBeVisible({ timeout: 60_000 });
+  // The failed job's traceback stays in job.logs(); nothing in the notebook raised.
+  await expect(outputs(page).filter({ hasText: "Traceback" })).toHaveCount(0);
+
+  assertSameOrigin(external, "lab");
+});
