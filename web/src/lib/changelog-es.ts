@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-10-pick-up-where-you-left-off": {
+    title: "Continúa donde lo dejaste",
+    body: "La página de inicio ahora ofrece un enlace a la lección que estabas leyendo, y la lección se abre en tu primer capítulo sin leer. La ruta de aprendizaje junto a cada lección muestra cuántos capítulos has leído en cada sección. Leer el último capítulo de una sección la marca como completa.",
+  },
   "2026-12-10-glossary-open-to-everyone": {
     title: "El glosario está abierto a todos",
     body: "Los 100 términos del glosario se pueden leer y compartir sin una cuenta, y los buscadores ya pueden listarlos. Cada término tiene su propia página con un enlace que puedes copiar.",

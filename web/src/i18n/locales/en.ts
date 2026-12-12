@@ -159,6 +159,8 @@ export const en: TranslationDict = {
     },
   },
   home: {
+    continueReading: "Continue: {{title}}",
+    continueReview: "Read again: {{title}}",
     eyebrow: "Learn quantum computing, hands-on",
     headlineLead: "Master quantum computing",
     headlineDimPre: "from",
@@ -332,6 +334,7 @@ export const en: TranslationDict = {
     switchToDark: "Switch to dark theme",
   },
   sidebar: {
+    chaptersRead: "{{read}} of {{total}} chapters read",
     learningPath: "Learning Path",
     toggleNav: "Toggle navigation",
     ofComplete: "{{completed}} of {{total}} complete",

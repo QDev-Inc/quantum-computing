@@ -11,6 +11,7 @@ import { Band, type FeatureBandProps } from "@/components/welcome/band";
 import { SceneFrame } from "@/components/welcome/scene-frame";
 import { TutorMock } from "@/components/welcome/tutor-mock";
 import { PlaygroundMock } from "@/components/welcome/playground-mock";
+import { ContinueReading } from "@/components/welcome/continue-reading";
 import { useLocale } from "@/i18n";
 import type { Section } from "@/lib/sections";
 
@@ -145,7 +146,12 @@ export function HomePageContent({
         headlineDimPre={t("home.headlineDimPre")}
         headlineDimPost={t("home.headlineDimPost")}
         subtitle={t("home.subtitle")}
-        ctas={<AuthCtas align="start" t={t} />}
+        ctas={
+          <>
+            <AuthCtas align="start" t={t} />
+            <ContinueReading />
+          </>
+        }
         hudLive={t("home.hudLive")}
         hudCounts={t("home.hudCounts", { sections: sections.length, notebooks: notebookTotal })}
         microBadges={[t("home.badgeFree"), t("home.badgeInBrowser"), t("home.badgeNoInstall")]}

@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { getSections, type Section } from "@/lib/sections";
 import { useSectionComplete, useCompletedCount } from "@/hooks/use-progress";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { useChapterProgress } from "@/hooks/use-chapter-progress";
 import { DRAWER_INERT_REGION_IDS } from "@/lib/layout-regions";
 import { useLocale, sectionTitle } from "@/i18n";
 
@@ -36,6 +37,8 @@ function SidebarItem({
   const { t } = useLocale();
   const complete = useSectionComplete(section.slug);
   const title = sectionTitle(t, section.slug, section.title);
+  const chapters = useChapterProgress(section.slug);
+  const partway = !complete && chapters !== null && chapters.read > 0;
 
   return (
     <TransitionLink
@@ -59,8 +62,16 @@ function SidebarItem({
       >
         {complete ? <CheckBadge /> : String(section.index).padStart(2, "0")}
       </span>
-      <span className="truncate">{title}</span>
+      <span className="min-w-0 flex-1 truncate">{title}</span>
       {complete && <span className="sr-only">{t("sidebar.completed")}</span>}
+      {partway && (
+        <span
+          className="mono-label shrink-0 tabular-nums"
+          aria-label={t("sidebar.chaptersRead", { read: chapters.read, total: chapters.total })}
+        >
+          {chapters.read}/{chapters.total}
+        </span>
+      )}
     </TransitionLink>
   );
 }

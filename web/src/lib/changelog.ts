@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-10-pick-up-where-you-left-off",
+    shipped: "2026-12-10",
+    kind: "new",
+    title: "Pick up where you left off",
+    body: "The home page now offers a link back to the lesson you were last reading, and the lesson opens at your first unread chapter. The learning path beside each lesson shows how many chapters you have read in each section. Reading the last chapter of a section marks the section complete.",
+    href: "/",
+  },
+  {
     id: "2026-12-10-glossary-open-to-everyone",
     shipped: "2026-12-10",
     kind: "improved",

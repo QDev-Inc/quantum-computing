@@ -72,6 +72,20 @@ describe("LessonChapter", () => {
     expect(window.localStorage.getItem("ql-read:test-lesson")).toBe("0");
   });
 
+  it("marks the section complete when its last unread chapter is read", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("ql-read:test-lesson", "0,1");
+    render(<Lesson />);
+    expect(window.localStorage.getItem("qc:section:test-lesson")).toBeNull();
+    await user.click(chapter(2).querySelector<HTMLElement>("[data-chapter-continue]")!);
+    expect(window.localStorage.getItem("qc:section:test-lesson")).toBe("1");
+  });
+
+  it("records how many chapters the lesson has, for the sidebar and the home page", () => {
+    render(<Lesson />);
+    expect(window.localStorage.getItem("ql-total:test-lesson")).toBe("3");
+  });
+
   it("opens a returning reader at the first chapter they have not read", () => {
     window.localStorage.setItem("ql-read:test-lesson", "0,1");
     render(<Lesson />);

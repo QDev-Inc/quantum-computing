@@ -8,6 +8,8 @@
  */
 
 const KEY_PREFIX = "ql-read:";
+const TOTAL_PREFIX = "ql-total:";
+const LAST_KEY = "ql-last";
 const EVENT = "ql-read-change";
 const memory = new Map<string, string>();
 
@@ -49,13 +51,60 @@ export function setChapterRead(lesson: string, index: number, isRead: boolean): 
   const set = parseRead(read(lesson));
   if (isRead) set.add(index);
   else set.delete(index);
+  // The lesson being read is the one to offer on the way back in.
+  if (isRead) setRaw(LAST_KEY, lesson);
   write(lesson, [...set].sort((a, b) => a - b).join(","));
+}
+
+function getRaw(k: string): string {
+  try {
+    return localStorage.getItem(k) ?? "";
+  } catch {
+    return memory.get(k) ?? "";
+  }
+}
+
+function setRaw(k: string, value: string): void {
+  try {
+    localStorage.setItem(k, value);
+  } catch {
+    memory.set(k, value);
+  }
+}
+
+/**
+ * How many chapters a lesson has. Only the rendered lesson knows (the count
+ * depends on how long each section reads), so the lesson records it when it
+ * is opened, and the sidebar and the home page read it back from here.
+ */
+export function noteChapterTotal(lesson: string, total: number): void {
+  if (getRaw(`${TOTAL_PREFIX}${lesson}`) === String(total)) return;
+  setRaw(`${TOTAL_PREFIX}${lesson}`, String(total));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT));
+}
+
+/** "read/total" for a lesson, or "" for one this browser has never opened. */
+export function progressSnapshot(lesson: string): string {
+  const total = Number(getRaw(`${TOTAL_PREFIX}${lesson}`));
+  if (!Number.isInteger(total) || total <= 0) return "";
+  const done = [...parseRead(read(lesson))].filter((i) => i < total).length;
+  return `${done}/${total}`;
+}
+
+export function parseProgress(snapshot: string): { read: number; total: number } | null {
+  const [done, total] = snapshot.split("/").map(Number);
+  return snapshot && Number.isInteger(done) && Number.isInteger(total) ? { read: done, total } : null;
+}
+
+/** The lesson this reader last marked a chapter in, or "". */
+export function lastLessonSnapshot(): string {
+  return getRaw(LAST_KEY);
 }
 
 export function subscribeRead(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const onStorage = (e: StorageEvent) => {
-    if (e.key === null || e.key.startsWith(KEY_PREFIX)) callback();
+    if (e.key === null || e.key.startsWith("ql-")) callback();
   };
   window.addEventListener(EVENT, callback);
   window.addEventListener("storage", onStorage);
