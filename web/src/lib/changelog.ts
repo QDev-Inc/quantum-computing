@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-12-spanish-pages-have-addresses",
+    shipped: "2026-12-12",
+    kind: "new",
+    title: "Spanish pages have their own addresses",
+    body: "The home page, the glossary and each of its 100 terms, pricing, privacy and this changelog now exist in Spanish at addresses that start with /es, for example /es/glossary/qubit. A Spanish page loads in Spanish straight away, with no flash of English first, and a search engine can find it. Choosing a language in the menu moves you to the same page in that language. The lessons and tools keep one address each and follow the language you chose.",
+  },
+  {
     id: "2026-12-12-hybrid-jobs-in-the-browser",
     shipped: "2026-12-12",
     kind: "new",

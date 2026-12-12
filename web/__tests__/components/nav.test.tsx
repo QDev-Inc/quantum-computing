@@ -4,6 +4,7 @@
 import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import { Nav } from "@/components/nav";
+import { LocaleProvider } from "@/i18n";
 
 jest.mock("next/link", () => {
   const React = require("react");
@@ -121,6 +122,25 @@ describe("Nav", () => {
       .filter((el) => el.getAttribute("aria-current") === "page");
     expect(current).toHaveLength(2);
     for (const link of current) expect(link).toHaveAttribute("href", "/pricing");
+  });
+
+  it("on a Spanish page, links to Spanish twins and still marks the current one", () => {
+    mockPathname = "/es/pricing";
+    render(
+      <LocaleProvider>
+        <Nav />
+      </LocaleProvider>,
+    );
+    const current = screen
+      .getAllByRole("link")
+      .filter((el) => el.getAttribute("aria-current") === "page");
+    expect(current).toHaveLength(2);
+    for (const link of current) expect(link).toHaveAttribute("href", "/es/pricing");
+    // The mark goes to the Spanish home page; a page with one URL keeps it.
+    expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/es");
+    const hrefs = screen.getAllByRole("link").map((el) => el.getAttribute("href"));
+    expect(hrefs).toContain("/playground");
+    expect(hrefs).not.toContain("/es/playground");
   });
 
   it("marks a page nested under a destination as that destination", () => {

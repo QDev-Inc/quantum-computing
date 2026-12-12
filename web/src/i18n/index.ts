@@ -1,8 +1,16 @@
 export type { Locale, TFunction, TranslateValues } from "./types";
-export { LOCALES, DEFAULT_LOCALE, LOCALE_STORAGE_KEY } from "./types";
+export { LOCALES, DEFAULT_LOCALE, LOCALE_STORAGE_KEY, LOCALE_EVENT } from "./types";
 export { LocaleProvider, useLocale } from "./context";
 export { translate, flattenKeys, getDict, lookup } from "./translate";
 export { localeCode } from "./locale-code";
 export { pluralCategory } from "./pluralize";
-export { readStoredLocale, writeStoredLocale, isLocale } from "./storage";
+export { readStoredLocale, writeStoredLocale, hasStoredLocale, isLocale } from "./storage";
+export {
+  ES_PREFIX,
+  pathLocale,
+  stripLocale,
+  hasSpanishTwin,
+  localizePath,
+  STATIC_TWIN_PATHS,
+} from "./routes";
 export { sectionTitle, sectionPitch } from "./section-title";

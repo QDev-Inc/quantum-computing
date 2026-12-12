@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { AuthWall } from "@/components/auth/auth-wall";
 import { LocaleProvider } from "@/i18n";
+import { LocaleRouteSync } from "@/components/locale-route-sync";
 import { SkipToContent } from "@/components/skip-to-content";
 import { SITE_URL, SITE_NAME, OG_IMAGE } from "@/lib/site";
 import "./globals.css";
@@ -53,27 +54,31 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/*
           Pre-paint <html lang>, mirroring the blocking inline script next-themes
           uses to avoid a colour-scheme flash. LocaleProvider only syncs `lang` from
-          a useEffect, so a returning Spanish learner was announced to a screen
+          a useEffect, so without this a Spanish reader was announced to a screen
           reader (and to the browser's own language handling) as English until
           hydration finished.
 
-          WHAT THIS DOES NOT FIX: the flash of English BODY TEXT. The static export
-          prerenders English HTML and only a React re-render can replace that text,
-          so Spanish copy still arrives at hydration. Removing that flash requires
-          server-rendered /es/ locale routes, which is out of scope here — and with
-          no /es/ URL to point at, there is deliberately no hreflang/alternates
-          either, since an alternate link to a nonexistent page is a lie. This fixes
-          only the language the browser and assistive tech are told, which is what a
-          locale-route-less static export can honestly deliver.
+          The rule is the provider's: a page under /es is Spanish; anywhere else
+          the saved preference decides. The exported HTML of the /es pages
+          already says lang="es" (scripts/i18n/set-es-lang.mjs rewrites it after the
+          build, since one root layout cannot emit two values), so on those
+          pages this only matters for a client-side navigation.
 
-          Dependency-free and duplicating the storage key on purpose: it has to be a
-          literal string in the document, before any module graph loads. src/i18n/
-          storage.ts remains the source of truth for the key and the valid values.
+          WHAT THIS DOES NOT FIX: on a page with no Spanish twin (the lessons
+          and the tools behind the sign-up wall) the export prerenders English
+          HTML and only a React re-render replaces that text, so a Spanish
+          learner still sees English until hydration there. The pages with a
+          twin are prerendered in Spanish at /es/… and have no such flash.
+
+          Dependency-free and duplicating the storage key and the /es prefix on
+          purpose: it has to be a literal string in the document, before any
+          module graph loads. src/i18n/storage.ts and src/i18n/routes.ts remain
+          the source of truth.
         */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var l=localStorage.getItem("qc:locale");if(l==="en"||l==="es")document.documentElement.lang=l}catch(e){}',
+              'try{var p=location.pathname,l=p==="/es"||p.indexOf("/es/")===0?"es":localStorage.getItem("qc:locale");if(l==="en"||l==="es")document.documentElement.lang=l}catch(e){}',
           }}
         />
         {/* Light is the default and the OS setting is not consulted, as on
@@ -82,6 +87,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             variant. */}
         <ThemeProvider attribute={["class", "data-theme"]} defaultTheme="light" enableSystem={false}>
           <LocaleProvider>
+            <LocaleRouteSync />
             <AuthProvider>
               <SkipToContent />
               <Nav />

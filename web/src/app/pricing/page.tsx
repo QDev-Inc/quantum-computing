@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { languageAlternates } from "@/lib/seo";
 import { PricingPageContent } from "@/components/pricing/pricing-page-content";
 
 const PAGE_TITLE = "Pricing";
@@ -21,7 +22,7 @@ const PAGE_DESCRIPTION =
 export const metadata: Metadata = {
   title: PAGE_TITLE,
   description: PAGE_DESCRIPTION,
-  alternates: { canonical: "/pricing" },
+  alternates: languageAlternates("/pricing", "en"),
   openGraph: {
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,

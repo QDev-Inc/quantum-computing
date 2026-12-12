@@ -8,6 +8,13 @@ export const DEFAULT_LOCALE: Locale = "en";
 /** localStorage key — under the qc:* prefix so progress sync carries it. */
 export const LOCALE_STORAGE_KEY = "qc:locale";
 
+/**
+ * Fired on window when the learner picks a language in this tab (storage
+ * events only reach other tabs). The provider re-reads the preference on it,
+ * and LocaleRouteSync moves the page to its twin in the new language.
+ */
+export const LOCALE_EVENT = "qc-locale-change";
+
 /** Nested dictionary: leaves are plain strings or plural forms. */
 export type PluralForms = { one: string; other: string };
 

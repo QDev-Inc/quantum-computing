@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
-import { useLocale } from "@/i18n";
+import { hasSpanishTwin, pathLocale, stripLocale, useLocale } from "@/i18n";
 
 /**
  * Routes that never require an account. The marketing funnel (`/`, `/pricing`)
@@ -20,6 +20,9 @@ import { useLocale } from "@/i18n";
  *
  * `/founding-ten/*` is proof of record: a third party verifying a holder's
  * credential must reach it without an account, so it cannot sit behind the wall.
+ *
+ * A path under /es is public exactly when it is the Spanish twin of a page
+ * (i18n/routes.ts): only public pages have twins.
  */
 const PUBLIC_PATHS = new Set([
   "/",
@@ -32,6 +35,7 @@ const PUBLIC_PATHS = new Set([
 const PUBLIC_PREFIXES = ["/e2e-fixtures", "/founding-ten", "/glossary"];
 
 export function isPublicPath(pathname: string): boolean {
+  if (pathLocale(pathname) === "es") return hasSpanishTwin(stripLocale(pathname));
   if (PUBLIC_PATHS.has(pathname)) return true;
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

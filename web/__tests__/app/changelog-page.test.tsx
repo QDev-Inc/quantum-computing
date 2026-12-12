@@ -4,6 +4,7 @@
 import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import ChangelogPage, { metadata } from "@/app/changelog/page";
+import { metadata as metadataEs } from "@/app/es/changelog/page";
 import { LocaleProvider } from "@/i18n";
 import { bannedClaimHits } from "../_support/changelog-ban-list";
 
@@ -57,12 +58,22 @@ describe("ChangelogPage", () => {
     // openGraph block added, a description moved behind a helper — this fails
     // loudly and the new field gets consciously admitted to the scan, rather
     // than the scan quietly reading a shorter list and passing.
-    expect(strings.map(({ path }) => path).sort()).toEqual([
+    const PATHS = [
       "metadata.alternates.canonical",
+      "metadata.alternates.languages.en",
+      "metadata.alternates.languages.es",
+      "metadata.alternates.languages.x-default",
       "metadata.description",
       "metadata.title",
-    ]);
+    ];
+    expect(strings.map(({ path }) => path).sort()).toEqual(PATHS);
     expect(strings.flatMap(({ path, text }) => bannedClaimHits(text, path))).toEqual([]);
+
+    // The Spanish page (/es/changelog) ships its own title and description to
+    // Spanish search results; the same ban list reads them.
+    const stringsEs = metadataStrings(metadataEs);
+    expect(stringsEs.map(({ path }) => path).sort()).toEqual(PATHS);
+    expect(stringsEs.flatMap(({ path, text }) => bannedClaimHits(text, `es:${path}`))).toEqual([]);
   });
 
   it("is not marked noindex — unlike the walled glossary, this page is public", () => {

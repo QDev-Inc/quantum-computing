@@ -3,6 +3,7 @@
 import Link, { type LinkProps } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { localizePath, useLocale } from "@/i18n";
 
 // href is narrowed to a plain string: every call site passes a template
 // literal, and the View Transitions path feeds the value straight into
@@ -68,9 +69,14 @@ const NAV_COMMIT_TIMEOUT_MS = 1000;
  * prefers reduced motion, it does a normal client navigation with no transition.
  * The underlying <Link> still renders and prefetches.
  */
-export function TransitionLink({ href, children, onClick, ...props }: TransitionLinkProps) {
+export function TransitionLink({ href: rawHref, children, onClick, ...props }: TransitionLinkProps) {
   const router = useRouter();
   const pathname = usePathname();
+  // A link to a page that exists in both languages follows the reader's
+  // language (/glossary → /es/glossary in Spanish); any other path is
+  // returned unchanged. See i18n/routes.ts.
+  const { locale } = useLocale();
+  const href = localizePath(rawHref, locale);
 
   // The route committed — release the pending capture so the transition
   // animates old content into the NEW content. Every mounted instance shares
