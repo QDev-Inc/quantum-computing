@@ -549,9 +549,20 @@ that tooling is retargeted or removed; `.design-sync/NOTES.md` has the history.
 
 - `00-linear-algebra/` through `06-hybrid-jobs/` — Progressive learning sections. The two
   on-ramps are `00-linear-algebra` (matrix arithmetic by hand, NumPy only) and `00-prereqs`.
-- `lib/` — Shared Python library (circuits, utils, hardware abstraction). `lib/grading.py` is the browser-safe exercise self-check runtime (`with check("Exercise N"):`).
+- `lib/` — Shared Python library (circuits, utils, hardware abstraction). `lib/grading.py` is the browser-safe exercise self-check runtime (`with check("Exercise N"):`). `lib/jobs` is the stand-in for the Hybrid Jobs service: `SimulatedJob.create(...)` takes `AwsQuantumJob.create`'s arguments and runs the entry point in-process, and `run_entry_point` replaces a subprocess. It imports nothing from `braket`, so it behaves the same under the real SDK and in the browser.
+- `qcsim/` — The pure-NumPy stand-in for the Braket SDK that notebooks run against in the browser (`qcsim/API.md` lists exactly what it implements). Anything added to it needs a parity test against the real SDK (`tests/test_qcsim_parity.py`, `tests/test_qcsim_hybrid_parity.py`).
 - `infra/` — CloudFormation templates and setup scripts
 - `tests/` — Pytest suite for lib/ (runs on local simulator only). `tests/solutions/` holds one canonical-answer file per notebook; `tests/test_exercise_checks.py` executes every notebook with those answers injected (checks must pass) and unsolved (checks must not pass).
+
+## Browser-runnable notebooks
+
+A notebook marked `<!-- browser-runnable -->` runs under Pyodide against `qcsim`, and `scripts/validate_runnable.py` holds it to what `qcsim` implements. Three rules that are easy to trip:
+
+- **No AWS name outside `if RUN_ON_AWS:`.** `AwsQuantumJob` and `AwsDevice` import in the browser and raise on use. The guard must be the bare flag; the `else` branch is the one that runs.
+- **No `subprocess`.** A browser kernel is one process. Use `lib.jobs.run_entry_point`.
+- **An entry-point script must obey the real job contract**, because `SimulatedJob` enforces it: hyperparameters come from `get_hyperparameters()` as strings, the device from `AMZN_BRAKET_DEVICE_ARN`, `save_job_checkpoint` takes no job name, and a relaunched job resumes through `copy_checkpoints_from_job` plus the old job's name. Section 06's scripts had all four wrong until they were first run on 2026-12-12.
+
+In section 06, notebooks 05 (openfermion) and 06 (pennylane) are local-only.
 
 ## Notebook exercises
 

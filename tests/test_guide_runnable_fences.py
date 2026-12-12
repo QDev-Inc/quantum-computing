@@ -95,7 +95,7 @@ def scan_source(source: str) -> list[str]:
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             if node.func.attr in vr.DENIED_CALL_ATTRS:
                 violations.append(
-                    f"forbidden call '.{node.func.attr}()' (qcsim has no Braket result types)"
+                    f"forbidden call '.{node.func.attr}()' (a result type qcsim lacks)"
                 )
     return violations
 

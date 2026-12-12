@@ -63,8 +63,21 @@ SECTION_DIRS = [
 # canonical repo URL. The web app derives sections.ts and the Run button from it.
 CONTENT_MANIFEST_PATH = REPO_ROOT / "web" / "src" / "lib" / "content-manifest.json"
 
-# qcsim provides exactly braket.circuits.Circuit and braket.devices.LocalSimulator.
-ALLOWED_BRAKET_MODULES = {"braket", "braket.circuits", "braket.devices"}
+# The braket modules qcsim registers (qcsim/API.md). braket.jobs is the
+# algorithm-script half of Hybrid Jobs; braket.aws IMPORTS in the browser and
+# refuses every use, which is why its names are also policed below.
+ALLOWED_BRAKET_MODULES = {
+    "braket",
+    "braket.circuits",
+    "braket.devices",
+    "braket.parametric",
+    "braket.jobs",
+    "braket.jobs.metrics",
+    "braket.jobs.config",
+    "braket.jobs.environment_variables",
+    "braket.jobs.data_persistence",
+    "braket.aws",
+}
 
 # Imports that cannot resolve in the Pyodide/qcsim runtime.
 DENIED_IMPORT_PREFIXES = (
@@ -76,16 +89,24 @@ DENIED_IMPORT_PREFIXES = (
     "botocore",
     "qiskit",
     "cirq",
+    # A browser kernel is one process and cannot start another. Run a script
+    # file with lib.jobs.run_entry_point instead.
+    "subprocess",
+    "multiprocessing",
 )
 
-# Names that only exist in the real Braket SDK (hardware / managed jobs).
+# Names that need an AWS account. qcsim lets a notebook IMPORT them (a real
+# algorithm script does, at the top) but raises the moment one is used, so a
+# browser-runnable notebook may only use them inside an explicit
+# ``if RUN_ON_AWS:`` block, which is False by default and never runs here.
 DENIED_NAMES = {"AwsDevice", "AwsQuantumJob", "AwsSession", "AwsQuantumJobResult"}
+
+# The guard that makes an AWS call inert by default.
+AWS_GUARD_NAME = "RUN_ON_AWS"
 
 # Braket result-type methods qcsim does not implement (notebooks compute
 # expectations from counts instead).
 DENIED_CALL_ATTRS = {
-    "probability",
-    "expectation",
     "amplitude",
     "density_matrix",
     "add_result_type",
@@ -174,6 +195,25 @@ def _import_module_violation(module: str | None) -> bool:
     return any(module == p or module.startswith(p + ".") for p in DENIED_IMPORT_PREFIXES)
 
 
+def _aws_guarded_nodes(tree: ast.AST) -> set[int]:
+    """ids of every node inside the BODY of an ``if RUN_ON_AWS:`` statement.
+
+    Only the bare name counts as the guard: ``if RUN_ON_AWS and x:`` or
+    ``if not RUN_ON_AWS:`` do not, and neither does the ``else`` branch, which
+    is the one that runs by default.
+    """
+    guarded: set[int] = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.If)
+            and isinstance(node.test, ast.Name)
+            and node.test.id == AWS_GUARD_NAME
+        ):
+            for statement in node.body:
+                guarded.update(id(inner) for inner in ast.walk(statement))
+    return guarded
+
+
 def scan_notebook(notebook_path: Path) -> list[str]:
     """Return a list of human-readable contract violations (empty == clean)."""
     violations: list[str] = []
@@ -198,6 +238,7 @@ def scan_notebook(notebook_path: Path) -> list[str]:
             )
             continue
 
+        guarded = _aws_guarded_nodes(tree)
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -207,13 +248,18 @@ def scan_notebook(notebook_path: Path) -> list[str]:
                 if _import_module_violation(node.module):
                     violations.append(f"cell {idx}: forbidden import from '{node.module}'")
             elif isinstance(node, ast.Name):
-                if node.id in DENIED_NAMES:
-                    violations.append(f"cell {idx}: forbidden name '{node.id}'")
+                if node.id in DENIED_NAMES and id(node) not in guarded:
+                    violations.append(
+                        f"cell {idx}: '{node.id}' needs AWS and is used outside an "
+                        f"`if {AWS_GUARD_NAME}:` block (in the browser it raises on use; "
+                        f"lib.jobs.SimulatedJob runs an entry point without AWS)"
+                    )
             elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
                 if node.func.attr in DENIED_CALL_ATTRS:
                     violations.append(
                         f"cell {idx}: forbidden call '.{node.func.attr}()' "
-                        f"(qcsim has no Braket result types)"
+                        f"(a Braket result type qcsim does not implement; it has "
+                        f".expectation() and .probability())"
                     )
                 elif node.func.attr in DIVERGENT_CALL_ATTRS:
                     violations.append(

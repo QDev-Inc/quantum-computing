@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-12-hybrid-jobs-in-the-browser": {
+    title: "Los hybrid jobs ahora se ejecutan en tu navegador",
+    body: "Cinco de los siete notebooks de la última sección necesitaban una cuenta de AWS antes de hacer algo interesante. Ahora se ejecutan en el navegador. Cada uno ejecuta su script de algoritmo como un job simulado: lo consultas mientras pasa por en cola, en ejecución y completado, lees sus métricas y su resultado, y en el notebook de checkpoints ves fallar un job y a un segundo reanudarse desde su checkpoint. Un job simulado no tiene instancia, ni cola, ni factura, y se ejecuta en el simulador local. El script y las reglas bajo las que corre son los reales, y la llamada real a AWS aparece junto a cada ejemplo para cuando tengas una cuenta. Los notebooks de contenedores personalizados y de PennyLane siguen ejecutándose solo en local.",
+  },
   "2026-12-12-foundations-shorter-chapters": {
     title: "Dos capítulos largos de Fundamentos ahora son cuatro",
     body: "\"Puertas como rotaciones\" y \"Entrelazamiento\" tomaban unos 17 minutos cada uno, con nueve ejercicios. Cada uno es ahora dos capítulos: las puertas con nombre y la fase tienen el suyo, y también construir y depurar estados entrelazados. No se quitó nada. Si ya habías leído alguno de los dos, revisa el capítulo nuevo que le sigue, porque los números de capítulo de esta sección cambiaron.",

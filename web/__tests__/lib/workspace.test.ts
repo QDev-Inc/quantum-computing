@@ -95,7 +95,7 @@ describe("readWorkspace — the single local read", () => {
     expect(m.sectionsTotal).toBe(getSections().length);
     // The catalog is present and honest even with no account.
     expect(m.sections).toHaveLength(8);
-    expect(m.runnableTotal).toBe(36);
+    expect(m.runnableTotal).toBe(41);
   });
 
   it("builds a Lab launcher href that resolves to a real manifest notebook path", () => {
@@ -108,8 +108,10 @@ describe("readWorkspace — the single local read", () => {
     );
     expect(nb.index).toBe("01");
     expect(nb.label).toBe("first circuit");
-    // 06-hybrid-jobs has zero browser-runnable notebooks — honest, never faked.
-    expect(m.sections.find((s) => s.slug === "06-hybrid-jobs")!.runnable).toEqual([]);
+    // 06-hybrid-jobs lists the five notebooks that run against the simulated job.
+    // 05 (openfermion) and 06 (pennylane) are local-only and must not appear.
+    const hybrid = m.sections.find((s) => s.slug === "06-hybrid-jobs")!.runnable;
+    expect(hybrid.map((n) => n.index)).toEqual(["01", "02", "03", "04", "07"]);
   });
 
   it("reflects graded cards and a completed section", () => {

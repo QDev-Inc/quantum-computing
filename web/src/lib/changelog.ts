@@ -52,6 +52,15 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-12-hybrid-jobs-in-the-browser",
+    shipped: "2026-12-12",
+    kind: "new",
+    title: "Hybrid jobs now run in your browser",
+    body: "Five of the seven notebooks in the last section used to need an AWS account before they did anything interesting. They now run in the browser. Each one runs its algorithm script as a simulated job: you poll it through queued, running and completed, read its metrics and its result, and in the checkpointing notebook watch one job fail and a second one resume from its checkpoint. A simulated job has no instance, no queue and no bill, and it runs on the local simulator. The script and the rules it runs under are the real ones, and the real AWS call sits beside each example for when you have an account. The custom-containers and PennyLane notebooks still run locally only.",
+    href: "/learn/06-hybrid-jobs",
+    section: "06-hybrid-jobs",
+  },
+  {
     id: "2026-12-12-foundations-shorter-chapters",
     shipped: "2026-12-12",
     kind: "improved",
