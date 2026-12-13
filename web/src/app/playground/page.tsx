@@ -22,7 +22,7 @@ export default function PlaygroundPage() {
           </h1>
           <p className="mt-4 text-lg text-(--text-secondary) max-w-2xl leading-relaxed">
             Sketch circuits of up to four qubits and watch the exact quantum state respond
-            as you type — no run button — then send a finished circuit to real hardware.
+            as you type — no run button — then export a finished circuit as OpenQASM, ready for real hardware.
           </p>
         </header>
         <PlaygroundBench />

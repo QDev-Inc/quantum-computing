@@ -167,7 +167,9 @@ export const es: TranslationDict = {
     headlineDimPre: "de",
     headlineDimPost: "a producción",
     subtitle:
-      "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, hardware cuántico real y un tutor de IA al margen. Gratis, en tu navegador.",
+      "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, cuadernos que se ejecutan en tu navegador y un camino hacia el hardware cuántico real. Gratis, sin instalar nada.",
+    subtitleWithTutor:
+      "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, un camino hacia el hardware cuántico real y un tutor de IA al margen. Gratis, en tu navegador.",
     signUpFree: "Regístrate gratis",
     signIn: "Iniciar sesión",
     signUpSoon: "Registro próximamente",
@@ -197,12 +199,14 @@ export const es: TranslationDict = {
     bandHardwareKicker: "Hardware real",
     bandHardwareTitle: "Pasa del simulador a QPUs reales",
     bandHardwareBody:
-      "Cuando un algoritmo esté listo, envíalo a procesadores cuánticos reales a través de Amazon Braket. Cada ejecución muestra una estimación de costo transparente antes de confirmar, y los límites de presupuesto mantienen el gasto honesto.",
+      "Cuando un algoritmo esté listo, los cuadernos lo envían a procesadores cuánticos reales a través de Amazon Braket, desde tu propia cuenta de AWS. Cada ejecución muestra su costo estimado antes de enviarse, y los límites de shots por dispositivo mantienen el gasto bajo control.",
     bandHardwareCta: "Leer el runbook de hardware",
     bandCurriculumKicker: "Currículo",
     bandCurriculumTitle: "Aprende ejecutando cuadernos reales",
     bandCurriculumBody:
       "{{notebooks}} cuadernos prácticos en {{sections}} secciones te llevan desde tu primer cúbit hasta trabajos híbridos cuántico-clásicos de producción. La mayoría se ejecuta en el navegador — sin instalación, sin configuración, solo una cuenta gratuita.",
+    bandCurriculumBodyNoAccount:
+      "{{notebooks}} cuadernos prácticos en {{sections}} secciones te llevan desde tu primer cúbit hasta trabajos híbridos cuántico-clásicos de producción. La mayoría se ejecuta en el navegador — sin instalación, sin configuración, sin cuenta.",
     bandCurriculumCta: "Explorar la ruta de aprendizaje",
     bandTutorKicker: "Tutor de IA",
     bandTutorTitle: "Un tutor de IA que sabe exactamente dónde estás",
@@ -222,8 +226,14 @@ export const es: TranslationDict = {
     accountHeading: "Crea una cuenta gratuita y mantén todo sincronizado",
     accountBody:
       "Una cuenta lleva tu progreso de lecciones, tarjetas de repaso y circuitos guardados entre dispositivos — y abre el camino al hardware cuántico real cuando estés listo.",
+    accountHeadingLocal:
+      "Tu progreso se queda en este navegador",
+    accountBodyLocal:
+      "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Pronto llegará una cuenta gratuita que los lleve entre dispositivos.",
     accountReassurance:
       "Correo o Google. Sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
+    accountReassuranceNoAccount:
+      "Sin cuenta y sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
     learningPath: "Ruta de aprendizaje",
     sectionsCount: {
       one: "{{count}} sección",
@@ -729,7 +739,9 @@ export const es: TranslationDict = {
     // Futuro a propósito — ver la nota en en.ts headlineAfter. Nada se mide todavía.
     headlineAfter: ". El metal se medirá.",
     heroBody:
-      "Todo el currículo, el simulador y el playground son gratuitos con una cuenta gratis — para siempre. Una billetera de créditos medirá lo que de verdad cuesta dinero: la tutoría de IA y el cómputo en la nube de pago — hardware cuántico real y los simuladores gestionados de la tabla de tarifas. Nada de eso se mide todavía: hoy el tutor es gratis para probar, y las ejecuciones de hardware no están disponibles por ahora. Un crédito es un centavo, siempre.",
+      "Todo el currículo, el simulador y el playground son gratuitos con una cuenta gratis — para siempre. Una billetera de créditos medirá lo que de verdad cuesta dinero: la tutoría de IA y el cómputo en la nube de pago — hardware cuántico real y los simuladores gestionados de la tabla de tarifas. Nada de eso se mide todavía, y las ejecuciones de hardware no están disponibles por ahora. Un crédito es un centavo, siempre.",
+    heroBodyNoAccount:
+      "Todo el currículo, el simulador y el playground son gratuitos — para siempre, y hoy no necesitan cuenta. Una billetera de créditos medirá lo que de verdad cuesta dinero: la tutoría de IA y el cómputo en la nube de pago — hardware cuántico real y los simuladores gestionados de la tabla de tarifas. Nada de eso se mide todavía, y las ejecuciones de hardware no están disponibles por ahora. Un crédito es un centavo, siempre.",
     creditPeg: "1 crédito = $0.01",
     topUpFrom: "Recarga desde {{amount}}",
     principleLearning: "Aprender es el producto",
@@ -767,10 +779,10 @@ export const es: TranslationDict = {
     signUpSoon: "Registro próximamente",
     launchPricing: "Antes de comprar:",
     launchPricingBody:
-      " las billeteras ya están activas, pero todavía nada las descuenta. El tutor en la lección es gratis para probar y las ejecuciones de hardware no están disponibles por ahora, así que un saldo que compres hoy no compra nada hoy. Los créditos no expiran y empiezan a medirse cuando se lance la facturación del tutor y del hardware.",
+      " las billeteras ya están activas, pero todavía nada las descuenta. Nada se mide todavía y las ejecuciones de hardware no están disponibles por ahora, así que un saldo que compres hoy no compra nada hoy. Los créditos no expiran y empiezan a medirse cuando se lance la facturación del tutor y del hardware.",
     earlyAccess: "Acceso anticipado:",
     earlyAccessBody:
-      " la facturación aún no se ha lanzado — estos son precios de lanzamiento. Hoy el tutor es gratis para probar, y las ejecuciones de hardware no están disponibles por ahora. Cuando las billeteras estén activas, las financiarás tú con una recarga o un plan.",
+      " la facturación aún no se ha lanzado — estos son precios de lanzamiento. Hoy nada se mide, y las ejecuciones de hardware no están disponibles por ahora. Cuando las billeteras estén activas, las financiarás tú con una recarga o un plan.",
     estimatorHeading: "Conoce el número antes de ejecutar",
     estimatorIntro:
       "Ninguna plataforma cuántica debería sorprenderte con una factura. Calcula aquí cualquier backend publicado y cualquier hábito de tutor. Antes de una ejecución real de hardware, el espacio de trabajo te muestra su costo y te hace aprobarlo.",
@@ -781,6 +793,8 @@ export const es: TranslationDict = {
     aiTutor: "Tutor de IA",
     tutorTypical:
       "Créditos típicos por pregunta cuando se lance la medición del tutor. Hoy cada pregunta la responde gratis Claude Haiku, y el modelo no se puede elegir.",
+    tutorTypicalNoTutor:
+      "Créditos típicos por pregunta cuando se lance la medición del tutor. El tutor todavía no funciona en este sitio.",
     quantumHardware: "Hardware cuántico",
     hardwarePerShotPlusFee: "Créditos por disparo, más la tarifa de {{fee}} créditos por tarea.",
     shotRun: "Ejecución de {{n}} disparos",
@@ -793,9 +807,11 @@ export const es: TranslationDict = {
     faqLearningQ: "¿Aprender es realmente gratis para siempre?",
     faqLearningA:
       "Sí. El currículo completo, el simulador del navegador, el playground, el glosario y el repaso de repetición espaciada son gratis con una cuenta gratuita — correo o Google, sin tarjeta de crédito. Ese es el producto, no una prueba.",
+    faqLearningANoAccount:
+      "Sí. El currículo completo, el simulador del navegador, el playground, el glosario y el repaso de repetición espaciada son gratis, sin cuenta y sin tarjeta de crédito. Ese es el producto, no una prueba.",
     faqCreditsQ: "¿Qué compran los créditos?",
     faqCreditsA:
-      "Nada todavía — esa es la respuesta honesta. Hoy ninguna parte de la plataforma descuenta tu billetera: el tutor de IA es gratis para probar, y las ejecuciones de hardware no están disponibles por ahora. Cuando se lance la medición, los créditos comprarán exactamente dos cosas: preguntas al tutor de IA y cómputo cuántico real (ejecuciones en QPU y simuladores en la nube gestionados). Un crédito equivale a un centavo. El espacio de trabajo te muestra el costo exacto de cualquier ejecución de hardware y te hace aprobarlo antes de que algo se ejecute.",
+      "Nada todavía — esa es la respuesta honesta. Hoy nada en la plataforma se mide, y las ejecuciones de hardware no están disponibles por ahora. Cuando se lance la medición, los créditos comprarán exactamente dos cosas: preguntas al tutor de IA y cómputo cuántico real (ejecuciones en QPU y simuladores en la nube gestionados). Un crédito equivale a un centavo. El espacio de trabajo te muestra el costo exacto de cualquier ejecución de hardware y te hace aprobarlo antes de que algo se ejecute.",
     faqExpireQ: "¿Expiran los créditos?",
     faqExpireA:
       "Los créditos comprados no expiran. Los créditos mensuales de Plus y Pro se acumulan mientras la suscripción esté activa.",
@@ -810,10 +826,14 @@ export const es: TranslationDict = {
       "Justo en esta página: elige un plan, o recarga cualquier monto en dólares enteros de ${{min}} a ${{max}} — el checkout es una página hospedada de Stripe, y los créditos llegan a tu billetera en cuanto se completa el pago. Los créditos comprados no expiran — y todavía nada los descuenta, así que un saldo de hoy es un saldo que espera a que se lance la medición.",
     faqWhenQ: "¿Cuándo puedo comprar créditos?",
     faqWhenA:
-      "La facturación se lanza pronto; los precios de esta página son de lanzamiento. Hasta entonces, el tutor es gratis para probar y las ejecuciones de hardware no están disponibles por ahora — crea tu cuenta gratis ahora para estar listo en cuanto las billeteras se activen.",
+      "La facturación se lanza pronto; los precios de esta página son de lanzamiento. Hasta entonces nada se mide y las ejecuciones de hardware no están disponibles por ahora — crea tu cuenta gratis ahora para estar listo en cuanto las billeteras se activen.",
+    faqWhenANoAccount:
+      "La facturación se lanza pronto; los precios de esta página son de lanzamiento. Hasta entonces nada se mide, las ejecuciones de hardware no están disponibles por ahora, y todo lo que necesitas para aprender es gratis y sin cuenta.",
     ctaHeading: "Empieza a aprender hoy. La billetera puede esperar.",
     ctaBody:
       "Todo lo que necesitas para aprender computación cuántica ya es gratis — solo una cuenta gratuita. Correo o Google, sin tarjeta de crédito.",
+    ctaBodyNoAccount:
+      "Todo lo que necesitas para aprender computación cuántica ya es gratis, sin cuenta y sin tarjeta de crédito.",
     free: "Gratis",
     plan: "plan",
     // Ver la nota en en.ts: mientras haya deuda, ningún gasto se permite.
@@ -830,6 +850,8 @@ export const es: TranslationDict = {
     modelToPrice: "Modelo a calcular",
     modelNotSelectableYet:
       "Todavía no se puede elegir — hoy cada pregunta la responde gratis Claude Haiku. Calcula aquí cualquier modelo para ver cuánto costaría con la medición.",
+    modelNotSelectableYetNoTutor:
+      "Todavía no se puede elegir — el tutor todavía no funciona en este sitio. Calcula aquí cualquier modelo para ver cuánto costaría con la medición.",
     // Ver la nota en en.ts: los dos grupos necesitan nombres distintos.
     shotPresets: "Preajustes de disparos",
     questionPresets: "Preajustes de preguntas",
@@ -840,7 +862,7 @@ export const es: TranslationDict = {
     shotsValue: "{{n}} disparos",
     priceTutorMonth: "Precio de un mes de tutoría",
     priceTutorBody:
-      "Preguntas típicas — las derivaciones largas cuestan proporcionalmente más. Esto es una proyección de la tarifa medida; hoy la tutoría no se cobra.",
+      "Preguntas típicas — las derivaciones largas cuestan proporcionalmente más. Esto es una proyección de la tarifa medida, no un cobro.",
     questionsPerMonth: "Preguntas por mes",
     questionsValue: "{{n}} preguntas por mes",
     perShotPlusTask:
@@ -872,6 +894,8 @@ export const es: TranslationDict = {
     freeF1: "Simulación ilimitada en el navegador — los circuitos corren en tu máquina",
     freeF2: "Playground, glosario, repaso de repetición espaciada",
     freeF3: "Progreso y circuitos guardados sincronizados entre dispositivos",
+    freeF3Local:
+      "Progreso y circuitos guardados en tu navegador",
     freeF4: "El tutor de IA es gratis para probar",
     plusTagline: "Créditos mensuales, incluidos en tu suscripción.",
     plusFootnote: "Cancela cuando quieras. Los créditos comprados no expiran.",

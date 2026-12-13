@@ -3,6 +3,7 @@
 import { useId } from "react";
 import Link from "next/link";
 import { isAuthConfigured } from "@/lib/auth-config";
+import { isTutorConfigured, liveFeatureKeys } from "@/lib/live-features";
 import {
   CREDIT_USD,
   TIERS,
@@ -61,7 +62,7 @@ function tierCopy(t: TFunction, tier: Tier, credits: (n: number) => string) {
   return {
     tagline: t(tier.taglineKey),
     footnote: t(tier.footnoteKey),
-    features: tier.featureKeys.map((key) => t(key, values)),
+    features: liveFeatureKeys(tier.featureKeys).map((key) => t(key, values)),
   };
 }
 
@@ -123,7 +124,10 @@ export function PricingPageContent() {
   ];
 
   const faqs = [
-    { q: t("pricingUi.faqLearningQ"), a: t("pricingUi.faqLearningA") },
+    {
+      q: t("pricingUi.faqLearningQ"),
+      a: t(configured ? "pricingUi.faqLearningA" : "pricingUi.faqLearningANoAccount"),
+    },
     { q: t("pricingUi.faqCreditsQ"), a: t("pricingUi.faqCreditsA") },
     { q: t("pricingUi.faqExpireQ"), a: t("pricingUi.faqExpireA") },
     { q: t("pricingUi.faqBackendsQ"), a: t("pricingUi.faqBackendsA") },
@@ -139,7 +143,10 @@ export function PricingPageContent() {
           // enforced floor come apart.
           a: t("pricingUi.faqBuyA", { min: TOPUP_MIN_USD, max: TOPUP_MAX_USD }),
         }
-      : { q: t("pricingUi.faqWhenQ"), a: t("pricingUi.faqWhenA") },
+      : {
+          q: t("pricingUi.faqWhenQ"),
+          a: t(configured ? "pricingUi.faqWhenA" : "pricingUi.faqWhenANoAccount"),
+        },
   ];
 
   return (
@@ -157,7 +164,7 @@ export function PricingPageContent() {
             {t("pricingUi.headlineAfter")}
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-(--mut) leading-relaxed">
-            {t("pricingUi.heroBody")}
+            {t(configured ? "pricingUi.heroBody" : "pricingUi.heroBodyNoAccount")}
           </p>
           <div
             className="mt-8 flex flex-wrap items-center gap-3"
@@ -372,7 +379,7 @@ export function PricingPageContent() {
                 {t("pricingUi.aiTutor")}
               </h3>
               <p className="px-6 pt-1 pb-4 text-sm text-(--mut)">
-                {t("pricingUi.tutorTypical")}
+                {t(isTutorConfigured() ? "pricingUi.tutorTypical" : "pricingUi.tutorTypicalNoTutor")}
               </p>
               {/* Named from the h3 that visually names it. Without this the two
                   rate tables are anonymous entries in a screen reader's table
@@ -545,7 +552,7 @@ export function PricingPageContent() {
             {t("pricingUi.ctaHeading")}
           </h2>
           <p className="mt-4 max-w-[36rem] mx-auto text-base text-(--mut)">
-            {t("pricingUi.ctaBody")}
+            {t(configured ? "pricingUi.ctaBody" : "pricingUi.ctaBodyNoAccount")}
           </p>
           <div className="mt-8 flex justify-center">
             <SignupCta t={t} />

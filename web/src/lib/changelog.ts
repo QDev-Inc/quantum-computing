@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-13-pages-describe-the-site-as-it-runs",
+    shipped: "2026-12-13",
+    kind: "fixed",
+    title: "The home and pricing pages describe the site as it runs today",
+    body: "The home and pricing pages described an AI tutor, accounts and progress sync that this site does not run yet, and the playground's introduction promised to send circuits to real hardware. They now say what is true today: every lesson is open without an account, your progress is kept in this browser, and a circuit leaves the playground as OpenQASM, which Amazon Braket accepts from your own AWS account. When accounts, sync and the tutor are switched on, the pages will describe them again.",
+  },
+  {
     id: "2026-12-12-spanish-pages-have-addresses",
     shipped: "2026-12-12",
     kind: "new",

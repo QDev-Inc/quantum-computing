@@ -36,6 +36,18 @@ function setAuthEnv(configured: boolean) {
   }
 }
 
+// The other backends the home page describes. Each claim about one shows only
+// when its setting is present (lib/live-features.ts).
+const TUTOR_URL = "https://tutor.example.com/";
+const SYNC_URL = "https://sync.example.com/";
+
+function setFeatureEnv({ tutor = false, sync = false }: { tutor?: boolean; sync?: boolean }) {
+  if (tutor) process.env.NEXT_PUBLIC_TUTOR_URL = TUTOR_URL;
+  else delete process.env.NEXT_PUBLIC_TUTOR_URL;
+  if (sync) process.env.NEXT_PUBLIC_SYNC_URL = SYNC_URL;
+  else delete process.env.NEXT_PUBLIC_SYNC_URL;
+}
+
 async function renderHome() {
   render(await HomePage());
 }
@@ -52,10 +64,16 @@ describe("HomePage (welcome page)", () => {
       removeEventListener: jest.fn(),
     }) as unknown as typeof window.matchMedia;
   });
-  afterEach(() => setAuthEnv(false));
+  afterEach(() => {
+    setAuthEnv(false);
+    setFeatureEnv({});
+  });
 
   it("exports SEO metadata describing the platform", () => {
     expect(String(metadata.description)).toMatch(/quantum computing/i);
+    // The description is fixed at build time and read without the page, so it
+    // may only claim what every build has: no tutor, no on-site QPU access.
+    expect(String(metadata.description)).not.toMatch(/tutor|QPU access/i);
     expect(String(metadata.description)).toMatch(/braket/i);
     // Public funnel route: must never inherit the walled pages' noindex.
     expect(metadata.robots).toBeUndefined();
@@ -94,6 +112,7 @@ describe("HomePage (welcome page)", () => {
 
   it("shows sign up and sign in CTAs in the hero AND the central account band when auth is configured", async () => {
     setAuthEnv(true);
+    setFeatureEnv({ sync: true });
     await renderHome();
     const signUps = screen.getAllByRole("link", { name: /sign up free/i });
     expect(signUps).toHaveLength(2);
@@ -115,6 +134,24 @@ describe("HomePage (welcome page)", () => {
     await renderHome();
     expect(screen.getAllByText(/sign-up coming soon/i)).toHaveLength(2);
     expect(screen.queryByRole("link", { name: /sign up free/i })).not.toBeInTheDocument();
+    // With no accounts there is nothing to sync, so the band says where
+    // progress really lives instead of promising sync.
+    expect(
+      screen.getByRole("heading", { name: /your progress stays in this browser/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/in sync|sincroniz/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/no account and no credit card/i)).toBeInTheDocument();
+  });
+
+  it("promises sync only when the sync backend is configured too", async () => {
+    setAuthEnv(true);
+    await renderHome();
+    expect(
+      screen.getByRole("heading", { name: /your progress stays in this browser/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /keep everything in sync/i })
+    ).not.toBeInTheDocument();
   });
 
   it("describes the platform pillars with links to each surface", async () => {
@@ -176,8 +213,19 @@ describe("HomePage (welcome page)", () => {
     expect(screen.getByText(new RegExp(`${GLOSSARY.length} terms`))).toBeInTheDocument();
   });
 
-  it("presents the AI tutor band with honest included-free copy", async () => {
+  it("leaves the tutor out entirely while the tutor is not deployed", async () => {
     await renderHome();
+    expect(
+      screen.queryByRole("heading", { name: /an ai tutor that knows exactly where you are/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/ai tutor|ask the margin/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/a path to real quantum hardware/i)).toBeInTheDocument();
+  });
+
+  it("presents the AI tutor band with honest included-free copy", async () => {
+    setFeatureEnv({ tutor: true });
+    await renderHome();
+    expect(screen.getByText(/an ai tutor in the margin/i)).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /an ai tutor that knows exactly where you are/i })
     ).toBeInTheDocument();
@@ -191,6 +239,7 @@ describe("HomePage (welcome page)", () => {
   });
 
   it("keeps the curriculum band's promise consistent with the sign-up gate", async () => {
+    setAuthEnv(true);
     await renderHome();
     // The gate asks signed-out visitors for an account before opening a
     // section, so the page must not simultaneously promise account-free entry.
@@ -198,6 +247,19 @@ describe("HomePage (welcome page)", () => {
     expect(
       screen.getByText(/no installation, no setup, just a free account/i)
     ).toBeInTheDocument();
+  });
+
+  it("asks for no account while accounts are not configured, because none is needed", async () => {
+    await renderHome();
+    // Without Cognito the lesson wall is off (auth-wall.tsx), so "just a free
+    // account" would ask for something the site cannot create.
+    expect(screen.queryByText(/just a free account/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/no installation, no setup, no account/i)).toBeInTheDocument();
+  });
+
+  it("describes hardware runs as the learner's own AWS account, which every build supports", async () => {
+    await renderHome();
+    expect(screen.getByText(/from your own AWS account/i)).toBeInTheDocument();
   });
 
   it("replaces the tutor toolkit card with the self-grading challenges card", async () => {
