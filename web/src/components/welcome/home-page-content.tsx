@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { LocaleLink as Link } from "@/components/locale-link";
 import { GLOSSARY } from "@/lib/glossary";
 import { isAuthConfigured } from "@/lib/auth-config";
+import { isSyncConfigured, isTutorConfigured } from "@/lib/live-features";
 import { pitchFor } from "@/lib/section-pitch";
 import { CurriculumGrid } from "@/components/curriculum-grid";
 import { WelcomeHero } from "@/components/welcome/hero";
@@ -77,6 +78,12 @@ export function HomePageContent({
   notebookTotal,
 }: HomePageContentProps) {
   const { t } = useLocale();
+  // What this build can actually do. A band or sentence that describes a
+  // backend shows only when that backend is configured, so the page never
+  // advertises what the live site cannot do (CLAUDE.md, rule 13).
+  const accounts = isAuthConfigured();
+  const synced = accounts && isSyncConfigured();
+  const tutor = isTutorConfigured();
 
   const bands: FeatureBandProps[] = [
     {
@@ -101,7 +108,7 @@ export function HomePageContent({
     {
       kicker: t("home.bandCurriculumKicker"),
       title: t("home.bandCurriculumTitle"),
-      body: t("home.bandCurriculumBody", {
+      body: t(accounts ? "home.bandCurriculumBody" : "home.bandCurriculumBodyNoAccount", {
         notebooks: notebookTotal,
         sections: sections.length,
       }),
@@ -109,7 +116,9 @@ export function HomePageContent({
       linkLabel: t("home.bandCurriculumCta"),
       visual: <SceneFrame kind="bloch" label={t("home.sceneBlochAlt")} />,
     },
-    {
+  ];
+  if (tutor) {
+    bands.push({
       kicker: t("home.bandTutorKicker"),
       title: t("home.bandTutorTitle"),
       body: t("home.bandTutorBody"),
@@ -117,8 +126,8 @@ export function HomePageContent({
       linkLabel: t("home.bandTutorCta"),
       visual: <TutorMock />,
       flip: true,
-    },
-  ];
+    });
+  }
 
   const toolkit = [
     {
@@ -145,7 +154,7 @@ export function HomePageContent({
         headlineLead={t("home.headlineLead")}
         headlineDimPre={t("home.headlineDimPre")}
         headlineDimPost={t("home.headlineDimPost")}
-        subtitle={t("home.subtitle")}
+        subtitle={t(tutor ? "home.subtitleWithTutor" : "home.subtitle")}
         ctas={
           <>
             <AuthCtas align="start" t={t} />
@@ -219,15 +228,15 @@ export function HomePageContent({
             id="account-heading"
             className="max-w-[18em] font-display text-display-xl text-(--text-primary) text-balance"
           >
-            {t("home.accountHeading")}
+            {t(synced ? "home.accountHeading" : "home.accountHeadingLocal")}
           </h2>
           <p className="mt-6 max-w-[36em] text-lg text-(--text-secondary)">
-            {t("home.accountBody")}
+            {t(synced ? "home.accountBody" : "home.accountBodyLocal")}
           </p>
           <div className="mt-10">
             <AuthCtas align="start" t={t} />
           </div>
-          <p className="mt-8 text-sm text-(--text-secondary)">{t("home.accountReassurance")}</p>
+          <p className="mt-8 text-sm text-(--text-secondary)">{t(accounts ? "home.accountReassurance" : "home.accountReassuranceNoAccount")}</p>
         </div>
       </section>
 

@@ -166,7 +166,9 @@ export const en: TranslationDict = {
     headlineDimPre: "from",
     headlineDimPost: "to production",
     subtitle:
-      "From circuit fundamentals to production hybrid workloads — a live playground, real quantum hardware, and an AI tutor in the margin. Free, right in your browser.",
+      "From circuit fundamentals to production hybrid workloads — a live playground, notebooks that run in your browser, and a path to real quantum hardware. Free, no install.",
+    subtitleWithTutor:
+      "From circuit fundamentals to production hybrid workloads — a live playground, a path to real quantum hardware, and an AI tutor in the margin. Free, right in your browser.",
     signUpFree: "Sign up free",
     signIn: "Sign in",
     signUpSoon: "Sign-up coming soon",
@@ -196,12 +198,14 @@ export const en: TranslationDict = {
     bandHardwareKicker: "Real hardware",
     bandHardwareTitle: "Graduate from simulator to real QPUs",
     bandHardwareBody:
-      "When an algorithm is ready, hand it off to real quantum processors through Amazon Braket. Every run shows a transparent cost estimate before you commit, and budget guardrails keep spending honest.",
+      "When an algorithm is ready, the notebooks send it to real quantum processors through Amazon Braket, from your own AWS account. Every run prints its estimated cost before it is submitted, and per-device shot ceilings keep spending in check.",
     bandHardwareCta: "Read the hardware runbook",
     bandCurriculumKicker: "Curriculum",
     bandCurriculumTitle: "Learn by running real notebooks",
     bandCurriculumBody:
       "{{notebooks}} hands-on notebooks across {{sections}} sections take you from your first qubit to production hybrid quantum-classical jobs. Most run directly in your browser — no installation, no setup, just a free account.",
+    bandCurriculumBodyNoAccount:
+      "{{notebooks}} hands-on notebooks across {{sections}} sections take you from your first qubit to production hybrid quantum-classical jobs. Most run directly in your browser — no installation, no setup, no account.",
     bandCurriculumCta: "Browse the learning path",
     bandTutorKicker: "AI tutor",
     bandTutorTitle: "An AI tutor that knows exactly where you are",
@@ -221,8 +225,14 @@ export const en: TranslationDict = {
     accountHeading: "Create a free account, keep everything in sync",
     accountBody:
       "One account carries your lesson progress, review cards, and saved circuits across devices — and opens the on-ramp to real quantum hardware when you are ready for it.",
+    accountHeadingLocal:
+      "Your progress stays in this browser",
+    accountBodyLocal:
+      "Lesson progress, review cards and saved circuits are kept on this device. A free account that carries them across devices is on the way.",
     accountReassurance:
       "Email or Google. No credit card — the entire curriculum and simulator are free.",
+    accountReassuranceNoAccount:
+      "No account and no credit card — the entire curriculum and simulator are free.",
     learningPath: "Learning Path",
     sectionsCount: {
       one: "{{count}} section",
@@ -784,7 +794,9 @@ export const en: TranslationDict = {
     // commit that lands wallet billing, not before.
     headlineAfter: ". The metal will be metered.",
     heroBody:
-      "The entire curriculum, simulator, and playground are free with a free account — forever. One credit wallet will meter what actually costs real money: AI tutoring and paid cloud compute — real quantum hardware and the managed simulators in the rate table below. None of it is metered yet: today the tutor is free to try, and hardware runs are not currently available. One credit is one cent, always.",
+      "The entire curriculum, simulator, and playground are free with a free account — forever. One credit wallet will meter what actually costs real money: AI tutoring and paid cloud compute — real quantum hardware and the managed simulators in the rate table below. None of it is metered yet, and hardware runs are not currently available. One credit is one cent, always.",
+    heroBodyNoAccount:
+      "The entire curriculum, simulator, and playground are free — forever, and today they need no account. One credit wallet will meter what actually costs real money: AI tutoring and paid cloud compute — real quantum hardware and the managed simulators in the rate table below. None of it is metered yet, and hardware runs are not currently available. One credit is one cent, always.",
     creditPeg: "1 credit = $0.01",
     topUpFrom: "Top up from {{amount}}",
     principleLearning: "Learning is the product",
@@ -830,10 +842,10 @@ export const en: TranslationDict = {
     signUpSoon: "Sign-up coming soon",
     launchPricing: "Before you buy:",
     launchPricingBody:
-      " wallets are live, but nothing draws them down yet. The in-lesson tutor is free to try and hardware runs are not currently available, so a balance you buy today buys nothing today. Credits never expire and start metering when tutor and hardware billing ship.",
+      " wallets are live, but nothing draws them down yet. Nothing is metered and hardware runs are not currently available, so a balance you buy today buys nothing today. Credits never expire and start metering when tutor and hardware billing ship.",
     earlyAccess: "Early access:",
     earlyAccessBody:
-      " billing has not launched yet — these are launch prices. Today the tutor is free to try, and hardware runs are not currently available. When wallets go live, you fund your own from a top-up or a plan.",
+      " billing has not launched yet — these are launch prices. Nothing is metered today, and hardware runs are not currently available. When wallets go live, you fund your own from a top-up or a plan.",
     estimatorHeading: "Know the number before you run",
     estimatorIntro:
       "No quantum platform should surprise you with a bill. Price any published backend and any tutor habit here. Before a real hardware run, the workspace shows you its cost and makes you approve it.",
@@ -844,6 +856,8 @@ export const en: TranslationDict = {
     aiTutor: "AI tutor",
     tutorTypical:
       "Typical credits per question once tutor metering ships. Today every question is answered free by Claude Haiku, and the model is not selectable.",
+    tutorTypicalNoTutor:
+      "Typical credits per question once tutor metering ships. The tutor is not running on this site yet.",
     quantumHardware: "Quantum hardware",
     hardwarePerShotPlusFee: "Credits per shot, plus the {{fee}}-credit task fee.",
     shotRun: "{{n}}-shot run",
@@ -856,9 +870,11 @@ export const en: TranslationDict = {
     faqLearningQ: "Is learning really free forever?",
     faqLearningA:
       "Yes. The full curriculum, the browser simulator, the playground, the glossary, and spaced-repetition review are free with a free account — email or Google, no credit card. That is the product, not a trial.",
+    faqLearningANoAccount:
+      "Yes. The full curriculum, the browser simulator, the playground, the glossary, and spaced-repetition review are free, with no account and no credit card. That is the product, not a trial.",
     faqCreditsQ: "What do credits buy?",
     faqCreditsA:
-      "Nothing yet — that is the honest answer. No part of the platform debits your wallet today: the AI tutor is free to try, and hardware runs are not currently available. When metering ships, credits will buy exactly two things: AI tutor questions and real quantum compute (QPU runs and managed cloud simulators). One credit equals one cent. The workspace shows the exact cost of any hardware run and makes you approve it before anything executes.",
+      "Nothing yet — that is the honest answer. Nothing on the platform is metered today, and hardware runs are not currently available. When metering ships, credits will buy exactly two things: AI tutor questions and real quantum compute (QPU runs and managed cloud simulators). One credit equals one cent. The workspace shows the exact cost of any hardware run and makes you approve it before anything executes.",
     faqExpireQ: "Do credits expire?",
     faqExpireA:
       "Purchased credits never expire. Monthly Plus and Pro credits roll over for as long as the subscription is active.",
@@ -873,10 +889,14 @@ export const en: TranslationDict = {
       "Right on this page: pick a plan, or top up any whole-dollar amount from ${{min}} to ${{max}} — checkout is a hosted Stripe page, and credits land in your wallet the moment payment completes. Purchased credits never expire — and nothing draws them down yet, so a balance today is a balance waiting for metering to ship.",
     faqWhenQ: "When can I buy credits?",
     faqWhenA:
-      "Billing is launching soon; the prices on this page are launch pricing. Until then, the tutor is free to try and hardware runs are not currently available — create your free account now so you are ready the moment wallets go live.",
+      "Billing is launching soon; the prices on this page are launch pricing. Until then nothing is metered and hardware runs are not currently available — create your free account now so you are ready the moment wallets go live.",
+    faqWhenANoAccount:
+      "Billing is launching soon; the prices on this page are launch pricing. Until then nothing is metered, hardware runs are not currently available, and everything you need to learn is free without an account.",
     ctaHeading: "Start learning today. The wallet can wait.",
     ctaBody:
       "Everything you need to learn quantum computing is already free — just a free account. Email or Google, no credit card.",
+    ctaBodyNoAccount:
+      "Everything you need to learn quantum computing is already free, with no account and no credit card.",
     free: "Free",
     plan: "plan",
     // A refund or dispute that outran the balance leaves a debt, and while it is
@@ -898,6 +918,8 @@ export const en: TranslationDict = {
     // (no wallet table, no rate card) and answers on the free-tier default.
     modelNotSelectableYet:
       "Not selectable yet — every question today is answered free by Claude Haiku. Price any model here to see what metering would cost.",
+    modelNotSelectableYetNoTutor:
+      "Not selectable yet — the tutor is not running on this site yet. Price any model here to see what metering would cost.",
     // Two preset groups render on this page. They carried the same accessible
     // name, so a screen reader announced two identical "Presets" groups and the
     // only way to tell them apart was to walk into one.
@@ -915,7 +937,7 @@ export const en: TranslationDict = {
     shotsValue: "{{n}} shots",
     priceTutorMonth: "Price a month of tutoring",
     priceTutorBody:
-      "Typical questions — long derivations cost proportionally more. This is a forecast of metered pricing; tutoring is not charged today.",
+      "Typical questions — long derivations cost proportionally more. This is a forecast of metered pricing, not a charge.",
     questionsPerMonth: "Questions per month",
     questionsValue: "{{n}} questions per month",
     perShotPlusTask:
@@ -956,6 +978,8 @@ export const en: TranslationDict = {
     freeF1: "Unlimited browser simulation — circuits run on your machine",
     freeF2: "Playground, glossary, spaced-repetition review",
     freeF3: "Progress and saved circuits synced across devices",
+    freeF3Local:
+      "Progress and saved circuits kept in your browser",
     freeF4: "The AI tutor is free to try",
     plusTagline: "Monthly credits, included with your subscription.",
     plusFootnote: "Cancel anytime. Purchased credits never expire.",

@@ -9,7 +9,7 @@ const PAGE_TITLE = "Precios";
 // run costs to serve. The wording follows pricingUi in locales/es.ts, and the
 // pricing page's copy-honesty test reads this export as well.
 const PAGE_DESCRIPTION =
-  "Todo el currículo cuántico y el simulador son gratuitos con una cuenta gratis, y el tutor de IA es gratis para probar. Una billetera de créditos anclada al dólar medirá la tutoría de IA y el hardware cuántico real.";
+  "Todo el currículo cuántico y el simulador son gratuitos. Una billetera de créditos anclada al dólar medirá la tutoría de IA y el hardware cuántico real.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

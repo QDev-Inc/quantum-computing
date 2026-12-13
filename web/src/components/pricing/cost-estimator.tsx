@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { useLocale, localeCode } from "@/i18n";
+import { isTutorConfigured } from "@/lib/live-features";
 import {
   HARDWARE_RATES,
   TASK_FEE_CREDITS,
@@ -233,7 +234,11 @@ export function CostEstimator() {
                 above them — a buyer must meet it before the control, not a section
                 later — and the group's accessible name carries the same framing. */}
             <p className="mb-2.5 text-xs text-caption">
-              {t("pricingUi.modelNotSelectableYet")}
+              {t(
+                isTutorConfigured()
+                  ? "pricingUi.modelNotSelectableYet"
+                  : "pricingUi.modelNotSelectableYetNoTutor",
+              )}
             </p>
             <div className="flex flex-wrap gap-2" role="group" aria-label={t("pricingUi.tutorModel")}>
               {TUTOR_RATES.map((r, i) => (

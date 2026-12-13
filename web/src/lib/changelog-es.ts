@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-13-pages-describe-the-site-as-it-runs": {
+    title: "Las páginas de inicio y de precios describen el sitio tal como funciona hoy",
+    body: "Las páginas de inicio y de precios describían un tutor de IA, cuentas y sincronización del progreso que este sitio todavía no tiene, y la introducción del playground prometía enviar circuitos a hardware real. Ahora dicen lo que es cierto hoy: todas las lecciones están abiertas sin cuenta, tu progreso se guarda en este navegador, y un circuito sale del playground como OpenQASM, que Amazon Braket acepta desde tu propia cuenta de AWS. Cuando se activen las cuentas, la sincronización y el tutor, las páginas volverán a describirlos.",
+  },
   "2026-12-12-spanish-pages-have-addresses": {
     title: "Las páginas en español tienen su propia dirección",
     body: "La página de inicio, el glosario y cada uno de sus 100 términos, precios, privacidad y este registro de cambios ahora existen en español en direcciones que empiezan con /es, por ejemplo /es/glossary/qubit. Una página en español carga en español desde el primer momento, sin un destello de inglés, y un buscador puede encontrarla. Al elegir un idioma en el menú pasas a la misma página en ese idioma. Las lecciones y las herramientas conservan una sola dirección y siguen el idioma que elegiste.",

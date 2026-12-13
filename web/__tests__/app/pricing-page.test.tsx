@@ -8,6 +8,7 @@ import PricingPage, { metadata } from "@/app/pricing/page";
 import { metadata as metadataEs } from "@/app/es/pricing/page";
 import { LocaleProvider, getDict, localeCode } from "@/i18n";
 import { TIERS, CREDIT_USD, formatCreditNumber } from "@/lib/pricing";
+import { liveFeatureKeys } from "@/lib/live-features";
 import {
   UNDELIVERABLE_CLAIMS,
   modelEntitlement,
@@ -127,11 +128,11 @@ describe("PricingPage", () => {
     expect(screen.getAllByText("Launching soon")).toHaveLength(2);
   });
 
-  it("carries the early-access honesty note (no hardware runs, free tutor today)", () => {
+  it("carries the early-access honesty note (nothing metered, no hardware runs)", () => {
     renderPricing();
     const note = screen.getByText(/billing has not launched yet/i);
     expect(note.parentElement?.textContent).toMatch(/hardware runs are not currently available/i);
-    expect(note.parentElement?.textContent).toMatch(/tutor is free to try/i);
+    expect(note.parentElement?.textContent).toMatch(/nothing is metered today/i);
   });
 
   it("switches to live checkout + custom top-up when billing is configured", () => {
@@ -289,9 +290,24 @@ describe("PricingPage", () => {
   });
 
   it("stays consistent with the account-gate story (never 'no account required')", () => {
+    setAuthEnv(true);
     renderPricing();
     expect(screen.queryByText(/no account required/i)).not.toBeInTheDocument();
     expect(screen.getByText(/just a free account/i)).toBeInTheDocument();
+  });
+
+  it("names the tutor and sync on the Free card once they are configured", () => {
+    setAuthEnv(true);
+    process.env.NEXT_PUBLIC_TUTOR_URL = "https://tutor.example.com/";
+    process.env.NEXT_PUBLIC_SYNC_URL = "https://sync.example.com/";
+    try {
+      renderPricing();
+      expect(screen.getByText("Progress and saved circuits synced across devices")).toBeInTheDocument();
+      expect(screen.getByText("The AI tutor is free to try")).toBeInTheDocument();
+    } finally {
+      delete process.env.NEXT_PUBLIC_TUTOR_URL;
+      delete process.env.NEXT_PUBLIC_SYNC_URL;
+    }
   });
 });
 
@@ -538,9 +554,30 @@ describe("PricingPage copy honesty", () => {
       const group = container.querySelector('[role="group"][aria-label*="odel"]');
       expect(group).not.toBeNull();
       const disclosure = group!.previousElementSibling;
-      expect(disclosure?.textContent ?? "").toMatch(/haiku/i);
+      expect(disclosure?.textContent ?? "").toMatch(
+        locale === "es" ? /el tutor todavía no funciona/i : /tutor is not running/i,
+      );
       expect(disclosure?.textContent ?? "").toMatch(
         locale === "es" ? /todavía no se puede elegir/i : /not selectable yet/i,
+      );
+    },
+  );
+
+  it.each(SHIPPED_LOCALES)(
+    "asks for no account and promises no tutor or sync while those backends are off (%s)",
+    (locale) => {
+      // The live site runs with no backend (CLAUDE.md, "Domain"). Every sentence
+      // that named an account, the tutor or sync described a different build.
+      const { container } = renderPricingIn(locale);
+      const text = container.textContent ?? "";
+      expect(text).not.toMatch(
+        locale === "es"
+          ? /cuenta gratis|cuenta gratuita|gratis para probar|responde gratis|sincronizad/i
+          : /free account|free to try|answered free|synced across/i,
+      );
+      expect(text).toMatch(locale === "es" ? /sin cuenta/i : /no account/i);
+      expect(text).toMatch(
+        locale === "es" ? /el tutor todavía no funciona en este sitio/i : /tutor is not running on this site yet/i,
       );
     },
   );
@@ -618,7 +655,7 @@ describe("PricingPage copy honesty", () => {
     // under the tier grid must carry it whether or not checkout is open.
     const { container: closed } = renderPricing();
     expect(closed.textContent).toMatch(/hardware runs are not currently available/i);
-    expect(closed.textContent).toMatch(/tutor is free to try/i);
+    expect(closed.textContent).toMatch(/none of it is metered yet/i);
 
     setAuthEnv(true);
     process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
@@ -672,7 +709,7 @@ describe("PricingPage copy honesty", () => {
         const bullets = Array.from(card?.querySelectorAll("ul > li") ?? []);
         // A bullet rendered from anywhere other than featureKeys (or a key that
         // silently resolves to nothing) shows up here as a count mismatch.
-        expect(bullets.length).toBe(tier.featureKeys.length);
+        expect(bullets.length).toBe(liveFeatureKeys(tier.featureKeys).length);
         for (const li of bullets) expect(li.textContent?.trim().length).toBeGreaterThan(0);
 
         // Every grouped figure on a paid card's bullets must be the tier's own

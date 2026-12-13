@@ -17,7 +17,7 @@ const PAGE_TITLE = "Pricing";
 // same as shipping the thing that replaces it, and the copy-honesty guard now bars
 // the framing in both locales so it cannot come back.
 const PAGE_DESCRIPTION =
-  "The entire quantum curriculum and simulator are free with a free account, and the AI tutor is free to try. One dollar-pegged credit wallet will meter AI tutoring and real quantum hardware.";
+  "The entire quantum curriculum and simulator are free. One dollar-pegged credit wallet will meter AI tutoring and real quantum hardware.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

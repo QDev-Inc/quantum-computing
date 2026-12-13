@@ -10,7 +10,7 @@ const HOME_TITLE = SITE_NAME;
 // A translation of the English description in app/page.tsx; keep the two saying
 // the same things.
 const HOME_DESCRIPTION =
-  "Aprende computación cuántica desde los primeros principios con Amazon Braket: un currículo práctico, un playground de circuitos en vivo, acceso a QPU reales con costos transparentes y un tutor de IA al margen.";
+  "Aprende computación cuántica desde los primeros principios con Amazon Braket: un currículo práctico que se ejecuta en tu navegador, un playground de circuitos en vivo y un camino hacia el hardware cuántico real con cada costo a la vista.";
 
 export const metadata: Metadata = {
   description: HOME_DESCRIPTION,
