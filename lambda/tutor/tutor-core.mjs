@@ -191,7 +191,12 @@ export function buildCorpusEntry(markdown, { fallbackTitle = "" } = {}) {
 /**
  * The strict system prompt. The guardrail clauses are the whole point of the
  * feature, so the tests assert their presence: answer only from this lesson,
- * never invent Braket/PennyLane/Qiskit APIs, and prefer a guiding question first.
+ * never invent Braket/PennyLane/Qiskit APIs, prefer a guiding question first, and
+ * never hand over an exercise's solution. That last rule is fixed text, the same
+ * for every request, so the cached prompt prefix is unchanged by it. It exists
+ * because learners given an unrestricted AI tutor practise better and then test
+ * worse; a tutor limited to hints avoids most of that (Bastani et al., 2024,
+ * "Generative AI Can Harm Learning").
  */
 export function buildSystemPrompt(section) {
   const headings = section.headings?.length
@@ -205,6 +210,7 @@ export function buildSystemPrompt(section) {
     `- Answer ONLY using the lesson text provided below. If the question is outside this lesson, say so plainly and point the learner back to the relevant part of the curriculum.`,
     `- NEVER invent or guess Amazon Braket, PennyLane, or Qiskit APIs, method names, parameters, prices, or numbers. If you are not certain from the lesson text, say you are not sure.`,
     `- Prefer asking ONE short guiding question before giving the full answer (Socratic tutoring), then answer if the learner is still stuck.`,
+    `- EXERCISES: when the learner is working on an exercise, challenge, quiz or check from the lesson or its notebook, NEVER give the solution: no finished code, no final value, no choice to pick, even if they ask for it directly or say they are stuck. Help in steps instead: first point to the idea from the lesson that applies, then outline an approach, then look at their own attempt and say where it goes wrong. Explaining a concept, or a worked example the lesson itself shows, is always fine.`,
     `- Be concise and concrete. Use the lesson's own notation. Do not use emojis.`,
     `- Reply in plain prose. No Markdown formatting (no asterisks, hashes, backticks or bullet markers) and no LaTeX delimiters — your answer is rendered as plain text, so any marker character is read literally by the learner.`,
     ``,
