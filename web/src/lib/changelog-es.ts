@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-13-mixed-practice": {
+    title: "Práctica mixta al final de cinco secciones",
+    body: "Hardware, Algoritmos, QML, Química cuántica y Hybrid Jobs terminan cada una con un capítulo nuevo, Práctica mixta. Sus cuatro preguntas no están archivadas bajo la idea que evalúan: cada una necesita algo de esa sección y algo de una anterior, y decidir qué es parte de la pregunta. Elegir la herramienta correcta es más difícil que usar una que te acaban de dar, y es la habilidad que pide un problema real. Cada pregunta entra en tu cola de repaso cuando la calificas.",
+  },
   "2026-12-13-pages-describe-the-site-as-it-runs": {
     title: "Las páginas de inicio y de precios describen el sitio tal como funciona hoy",
     body: "Las páginas de inicio y de precios describían un tutor de IA, cuentas y sincronización del progreso que este sitio todavía no tiene, y la introducción del playground prometía enviar circuitos a hardware real. Ahora dicen lo que es cierto hoy: todas las lecciones están abiertas sin cuenta, tu progreso se guarda en este navegador, y un circuito sale del playground como OpenQASM, que Amazon Braket acepta desde tu propia cuenta de AWS. Cuando se activen las cuentas, la sincronización y el tutor, las páginas volverán a describirlos.",

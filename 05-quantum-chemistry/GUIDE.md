@@ -304,6 +304,43 @@ The throughline of this entire module is the one move we made with hydrogen: a m
 
 ---
 
+## Mixed practice
+
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-chem-why-vqe-not-qpe",
+      "q": "Phase estimation, from the algorithms section, can read a molecule's ground-state energy directly. Why does this section use VQE instead?",
+      "hint": "Compare what each asks of the device: one long coherent circuit, or many short ones with a classical program in between.",
+      "a": "Phase estimation needs a long coherent circuit: controlled time evolution followed by an inverse QFT, far deeper than a noisy device can run. VQE uses short circuits and moves the search into a classical optimizer. The price is many more measurements."
+    },
+    {
+      "id": "mix-chem-measuring-xx",
+      "q": "The H2 Hamiltonian is a sum of Pauli strings such as `ZZ` and `XX`. A device measures only in the computational basis. What do you add to the circuit to measure an `XX` term? Why can one run not give you every term?",
+      "hint": "Foundations: which gate maps the X basis onto the Z basis? Then ask whether one qubit can be read in two different bases in the same shot.",
+      "a": "Add an `H` to each qubit just before measurement, which rotates the X basis onto the computational basis. A qubit is read in one basis per shot, so `ZZ` and `XX` need different final rotations and therefore separate runs. Strings that share a basis can be grouped and measured together."
+    },
+    {
+      "id": "mix-chem-ansatz-two-risks",
+      "q": "UCCSD is built from chemistry but is deep. A hardware-efficient ansatz is shallow but generic. Using the hardware and machine-learning sections, state the main risk of each.",
+      "hint": "One risk is about what the device does to a long circuit. The other is about what a generic circuit can represent, and how it trains as it grows.",
+      "a": "UCCSD: its depth lets device noise add an error larger than the chemical accuracy you are after. Hardware-efficient: nothing guarantees the ground state is reachable with it, and as it grows deeper and wider it runs into barren plateaus, where gradients vanish."
+    },
+    {
+      "id": "mix-chem-jordan-wigner-connectivity",
+      "q": "Jordan–Wigner turns a fermionic operator into Pauli strings that carry long chains of `Z`. Why does that hurt more on a square-lattice device than on a trapped-ion one?",
+      "hint": "A long Pauli string touches many qubits at once. Recall what it costs to entangle two qubits that are not neighbours.",
+      "a": "A long string needs entangling gates that span many qubits. On a lattice, qubits that are not neighbours must first be brought together with `SWAP`s, each worth about three two-qubit gates, so depth and error grow. A trapped-ion device connects every pair directly and pays no routing cost."
+    }
+  ]
+}
+```
+
+---
+
 ## Hands-On Exercises
 
 1. **`notebooks/01-molecular-hamiltonians.ipynb`** — Use OpenFermion + PySCF to compute the Hamiltonian for H2 and LiH. Examine the one- and two-electron integrals. Convert to qubit operators and count terms.

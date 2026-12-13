@@ -370,6 +370,43 @@ yourself:
 
 ---
 
+## Mixed practice
+
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-qml-amplitude-encoding-depth",
+      "q": "Angle encoding spends one qubit and one rotation per feature. Amplitude encoding packs N features into about log2(N) qubits. On a noisy device, why is amplitude encoding not the obvious winner?",
+      "hint": "Qubit count is one cost. The hardware section named another, which grows with the number of gates.",
+      "a": "Preparing an arbitrary set of amplitudes takes a deep circuit, in general one that grows with the number of features rather than the number of qubits. Depth is where noise accumulates, so the qubits you save are paid for in fidelity. Angle encoding is one shallow layer."
+    },
+    {
+      "id": "mix-qml-same-loop-as-qaoa",
+      "q": "QAOA in the algorithms section and the variational classifier in this one run the same loop. Describe the loop, then say what differs between them.",
+      "hint": "Both have a circuit with adjustable angles and a classical program that adjusts them. Look at what number each one is trying to push down.",
+      "a": "The loop: run a parameterised circuit, estimate an expectation value from shots, let a classical optimizer update the angles, repeat. The difference is the objective and where the circuit comes from. QAOA minimises the energy of a problem Hamiltonian with layers built from that problem; the classifier minimises a loss over data, with an encoding layer followed by trainable layers."
+    },
+    {
+      "id": "mix-qml-gradient-shot-budget",
+      "q": "A model has 40 trainable angles. You estimate each expectation value from 1,000 shots and use the parameter-shift rule. How many circuit runs and how many shots does one gradient step take? Which earlier lesson makes that number matter?",
+      "hint": "The parameter-shift rule needs a fixed number of evaluations per angle. Multiply through, then remember how hardware bills.",
+      "a": "Two evaluations per angle: 80 circuit runs and 80,000 shots for a single gradient step. Hardware bills a fee per task plus a rate per shot, so training on a QPU multiplies both by the number of steps. That is why you develop and train on a simulator first."
+    },
+    {
+      "id": "mix-qml-stalled-training-cause",
+      "q": "Training has stalled: the loss barely moves. Name two different causes, one from this section and one from the hardware section. What single experiment tells them apart?",
+      "hint": "One cause is a property of the circuit itself and would show up even on a perfect machine. The other comes from how the numbers are measured.",
+      "a": "A barren plateau: the gradient itself is vanishingly small for a deep, unstructured ansatz. Or noise: shot noise and device error are larger than a healthy gradient and hide it. Compute the gradient on a noiseless simulator with exact expectation values. If it is still tiny, it is a plateau; if it is clearly non-zero there, the problem is noise or too few shots."
+    }
+  ]
+}
+```
+
+---
+
 ## Hands-On Exercises
 
 1. **`notebooks/01-data-encoding.ipynb`** — Implement angle, amplitude, and IQP encodings for the Iris dataset. Visualize the quantum states produced by each encoding. Compare qubit requirements and circuit depth.

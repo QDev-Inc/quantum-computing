@@ -341,6 +341,43 @@ $\epsilon$). Es la base de enfoques cuánticos a la valuación de opciones y el 
 
 ---
 
+## Práctica mixta
+
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-algo-which-algorithm",
+      "q": "Tres tareas: (a) encontrar un elemento marcado entre N elementos sin estructura, (b) encontrar el periodo de una función, (c) decidir si una función de caja negra es constante o balanceada. Nombra el algoritmo para cada una y el rasgo del problema que te lo indica.",
+      "hint": "No empieces por los algoritmos. Empieza por lo que te da cada problema: ninguna estructura, un patrón que se repite, o una promesa sobre toda la función.",
+      "a": "(a) Grover: no hay estructura que aprovechar, así que la amplificación de amplitud da una aceleración cuadrática. (b) La Transformada Cuántica de Fourier, normalmente dentro de la estimación de fase: la periodicidad es lo que lee la interferencia. (c) Deutsch–Jozsa: una promesa sobre una propiedad global, resuelta con una sola consulta."
+    },
+    {
+      "id": "mix-algo-grover-fewer-iterations",
+      "q": "En un simulador, la probabilidad de éxito de Grover alcanza su máximo en el número óptimo de iteraciones. En una QPU ruidosa puedes obtener una mejor respuesta deteniéndote antes. ¿Por qué?",
+      "hint": "Cada iteración compra amplitud en el elemento marcado. De la sección de hardware: ¿qué más cuesta cada iteración?",
+      "a": "Cada iteración añade profundidad: el oráculo y el paso de difusión se compilan en muchas puertas de dos cúbits, más `SWAP` en un dispositivo con conectividad limitada. El ruido se acumula con la profundidad, así que a partir de cierto punto otra iteración pierde más fidelidad de la que gana en amplitud."
+    },
+    {
+      "id": "mix-algo-phase-needs-interference",
+      "q": "El retroceso de fase escribe la respuesta del oráculo en una fase. De Fundamentos: ¿por qué medir de inmediato no mostraría nada? ¿Qué hace al respecto cada algoritmo de esta sección?",
+      "hint": "Las probabilidades de medición vienen del tamaño de cada amplitud. Una fase cambia otra cosa. ¿Qué tipo de puerta convierte una diferencia de fase en una diferencia de tamaño?",
+      "a": "Una medición en la base computacional depende solo de la magnitud de cada amplitud, y una fase no toca las magnitudes. La interferencia convierte fase en magnitud: las puertas `H` finales en Deutsch–Jozsa, el paso de difusión en Grover y la QFT inversa en la estimación de fase."
+    },
+    {
+      "id": "mix-algo-maxcut-qaoa-or-grover",
+      "q": "Tienes un problema MaxCut de 12 nodos y una QPU con error notable en las puertas de dos cúbits. ¿Buscas entre todas las cadenas de bits con Grover o ejecutas QAOA? ¿Qué de la sección de hardware lo decide?",
+      "hint": "Estima cuántas iteraciones de Grover necesitan 12 cúbits y qué tan profunda es cada una. Luego compáralo con un circuito cuya profundidad eliges tú.",
+      "a": "QAOA. Su profundidad la fija el número de capas que eliges, así que puede mantenerse dentro de lo que el dispositivo puede ejecutar, y el optimizador clásico absorbe parte del ruido. Grover sobre 4,096 cadenas de bits necesita unas 50 iteraciones de un oráculo profundo, mucha más profundidad de la que sobrevive un dispositivo ruidoso."
+    }
+  ]
+}
+```
+
+---
+
 ## Ejercicios prácticos
 
 1. **`notebooks/01-deutsch-jozsa.ipynb`** — Implementa el algoritmo Deutsch-Jozsa para n=3 cúbits. Construye oráculos constantes y balanceados. Verifica la determinación con una sola consulta. Compara con la complejidad de consulta clásica.

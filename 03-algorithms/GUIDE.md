@@ -341,6 +341,43 @@ $\epsilon$). It's the basis of quantum approaches to option pricing and risk ana
 
 ---
 
+## Mixed practice
+
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-algo-which-algorithm",
+      "q": "Three tasks: (a) find one marked item among N items with no structure, (b) find the period of a function, (c) decide whether a black-box function is constant or balanced. Name the algorithm for each, and the feature of the problem that tells you.",
+      "hint": "Do not start from the algorithms. Start from what each problem gives you: no structure at all, a repeating pattern, or a promise about the whole function.",
+      "a": "(a) Grover: no structure to exploit, so amplitude amplification gives a quadratic speedup. (b) The Quantum Fourier Transform, usually inside phase estimation: periodicity is what interference reads out. (c) Deutsch–Jozsa: a promise about a global property, settled in one query."
+    },
+    {
+      "id": "mix-algo-grover-fewer-iterations",
+      "q": "On a simulator, Grover's success probability peaks at the optimal number of iterations. On a noisy QPU you can get a better answer by stopping earlier. Why?",
+      "hint": "Each iteration buys amplitude on the marked item. From the hardware section: what does each iteration also cost?",
+      "a": "Every iteration adds depth: the oracle and the diffusion step compile into many two-qubit gates, plus `SWAP`s on a device with limited connectivity. Noise builds up with depth, so past some point another iteration loses more fidelity than it gains in amplitude."
+    },
+    {
+      "id": "mix-algo-phase-needs-interference",
+      "q": "Phase kickback writes the oracle's answer into a phase. From Foundations: why would measuring right away show nothing? What does each algorithm in this section do about it?",
+      "hint": "Measurement probabilities come from the size of each amplitude. A phase changes something else. What kind of gate turns a phase difference into a size difference?",
+      "a": "A measurement in the computational basis depends only on the magnitude of each amplitude, and a phase leaves the magnitudes alone. Interference converts phase into magnitude: the closing `H` gates in Deutsch–Jozsa, the diffusion step in Grover, and the inverse QFT in phase estimation."
+    },
+    {
+      "id": "mix-algo-maxcut-qaoa-or-grover",
+      "q": "You have a 12-node MaxCut problem and a QPU with noticeable two-qubit error. Do you search all bitstrings with Grover or run QAOA? What from the hardware section decides it?",
+      "hint": "Estimate how many Grover iterations 12 qubits need, and how deep each one is. Then compare with a circuit whose depth you choose.",
+      "a": "QAOA. Its depth is set by the number of layers you pick, so it can stay inside what the device can run, and the classical optimizer absorbs some of the noise. Grover over 4,096 bitstrings needs about 50 iterations of a deep oracle, far more depth than a noisy device survives."
+    }
+  ]
+}
+```
+
+---
+
 ## Hands-On Exercises
 
 1. **`notebooks/01-deutsch-jozsa.ipynb`** — Implement the Deutsch-Jozsa algorithm for n=3 qubits. Build constant and balanced oracles. Verify single-query determination. Compare to classical query complexity.
