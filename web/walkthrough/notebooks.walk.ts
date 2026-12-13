@@ -73,6 +73,14 @@ async function readSavedNotebook(page: Page, notebook: string): Promise<RunRepor
   }, notebook);
 }
 
+/** Accept a kernel-selection dialog if the lab raised one. */
+async function dismissDialog(page: Page): Promise<void> {
+  const dialog = page.locator(".jp-Dialog");
+  if (await dialog.isVisible().catch(() => false)) {
+    await dialog.locator("button.jp-mod-accept").click();
+  }
+}
+
 test("the manifest lists the notebooks to run", () => {
   expect(NOTEBOOKS.length).toBeGreaterThanOrEqual(40);
 });
@@ -82,8 +90,24 @@ for (const notebook of NOTEBOOKS) {
     const { external, failed } = instrument(page, baseURL, notebook);
     await page.goto("/lab/lab/index.html?path=" + encodeURIComponent(notebook));
     await page.locator(".jp-Notebook").first().waitFor({ state: "visible", timeout: 120_000 });
+    // Wait for the kernel to report Idle, as a learner who watches the status
+    // bar would. A "Run All" sent while the kernel is still starting can be
+    // dropped, and then no cell ever runs.
+    await page
+      .waitForFunction(
+        () => /Idle/.test((document.querySelector("#jp-main-statusbar") ?? document.body).textContent ?? ""),
+        null,
+        { timeout: 180_000 },
+      )
+      .catch(() => {
+        /* the status bar wording is not a contract; the run below still decides */
+      });
+    await page.waitForTimeout(1_500);
+    await dismissDialog(page);
     await page.locator(".lm-MenuBar-itemLabel", { hasText: /^Run$/ }).click();
     await page.locator(".lm-Menu-itemLabel", { hasText: /^Run All Cells$/ }).click();
+    await page.waitForTimeout(1_500);
+    await dismissDialog(page);
 
     // Finished when a save shows every code cell with an execution count, or
     // when any cell has raised. Saving is what writes outputs to storage.
