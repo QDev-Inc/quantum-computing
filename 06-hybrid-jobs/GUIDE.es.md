@@ -223,6 +223,43 @@ Para circuitos de más de ~20 qubits en un simulador, **CUDA-Q** ofrece simulaci
 
 ---
 
+## Práctica mixta
+
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-jobs-job-or-notebook",
+      "q": "Estás ejecutando VQE en H2: 50 iteraciones del optimizador, cada una enviando unos cuantos circuitos. Da una razón para envolverlo en un Hybrid Job cuando el destino es una QPU, y una razón para no molestarte cuando el destino es el simulador local.",
+      "hint": "Piensa dónde espera cada iteración. Luego piensa qué añade un job que una ejecución en tu portátil no necesita.",
+      "a": "En una QPU, cada tarea independiente vuelve a la cola del dispositivo, así que 50 iteraciones pagan la espera 50 veces; las tareas de un job tienen prioridad y corren una tras otra. En el simulador local no hay cola ni factura, así que un job solo añade el tiempo de arranque del contenedor y un cargo por instancia."
+    },
+    {
+      "id": "mix-jobs-which-algorithms-compile-once",
+      "q": "Compilar un circuito paramétrico una vez y volver a enlazar sus ángulos ahorra tiempo en cada iteración. ¿Qué algoritmos de secciones anteriores se benefician y cuáles no?",
+      "hint": "Ordena los algoritmos que conoces con una pregunta: ¿se vuelve a ejecutar el mismo circuito con números distintos?",
+      "a": "Los variacionales se benefician: QAOA, VQE y los circuitos entrenados de la sección de aprendizaje automático vuelven a ejecutar una misma estructura de circuito con ángulos nuevos. Grover, Deutsch–Jozsa y la QFT ejecutan un circuito fijo, así que no hay nada que volver a enlazar."
+    },
+    {
+      "id": "mix-jobs-what-a-checkpoint-holds",
+      "q": "Un job de VQE muere en la iteración 30 de 50. ¿Qué es lo mínimo que debías haber guardado para reanudar? ¿Por qué el estado cuántico no está en esa lista?",
+      "hint": "Pregúntate qué necesita el optimizador clásico para dar el paso 31. Luego recuerda de Fundamentos lo que la medición le hace a un estado.",
+      "a": "Los ángulos actuales, el número de iteración y el estado propio del optimizador; el historial de energías también es útil. El estado cuántico no se puede guardar: existe solo mientras corre un circuito, y la medición lo destruye. Cada iteración lo prepara de nuevo a partir de los ángulos, así que los ángulos son todo lo que necesitas."
+    },
+    {
+      "id": "mix-jobs-plateau-runs-up-the-bill",
+      "q": "El costo de un job tiene dos flujos. Nómbralos. Luego di qué lección de la sección de aprendizaje automático advierte que ambos pueden seguir creciendo mientras el resultado deja de mejorar, y qué configuras para ponerle tope.",
+      "hint": "Un flujo es clásico y se cobra por tiempo. El otro es cuántico y se cobra por cantidad. Ahora imagina un optimizador dando pasos que no llevan a ninguna parte.",
+      "a": "La instancia clásica, que se cobra mientras el contenedor está en marcha, y las tareas cuánticas, que se cobran por tarea y por shot. En una meseta estéril los gradientes se desvanecen, así que el optimizador sigue iterando sin avanzar mientras ambos flujos siguen cobrando. Ponle tope con un tiempo máximo de ejecución en la condición de parada y una comprobación de convergencia en el script."
+    }
+  ]
+}
+```
+
+---
+
 ## Ejercicios prácticos
 
 Cinco de los siete notebooks se ejecutan en tu navegador sin una cuenta de AWS. Ejecutan cada script de algoritmo como un **job simulado**: el mismo script, con los mismos hiperparámetros, métricas, checkpoints y resultado que tiene un job real, en el simulador local, sin instancia, sin cola y sin factura. La llamada real `AwsQuantumJob.create(...)` aparece junto a cada uno detrás de un interruptor `RUN_ON_AWS`, para cuando tengas una cuenta. Los notebooks 5 y 6 necesitan las librerías de química y PennyLane, así que solo se ejecutan en local.

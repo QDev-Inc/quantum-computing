@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-13-mixed-practice",
+    shipped: "2026-12-13",
+    kind: "new",
+    title: "Mixed practice at the end of five sections",
+    body: "Hardware, Algorithms, Quantum ML, Quantum Chemistry and Hybrid Jobs each end with a new chapter, Mixed practice. Its four questions are not filed under the idea they test: each one needs something from that section and something from an earlier one, and working out which is part of the question. Choosing the right tool is harder than using a tool you were just handed, and it is the skill a real problem asks for. Each question joins your review queue once you rate it.",
+  },
+  {
     id: "2026-12-13-pages-describe-the-site-as-it-runs",
     shipped: "2026-12-13",
     kind: "fixed",

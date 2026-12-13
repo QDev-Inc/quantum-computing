@@ -425,6 +425,43 @@ Check yourself:
 
 ---
 
+## Mixed practice
+
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-hard-bell-wrong-outcomes",
+      "q": "You run the Bell circuit, `H` then `CNOT`, on a QPU. About 4% of the shots come back `01` or `10`. Is that a bug in your circuit? How do you find out for free?",
+      "hint": "Recall from Foundations which outcomes an ideal Bell pair can produce. Then ask which rung of the simulator ladder has no noise and no bill.",
+      "a": "It is device noise, not a bug. An ideal Bell pair returns only `00` and `11`, so `01` and `10` come from two-qubit gate error and readout error. Run the same circuit on the Local simulator: if it returns only `00` and `11`, the circuit is right and the hardware is the source."
+    },
+    {
+      "id": "mix-hard-more-shots-or-not",
+      "q": "Your GHZ results on a QPU are off from the ideal. A colleague says: just take more shots. When does that help, and when does it not?",
+      "hint": "Two different things blur a histogram. One shrinks as the shot count grows. The other is the same in every shot.",
+      "a": "More shots shrink shot noise, the statistical scatter that falls like one over the square root of the shot count. They do nothing about gate and readout error, which bias every shot the same way. If a noiseless simulator at the same shot count matches the ideal, the gap is device noise, and the fix is a shorter circuit or better qubits, not a bigger shot budget."
+    },
+    {
+      "id": "mix-hard-ghz-chain-or-fan",
+      "q": "You need a 5-qubit GHZ state on a device whose qubits are wired in a line. After the `H` on qubit 0, which is cheaper: a `CNOT` from qubit 0 to each of the others, or a chain 0→1, 1→2, 2→3, 3→4? Why do both give the same state?",
+      "hint": "Count which `CNOT`s act on neighbours. Then think about what qubit 1 holds, in each branch of the superposition, once the first `CNOT` has run.",
+      "a": "The chain. Every `CNOT` in it acts on neighbours, so the router adds no `SWAP`s; the fan-out needs `SWAP` chains to reach qubits 2, 3 and 4. Both build GHZ because after the first `CNOT` qubit 1 carries the same value as qubit 0 in each branch, so it works just as well as the control for the next one."
+    },
+    {
+      "id": "mix-hard-hh-cancels",
+      "q": "A circuit applies `H` twice in a row to the same qubit. A compiler deletes both gates before the circuit reaches the device. Why is it allowed to, and why is that good news on hardware?",
+      "hint": "Foundations: what is `H` applied twice? This section: what does every gate you run cost you, even one that does nothing useful?",
+      "a": "`H` followed by `H` is the identity, so removing the pair changes nothing about the state. On hardware every gate carries some error and takes time during which the qubit decoheres, so a circuit with fewer gates gives a more faithful result."
+    }
+  ]
+}
+```
+
+---
+
 ## Hands-On Exercises
 
 1. **`notebooks/01-device-discovery.ipynb`** — Use `AwsDevice.get_devices()` to list all available hardware. Inspect device properties: qubit count, native gates, connectivity, status, queue depth.

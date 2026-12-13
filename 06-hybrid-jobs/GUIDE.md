@@ -223,6 +223,43 @@ For circuits beyond ~20 qubits on a simulator, **CUDA-Q** provides GPU-accelerat
 
 ---
 
+## Mixed practice
+
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-jobs-job-or-notebook",
+      "q": "You are running VQE on H2: 50 optimizer iterations, each submitting a handful of circuits. Give one reason to wrap it in a Hybrid Job when the target is a QPU, and one reason not to bother when the target is the Local simulator.",
+      "hint": "Think about where each iteration waits. Then think about what a job adds that a laptop run does not need.",
+      "a": "On a QPU, each standalone task rejoins the device queue, so 50 iterations pay the wait 50 times; a job's tasks get priority and run back to back. On the Local simulator there is no queue and no bill, so a job only adds container startup time and an instance charge."
+    },
+    {
+      "id": "mix-jobs-which-algorithms-compile-once",
+      "q": "Compiling a parametric circuit once and re-binding its angles saves time on every iteration. Which algorithms from earlier sections gain from it, and which do not?",
+      "hint": "Sort the algorithms you know by one question: does the same circuit run again with different numbers in it?",
+      "a": "The variational ones gain: QAOA, VQE and the trained circuits of the machine-learning section all rerun one circuit structure with new angles. Grover, Deutsch–Jozsa and the QFT run a fixed circuit, so there is nothing to re-bind."
+    },
+    {
+      "id": "mix-jobs-what-a-checkpoint-holds",
+      "q": "A VQE job dies at iteration 30 of 50. What is the least you needed to have saved in order to resume? Why is the quantum state not on that list?",
+      "hint": "Ask what the classical optimizer needs in order to take step 31. Then recall from Foundations what measurement does to a state.",
+      "a": "The current angles, the iteration number and the optimizer's own state; the energy history is useful too. The quantum state cannot be saved: it exists only while a circuit runs, and measurement destroys it. Each iteration prepares it again from the angles, so the angles are all you need."
+    },
+    {
+      "id": "mix-jobs-plateau-runs-up-the-bill",
+      "q": "A job's cost has two streams. Name them. Then say which lesson from the machine-learning section warns that both can keep growing while the result stops improving, and what you set to cap it.",
+      "hint": "One stream is classical and billed by time. The other is quantum and billed by count. Now picture an optimizer taking steps that go nowhere.",
+      "a": "The classical instance, billed for as long as the container runs, and the quantum tasks, billed per task and per shot. On a barren plateau the gradients vanish, so the optimizer keeps iterating without progress while both streams keep billing. Cap it with a maximum runtime in the stopping condition and a convergence check in the script."
+    }
+  ]
+}
+```
+
+---
+
 ## Hands-On Exercises
 
 Five of the seven notebooks run in your browser with no AWS account. They run each algorithm script as a **simulated job**: the same script, the same hyperparameters, metrics, checkpoints and result that a real job has, on the local simulator, with no instance, no queue and no bill. The real `AwsQuantumJob.create(...)` call sits beside each one behind a `RUN_ON_AWS` switch, for when you have an account. Notebooks 5 and 6 need the chemistry stack and PennyLane, so they run locally only.

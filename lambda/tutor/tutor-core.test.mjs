@@ -151,6 +151,9 @@ test("buildSystemPrompt: embeds title, headings, the guardrail clauses, and the 
   assert.ok(/Answer ONLY using the lesson text/i.test(p), "grounding guardrail present");
   assert.ok(/NEVER invent or guess Amazon Braket, PennyLane, or Qiskit/i.test(p), "no-invention guardrail present");
   assert.ok(/ONE short guiding question/i.test(p), "Socratic guardrail present");
+  // The exercise guardrail: hints in steps, never the solution, even on request.
+  assert.ok(/EXERCISES:.*NEVER give the solution/i.test(p), "exercise guardrail present");
+  assert.ok(/even if they ask for it directly/i.test(p), "exercise guardrail holds under a direct ask");
   // The panel renders the stream into a plain <p>, so any Markdown or LaTeX the
   // model emits reaches the learner as literal marker characters.
   assert.ok(/plain prose/i.test(p), "plain-prose output rule present");

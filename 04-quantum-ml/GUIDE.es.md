@@ -304,6 +304,43 @@ La respuesta honesta: **a veces, y solo para los datos correctos.** Un modelo cu
 
 ---
 
+## Práctica mixta
+
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-qml-amplitude-encoding-depth",
+      "q": "La codificación por ángulos gasta un cúbit y una rotación por característica. La codificación por amplitudes empaqueta N características en unos log2(N) cúbits. En un dispositivo ruidoso, ¿por qué la codificación por amplitudes no es la ganadora obvia?",
+      "hint": "El número de cúbits es un costo. La sección de hardware nombró otro, que crece con el número de puertas.",
+      "a": "Preparar un conjunto arbitrario de amplitudes requiere un circuito profundo, que en general crece con el número de características y no con el de cúbits. La profundidad es donde se acumula el ruido, así que los cúbits que ahorras se pagan en fidelidad. La codificación por ángulos es una sola capa poco profunda."
+    },
+    {
+      "id": "mix-qml-same-loop-as-qaoa",
+      "q": "QAOA en la sección de algoritmos y el clasificador variacional de esta sección ejecutan el mismo bucle. Describe el bucle y luego di en qué se diferencian.",
+      "hint": "Ambos tienen un circuito con ángulos ajustables y un programa clásico que los ajusta. Fíjate en qué número intenta reducir cada uno.",
+      "a": "El bucle: ejecutar un circuito parametrizado, estimar un valor esperado a partir de shots, dejar que un optimizador clásico actualice los ángulos y repetir. La diferencia es el objetivo y de dónde sale el circuito. QAOA minimiza la energía de un hamiltoniano del problema con capas construidas a partir de ese problema; el clasificador minimiza una pérdida sobre datos, con una capa de codificación seguida de capas entrenables."
+    },
+    {
+      "id": "mix-qml-gradient-shot-budget",
+      "q": "Un modelo tiene 40 ángulos entrenables. Estimas cada valor esperado con 1,000 shots y usas la regla de desplazamiento de parámetros. ¿Cuántas ejecuciones de circuito y cuántos shots requiere un paso de gradiente? ¿Qué lección anterior hace que ese número importe?",
+      "hint": "La regla de desplazamiento de parámetros necesita un número fijo de evaluaciones por ángulo. Multiplica y luego recuerda cómo factura el hardware.",
+      "a": "Dos evaluaciones por ángulo: 80 ejecuciones de circuito y 80,000 shots para un solo paso de gradiente. El hardware cobra una tarifa por tarea más una tarifa por shot, así que entrenar en una QPU multiplica ambas por el número de pasos. Por eso se desarrolla y se entrena primero en un simulador."
+    },
+    {
+      "id": "mix-qml-stalled-training-cause",
+      "q": "El entrenamiento se estancó: la pérdida apenas se mueve. Nombra dos causas distintas, una de esta sección y otra de la sección de hardware. ¿Qué experimento único las distingue?",
+      "hint": "Una causa es una propiedad del propio circuito y aparecería incluso en una máquina perfecta. La otra viene de cómo se miden los números.",
+      "a": "Una meseta estéril: el gradiente mismo es diminuto en un ansatz profundo y sin estructura. O ruido: el ruido de muestreo y el error del dispositivo son mayores que un gradiente sano y lo ocultan. Calcula el gradiente en un simulador sin ruido con valores esperados exactos. Si sigue siendo diminuto, es una meseta; si ahí es claramente distinto de cero, el problema es el ruido o muy pocos shots."
+    }
+  ]
+}
+```
+
+---
+
 ## Ejercicios prácticos
 
 1. **`notebooks/01-data-encoding.ipynb`** — Implementa codificaciones angular, de amplitud e IQP para el dataset Iris. Visualiza los estados cuánticos que produce cada codificación. Compara requisitos de qubits y profundidad del circuito.

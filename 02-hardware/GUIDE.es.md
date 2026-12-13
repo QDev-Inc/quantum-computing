@@ -445,6 +445,43 @@ Compruébate:
 
 ---
 
+## Práctica mixta
+
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-hard-bell-wrong-outcomes",
+      "q": "Ejecutas el circuito de Bell, `H` y luego `CNOT`, en una QPU. Alrededor del 4% de los shots devuelve `01` o `10`. ¿Es un error de tu circuito? ¿Cómo lo averiguas gratis?",
+      "hint": "Recuerda de Fundamentos qué resultados puede producir un par de Bell ideal. Luego pregúntate qué peldaño de la escalera de simuladores no tiene ruido ni factura.",
+      "a": "Es ruido del dispositivo, no un error. Un par de Bell ideal solo devuelve `00` y `11`, así que `01` y `10` vienen del error de la puerta de dos cúbits y del error de lectura. Ejecuta el mismo circuito en el simulador local: si solo devuelve `00` y `11`, el circuito está bien y el origen es el hardware."
+    },
+    {
+      "id": "mix-hard-more-shots-or-not",
+      "q": "Tus resultados de GHZ en una QPU se alejan del ideal. Un colega dice: toma más shots. ¿Cuándo ayuda eso y cuándo no?",
+      "hint": "Dos cosas distintas emborronan un histograma. Una se reduce al crecer el número de shots. La otra es igual en cada shot.",
+      "a": "Más shots reducen el ruido de muestreo, la dispersión estadística que cae como uno sobre la raíz cuadrada del número de shots. No hacen nada contra el error de puertas y de lectura, que sesga todos los shots por igual. Si un simulador sin ruido con los mismos shots coincide con el ideal, la diferencia es ruido del dispositivo, y la solución es un circuito más corto o mejores cúbits, no más shots."
+    },
+    {
+      "id": "mix-hard-ghz-chain-or-fan",
+      "q": "Necesitas un estado GHZ de 5 cúbits en un dispositivo cuyos cúbits están conectados en línea. Tras la `H` en el cúbit 0, ¿qué es más barato: un `CNOT` del cúbit 0 a cada uno de los demás, o una cadena 0→1, 1→2, 2→3, 3→4? ¿Por qué ambos dan el mismo estado?",
+      "hint": "Cuenta qué `CNOT` actúan sobre vecinos. Luego piensa qué contiene el cúbit 1, en cada rama de la superposición, cuando ya corrió el primer `CNOT`.",
+      "a": "La cadena. Cada `CNOT` de la cadena actúa sobre vecinos, así que el enrutador no añade `SWAP`; el abanico necesita cadenas de `SWAP` para alcanzar los cúbits 2, 3 y 4. Ambos construyen GHZ porque tras el primer `CNOT` el cúbit 1 lleva el mismo valor que el cúbit 0 en cada rama, y sirve igual de bien como control del siguiente."
+    },
+    {
+      "id": "mix-hard-hh-cancels",
+      "q": "Un circuito aplica `H` dos veces seguidas al mismo cúbit. Un compilador borra ambas puertas antes de que el circuito llegue al dispositivo. ¿Por qué puede hacerlo y por qué es buena noticia en hardware?",
+      "hint": "Fundamentos: ¿qué es `H` aplicada dos veces? Esta sección: ¿qué te cuesta cada puerta que ejecutas, incluso una que no hace nada útil?",
+      "a": "`H` seguida de `H` es la identidad, así que quitar el par no cambia el estado. En hardware cada puerta trae algo de error y toma un tiempo durante el cual el cúbit pierde coherencia, de modo que un circuito con menos puertas da un resultado más fiel."
+    }
+  ]
+}
+```
+
+---
+
 ## Ejercicios prácticos
 
 1. **`notebooks/01-device-discovery.ipynb`** — Usa `AwsDevice.get_devices()` para listar todo el hardware disponible. Inspecciona propiedades del dispositivo: cantidad de cúbits, compuertas nativas, conectividad, estado, profundidad de cola.

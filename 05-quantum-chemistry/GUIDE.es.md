@@ -304,6 +304,43 @@ El hilo conductor de todo este módulo es el único movimiento que hicimos con e
 
 ---
 
+## Práctica mixta
+
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "mix-chem-why-vqe-not-qpe",
+      "q": "La estimación de fase, de la sección de algoritmos, puede leer directamente la energía del estado fundamental de una molécula. ¿Por qué esta sección usa VQE?",
+      "hint": "Compara lo que cada una le pide al dispositivo: un circuito coherente largo, o muchos cortos con un programa clásico entre ellos.",
+      "a": "La estimación de fase necesita un circuito coherente largo: evolución temporal controlada seguida de una QFT inversa, mucho más profundo de lo que puede ejecutar un dispositivo ruidoso. VQE usa circuitos cortos y traslada la búsqueda a un optimizador clásico. El precio son muchas más mediciones."
+    },
+    {
+      "id": "mix-chem-measuring-xx",
+      "q": "El hamiltoniano de H2 es una suma de cadenas de Pauli como `ZZ` y `XX`. Un dispositivo solo mide en la base computacional. ¿Qué añades al circuito para medir un término `XX`? ¿Por qué una sola ejecución no puede darte todos los términos?",
+      "hint": "Fundamentos: ¿qué puerta lleva la base X a la base Z? Luego pregúntate si un cúbit puede leerse en dos bases distintas en el mismo shot.",
+      "a": "Añade una `H` a cada cúbit justo antes de la medición, lo que rota la base X hacia la base computacional. Un cúbit se lee en una sola base por shot, así que `ZZ` y `XX` necesitan rotaciones finales distintas y por tanto ejecuciones separadas. Las cadenas que comparten base pueden agruparse y medirse juntas."
+    },
+    {
+      "id": "mix-chem-ansatz-two-risks",
+      "q": "UCCSD se construye a partir de la química pero es profundo. Un ansatz eficiente en hardware es poco profundo pero genérico. Usando las secciones de hardware y de aprendizaje automático, enuncia el riesgo principal de cada uno.",
+      "hint": "Un riesgo trata de lo que el dispositivo le hace a un circuito largo. El otro trata de lo que un circuito genérico puede representar y de cómo se entrena al crecer.",
+      "a": "UCCSD: su profundidad permite que el ruido del dispositivo añada un error mayor que la precisión química que buscas. Eficiente en hardware: nada garantiza que el estado fundamental sea alcanzable con él, y al hacerse más profundo y ancho cae en mesetas estériles, donde los gradientes se desvanecen."
+    },
+    {
+      "id": "mix-chem-jordan-wigner-connectivity",
+      "q": "Jordan–Wigner convierte un operador fermiónico en cadenas de Pauli que llevan largas cadenas de `Z`. ¿Por qué eso perjudica más en un dispositivo de red cuadrada que en uno de iones atrapados?",
+      "hint": "Una cadena de Pauli larga toca muchos cúbits a la vez. Recuerda lo que cuesta entrelazar dos cúbits que no son vecinos.",
+      "a": "Una cadena larga necesita puertas de entrelazamiento que abarcan muchos cúbits. En una red, los cúbits que no son vecinos deben acercarse primero con `SWAP`, cada uno equivalente a unas tres puertas de dos cúbits, así que crecen la profundidad y el error. Un dispositivo de iones atrapados conecta cada par directamente y no paga costo de enrutamiento."
+    }
+  ]
+}
+```
+
+---
+
 ## Ejercicios prácticos
 
 1. **`notebooks/01-molecular-hamiltonians.ipynb`** — Usa OpenFermion + PySCF para calcular el Hamiltonian de H2 y LiH. Examina las integrales de uno y dos electrones. Convierte a operadores de qubits y cuenta términos.
