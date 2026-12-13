@@ -170,10 +170,22 @@ describe("customHttp.yml header contract", () => {
     // blocks matching one path — disjoint keys keep composition unambiguous.
     const sec = byPattern.get("/**")!;
     expect(sec.headers["Cache-Control"]).toBeUndefined();
+    expect(sec.headers["X-Robots-Tag"]).toBeUndefined();
     for (const b of blocks) {
       if (b.pattern === "/**") continue;
-      expect(Object.keys(b.headers)).toEqual(["Cache-Control"]);
+      // The one indexing block carries only X-Robots-Tag; every other block
+      // carries only Cache-Control.
+      const expected = b.pattern === "/lab/**" ? ["X-Robots-Tag"] : ["Cache-Control"];
+      expect(Object.keys(b.headers)).toEqual(expected);
     }
+  });
+
+  it("asks search engines not to index the lab, and only the lab", () => {
+    // Every /lab/lab/index.html?path=… URL is the same empty app shell; Search
+    // Console reported 26 of them as crawled but not indexed (2026-12-12).
+    expect(byPattern.get("/lab/**")?.headers["X-Robots-Tag"]).toBe("noindex");
+    const marked = blocks.filter((b) => "X-Robots-Tag" in b.headers).map((b) => b.pattern);
+    expect(marked).toEqual(["/lab/**"]);
   });
 
   it("stages no full CSP yet (script-src/style-src would break Pyodide + Next inline scripts)", () => {

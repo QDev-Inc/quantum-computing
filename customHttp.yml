@@ -11,6 +11,7 @@
 # when the SAME key appears in multiple blocks matching one path. To keep the
 # result unambiguous, header keys are kept disjoint by design:
 #   - the '/**' block carries ONLY security headers (no Cache-Control),
+#   - the '/lab/**' indexing block carries ONLY X-Robots-Tag,
 #   - the per-tree blocks below carry ONLY Cache-Control.
 # A given response therefore composes from at most one block per header key.
 #
@@ -43,6 +44,21 @@ customHeaders:
         value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
       - key: 'X-Frame-Options'
         value: 'SAMEORIGIN'
+
+  # ---------------------------------------------------------------- indexing
+  # The JupyterLite lab is an app shell: every /lab/lab/index.html?path=… URL
+  # serves the same empty page, and the notebook loads after JavaScript runs.
+  # Search Console listed 26 of them as "Crawled - currently not indexed"
+  # (2026-12-12). The lessons at /learn/… carry the same material as indexable
+  # pages, so the lab asks search engines not to index it. A header rather
+  # than a <meta>, because the lab's HTML is emitted by `jupyter lite build`
+  # and its JSON and wasm files can only be marked by a header. robots.txt
+  # keeps /lab/ crawlable on purpose: a Disallow would hide this header and
+  # allow "indexed, though blocked" listings (see web/src/app/robots.ts).
+  - pattern: '/lab/**'
+    headers:
+      - key: 'X-Robots-Tag'
+        value: 'noindex'
 
   # ----------------------------------------------------------------- caching
   # JupyterLite emits content-hashed asset filenames under /lab/build/ and
