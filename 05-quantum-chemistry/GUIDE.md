@@ -319,9 +319,9 @@ Every exercise so far sat under the heading that named its tool. These four do n
     },
     {
       "id": "mix-chem-measuring-xx",
-      "q": "The H2 Hamiltonian is a sum of Pauli strings such as `ZZ` and `XX`. A device measures only in the computational basis. What do you add to the circuit to measure an `XX` term? Why can one run not give you every term?",
+      "q": "A molecular Hamiltonian is a sum of Pauli strings such as `ZI` and `XX`. A device measures only in the computational basis. What do you add to the circuit to measure an `XX` term? Why can one measurement setting not give you both `ZI` and `XX`?",
       "hint": "Foundations: which gate maps the X basis onto the Z basis? Then ask whether one qubit can be read in two different bases in the same shot.",
-      "a": "Add an `H` to each qubit just before measurement, which rotates the X basis onto the computational basis. A qubit is read in one basis per shot, so `ZZ` and `XX` need different final rotations and therefore separate runs. Strings that share a basis can be grouped and measured together."
+      "a": "Add an `H` to each qubit just before measurement, which rotates the X basis onto the computational basis. A qubit is read in one basis per shot. `ZI` needs the first qubit read in Z and `XX` needs it read in X, and those two do not commute, so they need separate runs. Strings that commute can be grouped and measured in one setting."
     },
     {
       "id": "mix-chem-ansatz-two-risks",
@@ -355,7 +355,7 @@ Every exercise so far sat under the heading that named its tool. These four do n
 
 6. **`notebooks/06-active-space.ipynb`** — Demonstrate active space selection: full-space H2O would need 14 qubits, active space reduces to 4-8. Use PySCF CASCI to validate active space choice.
 
-7. **`notebooks/07-excited-states.ipynb`** — Implement SSVQE (Subspace-Search VQE) to find the first excited state of H2. Compare to exact excited state energy.
+7. **`notebooks/07-excited-states.ipynb`** — Implement SSVQE (Subspace-Search VQE) to find both eigenvalues of the tapered H2 Hamiltonian: the ground energy and the excited energy of the same symmetry sector. Compare to exact diagonalization.
 
 8. **`notebooks/08-hybrid-chemistry-job.ipynb`** — Package VQE as a Braket Hybrid Job. Scan bond lengths in parallel. Use checkpointing for large parameter sweeps. Production chemistry workflow.
 

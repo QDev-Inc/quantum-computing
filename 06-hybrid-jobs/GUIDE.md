@@ -246,7 +246,7 @@ Every exercise so far sat under the heading that named its tool. These four do n
       "id": "mix-jobs-what-a-checkpoint-holds",
       "q": "A VQE job dies at iteration 30 of 50. What is the least you needed to have saved in order to resume? Why is the quantum state not on that list?",
       "hint": "Ask what the classical optimizer needs in order to take step 31. Then recall from Foundations what measurement does to a state.",
-      "a": "The current angles, the iteration number and the optimizer's own state; the energy history is useful too. The quantum state cannot be saved: it exists only while a circuit runs, and measurement destroys it. Each iteration prepares it again from the angles, so the angles are all you need."
+      "a": "The current angles, the iteration number and the optimizer's own state; the energy history is useful too. The quantum state cannot be saved: it exists only while a circuit runs, and measurement destroys it. Each iteration prepares it again from the angles, so nothing quantum needs saving: the classical record above is the whole checkpoint."
     },
     {
       "id": "mix-jobs-plateau-runs-up-the-bill",

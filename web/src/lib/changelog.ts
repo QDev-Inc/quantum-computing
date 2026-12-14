@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-14-walkthrough-corrections",
+    shipped: "2026-12-14",
+    kind: "fixed",
+    title: "Five teaching errors corrected",
+    body: "A full read-through of the course found five places where a lesson taught something wrong or could not be followed, and they are corrected. The local setup for the two starting sections now includes the line that makes the exercise checks work on your own machine. In Algorithms, the amplitude-estimation exercise now says that with a fixed schedule, more shots improve the error like one over the square root of the shots. In Quantum ML, the hybrid-job notebook now takes the gradient of the loss with the chain rule. In Quantum Chemistry, the tapered H2 notebooks no longer call the upper level the first excited state, and the ansatz comparison now shows the generic circuit improving with more steps and counts the work it costs. Three answers in Mixed practice were also corrected.",
+  },
+  {
     id: "2026-12-13-mixed-practice",
     shipped: "2026-12-13",
     kind: "new",

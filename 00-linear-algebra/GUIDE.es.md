@@ -53,11 +53,15 @@ Desde la raíz del repositorio:
 python -m venv .venv
 source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install numpy jupyterlab
+pip install -e . --no-deps   # pone el lib/ del curso en la ruta; no instala nada más
 jupyter lab 00-linear-algebra/notebooks
 ```
 
 Esa es toda la configuración. Una sola dependencia hace la matemática; JupyterLab solo la
-muestra. Sin `make setup`, sin credenciales de AWS, sin roles de IAM, sin SDK cuántico.
+muestra. La tercera línea hace importable el `lib/` del propio repositorio: ahí viven los
+ejercicios de práctica y las comprobaciones, y sin ella cada celda de comprobación se
+detiene con `No module named 'lib'`. Sin `make setup`, sin credenciales de AWS, sin roles
+de IAM, sin SDK cuántico.
 
 ---
 

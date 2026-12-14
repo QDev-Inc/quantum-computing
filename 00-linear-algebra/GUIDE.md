@@ -52,10 +52,13 @@ From the repo root:
 python -m venv .venv
 source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install numpy jupyterlab
+pip install -e . --no-deps   # puts the course's own lib/ on the path; installs nothing else
 jupyter lab 00-linear-algebra/notebooks
 ```
 
 That is the whole setup. One dependency does the mathematics; JupyterLab just renders it.
+The third line makes the repo's own `lib/` importable: the drills and the exercise checks
+live there, and without it every check cell stops on `No module named 'lib'`.
 No `make setup`, no AWS credentials, no IAM roles, no quantum SDK.
 
 ---

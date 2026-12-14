@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-14-walkthrough-corrections": {
+    title: "Cinco errores de enseñanza corregidos",
+    body: "Una lectura completa del curso encontró cinco lugares donde una lección enseñaba algo incorrecto o no se podía seguir, y están corregidos. La configuración local de las dos secciones iniciales ahora incluye la línea que hace funcionar las comprobaciones de ejercicios en tu propia máquina. En Algoritmos, el ejercicio de estimación de amplitud ahora dice que, con un esquema fijo, más shots mejoran el error como uno sobre la raíz cuadrada de los shots. En QML, el notebook del hybrid job ahora calcula el gradiente de la pérdida con la regla de la cadena. En Química cuántica, los notebooks del H2 reducido ya no llaman primer estado excitado al nivel superior, y la comparación de ansatz ahora muestra que el circuito genérico mejora con más pasos y cuenta el trabajo que cuesta. También se corrigieron tres respuestas de Práctica mixta.",
+  },
   "2026-12-13-mixed-practice": {
     title: "Práctica mixta al final de cinco secciones",
     body: "Hardware, Algoritmos, QML, Química cuántica y Hybrid Jobs terminan cada una con un capítulo nuevo, Práctica mixta. Sus cuatro preguntas no están archivadas bajo la idea que evalúan: cada una necesita algo de esa sección y algo de una anterior, y decidir qué es parte de la pregunta. Elegir la herramienta correcta es más difícil que usar una que te acaban de dar, y es la habilidad que pide un problema real. Cada pregunta entra en tu cola de repaso cuando la calificas.",

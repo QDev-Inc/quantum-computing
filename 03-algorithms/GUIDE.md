@@ -369,8 +369,8 @@ Every exercise so far sat under the heading that named its tool. These four do n
     {
       "id": "mix-algo-maxcut-qaoa-or-grover",
       "q": "You have a 12-node MaxCut problem and a QPU with noticeable two-qubit error. Do you search all bitstrings with Grover or run QAOA? What from the hardware section decides it?",
-      "hint": "Estimate how many Grover iterations 12 qubits need, and how deep each one is. Then compare with a circuit whose depth you choose.",
-      "a": "QAOA. Its depth is set by the number of layers you pick, so it can stay inside what the device can run, and the classical optimizer absorbs some of the noise. Grover over 4,096 bitstrings needs about 50 iterations of a deep oracle, far more depth than a noisy device survives."
+      "hint": "Estimate how many Grover iterations 12 qubits need, and how deep each one is. Remember that every cut has a mirror image with the same value. Then compare with a circuit whose depth you choose.",
+      "a": "QAOA. Its depth is set by the number of layers you pick, so it can stay inside what the device can run, and the classical optimizer absorbs some of the noise. Grover over 4,096 bitstrings needs dozens of iterations of a deep oracle (about 35 when two bitstrings are optimal, as a cut and its mirror image always are), far more depth than a noisy device survives."
     }
   ]
 }

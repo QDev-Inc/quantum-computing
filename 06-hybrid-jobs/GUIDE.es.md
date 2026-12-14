@@ -246,7 +246,7 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
       "id": "mix-jobs-what-a-checkpoint-holds",
       "q": "Un job de VQE muere en la iteración 30 de 50. ¿Qué es lo mínimo que debías haber guardado para reanudar? ¿Por qué el estado cuántico no está en esa lista?",
       "hint": "Pregúntate qué necesita el optimizador clásico para dar el paso 31. Luego recuerda de Fundamentos lo que la medición le hace a un estado.",
-      "a": "Los ángulos actuales, el número de iteración y el estado propio del optimizador; el historial de energías también es útil. El estado cuántico no se puede guardar: existe solo mientras corre un circuito, y la medición lo destruye. Cada iteración lo prepara de nuevo a partir de los ángulos, así que los ángulos son todo lo que necesitas."
+      "a": "Los ángulos actuales, el número de iteración y el estado propio del optimizador; el historial de energías también es útil. El estado cuántico no se puede guardar: existe solo mientras corre un circuito, y la medición lo destruye. Cada iteración lo prepara de nuevo a partir de los ángulos, así que no hay nada cuántico que guardar: el registro clásico anterior es todo el checkpoint."
     },
     {
       "id": "mix-jobs-plateau-runs-up-the-bill",
