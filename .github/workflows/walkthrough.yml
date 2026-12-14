@@ -1,0 +1,100 @@
+# Walks the whole course in a real browser, once a night.
+#
+# ci.yml's browser smoke samples three notebooks so a pull request stays quick.
+# This run opens every lesson in both languages and runs every
+# browser-runnable notebook top to bottom in the JupyterLite lab
+# (web/walkthrough, config web/playwright.walk.config.ts). It answers one
+# question: can a learner get through all of it today?
+#
+# A failure fails the run, and GitHub emails it. The Playwright report and
+# traces are uploaded so the broken lesson or notebook can be opened.
+#
+# It makes no change to the repository and needs no secret.
+
+name: Course walkthrough
+
+on:
+  schedule:
+    - cron: "43 7 * * *" # every day, 07:43 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: walkthrough
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "20"
+
+jobs:
+  walk:
+    name: Every lesson and every browser notebook
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Same cache, key and reasoning as ci.yml's build-smoke job: the pip venv
+      # and the Pyodide tarball, never doit's build database.
+      - name: Cache JupyterLite build environment
+        uses: actions/cache@v4
+        with:
+          path: |
+            web/jupyterlite-build/.venv
+            web/jupyterlite-build/.cache
+          key: jupyterlite-v3-${{ runner.os }}-${{ hashFiles('web/jupyterlite-build/requirements.txt', 'qcsim/**/*.py', 'qcsim/pyproject.toml') }}
+
+      - name: Build JupyterLite distribution (qcsim wheel -> Pyodide)
+        run: bash web/jupyterlite-build/build.sh
+
+      - name: Build static export
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Resolve the Playwright version
+        id: playwright-version
+        working-directory: web
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+          restore-keys: playwright-${{ runner.os }}-
+      - name: Install Playwright (chromium)
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Walk the course
+        working-directory: web
+        env:
+          CI: "true"
+        run: npm run test:walk
+
+      - name: Upload the report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walkthrough-report
+          path: |
+            web/walkthrough-report/
+            web/test-results/
+          retention-days: 14
+          if-no-files-found: ignore

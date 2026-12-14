@@ -36,7 +36,9 @@ export function ErrorCard({
   className?: string;
 }) {
   return (
-    <div className={`not-prose ${className} ${cardShell} px-4 py-3`}>
+    // data-widget-error lets the nightly walkthrough (web/walkthrough) find a
+    // failed block on any page without matching on its wording.
+    <div data-widget-error className={`not-prose ${className} ${cardShell} px-4 py-3`}>
       <p className="font-mono text-sm text-warm-dark">
         {message ? `${label} error: ${message}` : `${label} error`}
       </p>
