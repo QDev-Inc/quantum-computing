@@ -135,7 +135,8 @@ sitting at a different point in the space.
 in their energy levels, gates driven by laser pulses. Braket carries two 36-qubit *Forte*
 machines: **Forte Enterprise 1** (Basel), which is online, and **Forte 1** (Maryland), which is
 offline for maintenance as this is written. Their predecessor *Aria* (25 qubits) is retired for
-good. Native gates are GPi, GPi2, and the Mølmer–Sørensen (MS) entangler. Their superpower is
+good. Native gates on Forte are GPi, GPi2, and the ZZ entangler. (Aria's entangler was the
+Mølmer–Sørensen, MS, gate; the two differ only by single-qubit rotations.) Their superpower is
 **all-to-all connectivity** (no SWAP tax) and high fidelity (single-qubit >99.5%, two-qubit
 >97%) with coherence measured in *seconds*. The cost: slow, microsecond-scale gates, and fewer
 qubits. Best for circuits where connectivity and fidelity matter more than raw speed.
@@ -232,7 +233,7 @@ simulators, each a defense against wasting time and money on real hardware:
   (each qubit doubles memory: $2^n$ amplitudes). Your default for development and debugging.
 - **SV1** (state vector, up to 34 qubits, $0.075/min) — exact, managed, for validating algorithms
   at a scale your laptop can't hold.
-- **DM1** (density matrix, up to 17 qubits, $0.075/min) — the only simulator that models **noise**.
+- **DM1** (density matrix, up to 17 qubits, $0.075/min) — the only *managed* simulator that models **noise**. Locally, the real SDK's `LocalSimulator("braket_dm")` runs the same noise channels for free on about a dozen qubits; it is not part of the browser kernel, which is why the notebooks model noise in NumPy.
   This is where you study the decay you saw above before paying a real machine to show it to you.
 - **TN1** (tensor network, up to ~50 qubits, $0.275/min) — **RETIRED by AWS; you can no longer
   submit to it.** It stays in this ladder because its reasoning is the most transferable part:
