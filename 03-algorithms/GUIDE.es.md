@@ -369,8 +369,8 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
     {
       "id": "mix-algo-maxcut-qaoa-or-grover",
       "q": "Tienes un problema MaxCut de 12 nodos y una QPU con error notable en las puertas de dos cúbits. ¿Buscas entre todas las cadenas de bits con Grover o ejecutas QAOA? ¿Qué de la sección de hardware lo decide?",
-      "hint": "Estima cuántas iteraciones de Grover necesitan 12 cúbits y qué tan profunda es cada una. Luego compáralo con un circuito cuya profundidad eliges tú.",
-      "a": "QAOA. Su profundidad la fija el número de capas que eliges, así que puede mantenerse dentro de lo que el dispositivo puede ejecutar, y el optimizador clásico absorbe parte del ruido. Grover sobre 4,096 cadenas de bits necesita unas 50 iteraciones de un oráculo profundo, mucha más profundidad de la que sobrevive un dispositivo ruidoso."
+      "hint": "Estima cuántas iteraciones de Grover necesitan 12 cúbits y qué tan profunda es cada una. Recuerda que cada corte tiene una imagen especular con el mismo valor. Luego compáralo con un circuito cuya profundidad eliges tú.",
+      "a": "QAOA. Su profundidad la fija el número de capas que eliges, así que puede mantenerse dentro de lo que el dispositivo puede ejecutar, y el optimizador clásico absorbe parte del ruido. Grover sobre 4,096 cadenas de bits necesita decenas de iteraciones de un oráculo profundo (unas 35 cuando hay dos cadenas óptimas, como siempre ocurre con un corte y su imagen especular), mucha más profundidad de la que sobrevive un dispositivo ruidoso."
     }
   ]
 }

@@ -46,10 +46,11 @@ Desde la raíz del repositorio:
 python -m venv .venv
 source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install numpy matplotlib jupyterlab ipywidgets
+pip install -e . --no-deps   # pone el lib/ del curso en la ruta; no instala nada más
 jupyter lab 00-prereqs/notebooks
 ```
 
-Eso es toda la configuración. Sin `make setup`, sin credenciales de AWS, sin roles de IAM. Esos llegan más adelante en `02-hardware`.
+Eso es toda la configuración. La tercera línea hace importable el `lib/` del propio repositorio: ahí viven las comprobaciones de los ejercicios, y sin ella cada celda de comprobación se detiene con `No module named 'lib'`. Sin `make setup`, sin credenciales de AWS, sin roles de IAM. Esos llegan más adelante en `02-hardware`.
 
 ---
 

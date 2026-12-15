@@ -319,9 +319,9 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
     },
     {
       "id": "mix-chem-measuring-xx",
-      "q": "El hamiltoniano de H2 es una suma de cadenas de Pauli como `ZZ` y `XX`. Un dispositivo solo mide en la base computacional. ¿Qué añades al circuito para medir un término `XX`? ¿Por qué una sola ejecución no puede darte todos los términos?",
+      "q": "Un hamiltoniano molecular es una suma de cadenas de Pauli como `ZI` y `XX`. Un dispositivo solo mide en la base computacional. ¿Qué añades al circuito para medir un término `XX`? ¿Por qué una sola configuración de medición no puede darte a la vez `ZI` y `XX`?",
       "hint": "Fundamentos: ¿qué puerta lleva la base X a la base Z? Luego pregúntate si un cúbit puede leerse en dos bases distintas en el mismo shot.",
-      "a": "Añade una `H` a cada cúbit justo antes de la medición, lo que rota la base X hacia la base computacional. Un cúbit se lee en una sola base por shot, así que `ZZ` y `XX` necesitan rotaciones finales distintas y por tanto ejecuciones separadas. Las cadenas que comparten base pueden agruparse y medirse juntas."
+      "a": "Añade una `H` a cada cúbit justo antes de la medición, lo que rota la base X hacia la base computacional. Un cúbit se lee en una sola base por shot. `ZI` necesita leer el primer cúbit en Z y `XX` necesita leerlo en X, y esas dos no conmutan, así que requieren ejecuciones separadas. Las cadenas que conmutan pueden agruparse y medirse en una sola configuración."
     },
     {
       "id": "mix-chem-ansatz-two-risks",
@@ -355,7 +355,7 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 6. **`notebooks/06-active-space.ipynb`** — Demuestra la selección de espacio activo: el espacio completo de H2O necesitaría 14 qubits; el espacio activo reduce a 4-8. Usa PySCF CASCI para validar la elección del espacio activo.
 
-7. **`notebooks/07-excited-states.ipynb`** — Implementa SSVQE (Subspace-Search VQE) para encontrar el primer estado excitado de H2. Compara con la energía exacta del estado excitado.
+7. **`notebooks/07-excited-states.ipynb`** — Implementa SSVQE (Subspace-Search VQE) para encontrar los dos autovalores del hamiltoniano reducido de H2: la energía fundamental y la energía excitada del mismo sector de simetría. Compara con la diagonalización exacta.
 
 8. **`notebooks/08-hybrid-chemistry-job.ipynb`** — Empaqueta VQE como un Braket Hybrid Job. Escanea longitudes de enlace en paralelo. Usa checkpointing para barridos grandes de parámetros. Flujo de química en producción.
 
