@@ -203,7 +203,9 @@ There is a sharper way to say "basis matters" than pictures: numbers. Score ever
 for outcome 0 and $-1$ for outcome 1, and the long-run average of that score is the
 **expectation value** $\langle Z_0 \rangle$ — for $\ket{+}$, the 50/50 split averages to
 exactly 0. But an expectation is always *of some observable*, and nothing forces you to ask
-about Z. Ask $\ket{+}$ about the X axis instead:
+about Z. Measuring along X works the same way with a different pair of outcomes: score $+1$
+when the qubit is found in $\ket{+}$ (pointing along $+X$) and $-1$ when it is found in
+$\ket{-}$. Ask $\ket{+}$ about the X axis:
 
 ```qexpect
 {
@@ -211,7 +213,7 @@ about Z. Ask $\ket{+}$ about the X axis instead:
   "prompt": "For |+⟩ = H|0⟩, the Z-basis histogram splits 50/50, so ⟨Z₀⟩ = 0. What is the expectation value ⟨X₀⟩ for the same state?",
   "program": "H 0",
   "observable": "X 0",
-  "hint": "|+⟩ points along the +X axis of the Bloch sphere — it is the +1 eigenstate of X, so an X measurement returns +1 on every shot and the long-run average is exactly +1. The trap: a state that looks maximally random in the Z basis can be perfectly certain in another basis. The observable you ask about matters as much as the state."
+  "hint": "|+⟩ points along the +X axis of the Bloch sphere — it is exactly the state an X measurement scores +1, so an X measurement returns +1 on every shot and the long-run average is exactly +1. The trap: a state that looks maximally random in the Z basis can be perfectly certain in another basis. The observable you ask about matters as much as the state."
 }
 ```
 

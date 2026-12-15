@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-15-exercise-traps",
+    shipped: "2026-12-15",
+    kind: "fixed",
+    title: "Six exercise traps removed",
+    body: "Six places where an exercise or question could trip you up for no good reason are fixed. In Foundations, the Bell-state recipes now list their gates in the order you apply them, the note on what a two-basis check proves no longer calls it a Bell test, and the question about measuring along X now says how an X measurement is scored. In Algorithms, the first amplitude-estimation exercise warns you not to overwrite the values the next two exercises use, and the four-qubit Grover exercise says up front that it needs a construction the notebook has not built, and that plain arithmetic is also accepted. In Quantum ML, the kernels exercise gives a dataset geometry that works, and its check no longer blames your variable names when the geometry is the cause.",
+  },
+  {
     id: "2026-12-14-walkthrough-corrections",
     shipped: "2026-12-14",
     kind: "fixed",

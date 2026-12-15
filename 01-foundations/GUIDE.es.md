@@ -203,7 +203,9 @@ Hay una forma más afilada de decir «la base importa» que con dibujos: número
 por el resultado 0 y $-1$ por el resultado 1, y el promedio a largo plazo de ese puntaje es el
 **valor esperado** $\langle Z_0 \rangle$ — para $\ket{+}$, la división 50/50 promedia
 exactamente 0. Pero un valor esperado es siempre *de algún observable*, y nada te obliga a preguntar
-sobre Z. Pregúntale a $\ket{+}$ sobre el eje X en su lugar:
+sobre Z. Medir a lo largo de X funciona igual con otro par de resultados: puntúa $+1$
+cuando el cúbit se encuentra en $\ket{+}$ (apuntando hacia $+X$) y $-1$ cuando se encuentra en
+$\ket{-}$. Pregúntale a $\ket{+}$ sobre el eje X:
 
 ```qexpect
 {
@@ -211,7 +213,7 @@ sobre Z. Pregúntale a $\ket{+}$ sobre el eje X en su lugar:
   "prompt": "Para |+⟩ = H|0⟩, el histograma en la base Z se parte 50/50, así que ⟨Z₀⟩ = 0. ¿Cuál es el valor esperado ⟨X₀⟩ para el mismo estado?",
   "program": "H 0",
   "observable": "X 0",
-  "hint": "|+⟩ apunta a lo largo del eje +X de la esfera de Bloch — es el autoestado +1 de X, así que una medición de X devuelve +1 en cada shot y el promedio a largo plazo es exactamente +1. La trampa: un estado que se ve máximamente aleatorio en la base Z puede ser perfectamente cierto en otra base. El observable por el que preguntas importa tanto como el estado."
+  "hint": "|+⟩ apunta a lo largo del eje +X de la esfera de Bloch — es exactamente el estado que una medición de X puntúa con +1, así que una medición de X devuelve +1 en cada shot y el promedio a largo plazo es exactamente +1. La trampa: un estado que se ve máximamente aleatorio en la base Z puede ser perfectamente cierto en otra base. El observable por el que preguntas importa tanto como el estado."
 }
 ```
 

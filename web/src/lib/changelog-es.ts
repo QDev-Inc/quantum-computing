@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-15-exercise-traps": {
+    title: "Seis trampas de ejercicios eliminadas",
+    body: "Se corrigieron seis lugares donde un ejercicio o una pregunta podía hacerte tropezar sin motivo. En Fundamentos, las recetas de los estados de Bell ahora listan sus puertas en el orden en que se aplican, la nota sobre lo que prueba una comprobación en dos bases ya no la llama prueba de Bell, y la pregunta sobre medir a lo largo de X ahora dice cómo se puntúa una medición de X. En Algoritmos, el primer ejercicio de estimación de amplitud advierte que no sobrescribas los valores que usan los dos ejercicios siguientes, y el ejercicio de Grover de cuatro cúbits avisa desde el principio que necesita una construcción que el notebook no ha hecho, y que también se acepta la aritmética directa. En QML, el ejercicio de kernels da una geometría de datos que funciona, y su comprobación ya no culpa a los nombres de tus variables cuando la causa es la geometría.",
+  },
   "2026-12-14-walkthrough-corrections": {
     title: "Cinco errores de enseñanza corregidos",
     body: "Una lectura completa del curso encontró cinco lugares donde una lección enseñaba algo incorrecto o no se podía seguir, y están corregidos. La configuración local de las dos secciones iniciales ahora incluye la línea que hace funcionar las comprobaciones de ejercicios en tu propia máquina. En Algoritmos, el ejercicio de estimación de amplitud ahora dice que, con un esquema fijo, más shots mejoran el error como uno sobre la raíz cuadrada de los shots. En QML, el notebook del hybrid job ahora calcula el gradiente de la pérdida con la regla de la cadena. En Química cuántica, los notebooks del H2 reducido ya no llaman primer estado excitado al nivel superior, y la comparación de ansatz ahora muestra que el circuito genérico mejora con más pasos y cuenta el trabajo que cuesta. También se corrigieron tres respuestas de Práctica mixta.",
