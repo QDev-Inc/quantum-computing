@@ -230,7 +230,7 @@ Las demás mitigaciones siguen la misma lógica: mantén las funciones de costo 
 
 ## El tooling: PennyLane + Braket
 
-PennyLane es el framework que hace todo esto diferenciable en Braket — maneja gradientes por parameter-shift en hardware, backprop en simuladores, una biblioteca de optimizadores y cambio de dispositivo en una línea:
+PennyLane es el framework que hace todo esto diferenciable en Braket — maneja gradientes por parameter-shift en dispositivos de Braket y en hardware, backprop en el simulador propio de PennyLane, una biblioteca de optimizadores y cambio de dispositivo en una línea:
 
 ```python
 import pennylane as qml
@@ -252,7 +252,7 @@ def circuit(params, x):
     return qml.expval(qml.PauliZ(0))
 ```
 
-PennyLane maneja diferenciación automática (parameter-shift en QPU, backprop en simulador), una biblioteca de optimizadores (descenso por gradiente, Adam, QNG), cambio de dispositivo en una línea (local → SV1 → QPU) e integración con PyTorch, TensorFlow y JAX.
+PennyLane maneja diferenciación automática (parameter-shift en dispositivos de Braket y QPU, backprop en `default.qubit` de PennyLane), una biblioteca de optimizadores (descenso por gradiente, Adam, QNG), cambio de dispositivo en una línea (local → SV1 → QPU) e integración con PyTorch, TensorFlow y JAX.
 
 En el simulador local esos gradientes son gratis; un simulador gestionado (SV1) los mide por minuto. En una QPU, cada evaluación de parameter-shift es una tarea facturada — y un bucle de entrenamiento multiplica ese medidor rápido. Cotiza un solo paso de gradiente antes de creer que entrenar en hardware es casual:
 

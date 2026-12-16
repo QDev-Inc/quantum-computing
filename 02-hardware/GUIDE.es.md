@@ -143,8 +143,9 @@ cada una en un punto distinto del espacio.
 cúbits se codifican en sus niveles de energía y las compuertas se impulsan con pulsos láser. Braket
 lleva dos máquinas *Forte* de 36 cúbits: **Forte Enterprise 1** (Basilea), que está en línea, y
 **Forte 1** (Maryland), que está fuera de línea por mantenimiento mientras se escribe esto. Su
-predecesor *Aria* (25 cúbits) está retirado para siempre. Las compuertas nativas son GPi, GPi2 y el
-entrelazador Mølmer–Sørensen (MS). Su superpoder es la **conectividad
+predecesor *Aria* (25 cúbits) está retirado para siempre. Las compuertas nativas de Forte son GPi, GPi2 y el
+entrelazador ZZ. (El entrelazador de Aria era la compuerta Mølmer–Sørensen, MS; las dos
+difieren solo en rotaciones de un cúbit.) Su superpoder es la **conectividad
 todo-a-todo** (sin impuesto de SWAP) y alta fidelidad (un cúbit >99.5 %, dos cúbits >97 %) con
 coherencia medida en *segundos*. El costo: compuertas lentas a escala de microsegundos y menos
 cúbits. Ideal para circuitos donde la conectividad y la fidelidad importan más que la velocidad
@@ -248,8 +249,8 @@ cada uno una defensa contra desperdiciar tiempo y dinero en hardware real:
   depuración.
 - **SV1** (vector de estado, hasta 34 cúbits, $0.075/min) — exacto, administrado, para validar
   algoritmos a una escala que tu laptop no puede sostener.
-- **DM1** (matriz de densidad, hasta 17 cúbits, $0.075/min) — el único simulador que modela
-  **ruido**. Aquí estudias el decaimiento que viste arriba antes de pagarle a una máquina real para
+- **DM1** (matriz de densidad, hasta 17 cúbits, $0.075/min) — el único simulador *gestionado* que modela
+  **ruido**. En local, el `LocalSimulator("braket_dm")` del SDK real ejecuta los mismos canales de ruido gratis en alrededor de una docena de cúbits; no forma parte del kernel del navegador, y por eso los notebooks modelan el ruido en NumPy. Aquí estudias el decaimiento que viste arriba antes de pagarle a una máquina real para
   que te lo muestre.
 - **TN1** (red de tensores, hasta ~50 cúbits, $0.275/min) — **RETIRADO por AWS; ya no puedes
   enviarle nada.** Sigue en esta escalera porque su razonamiento es la parte más transferible: el

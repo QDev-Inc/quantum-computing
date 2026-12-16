@@ -153,7 +153,7 @@ $$
 \expval{\psi(\theta)|H|\psi(\theta)} \ge E_{\text{ground}}
 $$
 
-The expected energy of any state you can prepare is an upper bound on the true ground energy. You can never measure below the floor — you can only get closer to it. So VQE turns ground-state finding into optimization: prepare a parameterized state on the quantum computer, measure $\expval{H}$, hand the number to a classical optimizer, adjust $\theta$, repeat. The quantum device does the part it is good at (holding and measuring an exponential state); the classical optimizer does the part it is good at (nudging a few knobs downhill).
+The expected energy of any state you can prepare is an upper bound on the true ground energy. The true expectation value never falls below the floor — an optimizer can only get closer to it. (A finite-shot estimate can land below by sampling error.) So VQE turns ground-state finding into optimization: prepare a parameterized state on the quantum computer, measure $\expval{H}$, hand the number to a classical optimizer, adjust $\theta$, repeat. The quantum device does the part it is good at (holding and measuring an exponential state); the classical optimizer does the part it is good at (nudging a few knobs downhill).
 
 ```qcard
 {"id":"chem-vqe-variational-bound","prompt":"What variational-principle fact lets VQE turn ground-state finding into a minimization problem?","answer":"For any trial state, the expected energy `<psi|H|psi>` is an upper bound on the true ground energy `E_ground` — you can never measure below the floor, only approach it. So VQE prepares a parameterized state, measures `<H>`, and lets a classical optimizer push that bound down."}

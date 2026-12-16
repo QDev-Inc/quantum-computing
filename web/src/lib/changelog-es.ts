@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-15-facts-corrected": {
+    title: "Diez datos corregidos en Hardware, QML, Química y Hybrid Jobs",
+    body: "Diez afirmaciones de hecho en cuatro secciones eran incorrectas o estaban desactualizadas, y están corregidas. Hardware: la compuerta de entrelazamiento nativa de IonQ Forte es ZZ, el simulador local gratuito de matriz de densidad puede modelar ruido igual que DM1, y un SWAP se cuenta como tres compuertas nativas de dos cúbits en todas partes, lo que lleva el ejemplo de enrutamiento a 19 compuertas. QML: los dispositivos de Braket calculan gradientes por parameter-shift, incluido el local. Química cuántica: una energía medida con un número finito de shots puede quedar por debajo del piso exacto, y la escalera de CNOT es el costo de aplicar una cadena de Pauli en un circuito. Hybrid Jobs: el ejemplo de PennyLane necesita unas 6,000 tareas en una QPU, las tareas dentro de un job pagan las tarifas habituales, la tasa de aprendizaje llega por get_hyperparameters(), y la comprobación de parada temprana ya no se llama stopping condition.",
+  },
   "2026-12-14-walkthrough-corrections": {
     title: "Cinco errores de enseñanza corregidos",
     body: "Una lectura completa del curso encontró cinco lugares donde una lección enseñaba algo incorrecto o no se podía seguir, y están corregidos. La configuración local de las dos secciones iniciales ahora incluye la línea que hace funcionar las comprobaciones de ejercicios en tu propia máquina. En Algoritmos, el ejercicio de estimación de amplitud ahora dice que, con un esquema fijo, más shots mejoran el error como uno sobre la raíz cuadrada de los shots. En QML, el notebook del hybrid job ahora calcula el gradiente de la pérdida con la regla de la cadena. En Química cuántica, los notebooks del H2 reducido ya no llaman primer estado excitado al nivel superior, y la comparación de ansatz ahora muestra que el circuito genérico mejora con más pasos y cuenta el trabajo que cuesta. También se corrigieron tres respuestas de Práctica mixta.",

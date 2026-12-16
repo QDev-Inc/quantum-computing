@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-15-facts-corrected",
+    shipped: "2026-12-15",
+    kind: "fixed",
+    title: "Ten facts corrected in Hardware, Quantum ML, Chemistry and Hybrid Jobs",
+    body: "Ten statements of fact across four sections were wrong or out of date, and are corrected. Hardware: IonQ Forte's native entangling gate is ZZ, the free local density-matrix simulator can model noise as well as DM1, and a SWAP is counted as three native two-qubit gates everywhere, which makes the routing example cost 19 gates. Quantum ML: Braket devices take gradients by parameter-shift, including the local one. Quantum Chemistry: an energy measured with a finite number of shots can land below the exact floor, and the CNOT ladder is the cost of applying a Pauli string in a circuit. Hybrid Jobs: the PennyLane example needs about 6,000 tasks on a QPU, tasks inside a job pay the usual rates, a learning rate arrives through get_hyperparameters(), and the early-stop check is no longer called a stopping condition.",
+  },
+  {
     id: "2026-12-14-walkthrough-corrections",
     shipped: "2026-12-14",
     kind: "fixed",
