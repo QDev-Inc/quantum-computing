@@ -7,14 +7,49 @@ Usage as a Hybrid Job:
         hyperparameters={"n_layers": "2", "n_shots": "1000", "maxiter": "100"},
         ...
     )
+
+Hyperparameters (all optional, all arrive as strings):
+    n_layers          QAOA depth p (default 2)
+    n_shots           shots per circuit (default 1000)
+    maxiter           optimizer evaluations (default 100)
+    checkpoint_every  save a checkpoint every N evaluations (default 10)
+    seed              seed for the starting angles (default: unseeded)
+    resume_from       NAME of an earlier job to continue from. Create the new job
+                      with copy_checkpoints_from_job=<that job's ARN> as well.
+
+It follows the job contract the section's notebooks teach: hyperparameters come
+from get_hyperparameters(), the device from AMZN_BRAKET_DEVICE_ARN, and a resumed
+job loads the EARLIER job's checkpoint by name.
 """
 
 import os
 import json
 import numpy as np
 from braket.circuits import Circuit
-from braket.jobs import save_job_result, load_job_checkpoint
+from braket.jobs import (
+    get_hyperparameters,
+    load_job_checkpoint,
+    save_job_checkpoint,
+    save_job_result,
+)
 from braket.jobs.metrics import log_metric
+
+
+def job_device():
+    """The device this job was created with.
+
+    Braket puts the job's device in AMZN_BRAKET_DEVICE_ARN. A real device has an
+    ARN ("arn:aws:braket:..."); a local run, and a SimulatedJob, pass a "local:..."
+    name or nothing, and those get the free LocalSimulator.
+    """
+    arn = os.environ.get("AMZN_BRAKET_DEVICE_ARN", "")
+    if arn.startswith("arn:"):
+        from braket.aws import AwsDevice
+
+        return AwsDevice(arn)
+    from braket.devices import LocalSimulator
+
+    return LocalSimulator()
 
 
 def qaoa_circuit(graph_edges, n_qubits, gammas, betas):
@@ -50,11 +85,19 @@ def maxcut_cost(bitstring, graph_edges):
 
 
 def main():
-    # Load hyperparameters
-    hp = json.loads(os.environ.get("AMZN_BRAKET_HP", "{}"))
-    n_layers = int(hp.get("n_layers", 2))
-    n_shots = int(hp.get("n_shots", 1000))
-    maxiter = int(hp.get("maxiter", 100))
+    # Hyperparameters arrive as strings, through the file Braket names in
+    # AMZN_BRAKET_HP_FILE. get_hyperparameters() reads it.
+    hp = get_hyperparameters()
+    n_layers = int(hp.get("n_layers", "2"))
+    n_shots = int(hp.get("n_shots", "1000"))
+    maxiter = int(hp.get("maxiter", "100"))
+    checkpoint_every = int(hp.get("checkpoint_every", "10"))
+    resume_from = hp.get("resume_from")  # the EARLIER job's name, if any
+    if n_layers < 1:
+        raise ValueError(f"hyperparameter n_layers must be >= 1, got {n_layers}")
+    if n_shots < 1:
+        raise ValueError(f"hyperparameter n_shots must be >= 1, got {n_shots}")
+    rng = np.random.default_rng(int(hp["seed"])) if "seed" in hp else np.random.default_rng()
 
     # Load graph from input (or use default)
     input_dir = os.environ.get("AMZN_BRAKET_INPUT_DIR", "")
@@ -70,48 +113,41 @@ def main():
         graph_edges = [(0, 1), (1, 2), (0, 2)]
         n_qubits = 3
 
-    # Setup device
-    device_arn = os.environ.get("AMZN_BRAKET_DEVICE_ARN", None)
-    if device_arn:
-        from braket.aws import AwsDevice
+    device = job_device()
 
-        device = AwsDevice(device_arn)
+    # Resume from the earlier job's last checkpoint, or start fresh. A fresh job
+    # has no checkpoint to load, and load_job_checkpoint would raise on it.
+    if resume_from:
+        state = load_job_checkpoint(resume_from)
+        params = np.array(state["params"])
+        evaluations_done = int(state["evaluations"])
+        print(f"Resumed from {resume_from} after {evaluations_done} evaluations")
     else:
-        from braket.devices import LocalSimulator
-
-        device = LocalSimulator()
-
-    # Check for checkpoint
-    checkpoint = load_job_checkpoint()
-    if checkpoint:
-        params = np.array(checkpoint["params"])
-    else:
-        params = np.random.uniform(0, np.pi, size=2 * n_layers)
+        params = rng.uniform(0, np.pi, size=2 * n_layers)
+        evaluations_done = 0
+        print("No job to resume from; starting fresh")
+    if len(params) != 2 * n_layers:
+        raise ValueError(
+            f"the checkpoint holds {len(params)} angles but n_layers={n_layers} needs {2 * n_layers}"
+        )
 
     # Optimization loop
     from scipy.optimize import minimize
 
     best_cost = float("inf")
     best_params = params.copy()
+    evaluations = evaluations_done
 
     def cost_fn(params):
-        nonlocal best_cost, best_params
+        nonlocal best_cost, best_params, evaluations
         gammas = params[:n_layers]
         betas = params[n_layers:]
 
         circuit = qaoa_circuit(graph_edges, n_qubits, gammas, betas)
 
-        if hasattr(device, "run"):
-            s3 = (os.environ.get("AMZN_BRAKET_OUT_S3_BUCKET", ""), "jobs")
-            try:
-                task = device.run(circuit, s3_destination_folder=s3, shots=n_shots)
-                result = task.result()
-            except Exception:
-                from braket.devices import LocalSimulator
-
-                result = LocalSimulator().run(circuit, shots=n_shots).result()
-        else:
-            result = device.run(circuit, shots=n_shots).result()
+        # No fallback to another device: if the chosen device fails, the job
+        # should fail loudly, not finish on a simulator and report it as hardware.
+        result = device.run(circuit, shots=n_shots).result()
 
         # Compute expected MaxCut cost
         counts = result.measurement_counts
@@ -125,15 +161,22 @@ def main():
             best_cost = neg_cost
             best_params = params.copy()
 
-        log_metric(metric_name="maxcut_value", value=expected_cost)
+        log_metric(metric_name="maxcut_value", value=expected_cost, iteration_number=evaluations)
+        evaluations += 1
+        if evaluations % checkpoint_every == 0:
+            # Named after THIS job; a later job resumes with resume_from=<this job's name>.
+            save_job_checkpoint({"evaluations": evaluations, "params": best_params.tolist()})
         return neg_cost
 
-    minimize(cost_fn, params, method="COBYLA", options={"maxiter": maxiter})
+    remaining = max(maxiter - evaluations_done, 1)
+    minimize(cost_fn, params, method="COBYLA", options={"maxiter": remaining})
 
     # Save results
     gammas = best_params[:n_layers]
     betas = best_params[n_layers:]
     final_circuit = qaoa_circuit(graph_edges, n_qubits, gammas, betas)
+    # The read-out of the best angles is sampled on the free local simulator, so the
+    # job does not pay for one more large batch on the device.
     from braket.devices import LocalSimulator
 
     final_result = LocalSimulator().run(final_circuit, shots=n_shots * 10).result()
@@ -147,6 +190,7 @@ def main():
             "best_partition": best_bitstring,
             "n_edges": len(graph_edges),
             "graph_edges": graph_edges,
+            "evaluations": evaluations,
         }
     )
 

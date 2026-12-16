@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-16-job-scripts-follow-the-contract": {
+    title: "Los scripts de Hybrid Jobs ahora usan los ajustes que les pasas",
+    body: "Los tres scripts de job de la sección Hybrid Jobs (QAOA MaxCut, química con VQE y entrenamiento de QML) ignoraban todos los ajustes que les pasabas y corrían con sus valores por defecto, porque leían sus ajustes de un lugar donde Braket nunca escribe. Dos de ellos además se detenían con un error en cualquier job nuevo, y el script de QAOA fallaba en un dispositivo local. Ahora leen los ajustes como enseñan los notebooks, eligen su dispositivo de la misma manera, guardan checkpoints y reanudan desde un job anterior cuando les das su nombre. El script de QML ya no necesita scikit-learn para su conjunto de datos incorporado.",
+  },
   "2026-12-15-exercise-traps": {
     title: "Seis trampas de ejercicios eliminadas",
     body: "Se corrigieron seis lugares donde un ejercicio o una pregunta podía hacerte tropezar sin motivo. En Fundamentos, las recetas de los estados de Bell ahora listan sus puertas en el orden en que se aplican, la nota sobre lo que prueba una comprobación en dos bases ya no la llama prueba de Bell, y la pregunta sobre medir a lo largo de X ahora dice cómo se puntúa una medición de X. En Algoritmos, el primer ejercicio de estimación de amplitud advierte que no sobrescribas los valores que usan los dos ejercicios siguientes, y el ejercicio de Grover de cuatro cúbits avisa desde el principio que necesita una construcción que el notebook no ha hecho, y que también se acepta la aritmética directa. En QML, el ejercicio de kernels da una geometría de datos que funciona, y su comprobación ya no culpa a los nombres de tus variables cuando la causa es la geometría.",
