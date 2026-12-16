@@ -57,6 +57,8 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     kind: "fixed",
     title: "Six exercise traps removed",
     body: "Six places where an exercise or question could trip you up for no good reason are fixed. In Foundations, the Bell-state recipes now list their gates in the order you apply them, the note on what a two-basis check proves no longer calls it a Bell test, and the question about measuring along X now says how an X measurement is scored. In Algorithms, the first amplitude-estimation exercise warns you not to overwrite the values the next two exercises use, and the four-qubit Grover exercise says up front that it needs a construction the notebook has not built, and that plain arithmetic is also accepted. In Quantum ML, the kernels exercise gives a dataset geometry that works, and its check no longer blames your variable names when the geometry is the cause.",
+  },
+  {
     id: "2026-12-15-facts-corrected",
     shipped: "2026-12-15",
     kind: "fixed",
