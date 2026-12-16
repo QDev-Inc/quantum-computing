@@ -135,15 +135,21 @@ def test_qml_runs_fresh_then_resumes():
 
 def test_vqe_runs_and_honours_its_hyperparameters():
     pytest.importorskip("openfermionpyscf", reason="the chemistry extras build the Hamiltonian")
-    job, _ = run_job(
-        "vqe_chemistry_job.py",
-        {"molecule": "H2", "n_layers": "1", "maxiter": "3", "n_shots": "100", "seed": "1"},
-    )
-    assert job.state() == "COMPLETED", job.metadata()
-    result = job.result()
+    # One layer on H2's four qubits is 8 angles. COBYLA needs at least n + 2 = 10
+    # evaluations to build its first model whatever maxiter says, so the two budgets
+    # below sit above that floor and far below the script's default of 100.
+    hp = {"molecule": "H2", "n_layers": "1", "n_shots": "100", "seed": "1"}
+    short, _ = run_job("vqe_chemistry_job.py", {**hp, "maxiter": "12"})
+    assert short.state() == "COMPLETED", short.metadata()
+    result = short.result()
     assert result["n_qubits"] == 4
     assert len(result["optimal_params"]) == 1 * 4 * 2, "n_layers was ignored"
-    assert len(logged(job, "energy")) <= 3 + 1, "maxiter was ignored"
+    short_evaluations = len(logged(short, "energy"))
+    assert 10 <= short_evaluations <= 12, "maxiter was ignored"
+
+    longer, _ = run_job("vqe_chemistry_job.py", {**hp, "maxiter": "20"})
+    assert longer.state() == "COMPLETED", longer.metadata()
+    assert short_evaluations < len(logged(longer, "energy")) <= 20, "maxiter was ignored"
 
 
 def test_vqe_rejects_a_bad_hyperparameter_before_doing_any_work():
