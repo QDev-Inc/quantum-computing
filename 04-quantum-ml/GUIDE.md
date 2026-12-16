@@ -287,7 +287,7 @@ plateaus are *the* reason "just make it bigger" fails in QML.
 ## The tooling: PennyLane + Braket
 
 PennyLane is the framework that makes all of this differentiable on Braket — it handles
-parameter-shift gradients on hardware, backprop on simulators, an optimizer library, and one-line
+parameter-shift gradients on Braket devices and hardware, backprop on PennyLane's own simulator, an optimizer library, and one-line
 device switching:
 
 ```python
@@ -310,7 +310,7 @@ def circuit(params, x):
     return qml.expval(qml.PauliZ(0))
 ```
 
-PennyLane handles automatic differentiation (parameter-shift on QPU, backprop on simulator), an
+PennyLane handles automatic differentiation (parameter-shift on Braket devices and QPUs, backprop on PennyLane's `default.qubit`), an
 optimizer library (gradient descent, Adam, QNG), one-line device switching (local → SV1 → QPU), and
 integration with PyTorch, TensorFlow, and JAX.
 

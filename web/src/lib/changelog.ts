@@ -57,6 +57,11 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     kind: "fixed",
     title: "Six exercise traps removed",
     body: "Six places where an exercise or question could trip you up for no good reason are fixed. In Foundations, the Bell-state recipes now list their gates in the order you apply them, the note on what a two-basis check proves no longer calls it a Bell test, and the question about measuring along X now says how an X measurement is scored. In Algorithms, the first amplitude-estimation exercise warns you not to overwrite the values the next two exercises use, and the four-qubit Grover exercise says up front that it needs a construction the notebook has not built, and that plain arithmetic is also accepted. In Quantum ML, the kernels exercise gives a dataset geometry that works, and its check no longer blames your variable names when the geometry is the cause.",
+    id: "2026-12-15-facts-corrected",
+    shipped: "2026-12-15",
+    kind: "fixed",
+    title: "Ten facts corrected in Hardware, Quantum ML, Chemistry and Hybrid Jobs",
+    body: "Ten statements of fact across four sections were wrong or out of date, and are corrected. Hardware: IonQ Forte's native entangling gate is ZZ, the free local density-matrix simulator can model noise as well as DM1, and a SWAP is counted as three native two-qubit gates everywhere, which makes the routing example cost 19 gates. Quantum ML: Braket devices take gradients by parameter-shift, including the local one. Quantum Chemistry: an energy measured with a finite number of shots can land below the exact floor, and the CNOT ladder is the cost of applying a Pauli string in a circuit. Hybrid Jobs: the PennyLane example needs about 6,000 tasks on a QPU, tasks inside a job pay the usual rates, a learning rate arrives through get_hyperparameters(), and the early-stop check is no longer called a stopping condition.",
   },
   {
     id: "2026-12-14-walkthrough-corrections",
