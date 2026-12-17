@@ -60,6 +60,13 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     section: "06-hybrid-jobs",
   },
   {
+    id: "2026-12-16-words-match-numbers",
+    shipped: "2026-12-16",
+    kind: "fixed",
+    title: "Five notebooks whose text contradicted their output",
+    body: "Five notebooks said one thing while their own output showed another, and now the words match the numbers. In Quantum ML, the spread of a local measurement narrows as a circuit becomes more entangling, which is concentration and not coverage. The kernels exercise shows the two classes starting to look alike at high encoding depth, which the text now describes. The barren-plateaus notebook compares the shot-noise floor with the gradient it measured: at five qubits the gradient is still visible, and the notebook computes where it stops being so. In Quantum Chemistry, the LiH notebook says that Hartree-Fock already sits inside chemical accuracy in its small active space and that the generic circuit is slow, not stuck. The hybrid-job notebook's sanity check now compares two energies that agree, and checks that they do.",
+  },
+  {
     id: "2026-12-15-exercise-traps",
     shipped: "2026-12-15",
     kind: "fixed",
