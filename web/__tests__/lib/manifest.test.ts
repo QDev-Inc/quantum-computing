@@ -2,6 +2,7 @@ import {
   getManifestSections,
   isNotebookRunnable,
   getRepoUrl,
+  humanizeNotebook,
 } from "@/lib/manifest";
 
 describe("manifest", () => {
@@ -34,5 +35,22 @@ describe("manifest", () => {
     expect(getRepoUrl()).toBe(
       "https://github.com/QDev-Inc/quantum-computing"
     );
+  });
+
+  it("reads a notebook's number and name from its filename", () => {
+    expect(humanizeNotebook("03-multi-qubit-gates.ipynb")).toEqual({
+      index: "03",
+      label: "multi qubit gates",
+    });
+  });
+
+  it("accepts a letter after the number, for a notebook added between two others", () => {
+    // 03b-complex-numbers sits between 03 and 04 so that no shipped notebook
+    // had to be renamed. Its label must not keep the "03b-" prefix.
+    expect(humanizeNotebook("03b-complex-numbers.ipynb")).toEqual({
+      index: "03b",
+      label: "complex numbers",
+    });
+    expect(isNotebookRunnable("00-prereqs", "03b-complex-numbers.ipynb")).toBe(true);
   });
 });

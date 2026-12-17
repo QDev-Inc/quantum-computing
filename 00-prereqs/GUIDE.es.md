@@ -303,6 +303,11 @@ Completa estos notebooks en orden. Cada uno toma 20-40 minutos.
 3. **`notebooks/03-probability-and-measurement.ipynb`** — Distribuciones de probabilidad,
    muestreo, valores esperados, ley de los grandes números. La regla de Born se insinúa al final.
 
+   **`notebooks/03b-complex-numbers.ipynb`** — Números complejos a partir de la única regla
+   `i² = −1`: aritmética, magnitud y fase, la fórmula de Euler, y por qué una fase es
+   invisible para una sola medición pero decide lo que pasa cuando las amplitudes se suman.
+   Hazlo entre los notebooks 3 y 4.
+
 4. **`notebooks/04-what-is-a-qubit.ipynb`** — La metáfora de la moneda que gira, luego la
    definición formal. Construye `|0>`, `|1>`, `|+>`, `|->` como arreglos de NumPy. Calcula sus
    probabilidades de medición a mano.

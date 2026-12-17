@@ -30,6 +30,7 @@ EXPECTED_NOTEBOOKS = [
     "01-python-numpy-warmup.ipynb",
     "02-linear-algebra-for-quantum.ipynb",
     "03-probability-and-measurement.ipynb",
+    "03b-complex-numbers.ipynb",
     "04-what-is-a-qubit.ipynb",
     "05-dirac-notation-decoded.ipynb",
     "06-bloch-sphere-playground.ipynb",

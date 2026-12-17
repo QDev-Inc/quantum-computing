@@ -48,6 +48,7 @@ export const NOTEBOOKS = new Set([
   "00-prereqs/01-python-numpy-warmup",
   "00-prereqs/02-linear-algebra-for-quantum",
   "00-prereqs/03-probability-and-measurement",
+  "00-prereqs/03b-complex-numbers",
   "00-prereqs/04-what-is-a-qubit",
   "00-prereqs/05-dirac-notation-decoded",
   "00-prereqs/06-bloch-sphere-playground",
