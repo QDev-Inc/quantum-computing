@@ -85,9 +85,10 @@ def notebook_group(rel_path: str):
 
     Notebooks write files, and they write them RELATIVE to their own directory,
     because that is the working directory a learner has and the one nbclient
-    reproduces (``resources={"metadata": {"path": ...}}``). Four such writes
+    reproduces (``resources={"metadata": {"path": ...}}``). Three such writes
     ship today, all of them in 06-hybrid-jobs/notebooks/: first_job_entry.py,
-    results.json, vqe_monitored_job.py, and qml_job_src/qml_train.py. Each is
+    results.json and vqe_monitored_job.py. (06-pennylane-jobs wrote
+    qml_job_src/qml_train.py until 2026-12; it now writes to a temp folder.) Each is
     written by exactly ONE notebook under a name taken from that notebook's own
     lesson, so notebooks never collide with each other.
 

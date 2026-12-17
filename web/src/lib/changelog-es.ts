@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-17-second-pass-corrections": {
+    title: "Una segunda pasada de correcciones en todas las secciones",
+    body: "Una segunda pasada por todas las secciones corrigió unos sesenta problemas menores y los últimos cuatro mayores de la lectura completa del curso. Las listas de notebooks de cada lección ahora describen lo que hace cada notebook. Términos como ancilla, retroceso de fase, matriz de densidad y estado mixto se explican antes de usarse. Se corrigieron decenas de pequeños errores de aritmética, redacción y referencias cruzadas. Muchas comprobaciones de ejercicios ya no aceptan una respuesta que nunca se calculó, así que algunas piden ahora un valor más. Álgebra lineal da la razón real por la que la transpuesta de un producto invierte su orden. Los scripts de job dentro de los notebooks de QML y de Química cuántica ahora leen sus ajustes y reanudan desde un checkpoint como enseña la sección Hybrid Jobs. Dos ejercicios de Prerrequisitos usan un estado nuevo para no repetir una celda que acabas de ejecutar.",
+  },
   "2026-12-16-job-scripts-follow-the-contract": {
     title: "Los scripts de Hybrid Jobs ahora usan los ajustes que les pasas",
     body: "Los tres scripts de job de la sección Hybrid Jobs (QAOA MaxCut, química con VQE y entrenamiento de QML) ignoraban todos los ajustes que les pasabas y corrían con sus valores por defecto, porque leían sus ajustes de un lugar donde Braket nunca escribe. Dos de ellos además se detenían con un error en cualquier job nuevo, y el script de QAOA fallaba en un dispositivo local. Ahora leen los ajustes como enseñan los notebooks, eligen su dispositivo de la misma manera, guardan checkpoints y reanudan desde un job anterior cuando les das su nombre. El script de QML ya no necesita scikit-learn para su conjunto de datos incorporado.",

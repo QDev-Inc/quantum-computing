@@ -28,7 +28,7 @@ it fixes the feature space the model ever gets to see.** The main strategies:
   features.
 - **Angle encoding** — map each feature to a rotation: `|φ(x)⟩ = ⊗ᵢ RY(xᵢ)|0⟩`. One qubit per
   feature, hardware-efficient; the feature space is the surface of `n` Bloch spheres.
-- **Amplitude encoding** — pack `N` features into the `log₂N` amplitudes of `⌈log₂N⌉` qubits.
+- **Amplitude encoding** — pack `N` features into the `N` amplitudes of `⌈log₂N⌉` qubits.
   Exponentially compact, but `O(N)` gates to prepare. Note the workspace's Möttönen routine
   (`lib.ml.feature_maps.amplitude_encoding`) is the Ry-only case: it needs **non-negative**
   features and an **exact power-of-2** length, and raises otherwise. The explorer below shows the
@@ -235,7 +235,7 @@ The ansatz $U(\theta)$ is where the art lives. Common families:
 
 - **Hardware-efficient** — alternate single-qubit rotations with nearest-neighbor CNOTs. Shallow
   and device-friendly, but prone to the barren plateaus below.
-- **Strongly-entangling** — all-to-all entanglement between layers. More expressive, deeper.
+- **Strongly-entangling** — a ring of entanglers whose range changes from layer to layer. More expressive, deeper.
 - **Convolutional QNN** — local gates in a translationally-invariant pattern, à la CNNs; good for
   data with spatial structure.
 
@@ -252,7 +252,7 @@ $\langle Z_0\rangle$:
   "broken": { "program": "RY 0 0.7854\nRY 1 0.7854\nRY 2 0.7854\nCNOT 1 2\nCNOT 2 1" },
   "target": { "program": "RY 0 0.7854\nRY 1 0.7854\nRY 2 0.7854\nCNOT 0 1\nCNOT 1 2" },
   "allowedGates": ["RY", "CNOT"],
-  "hint": "Trace which qubits each CNOT touches: neither one involves qubit 0, so the readout qubit stays in a product state and ⟨Z₀⟩ is pinned at cos(π/4) ≈ 0.71 no matter what the other features do. Keep the three RY rotations and rebuild the chain from the readout qubit down: CNOT(0,1), then CNOT(1,2)."
+  "hint": "Trace which qubits each CNOT touches: neither one involves qubit 0, so the readout qubit stays in a product state and no later layer can steer the other features into ⟨Z₀⟩. Keep the three RY rotations and rebuild the chain from the readout qubit down: CNOT(0,1), then CNOT(1,2). ⟨Z₀⟩ itself reads the same straight after the fix; the entanglement pays off once another rotation layer follows."
 }
 ```
 
@@ -409,17 +409,17 @@ Every exercise so far sat under the heading that named its tool. These four do n
 
 ## Hands-On Exercises
 
-1. **`notebooks/01-data-encoding.ipynb`** — Implement angle, amplitude, and IQP encodings for the Iris dataset. Visualize the quantum states produced by each encoding. Compare qubit requirements and circuit depth.
+1. **`notebooks/01-data-encoding.ipynb`** — Implement angle, amplitude, and IQP encodings on a small hardcoded dataset and read out the exact state each prepares. Visualize the quantum states produced by each encoding. Compare qubit requirements and circuit depth.
 
-2. **`notebooks/02-quantum-kernels.ipynb`** — Build a quantum kernel using IQP encoding. Compute the kernel matrix for a 2D classification problem. Train a classical SVM with the quantum kernel. Compare to an RBF kernel.
+2. **`notebooks/02-quantum-kernels.ipynb`** — Build a quantum kernel using IQP encoding and read it exactly from the state vector. Check it is a valid similarity and that the sampled estimate matches within shot noise. Classify a 2D problem with a nearest-class-mean rule. Compare to an angle-encoding kernel.
 
-3. **`notebooks/03-variational-classifier.ipynb`** — Build a VQC for binary classification on a toy dataset (moons or circles). Train with parameter-shift gradients. Plot decision boundary evolution during training.
+3. **`notebooks/03-variational-classifier.ipynb`** — Build a VQC for binary classification on a toy dataset (two blobs). Compute parameter-shift gradients and verify them against a finite difference. Train with gradient descent and plot the learned decision boundary.
 
-4. **`notebooks/04-pennylane-braket.ipynb`** — Set up PennyLane with Braket backends. Define QNodes with automatic differentiation. Switch between local, SV1, and QPU devices. Use PennyLane optimizers (Adam, QNG).
+4. **`notebooks/04-pennylane-braket.ipynb`** — Set up PennyLane with Braket backends. Define QNodes with automatic differentiation and confirm the gradient against the parameter-shift rule by hand. Train a classifier with a PennyLane optimizer (Adam, gradient descent). Switch from `default.qubit` to `braket.local.qubit` with one string; the SV1 and QPU version is shown commented and never run.
 
-5. **`notebooks/05-qnn-architecture.ipynb`** — Compare hardware-efficient vs. strongly-entangling architectures. Measure expressibility and entangling capability. Train both on the same dataset and compare convergence.
+5. **`notebooks/05-qnn-architecture.ipynb`** — Compare product-rotation, hardware-efficient and strongly-entangling architectures. Implement the Meyer-Wallach entanglement measure and compare the average entanglement each ansatz produces over random parameters.
 
-6. **`notebooks/06-barren-plateaus.ipynb`** — Demonstrate barren plateaus: plot gradient variance vs. qubit count for random circuits. Then apply mitigations: local cost functions, identity initialization, layer-wise training. Show improved trainability.
+6. **`notebooks/06-barren-plateaus.ipynb`** — Demonstrate barren plateaus: plot gradient variance vs. qubit count for random circuits. Then contrast a global cost with a local one and watch the local cost keep its gradient for longer. The other mitigations (structured ansatz, identity initialization, layer-wise training) are described, not run.
 
 7. **`notebooks/07-hybrid-ml-job.ipynb`** — Package a QML training loop as a Braket Hybrid Job. Track training loss via CloudWatch metrics. Use checkpointing for long training runs. Demonstrate production QML workflow.
 

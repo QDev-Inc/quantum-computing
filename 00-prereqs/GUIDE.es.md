@@ -29,7 +29,7 @@ Al completar esta sección, serás capaz de:
 
 El resto del repositorio asume que puedes leer `|psi> = alpha|0> + beta|1>` y que sabes qué significa "unitaria". Este módulo asume que no, y enseña ambas cosas. Cada símbolo formal se introduce primero en lenguaje sencillo, luego se traduce a código NumPy y solo después se escribe en notación matemática.
 
-Cada notebook sigue la misma forma:
+El notebook 1 está organizado exactamente con esta forma. Los demás se organizan por tema, y todos terminan con la misma autoverificación:
 
 1. **Lenguaje sencillo** — la idea, sin matemática
 2. **Código primero** — la idea en NumPy
@@ -186,7 +186,7 @@ La notación de Dirac es solo NumPy compacto. Construiremos una tabla de traducc
 {"id":"prereq-inner-product-1","prompt":"En la traducción de Dirac a NumPy, ¿cómo escribes el producto interno `<a|b>`, y qué tipo de objeto produce?","answer":"Escríbelo como `a.conj() @ b`, que produce un solo número complejo."}
 ```
 
-Un sándwich construido a partir de esa tabla merece mención especial: `<psi|Z|psi>` — bra, matriz, ket — es cómo se escribe cada valor esperado en mecánica cuántica, y no es más que `psi.conj() @ Z @ psi`. Evalúalo para la moneda volteada:
+Un sándwich construido a partir de esa tabla merece mención especial: `<psi|Z|psi>` — bra, matriz, ket — es cómo se escribe cada valor esperado en mecánica cuántica, y no es más que `psi.conj() @ Z @ psi`, con `Z = np.array([[1, 0], [0, -1]])`. Evalúalo para la moneda volteada:
 
 ```qexpect
 {
@@ -214,7 +214,7 @@ Esa expresión merece una predicción propia. `<0|H|+> = 1` dice que aplicar `H`
 
 ### 6. Patio de juegos de la esfera de Bloch
 
-La esfera de Bloch es el modelo mental estándar para un solo cúbit. La haremos interactiva: arrastra los deslizadores de `theta` y `phi`, observa cómo se actualiza el estado, observa cómo se actualizan las probabilidades de medición predichas y ejecuta un experimento virtual para confirmar.
+La esfera de Bloch es el modelo mental estándar para un solo cúbit. La haremos interactiva: arrastra los deslizadores de `theta` y `phi`, observa cómo se actualiza el estado y observa cómo se actualizan las probabilidades de medición predichas.
 
 Este notebook es donde se consolida la intuición. Si te vas creyendo que
 
@@ -295,7 +295,7 @@ Un cierre capstone antes de irte. El Cuestionario de ubicación de abajo pregunt
 Completa estos notebooks en orden. Cada uno toma 20-40 minutos.
 
 1. **`notebooks/01-python-numpy-warmup.ipynb`** — Vectores, matrices, números complejos,
-   `np.dot`, `np.kron`, `@`. Todo en NumPy, aún sin quantum.
+   `np.kron`, `@`. Todo en NumPy, aún sin quantum.
 
 2. **`notebooks/02-linear-algebra-for-quantum.ipynb`** — Productos internos, normas,
    transpuesta conjugada, verificación de unitariedad, productos tensoriales. Verifica propiedades numéricamente.
@@ -312,7 +312,7 @@ Completa estos notebooks en orden. Cada uno toma 20-40 minutos.
    "piedra de Rosetta" al final.
 
 6. **`notebooks/06-bloch-sphere-playground.ipynb`** — Esfera de Bloch interactiva. Deslizadores
-   para `theta` y `phi`, barras de probabilidad en vivo, simulador de experimento virtual.
+   para `theta` y `phi`, barras de probabilidad en vivo.
 
 **Scripts:**
 

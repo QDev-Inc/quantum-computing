@@ -45,14 +45,15 @@ momentum_resumed_params = _momentum_run(N_ITERS, ckpt=_mom_ckpt)
 if os.path.exists(CKPT_PATH):
     os.remove(CKPT_PATH)
 
+twofail_failures = 0
 try:
     run_recoverable(N_ITERS, fail_at=8)
 except SimulatedFailure:
-    pass
+    twofail_failures += 1
 try:
     run_recoverable(N_ITERS, fail_at=15)
 except SimulatedFailure:
-    pass
+    twofail_failures += 1
 twofail_params, _twofail_best = run_recoverable(N_ITERS)
 """,
     3: """

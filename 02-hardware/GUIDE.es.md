@@ -250,7 +250,7 @@ cada uno una defensa contra desperdiciar tiempo y dinero en hardware real:
 - **SV1** (vector de estado, hasta 34 cúbits, $0.075/min) — exacto, administrado, para validar
   algoritmos a una escala que tu laptop no puede sostener.
 - **DM1** (matriz de densidad, hasta 17 cúbits, $0.075/min) — el único simulador *gestionado* que modela
-  **ruido**. En local, el `LocalSimulator("braket_dm")` del SDK real ejecuta los mismos canales de ruido gratis en alrededor de una docena de cúbits; no forma parte del kernel del navegador, y por eso los notebooks modelan el ruido en NumPy. Aquí estudias el decaimiento que viste arriba antes de pagarle a una máquina real para
+  **ruido**. Un vector de estado describe un único estado cuántico definido; una matriz de densidad también puede describir una mezcla probabilística de varios, llamada **estado mixto**, que es justo lo que produce el ruido. En local, el `LocalSimulator("braket_dm")` del SDK real ejecuta los mismos canales de ruido gratis en alrededor de una docena de cúbits; no forma parte del kernel del navegador, y por eso los notebooks modelan el ruido en NumPy. Aquí estudias el decaimiento que viste arriba antes de pagarle a una máquina real para
   que te lo muestre.
 - **TN1** (red de tensores, hasta ~50 cúbits, $0.275/min) — **RETIRADO por AWS; ya no puedes
   enviarle nada.** Sigue en esta escalera porque su razonamiento es la parte más transferible: el
@@ -463,7 +463,7 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
       "id": "mix-hard-more-shots-or-not",
       "q": "Tus resultados de GHZ en una QPU se alejan del ideal. Un colega dice: toma más shots. ¿Cuándo ayuda eso y cuándo no?",
       "hint": "Dos cosas distintas emborronan un histograma. Una se reduce al crecer el número de shots. La otra es igual en cada shot.",
-      "a": "Más shots reducen el ruido de muestreo, la dispersión estadística que cae como uno sobre la raíz cuadrada del número de shots. No hacen nada contra el error de puertas y de lectura, que sesga todos los shots por igual. Si un simulador sin ruido con los mismos shots coincide con el ideal, la diferencia es ruido del dispositivo, y la solución es un circuito más corto o mejores cúbits, no más shots."
+      "a": "Más shots reducen el ruido de muestreo, la dispersión estadística que cae como uno sobre la raíz cuadrada del número de shots. No hacen nada contra el error de puertas y de lectura, que desplaza la distribución de la que sale cada shot, así que promediar más shots converge hacia el histograma equivocado. Si un simulador sin ruido con los mismos shots coincide con el ideal, la diferencia es ruido del dispositivo, y la solución es un circuito más corto o mejores cúbits, no más shots."
     },
     {
       "id": "mix-hard-ghz-chain-or-fan",
@@ -485,17 +485,17 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 ## Ejercicios prácticos
 
-1. **`notebooks/01-device-discovery.ipynb`** — Usa `AwsDevice.get_devices()` para listar todo el hardware disponible. Inspecciona propiedades del dispositivo: cantidad de cúbits, compuertas nativas, conectividad, estado, profundidad de cola.
+1. **`notebooks/01-device-discovery.ipynb`** — Mira cómo `AwsDevice.get_devices()` lista todo el hardware disponible (se muestra, protegido tras una bandera). Lee sin conexión el esquema de propiedades de un dispositivo: cantidad de cúbits, compuertas nativas, conectividad, estado, profundidad de cola. Ejecuta un par de Bell en el simulador local.
 
-2. **`notebooks/02-ionq-exploration.ipynb`** — Envía un circuito simple a IonQ (o simúlalo localmente). Examina la descomposición en compuertas nativas. Compara resultados a lo largo de distintos conteos de disparos. (Advertencia de costo incluida en el notebook.)
+2. **`notebooks/02-ionq-exploration.ipynb`** — Construye las compuertas nativas de IonQ (GPi, GPi2 y la compuerta de entrelazamiento de iones atrapados) como matrices de NumPy y verifica sus propiedades. Compila una Hadamard en ellas de forma exacta. Mira lo que ahorra la conectividad todo-a-todo.
 
-3. **`notebooks/03-iqm-exploration.ipynb`** — Construye circuitos respetando la topología de vecinos más cercanos. Observa cómo el transpilador añade compuertas SWAP para interacciones no adyacentes. Compara la profundidad del circuito antes/después de la transpilación.
+3. **`notebooks/03-iqm-exploration.ipynb`** — Enruta una CNOT a lo largo de una cadena de vecinos más cercanos insertando compuertas SWAP. Demuestra que el circuito enrutado prepara el mismo estado. Compara la cantidad de compuertas de dos cúbits y la profundidad antes/después del enrutamiento.
 
-4. **`notebooks/04-quera-analog.ipynb`** — Define arreglos de átomos con `AnalogHamiltonianSimulation`. Configura campos de impulso (frecuencia de Rabi, desintonización). Resuelve un problema pequeño de Maximum Independent Set.
+4. **`notebooks/04-quera-analog.ipynb`** — Define arreglos de átomos con `AnalogHamiltonianSimulation`. Configura campos de impulso (frecuencia de Rabi, desintonización). Inspecciona el programa localmente y comprueba su Maximum Independent Set con una solución clásica; el envío a Aquila se muestra, protegido, con una nota de costo.
 
-5. **`notebooks/05-simulator-comparison.ipynb`** — Ejecuta el mismo circuito en el simulador local y compáralo contra SV1 y DM1 (con ruido), más el peldaño retirado TN1. Compara resultados, tiempo de ejecución y costo. Entiende cuándo cada uno es apropiado — y qué quita un retiro.
+5. **`notebooks/05-simulator-comparison.ipynb`** — Ejecuta un circuito en el simulador local y luego compara los peldaños de la escalera (SV1, DM1 y el retirado TN1) en límite de cúbits, ruido y costo. Lee el código que lo enviaría a SV1 y DM1 (se muestra, no se ejecuta) y modela el ruido de DM1 en NumPy. Entiende cuándo cada uno es apropiado — y qué quita un retiro.
 
-6. **`notebooks/06-noise-and-errors.ipynb`** — Añade canales de ruido (despolarizante, amortiguamiento de amplitud) a circuitos en DM1. Compara resultados ruidosos vs. ideales. Introducción a la mitigación de errores (concepto de extrapolación a ruido cero).
+6. **`notebooks/06-noise-and-errors.ipynb`** — Aplica canales de ruido (despolarizante, amortiguamiento de amplitud) a matrices de densidad en NumPy. Compara resultados ruidosos vs. ideales con la fidelidad. Introducción a la mitigación de errores (concepto de extrapolación a ruido cero).
 
 **Scripts:**
 - `scripts/device_status.py` — Ejecuta desde la terminal: `python 02-hardware/scripts/device_status.py` para consultar la disponibilidad actual de dispositivos sin abrir un notebook

@@ -15,7 +15,7 @@ Al completar esta sección, podrás:
 ## Requisitos previos
 
 - Completado: 00 a 05 (todas las secciones anteriores)
-- Credenciales de AWS con permisos de Braket e IAM (ejecuta `make deploy-infra`)
+- Credenciales de AWS con permisos de Braket e IAM (ejecuta `make deploy-infra`), solo para enviar un job real: cinco de los siete notebooks no necesitan cuenta de AWS
 - Comprensión de algoritmos variacionales (bucles de entrenamiento de VQE, QAOA, QML)
 
 ---
@@ -136,10 +136,10 @@ Cada punto de esa curva es un número calculado a partir de un estado cuántico:
 
 ## Sobrevivir a los fallos
 
-Un job que corre durante horas es un job que puede fallar por razones equivalentes a horas de trabajo: una instancia spot reclamada, un error transitorio del dispositivo, un timeout. Sin protección, un fallo en la iteración 480 de 500 tira a la basura cada paso completado — reinicias desde cero. El **checkpointing** es la cura. Tu script llama periódicamente a `save_job_checkpoint()` para persistir el estado de su optimizador; al reiniciar, `load_job_checkpoint()` reanuda desde el último punto guardado, y solo se rehace el trabajo desde ese checkpoint. El trade-off es la granularidad: si haces checkpoint con demasiada poca frecuencia, un fallo aún te cuesta mucho; si haces checkpoint en cada paso, agregas overhead de I/O. Mueve el punto de fallo y el intervalo de checkpoint para ver cuánto cómputo salva cada estrategia:
+Un job que corre durante horas es un job que puede fallar por razones equivalentes a horas de trabajo: una instancia spot reclamada, un error transitorio del dispositivo, un timeout. Sin protección, un fallo en la iteración 480 de 500 tira a la basura cada paso completado — reinicias desde cero. El **checkpointing** es la cura. Tu script llama periódicamente a `save_job_checkpoint()` para persistir el estado de su optimizador; al reiniciar, `load_job_checkpoint()` reanuda desde el último punto guardado, y solo se rehace el trabajo desde ese checkpoint. Un job que falló no puede volver a arrancarse, así que el reinicio es un job nuevo: lo creas con `copy_checkpoints_from_job` apuntando al anterior, y su script le pasa a `load_job_checkpoint()` el nombre del job anterior. El trade-off es la granularidad: si haces checkpoint con demasiada poca frecuencia, un fallo aún te cuesta mucho; si haces checkpoint en cada paso, agregas overhead de I/O. Mueve el punto de fallo y el intervalo de checkpoint para ver cuánto cómputo salva cada estrategia:
 
 ```qcard
-{"id":"hybrid-checkpointing","prompt":"¿Cómo protege el checkpointing a un Hybrid Job de larga duración de perder todo el progreso cuando falla a mitad de la ejecución?","answer":"El script llama periódicamente a `save_job_checkpoint()` para persistir el estado de su optimizador; al reiniciar, `load_job_checkpoint()` reanuda desde el último punto guardado, de modo que solo se rehace el trabajo hecho desde ese checkpoint y no toda la corrida."}
+{"id":"hybrid-checkpointing","prompt":"¿Cómo protege el checkpointing a un Hybrid Job de larga duración de perder todo el progreso cuando falla a mitad de la ejecución?","answer":"El script llama periódicamente a `save_job_checkpoint()` para persistir el estado de su optimizador; al reiniciar, `load_job_checkpoint()` reanuda desde el último punto guardado, de modo que solo se rehace el trabajo hecho desde ese checkpoint y no toda la corrida. El reinicio es un job nuevo, creado con `copy_checkpoints_from_job`, cuyo script le pasa a `load_job_checkpoint()` el nombre del job anterior."}
 ```
 
 ```qcheckpoint
@@ -155,7 +155,7 @@ La aritmética de lo salvado arriba tiene un signo de dólar pegado: cada iterac
 Reiniciar no es solo por dinero: es por corrección. El checkpoint almacena el $\theta$ del optimizador, y una corrida reanudada debe reconstruir el ansatz en ese ángulo y reproducir el mismo valor de costo que la corrida fallida registró por última vez. Verifica a mano la física de una reanudación:
 
 ```qexpect
-{"id":"hybrid-expect-restart-readout-1","prompt":"Un fallo mata el job justo después de que el checkpoint guarda θ = 2.0944. Al reiniciar, load_job_checkpoint() restaura θ y el script reconstruye el ansatz — RY(2.0944) en el qubit 0, luego CNOT 0→1 — y vuelve a medir el costo ⟨Z₀⟩ antes de continuar. ¿Qué valor debe reproducir la corrida reanudada?","program":"RY 0 2.0944\nCNOT 0 1","observable":"Z 0","hint":"Una reanudación correcta reproduce el costo del estado guardado: ⟨Z₀⟩ = cos θ = cos(2.0944) = −0.50. El CNOT entrelaza el qubit 1 con el qubit 0 pero deja intactas las poblaciones del propio qubit 0 — y por tanto ⟨Z₀⟩. 0.25 es P(+1) para este estado, no el valor esperado que registra el flujo de métricas."}
+{"id":"hybrid-expect-restart-readout-1","prompt":"Un fallo mata el job justo después de que el checkpoint guarda θ = 2.0944. En el job de reemplazo, load_job_checkpoint(), con el nombre del job anterior, restaura θ y el script reconstruye el ansatz — RY(2.0944) en el qubit 0, luego CNOT 0→1 — y vuelve a medir el costo ⟨Z₀⟩ antes de continuar. ¿Qué valor debe reproducir la corrida reanudada?","program":"RY 0 2.0944\nCNOT 0 1","observable":"Z 0","hint":"Una reanudación correcta reproduce el costo del estado guardado: ⟨Z₀⟩ = cos θ = cos(2.0944) = −0.50. El CNOT entrelaza el qubit 1 con el qubit 0 pero deja intactas las poblaciones del propio qubit 0 — y por tanto ⟨Z₀⟩. 0.25 es P(+1) para este estado, no el valor esperado que registra el flujo de métricas."}
 ```
 
 ## Trae tu propio entorno
@@ -262,7 +262,7 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 ## Ejercicios prácticos
 
-Cinco de los siete notebooks se ejecutan en tu navegador sin una cuenta de AWS. Ejecutan cada script de algoritmo como un **job simulado**: el mismo script, con los mismos hiperparámetros, métricas, checkpoints y resultado que tiene un job real, en el simulador local, sin instancia, sin cola y sin factura. La llamada real `AwsQuantumJob.create(...)` aparece junto a cada uno detrás de un interruptor `RUN_ON_AWS`, para cuando tengas una cuenta. Los notebooks 5 y 6 necesitan las librerías de química y PennyLane, así que solo se ejecutan en local.
+Cinco de los siete notebooks se ejecutan en tu navegador sin una cuenta de AWS. Ejecutan cada script de algoritmo como un **job simulado**: el mismo script, con los mismos hiperparámetros, métricas, checkpoints y resultado que tiene un job real, en el simulador local, sin instancia, sin cola y sin factura. La llamada real `AwsQuantumJob.create(...)` aparece junto a cada uno detrás de un interruptor `RUN_ON_AWS`, para cuando tengas una cuenta. El notebook 5 trata de empaquetar las librerías de química con Docker y el notebook 6 necesita PennyLane, así que solo se ejecutan en local.
 
 1. **`notebooks/01-first-hybrid-job.ipynb`** — Crea tu primer Hybrid Job: un script de estado de Bell empaquetado como punto de entrada. Ejecútalo como job simulado, consúltalo mientras pasa por QUEUED, RUNNING y COMPLETED, y lee su resultado.
 
@@ -272,7 +272,7 @@ Cinco de los siete notebooks se ejecutan en tu navegador sin una cuenta de AWS. 
 
 4. **`notebooks/04-checkpointing.ipynb`** — Guarda checkpoints de una optimización QAOA. Ejecuta un job que falla a mitad de camino, inicia un segundo job que se reanuda desde el checkpoint del primero y verifica que termina donde lo haría una ejecución sin interrupciones.
 
-5. **`notebooks/05-custom-containers.ipynb`** — Construye un contenedor personalizado con librerías extra de química. Súbelo a ECR. Ejecuta un job usando la imagen personalizada.
+5. **`notebooks/05-custom-containers.ipynb`** — Escribe el Dockerfile de un contenedor personalizado con librerías extra de química. La subida a ECR y el job que usa la imagen se muestran como código, sin ejecutarse.
 
 6. **`notebooks/06-pennylane-jobs.ipynb`** — Ejecuta un bucle completo de entrenamiento variacional de PennyLane como Hybrid Job. Usa optimizadores de PennyLane, registra curvas de entrenamiento, recupera los parámetros óptimos.
 

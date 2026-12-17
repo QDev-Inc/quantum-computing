@@ -24,7 +24,7 @@ Al completar esta sección, serás capaz de:
 
 Fija los núcleos de una molécula en su lugar y una pregunta decide todo lo que sigue: ¿cuál es la energía más baja en la que pueden acomodarse los electrones, y cómo se ve ese estado? Esa energía del estado fundamental es la estabilidad de la molécula. Sigue cómo cambia al estirar un enlace y tienes una reacción. Compárala entre un fármaco y su diana y tienes la afinidad de unión. Toda la química es, en el fondo, una búsqueda del fondo de un pozo de energía.
 
-El problema es que los electrones se resisten a tratarse de uno en uno. Se repelen entre sí, de modo que la posición de cada electrón depende de la de todos los demás — y la descripción honesta de esa danza es una función de onda que vive en un espacio de dimensión $2^n$ para $n$ espín-orbitales. Veinte orbitales ya son un vector de un millón de dimensiones; cien son más números de los que hay átomos en la Tierra.
+El problema es que los electrones se resisten a tratarse de uno en uno. Se repelen entre sí, de modo que la posición de cada electrón depende de la de todos los demás — y la descripción honesta de esa danza es una función de onda que vive en un espacio de dimensión $2^n$ para $n$ espín-orbitales. Veinte orbitales ya son un vector de un millón de dimensiones; cien son más números que estrellas hay en el universo observable.
 
 La química clásica sobrevive aproximando. La teoría del funcional de la densidad y el coupled cluster son ingeniería extraordinaria, y para la mayoría de las moléculas bastan. Pero se apoyan en el supuesto de que los electrones solo están débilmente correlacionados — y ese supuesto se quiebra exactamente donde vive la química interesante: estados de transición de ruptura de enlaces, catalizadores de metales de transición, los enlaces estirados de una enzima a mitad de reacción. Estos son *fuertemente correlacionados*, y ahí las aproximaciones fallan en silencio.
 
@@ -123,7 +123,7 @@ Cada una de esas quince cadenas se estima del mismo modo: prepara un estado, mid
 }
 ```
 
-Ahora el pago. Esos cuatro qubits cargan redundancia: las simetrías que el mapeo de paridad expone significan que el problema real es mucho más pequeño de lo que parece. Al adelgazar (tapering) las cantidades conservadas, el operador de cuatro qubits y quince términos se colapsa a un **solo qubit** con apenas tres términos:
+Ahora el pago. Esos cuatro qubits cargan redundancia: las simetrías que el mapeo de paridad expone, junto con una tercera que viene de la simetría de espejo de la molécula, significan que el problema real es mucho más pequeño de lo que parece. Al adelgazar (tapering) las cantidades conservadas, el operador de cuatro qubits y quince términos se colapsa a un **solo qubit** con apenas tres términos:
 
 $$
 H_{\text{H}_2} \approx -0.34\, I + 0.78\, Z + 0.18\, X
@@ -224,7 +224,7 @@ Ambas parten del mismo lugar: la referencia Hartree-Fock, la ocupación de campo
 
 $$U(\theta) = e^{T - T^\dagger}, \quad T = T_1 + T_2$$
 
-donde $T_1$ promueve un electrón a la vez (singles) y $T_2$ promueve pares (doubles). Está motivado químicamente: cada parámetro corresponde a una excitación física, así que converge a la respuesta correcta. El costo es la profundidad: cada excitación es una cadena de CNOTs, y en hardware ruidoso esa profundidad es cara.
+donde $T_1$ promueve un electrón a la vez (singles) y $T_2$ promueve pares (doubles). Está motivado químicamente: cada parámetro corresponde a una excitación física, así que busca donde está la física: es exacto para dos electrones, como en H2, y una buena aproximación para moléculas más grandes. El costo es la profundidad: cada excitación es una cadena de CNOTs, y en hardware ruidoso esa profundidad es cara.
 
 Lo que una excitación doble le hace de verdad al registro vale la pena verlo una vez en estados de base: actuando sobre la referencia de H2, $T_2$ mueve el *par* — ambos electrones dejan los orbitales 0, 1 y aterrizan juntos en los orbitales 2, 3, dejando una superposición coherente de las dos configuraciones. Sigue este circuito estilo doubles y comprométete:
 
@@ -343,17 +343,17 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 ## Ejercicios prácticos
 
-1. **`notebooks/01-molecular-hamiltonians.ipynb`** — Usa OpenFermion + PySCF para calcular el Hamiltonian de H2 y LiH. Examina las integrales de uno y dos electrones. Convierte a operadores de qubits y cuenta términos.
+1. **`notebooks/01-molecular-hamiltonians.ipynb`** — Inspecciona el Hamiltonian precalculado de H2 en STO-3G como una suma ponderada de cadenas de Pauli: cuenta sus términos y mide su localidad. Construye la matriz y diagonalízala para obtener la energía fundamental exacta. Observa por qué el determinante de Hartree-Fock queda por encima de ella. El pipeline de OpenFermion + PySCF se muestra como referencia, no se ejecuta.
 
-2. **`notebooks/02-fermion-qubit-mapping.ipynb`** — Aplica Jordan-Wigner y Bravyi-Kitaev al mismo Hamiltonian. Compara el peso del operador de qubits (número de términos de Pauli, localidad máxima). Discute los trade-offs.
+2. **`notebooks/02-fermion-qubit-mapping.ipynb`** — Construye como matrices los operadores de creación y aniquilación de Jordan-Wigner en 4 modos y verifica las relaciones de anticonmutación. Mapea un Hamiltonian pequeño de salto a cadenas de Pauli y observa cómo el peso de la cadena de Z crece con la distancia. Bravyi-Kitaev y el mapeo de paridad se discuten, no se construyen.
 
-3. **`notebooks/03-vqe-h2.ipynb`** — Flujo completo de VQE para H2: construye el ansatz UCCSD, mide términos del Hamiltonian, optimiza con COBYLA. Grafica energía vs. longitud de enlace (superficie de energía potencial). Compara con diagonalización exacta.
+3. **`notebooks/03-vqe-h2.ipynb`** — VQE para H2 de dos maneras: un ansatz reducido a un solo qubit con energía en forma cerrada, y el ansatz de excitación doble en cuatro qubits. Minimiza cada uno con una búsqueda en rejilla sobre su único ángulo. Confirma que ambos alcanzan la energía de la diagonalización exacta.
 
 4. **`notebooks/04-vqe-lih.ipynb`** — Escala a LiH (más qubits). Usa selección de espacio activo. Compara ansatz hardware-efficient vs. UCCSD. Analiza convergencia y exactitud.
 
-5. **`notebooks/05-ansatz-design.ipynb`** — Compara enfoques UCCSD, hardware-efficient y ADAPT-VQE en H2O (en espacio activo). Mide profundidad del circuito, conteo de CNOT y exactitud de energía para cada uno.
+5. **`notebooks/05-ansatz-design.ipynb`** — Compara un ansatz de excitación doble de un solo parámetro con uno hardware-efficient en el H2 de cuatro qubits. Mide profundidad del circuito, conteo de CNOT, número de parámetros y exactitud de energía para cada uno. Ubica UCCSD, hardware-efficient y ADAPT-VQE en el triángulo exactitud/profundidad/entrenabilidad.
 
-6. **`notebooks/06-active-space.ipynb`** — Demuestra la selección de espacio activo: el espacio completo de H2O necesitaría 14 qubits; el espacio activo reduce a 4-8. Usa PySCF CASCI para validar la elección del espacio activo.
+6. **`notebooks/06-active-space.ipynb`** — Reduce el Hamiltonian de H2 de cuatro qubits a un solo qubit usando sus simetrías y confirma que la energía fundamental no cambia. Conecta esto con la selección de espacio activo: el espacio completo de H2O necesitaría 14 qubits; un espacio activo lo reduce a 4-8 (se describe, no se ejecuta).
 
 7. **`notebooks/07-excited-states.ipynb`** — Implementa SSVQE (Subspace-Search VQE) para encontrar los dos autovalores del hamiltoniano reducido de H2: la energía fundamental y la energía excitada del mismo sector de simetría. Compara con la diagonalización exacta.
 
@@ -383,11 +383,11 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 ### Artículos y lectura adicional
 - [Quantum computational chemistry (McArdle et al., 2020)](https://arxiv.org/abs/1808.10402) — Revisión exhaustiva de algoritmos cuánticos para química
-- [Hardware-efficient VQE (Kandala et al., 2017)](https://arxiv.org/abs/1704.05018) — Primer VQE en hardware real (IBM)
+- [Hardware-efficient VQE (Kandala et al., 2017)](https://arxiv.org/abs/1704.05018) — VQE para H2, LiH y BeH2 en hardware superconductor de IBM
 - [ADAPT-VQE (Grimsley et al., 2019)](https://arxiv.org/abs/1812.11173) — Construcción adaptativa de ansatz
 - [Quantum chemistry in the age of quantum computing (Cao et al., 2019)](https://arxiv.org/abs/1812.09976) — Revisión amplia que conecta la química con algoritmos cuánticos
 - [OpenFermion: The Electronic Structure Package for Quantum Computers](https://arxiv.org/abs/1710.07629) — Artículo y tutorial de OpenFermion
-- [Molecular Simulations with Quantum Computers: A book by Szabo and Ostlund](https://store.doverpublications.com/0486691861.html) — Referencia clásica para el trasfondo de química cuántica
+- [Modern Quantum Chemistry (Szabo y Ostlund)](https://store.doverpublications.com/0486691861.html) — Referencia clásica para el trasfondo de química cuántica
 
 ---
 

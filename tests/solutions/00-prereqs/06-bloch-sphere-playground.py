@@ -6,9 +6,9 @@ directly before each exercise's check cell.
 
 SOLUTIONS = {
     1: """
-_iplus = np.array([1, 1j]) / np.sqrt(2)
-iplus_theta, iplus_phi = bloch_from_state(_iplus)
-print(iplus_theta, iplus_phi)
+_psi1 = np.array([1 / 2, 1j * np.sqrt(3) / 2])
+psi_theta, psi_phi = bloch_from_state(_psi1)
+print(psi_theta, psi_phi)
 """,
     2: """
 p0_pi3 = np.cos((np.pi / 3) / 2) ** 2

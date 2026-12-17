@@ -24,7 +24,7 @@ After completing this section, you will be able to:
 
 Pin the nuclei of a molecule in place and one question decides everything that follows: what is the lowest energy the electrons can settle into, and what does that state look like? That ground-state energy is the molecule's stability. Track how it changes as you stretch a bond and you have a reaction. Compare it between a drug and its target and you have binding affinity. All of chemistry is, at bottom, a search for the bottom of an energy well.
 
-The trouble is that the electrons refuse to be treated one at a time. They repel each other, so each electron's position depends on every other's — and the honest description of that dance is a wavefunction that lives in a space of dimension $2^n$ for $n$ spin-orbitals. Twenty orbitals is already a million-dimensional vector; a hundred is more numbers than there are atoms in the Earth.
+The trouble is that the electrons refuse to be treated one at a time. They repel each other, so each electron's position depends on every other's — and the honest description of that dance is a wavefunction that lives in a space of dimension $2^n$ for $n$ spin-orbitals. Twenty orbitals is already a million-dimensional vector; a hundred is more numbers than there are stars in the observable universe.
 
 Classical chemistry survives by approximating. Density functional theory and coupled cluster are extraordinary engineering, and for most molecules they are close enough. But they lean on the assumption that electrons are only weakly correlated — and that assumption shatters exactly where the interesting chemistry lives: bond-breaking transition states, transition-metal catalysts, the stretched bonds of an enzyme mid-reaction. These are *strongly correlated*, and there the approximations quietly fail.
 
@@ -123,7 +123,7 @@ Every one of those fifteen strings is estimated the same way: prepare a state, m
 }
 ```
 
-Now the payoff. Those four qubits carry redundancy — the symmetries that parity mapping exposes mean the real problem is far smaller than it looks. Tapering away the conserved quantities collapses the four-qubit, fifteen-term operator down to a **single qubit** with just three terms:
+Now the payoff. Those four qubits carry redundancy — the symmetries that parity mapping exposes, together with a third that comes from the molecule's mirror symmetry, mean the real problem is far smaller than it looks. Tapering away the conserved quantities collapses the four-qubit, fifteen-term operator down to a **single qubit** with just three terms:
 
 $$
 H_{\text{H}_2} \approx -0.34\, I + 0.78\, Z + 0.18\, X
@@ -224,7 +224,7 @@ Both start from the same place: the Hartree-Fock reference, the mean-field occup
 
 $$U(\theta) = e^{T - T^\dagger}, \quad T = T_1 + T_2$$
 
-where $T_1$ promotes one electron at a time (singles) and $T_2$ promotes pairs (doubles). It is chemically motivated — every parameter corresponds to a physical excitation — so it converges to the right answer. The cost is depth: each excitation is a string of CNOTs, and on noisy hardware that depth is expensive.
+where $T_1$ promotes one electron at a time (singles) and $T_2$ promotes pairs (doubles). It is chemically motivated — every parameter corresponds to a physical excitation — so it searches where the physics is: it is exact for two electrons, as in H2, and a good approximation for larger molecules. The cost is depth: each excitation is a string of CNOTs, and on noisy hardware that depth is expensive.
 
 What a double excitation actually does to the register is worth seeing once in basis states: acting on the H2 reference, $T_2$ moves the *pair* — both electrons leave orbitals 0, 1 and land in orbitals 2, 3 together, leaving a coherent superposition of the two configurations. Trace this doubles-style circuit and commit:
 
@@ -343,17 +343,17 @@ Every exercise so far sat under the heading that named its tool. These four do n
 
 ## Hands-On Exercises
 
-1. **`notebooks/01-molecular-hamiltonians.ipynb`** — Use OpenFermion + PySCF to compute the Hamiltonian for H2 and LiH. Examine the one- and two-electron integrals. Convert to qubit operators and count terms.
+1. **`notebooks/01-molecular-hamiltonians.ipynb`** — Inspect the precomputed STO-3G H2 Hamiltonian as a weighted sum of Pauli strings: count its terms and measure their locality. Build the matrix and diagonalize it for the exact ground energy. See why the Hartree-Fock determinant sits above it. The OpenFermion + PySCF pipeline is shown for reference, not run.
 
-2. **`notebooks/02-fermion-qubit-mapping.ipynb`** — Apply Jordan-Wigner and Bravyi-Kitaev to the same Hamiltonian. Compare qubit operator weight (number of Pauli terms, max locality). Discuss trade-offs.
+2. **`notebooks/02-fermion-qubit-mapping.ipynb`** — Build the Jordan-Wigner creation and annihilation operators on 4 modes as matrices and verify the anticommutation relations. Map a small hopping Hamiltonian to Pauli strings and watch the Z-string's weight grow with distance. Bravyi-Kitaev and parity mapping are discussed, not built.
 
-3. **`notebooks/03-vqe-h2.ipynb`** — Full VQE workflow for H2: build UCCSD ansatz, measure Hamiltonian terms, optimize with COBYLA. Plot energy vs. bond length (potential energy surface). Compare to exact diagonalization.
+3. **`notebooks/03-vqe-h2.ipynb`** — VQE for H2 two ways: a tapered single-qubit ansatz with a closed-form energy, and the four-qubit double-excitation ansatz. Minimize each with a grid search over its one angle. Confirm both reach the energy from exact diagonalization.
 
 4. **`notebooks/04-vqe-lih.ipynb`** — Scale to LiH (more qubits). Use active space selection. Compare hardware-efficient vs. UCCSD ansatz. Analyze convergence and accuracy.
 
-5. **`notebooks/05-ansatz-design.ipynb`** — Compare UCCSD, hardware-efficient, and ADAPT-VQE approaches on H2O (in active space). Measure circuit depth, CNOT count, and energy accuracy for each.
+5. **`notebooks/05-ansatz-design.ipynb`** — Compare a one-parameter double-excitation ansatz with a hardware-efficient one on four-qubit H2. Measure circuit depth, CNOT count, parameter count, and energy accuracy for each. Place UCCSD, hardware-efficient, and ADAPT-VQE on the accuracy/depth/trainability triangle.
 
-6. **`notebooks/06-active-space.ipynb`** — Demonstrate active space selection: full-space H2O would need 14 qubits, active space reduces to 4-8. Use PySCF CASCI to validate active space choice.
+6. **`notebooks/06-active-space.ipynb`** — Taper the four-qubit H2 Hamiltonian to a single qubit using its symmetries and confirm the ground energy is unchanged. Connect this to active space selection: full-space H2O would need 14 qubits, an active space reduces that to 4-8 (described, not run).
 
 7. **`notebooks/07-excited-states.ipynb`** — Implement SSVQE (Subspace-Search VQE) to find both eigenvalues of the tapered H2 Hamiltonian: the ground energy and the excited energy of the same symmetry sector. Compare to exact diagonalization.
 
@@ -383,11 +383,11 @@ Every exercise so far sat under the heading that named its tool. These four do n
 
 ### Papers & Further Reading
 - [Quantum computational chemistry (McArdle et al., 2020)](https://arxiv.org/abs/1808.10402) — Comprehensive review of quantum algorithms for chemistry
-- [Hardware-efficient VQE (Kandala et al., 2017)](https://arxiv.org/abs/1704.05018) — First VQE on real hardware (IBM)
+- [Hardware-efficient VQE (Kandala et al., 2017)](https://arxiv.org/abs/1704.05018) — VQE for H2, LiH and BeH2 on IBM superconducting hardware
 - [ADAPT-VQE (Grimsley et al., 2019)](https://arxiv.org/abs/1812.11173) — Adaptive ansatz construction
 - [Quantum chemistry in the age of quantum computing (Cao et al., 2019)](https://arxiv.org/abs/1812.09976) — Broad review connecting chemistry to quantum algorithms
 - [OpenFermion: The Electronic Structure Package for Quantum Computers](https://arxiv.org/abs/1710.07629) — OpenFermion paper and tutorial
-- [Molecular Simulations with Quantum Computers: A book by Szabo and Ostlund](https://store.doverpublications.com/0486691861.html) — Classical reference for the quantum chemistry background
+- [Modern Quantum Chemistry (Szabo and Ostlund)](https://store.doverpublications.com/0486691861.html) — Classical reference for the quantum chemistry background
 
 ---
 

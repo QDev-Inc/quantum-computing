@@ -16,9 +16,9 @@ probs_ex2 = measurement_probs(psi_ex2)
 print(f"P(0) = {probs_ex2[0]:.3f}, P(1) = {probs_ex2[1]:.3f}")
 """,
     3: """
-probs_plus3 = measurement_probs(plus)
-probs_minus3 = measurement_probs(minus)
-print("|+> probabilities:", probs_plus3)
-print("|-> probabilities:", probs_minus3)
+probs_plus3 = measurement_probs(np.array([np.sqrt(0.2), np.sqrt(0.8)]))
+probs_minus3 = measurement_probs(np.array([np.sqrt(0.2), -np.sqrt(0.8)]))
+print("plus-sign state probabilities: ", probs_plus3)
+print("minus-sign state probabilities:", probs_minus3)
 """,
 }

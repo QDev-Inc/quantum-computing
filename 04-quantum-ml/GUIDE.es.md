@@ -16,7 +16,7 @@ Una computadora cuántica solo puede aprender de datos que hayas cargado en un e
 
 - **Codificación en base** — mapear un entero a `|x⟩`. Simple, pero un qubit por bit y sin características continuas.
 - **Codificación angular** — mapear cada característica a una rotación: `|φ(x)⟩ = ⊗ᵢ RY(xᵢ)|0⟩`. Un qubit por característica, eficiente en hardware; el espacio de características es la superficie de `n` esferas de Bloch.
-- **Codificación de amplitud** — empaquetar `N` características en las `log₂N` amplitudes de `⌈log₂N⌉` qubits. Exponencialmente compacta, pero `O(N)` puertas para prepararla. Nota: la rutina de Möttönen del workspace (`lib.ml.feature_maps.amplitude_encoding`) es el caso solo-Ry: necesita características **no negativas** y una longitud que sea **potencia exacta de 2**, y lanza error en caso contrario. El explorador de abajo muestra la construcción general con signo, así que renderiza sin problema entradas que el Python rechaza — para datos con signo en un notebook, usa codificación angular.
+- **Codificación de amplitud** — empaquetar `N` características en las `N` amplitudes de `⌈log₂N⌉` qubits. Exponencialmente compacta, pero `O(N)` puertas para prepararla. Nota: la rutina de Möttönen del workspace (`lib.ml.feature_maps.amplitude_encoding`) es el caso solo-Ry: necesita características **no negativas** y una longitud que sea **potencia exacta de 2**, y lanza error en caso contrario. El explorador de abajo muestra la construcción general con signo, así que renderiza sin problema entradas que el Python rechaza — para datos con signo en un notebook, usa codificación angular.
 - **Codificación IQP / ZZ** — Hadamards, luego rotaciones de un qubit y ZZ impulsadas por *productos* de características. Construye un espacio de características exponencialmente grande y estructurado — la base de los kernels cuánticos con potencial ventaja.
 - **Re-uploading** — codificar los datos *otra vez* en capas posteriores, multiplicando la expresividad sin añadir qubits.
 
@@ -190,7 +190,7 @@ La corrección de esa pista vale la pena hacerla, no solo leerla: mueve la lectu
 El ansatz $U(\theta)$ es donde vive el arte. Familias comunes:
 
 - **Eficiente en hardware** — alternar rotaciones de un qubit con CNOTs de vecinos cercanos. Superficial y amigable con el dispositivo, pero propensa a las mesetas estériles (*barren plateaus*) de abajo.
-- **Fuertemente entrelazante** — entrelazamiento todos-con-todos entre capas. Más expresiva, más profunda.
+- **Fuertemente entrelazante** — un anillo de puertas de entrelazamiento cuyo alcance cambia de una capa a otra. Más expresiva, más profunda.
 - **QNN convolucional** — puertas locales en un patrón invariante por traslación, al estilo de las CNN; buena para datos con estructura espacial.
 
 Cablear estos patrones de entrelazamiento es donde los circuitos reales fallan en silencio. La capa de abajo debía ejecutar una cadena lineal de CNOT, pero tal como está cableada ninguna puerta de dos qubits toca el qubit de lectura — se queda en un estado producto, y nada de lo que haga una capa posterior puede enrutar las otras características hacia $\langle Z_0\rangle$:
@@ -203,7 +203,7 @@ Cablear estos patrones de entrelazamiento es donde los circuitos reales fallan e
   "broken": { "program": "RY 0 0.7854\nRY 1 0.7854\nRY 2 0.7854\nCNOT 1 2\nCNOT 2 1" },
   "target": { "program": "RY 0 0.7854\nRY 1 0.7854\nRY 2 0.7854\nCNOT 0 1\nCNOT 1 2" },
   "allowedGates": ["RY", "CNOT"],
-  "hint": "Rastrea qué qubits toca cada CNOT: ninguno involucra el qubit 0, así que el qubit de lectura se queda en un estado producto y ⟨Z₀⟩ queda fijado en cos(π/4) ≈ 0.71 sin importar lo que hagan las otras características. Mantén las tres rotaciones RY y reconstruye la cadena desde el qubit de lectura hacia abajo: CNOT(0,1), luego CNOT(1,2)."
+  "hint": "Rastrea qué qubits toca cada CNOT: ninguno involucra el qubit 0, así que el qubit de lectura se queda en un estado producto y ninguna capa posterior puede llevar las otras características hasta ⟨Z₀⟩. Mantén las tres rotaciones RY y reconstruye la cadena desde el qubit de lectura hacia abajo: CNOT(0,1), luego CNOT(1,2). El propio ⟨Z₀⟩ vale lo mismo justo después del arreglo; el entrelazamiento rinde cuando le sigue otra capa de rotaciones."
 }
 ```
 
@@ -343,17 +343,17 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 ## Ejercicios prácticos
 
-1. **`notebooks/01-data-encoding.ipynb`** — Implementa codificaciones angular, de amplitud e IQP para el dataset Iris. Visualiza los estados cuánticos que produce cada codificación. Compara requisitos de qubits y profundidad del circuito.
+1. **`notebooks/01-data-encoding.ipynb`** — Implementa codificaciones angular, de amplitud e IQP sobre un pequeño dataset escrito a mano y lee el estado exacto que prepara cada una. Visualiza los estados cuánticos que produce cada codificación. Compara requisitos de qubits y profundidad del circuito.
 
-2. **`notebooks/02-quantum-kernels.ipynb`** — Construye un kernel cuántico usando codificación IQP. Calcula la matriz kernel para un problema de clasificación 2D. Entrena un SVM clásico con el kernel cuántico. Compara con un kernel RBF.
+2. **`notebooks/02-quantum-kernels.ipynb`** — Construye un kernel cuántico usando codificación IQP y léelo de forma exacta del vector de estado. Comprueba que es una similitud válida y que la estimación muestreada coincide dentro del ruido de disparos. Clasifica un problema 2D con una regla de media de clase más cercana. Compara con un kernel de codificación angular.
 
-3. **`notebooks/03-variational-classifier.ipynb`** — Construye un VQC para clasificación binaria en un dataset de juguete (moons o circles). Entrena con gradientes por parameter-shift. Grafica la evolución de la frontera de decisión durante el entrenamiento.
+3. **`notebooks/03-variational-classifier.ipynb`** — Construye un VQC para clasificación binaria en un dataset de juguete (dos nubes de puntos). Calcula gradientes por parameter-shift y verifícalos contra una diferencia finita. Entrena con descenso de gradiente y grafica la frontera de decisión aprendida.
 
-4. **`notebooks/04-pennylane-braket.ipynb`** — Configura PennyLane con backends de Braket. Define QNodes con diferenciación automática. Cambia entre dispositivos local, SV1 y QPU. Usa optimizadores de PennyLane (Adam, QNG).
+4. **`notebooks/04-pennylane-braket.ipynb`** — Configura PennyLane con backends de Braket. Define QNodes con diferenciación automática y confirma el gradiente a mano contra la regla de parameter-shift. Entrena un clasificador con un optimizador de PennyLane (Adam, descenso de gradiente). Cambia de `default.qubit` a `braket.local.qubit` con una sola cadena; la versión para SV1 y QPU aparece comentada y nunca se ejecuta.
 
-5. **`notebooks/05-qnn-architecture.ipynb`** — Compara arquitecturas eficientes en hardware vs. fuertemente entrelazantes. Mide expresibilidad y capacidad de entrelazamiento. Entrena ambas en el mismo dataset y compara la convergencia.
+5. **`notebooks/05-qnn-architecture.ipynb`** — Compara arquitecturas de rotaciones producto, eficientes en hardware y fuertemente entrelazantes. Implementa la medida de entrelazamiento de Meyer-Wallach y compara el entrelazamiento promedio que produce cada ansatz con parámetros aleatorios.
 
-6. **`notebooks/06-barren-plateaus.ipynb`** — Demuestra mesetas estériles (*barren plateaus*): grafica la varianza del gradiente vs. número de qubits para circuitos aleatorios. Luego aplica mitigaciones: funciones de costo locales, inicialización en la identidad, entrenamiento capa por capa. Muestra entrenabilidad mejorada.
+6. **`notebooks/06-barren-plateaus.ipynb`** — Demuestra mesetas estériles (*barren plateaus*): grafica la varianza del gradiente vs. número de qubits para circuitos aleatorios. Luego contrasta un costo global con uno local y observa cómo el costo local conserva su gradiente por más tiempo. Las demás mitigaciones (ansatz estructurado, inicialización en la identidad, entrenamiento capa por capa) se describen, no se ejecutan.
 
 7. **`notebooks/07-hybrid-ml-job.ipynb`** — Empaqueta un bucle de entrenamiento QML como un Hybrid Job de Braket. Rastrea la pérdida de entrenamiento vía métricas de CloudWatch. Usa checkpointing para entrenamientos largos. Demuestra un flujo de trabajo QML de producción.
 
