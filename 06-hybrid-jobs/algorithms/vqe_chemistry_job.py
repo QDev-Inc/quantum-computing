@@ -1,14 +1,39 @@
-"""Production VQE chemistry solver for Braket Hybrid Jobs."""
+"""Production VQE chemistry solver for Braket Hybrid Jobs.
+
+Hyperparameters (all optional, all arrive as strings): molecule ("H2" or "LiH"),
+bond_length, n_layers, maxiter, n_shots, seed.
+
+Follows the job contract the section's notebooks teach: hyperparameters come from
+get_hyperparameters() and the device from AMZN_BRAKET_DEVICE_ARN.
+"""
 
 import os
-import json
 import numpy as np
-from braket.jobs import save_job_result
+from braket.jobs import get_hyperparameters, save_job_result
 from braket.jobs.metrics import log_metric
 
 
+def job_device():
+    """The device this job was created with.
+
+    Braket puts the job's device in AMZN_BRAKET_DEVICE_ARN. A real device has an
+    ARN ("arn:aws:braket:..."); a local run, and a SimulatedJob, pass a "local:..."
+    name or nothing, and those get the free LocalSimulator.
+    """
+    arn = os.environ.get("AMZN_BRAKET_DEVICE_ARN", "")
+    if arn.startswith("arn:"):
+        from braket.aws import AwsDevice
+
+        return AwsDevice(arn)
+    from braket.devices import LocalSimulator
+
+    return LocalSimulator()
+
+
 def main():
-    hp = json.loads(os.environ.get("AMZN_BRAKET_HP", "{}"))
+    # Hyperparameters arrive as strings, through the file Braket names in
+    # AMZN_BRAKET_HP_FILE. get_hyperparameters() reads it.
+    hp = get_hyperparameters()
     molecule = hp.get("molecule", "H2")
     bond_length = float(hp.get("bond_length", "0.735"))
     n_layers = int(hp.get("n_layers", "2"))
@@ -38,11 +63,10 @@ def main():
     from lib.chemistry.ansatz import hardware_efficient_ansatz
     from lib.utils.results import expectation_from_counts, parse_counts
 
-    initial_params = np.random.uniform(-0.1, 0.1, size=(n_layers, n_qubits, 2))
+    rng = np.random.default_rng(int(hp["seed"])) if "seed" in hp else np.random.default_rng()
+    initial_params = rng.uniform(-0.1, 0.1, size=(n_layers, n_qubits, 2))
 
-    from braket.devices import LocalSimulator
-
-    device = LocalSimulator()
+    device = job_device()
 
     def energy_fn(flat_params):
         params = flat_params.reshape(n_layers, n_qubits, 2)

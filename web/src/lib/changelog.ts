@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-16-job-scripts-follow-the-contract",
+    shipped: "2026-12-16",
+    kind: "fixed",
+    title: "The Hybrid Jobs scripts now use the settings you pass",
+    body: "The three job scripts in the Hybrid Jobs section (QAOA MaxCut, VQE chemistry and QML training) ignored every setting you passed them and ran on their defaults, because they read their settings from a place Braket never writes to. Two of them also stopped with an error on any new job, and the QAOA script failed on a local device. They now read settings the way the notebooks teach, pick their device the same way, save checkpoints, and resume from an earlier job when you give them its name. The QML script no longer needs scikit-learn for its built-in dataset.",
+    section: "06-hybrid-jobs",
+  },
+  {
     id: "2026-12-16-words-match-numbers",
     shipped: "2026-12-16",
     kind: "fixed",
