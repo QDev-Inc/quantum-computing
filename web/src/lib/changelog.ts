@@ -52,6 +52,15 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-17-complex-numbers-notebook",
+    shipped: "2026-12-17",
+    kind: "new",
+    title: "A notebook on complex numbers and Euler's formula",
+    body: "Prerequisites has a new notebook, Complex numbers and Euler's formula, between Probability and What is a qubit. The course used complex numbers from the first quantum lesson onward and never taught them. In about twenty minutes it covers arithmetic from the one rule that i squared is minus one, magnitude and phase, what Euler's formula means, and why a phase cannot be seen in one measurement but decides whether two amplitudes reinforce or cancel. It runs in the browser and has three self-check exercises. If you have already finished Prerequisites, it is worth doing before you go on.",
+    href: "/learn/00-prereqs",
+    section: "00-prereqs",
+  },
+  {
     id: "2026-12-16-job-scripts-follow-the-contract",
     shipped: "2026-12-16",
     kind: "fixed",

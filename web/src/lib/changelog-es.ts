@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-17-complex-numbers-notebook": {
+    title: "Un notebook sobre números complejos y la fórmula de Euler",
+    body: "Prerrequisitos tiene un notebook nuevo, Números complejos y la fórmula de Euler, entre Probabilidad y Qué es un cúbit. El curso usaba números complejos desde la primera lección cuántica y nunca los enseñaba. En unos veinte minutos cubre la aritmética a partir de la única regla de que i al cuadrado es menos uno, la magnitud y la fase, qué significa la fórmula de Euler, y por qué una fase no se ve en una sola medición pero decide si dos amplitudes se refuerzan o se cancelan. Se ejecuta en el navegador y tiene tres ejercicios con autocomprobación. Si ya terminaste Prerrequisitos, vale la pena hacerlo antes de seguir.",
+  },
   "2026-12-16-job-scripts-follow-the-contract": {
     title: "Los scripts de Hybrid Jobs ahora usan los ajustes que les pasas",
     body: "Los tres scripts de job de la sección Hybrid Jobs (QAOA MaxCut, química con VQE y entrenamiento de QML) ignoraban todos los ajustes que les pasabas y corrían con sus valores por defecto, porque leían sus ajustes de un lugar donde Braket nunca escribe. Dos de ellos además se detenían con un error en cualquier job nuevo, y el script de QAOA fallaba en un dispositivo local. Ahora leen los ajustes como enseñan los notebooks, eligen su dispositivo de la misma manera, guardan checkpoints y reanudan desde un job anterior cuando les das su nombre. El script de QML ya no necesita scikit-learn para su conjunto de datos incorporado.",

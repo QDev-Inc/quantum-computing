@@ -95,7 +95,7 @@ describe("readWorkspace — the single local read", () => {
     expect(m.sectionsTotal).toBe(getSections().length);
     // The catalog is present and honest even with no account.
     expect(m.sections).toHaveLength(8);
-    expect(m.runnableTotal).toBe(41);
+    expect(m.runnableTotal).toBe(42);
   });
 
   it("builds a Lab launcher href that resolves to a real manifest notebook path", () => {

@@ -356,6 +356,11 @@ Complete these notebooks in order. Each takes 20-40 minutes.
 3. **`notebooks/03-probability-and-measurement.ipynb`** — Probability distributions,
    sampling, expectation values, law of large numbers. The Born rule is teased at the end.
 
+   **`notebooks/03b-complex-numbers.ipynb`** — Complex numbers from the one rule
+   `i² = −1`: arithmetic, magnitude and phase, Euler's formula, and why a phase is
+   invisible to one measurement but decides what happens when amplitudes add. Do it
+   between notebooks 3 and 4.
+
 4. **`notebooks/04-what-is-a-qubit.ipynb`** — The spinning-coin metaphor, then the
    formal definition. Build `|0>`, `|1>`, `|+>`, `|->` as NumPy arrays. Compute their
    measurement probabilities by hand.
