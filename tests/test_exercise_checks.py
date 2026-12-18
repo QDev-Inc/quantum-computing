@@ -150,6 +150,36 @@ def test_all_notebooks_converted():
     )
 
 
+_SOLUTIONS_HEADING = re.compile(r"#+\s*Solutions\b")
+
+
+def test_no_runnable_solutions_cells():
+    """Worked solutions are text, never a code cell.
+
+    A code cell after a `### Solutions` heading defines the very names the
+    checks read, so running the notebook top to bottom (Run All) fills in every
+    exercise and any check re-run afterwards reports correct with no attempt
+    made. The on-ramp notebooks show their worked answers in a collapsed
+    markdown block instead; see docs/exercise-convention.md.
+    """
+    nbformat = pytest.importorskip("nbformat")
+    offenders = []
+    for p in ALL:
+        nb = nbformat.read(str(p), as_version=4)
+        after = False
+        for i, cell in enumerate(nb.cells):
+            if cell.cell_type == "markdown" and _SOLUTIONS_HEADING.match(cell.source.strip()):
+                after = True
+            elif cell.cell_type == "markdown" and cell.source.lstrip().startswith("## "):
+                after = False
+            elif after and cell.cell_type == "code":
+                offenders.append(f"{p.relative_to(REPO_ROOT).as_posix()} cell {i}")
+    assert not offenders, (
+        "runnable code after a Solutions heading lets Run All satisfy the checks; "
+        "move it into a collapsed markdown <details> block:\n  " + "\n  ".join(offenders)
+    )
+
+
 @pytest.mark.parametrize("nb_path", _PARAMS)
 def test_structure(nb_path: Path):
     """Converted notebooks follow the three-cell unit exactly."""

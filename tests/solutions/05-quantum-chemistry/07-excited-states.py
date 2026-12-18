@@ -10,14 +10,18 @@ loss_equal = np.array([e0 + e1 for e0, e1 in (energies_numpy(t) for t in thetas)
 print("loss spread over the grid:", float(np.ptp(loss_equal)))
 """,
     2: """
+def ps_descend(loss, theta0):
+    _theta = float(theta0)
+    for _ in range(200):
+        _grad = (loss(_theta + np.pi / 2) - loss(_theta - np.pi / 2)) / 2.0
+        _theta -= 0.3 * _grad
+    return _theta
+
 def _loss(t):
     _e0, _e1 = energies_numpy(t)
     return w0 * _e0 + w1 * _e1
 
-theta_refined = float(np.random.uniform(0.0, 2.0 * np.pi))
-for _ in range(200):
-    _grad = (_loss(theta_refined + np.pi / 2) - _loss(theta_refined - np.pi / 2)) / 2.0
-    theta_refined -= 0.3 * _grad
+theta_refined = ps_descend(_loss, float(np.random.uniform(0.0, 2.0 * np.pi)))
 print("theta_refined =", theta_refined, "->", energies_numpy(theta_refined))
 """,
     3: """

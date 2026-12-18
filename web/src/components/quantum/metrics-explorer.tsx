@@ -19,23 +19,26 @@ import { formatHartree, formatAngstrom, hartreeSR } from "./format";
  * chemistry kernel from module 05) as CloudWatch-style job monitoring: it runs
  * vqeGradientDescent on the tapered H2 Hamiltonian at bond length R and plots the
  * per-iteration energy trace as a metric line (iteration on x, energy in Ha on
- * y), with a dashed convergence-tolerance line and a current-energy readout.
+ * y), with a dashed target-energy line and a current-energy readout.
  * The Stream button reveals points iteration-by-iteration via setTimeout
  * (reduced motion shows the full curve at once); Reset rewinds. The convergence
  * is genuine VQE — only the presentation is "what log_metric -> CloudWatch shows
  * while a Hybrid Job runs". Pure client, static-export safe, no AWS / network.
  *
- * NAMING (this was wrong and is load-bearing): the dashed line is an ENERGY
- * target, so it is a convergence `tol`, NOT Braket's `stopping_condition`.
+ * NAMING (this was wrong twice and is load-bearing): the dashed line is an
+ * ENERGY TARGET. It is not Braket's `stopping_condition`, and it is not the
+ * `tol` the course's scripts use either: in module 06 notebook 03, `tol` bounds
+ * the CHANGE between iterations (abs(prev - e) < tol, about 1e-2 to 1e-4 Ha),
+ * a different quantity with the same word. So the line is called a target energy.
  * braket.jobs.config.StoppingCondition carries exactly one field —
  * maxRuntimeInSeconds — i.e. a wall-clock cap with no metric-threshold form, so
  * a learner who copied the old label would try to pass an energy to
  * stopping_condition and fail. Module 06's own notebook 03 already teaches the
- * correct split: an in-loop `tol` check returns early, and
+ * correct split: an in-loop check (on a target or on `tol`) returns early, and
  * stopping_condition={"maxRuntimeInSeconds": 600} is the separate backstop.
  *
  * Fence body (optional): { "R": 0.74, "threshold": -1.13 }. Empty defaults R to
- * the equilibrium bond length and the tol to the equilibrium FCI + 0.02 Ha.
+ * the equilibrium bond length and the target to the equilibrium FCI + 0.02 Ha.
  */
 
 const PLOT: Plot = { w: 320, h: 200, padL: 44, padR: 12, padT: 14, padB: 28 };
@@ -245,18 +248,18 @@ export function MetricsExplorer({ source }: { source: string }) {
   const lastEnergy = visible.length > 0 ? visible[lastIndex] : history[0];
   const thresholdY = Math.max(PLOT.padT, Math.min(PLOT.h - PLOT.padB, sy(threshold)));
   const belowThreshold = started && lastEnergy <= threshold;
-  // "unmet" is reachable only after a full run finishes above the tol — the
+  // "unmet" is reachable only after a full run finishes above the target — the
   // Stream button cannot pause and Reset returns to "ready" — so the old
   // "stopped" literal named a halt that never happened. It renders as the
-  // spelled-out mirror of "tol met", matching the announcement below.
+  // spelled-out mirror of "target met", matching the announcement below.
   const phase = streaming ? "running" : started ? (belowThreshold ? "met" : "unmet") : "ready";
   const phaseLabel =
-    phase === "met" ? "tol met" : phase === "unmet" ? "tol not met" : phase;
+    phase === "met" ? "target met" : phase === "unmet" ? "target not met" : phase;
 
   const streamStatus = streaming
     ? `Streaming ${total} iterations.`
     : shown >= total && shown > 0
-      ? `Converged to ${hartreeSR(lastEnergy)} at iteration ${lastIndex}; convergence tol ${belowThreshold ? "met" : "not met"}.`
+      ? `Converged to ${hartreeSR(lastEnergy)} at iteration ${lastIndex}; target energy ${belowThreshold ? "met" : "not met"}.`
       : didReset
         ? "Reset; not started."
         : "";
@@ -264,7 +267,7 @@ export function MetricsExplorer({ source }: { source: string }) {
   const plotAria =
     `Live VQE convergence metric. Iteration from 0 to ${total - 1} on the x axis, ` +
     `energy from ${hartreeSR(yHi, 2)} to ${hartreeSR(yLo, 2)} on the y axis. ` +
-    `A dashed convergence tolerance sits at ${hartreeSR(threshold, 3)}. ` +
+    `A dashed target energy sits at ${hartreeSR(threshold, 3)}. ` +
     (started
       ? `At iteration ${lastIndex} the energy is ${hartreeSR(lastEnergy)}.`
       : `Not started; the full curve is previewed.`);
@@ -332,8 +335,8 @@ export function MetricsExplorer({ source }: { source: string }) {
               className="text-(--text-disabled)"
             />
 
-            {/* convergence tolerance line (an ENERGY target — see the naming
-                note at the top of this file; it is not stopping_condition) */}
+            {/* target-energy line (an ENERGY target — see the naming note at
+                the top of this file; it is neither tol nor stopping_condition) */}
             <line
               x1={PLOT.padL}
               y1={thresholdY}
@@ -352,7 +355,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               className="fill-warm-dark font-mono"
               aria-hidden="true"
             >
-              convergence tol
+              target energy
             </text>
 
             {/* faint preview when idle */}
@@ -435,7 +438,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-caption">tol</dt>
+              <dt className="text-caption">target</dt>
               <dd className="text-(--ink)">
                 {formatHartree(threshold)}
               </dd>
@@ -474,9 +477,9 @@ export function MetricsExplorer({ source }: { source: string }) {
         <p className="text-xs leading-relaxed text-caption">
           This is what <span className="font-mono">log_metric</span> &rarr;
           CloudWatch shows while a Hybrid Job runs: each point is one optimizer
-          iteration the managed device reports back, and the dashed line is the
-          convergence <span className="font-mono">tol</span> your algorithm
-          script checks each iteration to return early. That halt is your code —
+          iteration the managed device reports back, and the dashed line is a
+          target energy your algorithm script can check each iteration to return
+          early once it is reached. That halt is your code —
           Braket&apos;s{" "}
           <span className="font-mono">stopping_condition</span> is a separate
           wall-clock backstop and takes only{" "}

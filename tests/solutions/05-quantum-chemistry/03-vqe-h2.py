@@ -7,31 +7,33 @@ are underscore-prefixed so they never collide with the notebook.
 
 SOLUTIONS = {
     1: """
-_lo, _hi = 0.0, 2 * np.pi
-cd_theta = 0.0
-for _ in range(50):
-    _grid = np.linspace(_lo, _hi, 21)
-    _energies = np.array([tapered_energy(t) for t in _grid])
-    _j = int(np.argmin(_energies))
-    cd_theta = float(_grid[_j])
-    _half = (_hi - _lo) / 4.0
-    _lo, _hi = cd_theta - _half, cd_theta + _half
-cd_energy = tapered_energy(cd_theta)
+def bracket_minimize(f, lo, hi):
+    _lo, _hi = float(lo), float(hi)
+    _best = _lo
+    for _ in range(50):
+        _grid = np.linspace(_lo, _hi, 21)
+        _values = np.array([f(t) for t in _grid])
+        _best = float(_grid[int(np.argmin(_values))])
+        _half = (_hi - _lo) / 4.0
+        _lo, _hi = _best - _half, _best + _half
+    return _best
+
+bracket_theta = bracket_minimize(tapered_energy, 0, 2 * np.pi)
+bracket_energy = tapered_energy(bracket_theta)
 """,
     2: """
-def _ps_grad(theta):
-    return (tapered_energy(theta + np.pi / 2) - tapered_energy(theta - np.pi / 2)) / 2
+def ps_grad(f, theta):
+    return (f(theta + np.pi / 2) - f(theta - np.pi / 2)) / 2
 
-def _fd_grad(theta, h=1e-5):
-    return (tapered_energy(theta + h) - tapered_energy(theta - h)) / (2 * h)
+def fd_grad(f, theta, h=1e-5):
+    return (f(theta + h) - f(theta - h)) / (2 * h)
 
-_test_angles = [0.0, 0.7, 1.9, 3.1, 4.5]
-ps_grads = np.array([_ps_grad(t) for t in _test_angles])
-fd_grads = np.array([_fd_grad(t) for t in _test_angles])
+for _t in [0.0, 0.7, 1.9, 3.1, 4.5]:
+    print(_t, ps_grad(tapered_energy, _t), fd_grad(tapered_energy, _t))
 
-gd_theta = 0.0
+gd_path = [0.0]
 for _ in range(200):
-    gd_theta = gd_theta - 0.3 * _ps_grad(gd_theta)
+    gd_path.append(gd_path[-1] - 0.3 * ps_grad(tapered_energy, gd_path[-1]))
 """,
     3: """
 corr_energy = H2_HF - H2_FCI

@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-18-exercises-you-have-to-do",
+    shipped: "2026-12-18",
+    kind: "improved",
+    title: "Exercises now need your own work to pass",
+    body: "In Linear Algebra and Prerequisites, the worked solutions are now a collapsed block of text, so running a notebook from the top no longer marks every exercise correct. Seven exercises in Quantum ML, Quantum Chemistry and Hybrid Jobs were rebuilt so the check runs what you wrote on cases you have not seen, which a copied number cannot pass. The Quantum ML job notebook now runs its job script, stops at a checkpoint and resumes from it. The dashed line on the Hybrid Jobs metrics chart is now labelled target energy, which is what it shows.",
+  },
+  {
     id: "2026-12-17-second-pass-corrections",
     shipped: "2026-12-17",
     kind: "fixed",
