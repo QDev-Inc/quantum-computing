@@ -16,17 +16,14 @@ _HX1 = _hard_c1 + _hard_spread * np.random.randn(n_per_class, 2)
 hard_X = np.vstack([_HX0, _HX1])
 hard_y = np.array([0] * n_per_class + [1] * n_per_class)
 
-# bce_loss / loss_gradient read the module-level X and y, so point those at the
-# harder data, retrain from params0, and restore the originals afterwards.
-_orig_X, _orig_y = X, y
-X, y = hard_X, hard_y
+# Retrain from params0, passing the harder data to the loss and its gradient.
 _hp = params0.copy()
-hard_loss_history = [bce_loss(_hp)]
+hard_loss_history = [bce_loss(_hp, hard_X, hard_y)]
 for _e in range(epochs):
-    _hp = _hp - lr * loss_gradient(_hp)
-    hard_loss_history.append(bce_loss(_hp))
+    _hp = _hp - lr * loss_gradient(_hp, hard_X, hard_y)
+    hard_loss_history.append(bce_loss(_hp, hard_X, hard_y))
 hard_loss_history = np.array(hard_loss_history)
-X, y = _orig_X, _orig_y
+hard_params = _hp
 """,
     2: """
 def mse_loss(params):

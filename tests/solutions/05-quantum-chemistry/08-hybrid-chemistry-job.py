@@ -16,9 +16,9 @@ for _R in pes_bond_lengths:
     2: """
 from scipy.optimize import minimize
 
-_result = minimize(lambda x: state_vector_energy(float(x[0])), x0=[0.0], method="COBYLA")
-cobyla_theta = float(_result.x[0])
-cobyla_energy = float(_result.fun)
+cobyla_result = minimize(lambda x: state_vector_energy(float(x[0])), x0=[0.0], method="COBYLA")
+cobyla_theta = float(cobyla_result.x[0])
+cobyla_energy = float(cobyla_result.fun)
 """,
     3: """
 _n_jobs = 9

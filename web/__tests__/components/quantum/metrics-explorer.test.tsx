@@ -88,7 +88,7 @@ describe("MetricsExplorer", () => {
       fireEvent.click(screen.getByRole("button", { name: /stream/i }));
     }
 
-    it("streams the curve point by point, then settles on a terminal tol verdict", () => {
+    it("streams the curve point by point, then settles on a terminal target verdict", () => {
       render(<MetricsExplorer source="" />);
       expect(screen.getByText("ready")).toBeInTheDocument();
 
@@ -108,16 +108,19 @@ describe("MetricsExplorer", () => {
       });
       expect(shownPoints()).toBe(TOTAL);
       expect(screen.queryByText("running")).not.toBeInTheDocument();
-      // "tol met" / "tol not met" — never the raw "stopped" enum, and never
+      // "target met" / "target not met" — never the raw "stopped" enum, never
+      // "tol" (in the course's scripts tol bounds the change between
+      // iterations, a different quantity from this energy line), and never
       // Braket's stopping_condition, which takes maxRuntimeInSeconds only and
       // has no metric-threshold form. (The caption still names the real API to
       // teach the split; the verdict chip must not borrow it.)
-      expect(screen.getByText(/^tol (not )?met$/)).toBeInTheDocument();
+      expect(screen.getByText(/^target (not )?met$/)).toBeInTheDocument();
+      expect(screen.queryByText(/^tol (not )?met$/)).not.toBeInTheDocument();
       expect(screen.queryByText("stopping_condition met")).not.toBeInTheDocument();
       expect(screen.queryByText("stopped")).not.toBeInTheDocument();
     });
 
-    it("attributes the halt correctly: tol is in-script, stopping_condition is the runtime cap", () => {
+    it("attributes the halt correctly: the target check is in-script, stopping_condition is the runtime cap", () => {
       render(<MetricsExplorer source="" />);
       expect(screen.getByText(/maxRuntimeInSeconds/)).toBeInTheDocument();
     });

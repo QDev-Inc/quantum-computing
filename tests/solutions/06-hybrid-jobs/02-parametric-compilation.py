@@ -26,24 +26,25 @@ _speedup2 = _n * (_compile2 + _run2) / (_compile2 + _run2 * _n)
 n_90 = int(_n[_speedup2 >= 0.9 * ceiling2][0])
 """,
     3: """
-def _z0(_t):
-    return device.run(circ_exp, inputs={"theta": float(_t)}, shots=0).result().values[0]
+def search_theta(circuit, device):
+    _evals = 0
+    _lo, _hi = 0.0, 2 * np.pi
+    _theta_star = 0.0
+    for _ in range(4):
+        _grid = np.linspace(_lo, _hi, 9)
+        _vals = []
+        for _t in _grid:
+            _vals.append(
+                device.run(circuit, inputs={"theta": float(_t)}, shots=0).result().values[0]
+            )
+            _evals += 1
+        _best = int(np.argmin(_vals))
+        _theta_star = float(_grid[_best])
+        _step = float(_grid[1] - _grid[0])
+        _lo, _hi = max(0.0, _theta_star - _step), min(2 * np.pi, _theta_star + _step)
+    return _theta_star, _evals
 
 
-_evals = 0
-_lo, _hi = 0.0, 2 * np.pi
-theta_star = 0.0
-for _ in range(4):
-    _grid = np.linspace(_lo, _hi, 9)
-    _vals = []
-    for _t in _grid:
-        _vals.append(_z0(_t))
-        _evals += 1
-    _best = int(np.argmin(_vals))
-    theta_star = float(_grid[_best])
-    _step = float(_grid[1] - _grid[0])
-    _lo, _hi = theta_star - _step, theta_star + _step
-
-n_evals = _evals
+theta_star, n_evals = search_theta(circ_exp, device)
 """,
 }

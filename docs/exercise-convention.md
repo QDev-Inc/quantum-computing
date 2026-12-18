@@ -83,8 +83,13 @@ Rules:
 
 The exercise block sits under a `## Exercises` header (numbered notebooks use
 `## N. Exercises`). The two on-ramp sections, `00-linear-algebra` and
-`00-prereqs`, keep their appended `### Solutions` cell — visible worked answers
-are what makes them an on-ramp — but use the same three-cell unit above.
+`00-prereqs`, keep their appended `### Solutions` section — visible worked answers
+are what makes them an on-ramp — but use the same three-cell unit above. The
+worked answers sit in a collapsed markdown `<details>` block with a `python`
+fence, never in a code cell: a runnable solutions cell defines the names the
+checks read, so running the notebook top to bottom would mark every exercise
+correct with no attempt made. `tests/test_exercise_checks.py` fails on any code
+cell after a `### Solutions` heading.
 
 ## Canonical solutions
 
