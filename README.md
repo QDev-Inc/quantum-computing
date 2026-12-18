@@ -25,9 +25,9 @@ The Learn product of [QDEV](https://quantumdev.io), at [learn.quantumdev.io](htt
 
 A single repository that teaches quantum computing **from "I've never seen a complex number in code" to "I run production hybrid quantum-classical jobs on real QPUs"** — and ships the tooling to make every step real:
 
-- **An 8-module, 49-notebook curriculum** on [Amazon Braket](https://aws.amazon.com/braket/), strictly numbered and cumulative, with cost-awareness woven through every step.
+- **An 8-module, 50-notebook curriculum** on [Amazon Braket](https://aws.amazon.com/braket/), strictly numbered and cumulative, with cost-awareness woven through every step.
 - **A statically-exported Next.js learning portal** (`web/`) that renders each module's `GUIDE.md` as a math-native page with **live, interactive circuit widgets** and an **interactive placement quiz**.
-- **In-browser, zero-install notebooks**: 41 of the 49 notebooks run entirely in your browser via **JupyterLite + Pyodide**, with a custom NumPy simulator (`qcsim`) that drop-in replaces the Braket SDK.
+- **In-browser, zero-install notebooks**: 42 of the 50 notebooks run entirely in your browser via **JupyterLite + Pyodide**, with a custom NumPy simulator (`qcsim`) that drop-in replaces the Braket SDK.
 - **A shared Python toolkit** (`lib/`) of circuits, device abstractions, QML, and quantum-chemistry building blocks the notebooks import instead of reinventing.
 - **Production AWS infrastructure as code** (`infra/`) — least-privilege IAM, encrypted result storage with lifecycle cleanup, and a hard monthly budget alarm.
 - **Six serverless backends** (`lambda/`) — the streaming lesson tutor, per-user progress sync, the hard-capped real-QPU submission path, an opt-in review-email sender, the Stripe checkout/webhook, and product analytics — each an independently tested Node.js Lambda with its own SAM template.
@@ -250,7 +250,7 @@ This is a **dual-stack monorepo**: a Python curriculum/toolkit and a TypeScript 
 flowchart TB
     subgraph content["📚 Curriculum (repo root)"]
         guides["7 × GUIDE.md"]
-        nbs["49 notebooks"]
+        nbs["50 notebooks"]
         sci["per-section scripts/"]
     end
 
@@ -297,7 +297,7 @@ flowchart TB
 ```text
 quantum-computing/
 ├── 00-linear-algebra/       # Matrices by hand, then in NumPy — no quantum (4 notebooks)
-├── 00-prereqs/              # NumPy on-ramp — no AWS, no quantum SDK (6 notebooks)
+├── 00-prereqs/              # NumPy on-ramp — no AWS, no quantum SDK (7 notebooks)
 ├── 01-foundations/          # Qubits, gates, entanglement, Braket basics (5)
 ├── 02-hardware/             # QPUs, managed simulators, noise, cost (6)
 ├── 03-algorithms/           # Deutsch-Jozsa, Grover, QFT, QPE, QAOA (6)

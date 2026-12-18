@@ -33,7 +33,7 @@
       "dirName": "00-prereqs",
       "title": "Prerequisites: From Zero to Ready-for-Quantum",
       "index": 1,
-      "notebookCount": 6,
+      "notebookCount": 7,
       "notebooks": [
         {
           "filename": "01-python-numpy-warmup.ipynb",
@@ -45,6 +45,10 @@
         },
         {
           "filename": "03-probability-and-measurement.ipynb",
+          "runnable": true
+        },
+        {
+          "filename": "03b-complex-numbers.ipynb",
           "runnable": true
         },
         {

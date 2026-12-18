@@ -55,7 +55,8 @@ export const LAB_INDEX_HREF = "/lab/lab/index.html";
 
 /**
  * Humanise a notebook filename into its zero-padded index and display label:
- * "03-multi-qubit-gates.ipynb" -> { index: "03", label: "multi qubit gates" }.
+ * "03-multi-qubit-gates.ipynb" -> { index: "03", label: "multi qubit gates" },
+ * "03b-complex-numbers.ipynb" -> { index: "03b", label: "complex numbers" }.
  *
  * The extension is stripped with an ANCHORED pattern. NotebookLink's old inline
  * copy used `.replace(".ipynb", "")`, which removes the first occurrence
@@ -64,8 +65,11 @@ export const LAB_INDEX_HREF = "/lab/lab/index.html";
  */
 export function humanizeNotebook(filename: string): { index: string; label: string } {
   const stem = filename.replace(/\.ipynb$/, "");
-  const index = stem.match(/^(\d+)-/)?.[1] ?? "";
-  const label = stem.replace(/^\d+-/, "").replace(/-/g, " ");
+  // A letter may follow the digits ("03b-complex-numbers"): a notebook added
+  // between two existing ones takes a suffix, so no shipped notebook is renamed
+  // and no learner's saved copy is orphaned.
+  const index = stem.match(/^(\d+[a-z]?)-/)?.[1] ?? "";
+  const label = stem.replace(/^\d+[a-z]?-/, "").replace(/-/g, " ");
   return { index, label };
 }
 
