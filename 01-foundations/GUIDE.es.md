@@ -496,17 +496,17 @@ Completa estos notebooks en orden:
 
 1. **`notebooks/01-first-circuit.ipynb`** — Construye tu primer circuito cuántico, ejecútalo en el simulador local e interpreta la salida. Cubre: creación de Circuit, LocalSimulator, measurement_counts, graficado básico.
 
-2. **`notebooks/02-single-qubit-gates.ipynb`** — Aplica cada puerta (X, Y, Z, H, S, T, Rx, Ry, Rz) y observa sus efectos en |0> y |1>. Visualiza transformaciones de estado en la esfera de Bloch.
+2. **`notebooks/02-single-qubit-gates.ipynb`** — Aplica X, Z, H, S, T y Ry y observa sus efectos en |0> y |1>. Visualiza transformaciones de estado en la esfera de Bloch.
 
 3. **`notebooks/03-multi-qubit-gates.ipynb`** — Crea estados de Bell con CNOT. Verifica el entrelazamiento comprobando correlaciones de medición. Explora las puertas SWAP y Toffoli.
 
-4. **`notebooks/04-measurement-statistics.ipynb`** — Ejecuta circuitos con distintos números de shots. Observa cómo la precisión estadística mejora con más shots. Explora efectos de medición parcial.
+4. **`notebooks/04-measurement-statistics.ipynb`** — Ejecuta circuitos con distintos números de shots. Observa cómo la precisión estadística mejora con más shots. Calcula valores esperados a partir de los conteos.
 
 5. **`notebooks/05-circuit-composition.ipynb`** — Construye circuitos más grandes a partir de subcircuitos reutilizables. Usa el módulo `lib/circuits/common.py`. Crea circuitos paramétricos personalizados.
 
 **Scripts para explorar:**
 - `scripts/gate_library.py` — Referencia que muestra todas las matrices de puertas y sus efectos
-- `scripts/state_visualization.py` — Utilidades usadas en los notebooks para visualización
+- `scripts/state_visualization.py` — Utilidades independientes para graficar resultados de circuitos (los notebooks usan `lib/utils/visualization.py`)
 
 ## A dónde va esto después
 

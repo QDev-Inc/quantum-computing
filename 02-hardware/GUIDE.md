@@ -233,7 +233,7 @@ simulators, each a defense against wasting time and money on real hardware:
   (each qubit doubles memory: $2^n$ amplitudes). Your default for development and debugging.
 - **SV1** (state vector, up to 34 qubits, $0.075/min) — exact, managed, for validating algorithms
   at a scale your laptop can't hold.
-- **DM1** (density matrix, up to 17 qubits, $0.075/min) — the only *managed* simulator that models **noise**. Locally, the real SDK's `LocalSimulator("braket_dm")` runs the same noise channels for free on about a dozen qubits; it is not part of the browser kernel, which is why the notebooks model noise in NumPy.
+- **DM1** (density matrix, up to 17 qubits, $0.075/min) — the only *managed* simulator that models **noise**. A state vector describes one definite quantum state; a density matrix can also describe a probabilistic blend of them, called a **mixed state**, which is what noise produces. Locally, the real SDK's `LocalSimulator("braket_dm")` runs the same noise channels for free on about a dozen qubits; it is not part of the browser kernel, which is why the notebooks model noise in NumPy.
   This is where you study the decay you saw above before paying a real machine to show it to you.
 - **TN1** (tensor network, up to ~50 qubits, $0.275/min) — **RETIRED by AWS; you can no longer
   submit to it.** It stays in this ladder because its reasoning is the most transferable part:
@@ -443,7 +443,7 @@ Every exercise so far sat under the heading that named its tool. These four do n
       "id": "mix-hard-more-shots-or-not",
       "q": "Your GHZ results on a QPU are off from the ideal. A colleague says: just take more shots. When does that help, and when does it not?",
       "hint": "Two different things blur a histogram. One shrinks as the shot count grows. The other is the same in every shot.",
-      "a": "More shots shrink shot noise, the statistical scatter that falls like one over the square root of the shot count. They do nothing about gate and readout error, which bias every shot the same way. If a noiseless simulator at the same shot count matches the ideal, the gap is device noise, and the fix is a shorter circuit or better qubits, not a bigger shot budget."
+      "a": "More shots shrink shot noise, the statistical scatter that falls like one over the square root of the shot count. They do nothing about gate and readout error, which shift the distribution every shot is drawn from, so averaging more shots converges on the wrong histogram. If a noiseless simulator at the same shot count matches the ideal, the gap is device noise, and the fix is a shorter circuit or better qubits, not a bigger shot budget."
     },
     {
       "id": "mix-hard-ghz-chain-or-fan",
@@ -465,17 +465,17 @@ Every exercise so far sat under the heading that named its tool. These four do n
 
 ## Hands-On Exercises
 
-1. **`notebooks/01-device-discovery.ipynb`** — Use `AwsDevice.get_devices()` to list all available hardware. Inspect device properties: qubit count, native gates, connectivity, status, queue depth.
+1. **`notebooks/01-device-discovery.ipynb`** — See how `AwsDevice.get_devices()` lists all available hardware (shown, guarded behind a flag). Read a device-properties schema offline: qubit count, native gates, connectivity, status, queue depth. Run a Bell pair on the local simulator.
 
-2. **`notebooks/02-ionq-exploration.ipynb`** — Submit a simple circuit to IonQ (or simulate locally). Examine native gate decomposition. Compare results across shot counts. (Cost warning included in notebook.)
+2. **`notebooks/02-ionq-exploration.ipynb`** — Build IonQ's native gates (GPi, GPi2 and the trapped-ion entangler) as NumPy matrices and verify their properties. Compile a Hadamard into them exactly. See what all-to-all connectivity saves.
 
-3. **`notebooks/03-iqm-exploration.ipynb`** — Build circuits respecting nearest-neighbor topology. Observe how the transpiler adds SWAP gates for non-adjacent interactions. Compare circuit depth before/after transpilation.
+3. **`notebooks/03-iqm-exploration.ipynb`** — Route a CNOT across a nearest-neighbor chain by inserting SWAP gates. Prove the routed circuit prepares the same state. Compare two-qubit gate count and depth before/after routing.
 
-4. **`notebooks/04-quera-analog.ipynb`** — Define atom arrangements with `AnalogHamiltonianSimulation`. Set driving fields (Rabi frequency, detuning). Solve a small Maximum Independent Set problem.
+4. **`notebooks/04-quera-analog.ipynb`** — Define atom arrangements with `AnalogHamiltonianSimulation`. Set driving fields (Rabi frequency, detuning). Inspect the program locally and check its Maximum Independent Set with a classical solve; the Aquila submission is shown, guarded, with a cost note.
 
-5. **`notebooks/05-simulator-comparison.ipynb`** — Run the same circuit on the local simulator and compare it against SV1 and DM1 (with noise), plus the retired TN1 rung. Compare results, runtime, and cost. Understand when each is appropriate — and what a retirement removes.
+5. **`notebooks/05-simulator-comparison.ipynb`** — Run a circuit on the local simulator, then compare the ladder's rungs (SV1, DM1 and the retired TN1) on qubit limit, noise and cost. Read the code that would submit to SV1 and DM1 (shown, not run) and model DM1's noise in NumPy. Understand when each is appropriate — and what a retirement removes.
 
-6. **`notebooks/06-noise-and-errors.ipynb`** — Add noise channels (depolarizing, amplitude damping) to circuits on DM1. Compare noisy vs. ideal results. Introduction to error mitigation (zero-noise extrapolation concept).
+6. **`notebooks/06-noise-and-errors.ipynb`** — Apply noise channels (depolarizing, amplitude damping) to density matrices in NumPy. Compare noisy vs. ideal results with fidelity. Introduction to error mitigation (zero-noise extrapolation concept).
 
 **Scripts:**
 - `scripts/device_status.py` — Run from terminal: `python 02-hardware/scripts/device_status.py` to check current device availability without opening a notebook

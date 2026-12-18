@@ -42,7 +42,8 @@ The rest of the repo assumes you can read `|psi> = alpha|0> + beta|1>` and know 
 introduced in plain English first, then translated into NumPy code, and only then written
 in mathematical notation.
 
-Every notebook follows the same shape:
+Notebook 1 is laid out in exactly this shape. The others are organized by topic, and
+every one ends with the same self-check:
 
 1. **Plain English** — the idea, no math
 2. **Code first** — the idea in NumPy
@@ -224,7 +225,8 @@ Dirac notation is just compact NumPy. We will build a one-to-one translation tab
 
 One sandwich built from that table deserves special billing: `<psi|Z|psi>` — bra, matrix,
 ket — is how every expectation value in quantum mechanics is written, and it is nothing but
-`psi.conj() @ Z @ psi`. Evaluate it for the flipped coin:
+`psi.conj() @ Z @ psi`, with `Z = np.array([[1, 0], [0, -1]])`. Evaluate it for the flipped
+coin:
 
 ```qexpect
 {
@@ -256,8 +258,8 @@ head, then commit:
 ### 6. Bloch-sphere playground
 
 The Bloch sphere is the standard mental model for a single qubit. We will make it
-interactive: drag `theta` and `phi` sliders, watch the state update, watch the predicted
-measurement probabilities update, and run a virtual experiment to confirm.
+interactive: drag `theta` and `phi` sliders, watch the state update, and watch the predicted
+measurement probabilities update.
 
 This notebook is where intuition consolidates. If you walk away believing that
 
@@ -348,7 +350,7 @@ plain way and lands on `|+>` — your job is to work the minus sign in:
 Complete these notebooks in order. Each takes 20-40 minutes.
 
 1. **`notebooks/01-python-numpy-warmup.ipynb`** — Vectors, matrices, complex numbers,
-   `np.dot`, `np.kron`, `@`. All in NumPy, no quantum yet.
+   `np.kron`, `@`. All in NumPy, no quantum yet.
 
 2. **`notebooks/02-linear-algebra-for-quantum.ipynb`** — Inner products, norms,
    conjugate transpose, unitarity check, tensor products. Verify properties numerically.
@@ -370,7 +372,7 @@ Complete these notebooks in order. Each takes 20-40 minutes.
    reference card at the end.
 
 6. **`notebooks/06-bloch-sphere-playground.ipynb`** — Interactive Bloch sphere. Sliders
-   for `theta` and `phi`, live probability bars, virtual-experiment simulator.
+   for `theta` and `phi`, live probability bars.
 
 **Scripts:**
 

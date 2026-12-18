@@ -15,7 +15,7 @@ After completing this section, you will be able to:
 ## Prerequisites
 
 - Completed: 00 through 05 (all previous sections)
-- AWS credentials with Braket and IAM permissions (run `make deploy-infra`)
+- AWS credentials with Braket and IAM permissions (run `make deploy-infra`), only to submit a real job: five of the seven notebooks need no AWS account
 - Understanding of variational algorithms (VQE, QAOA, QML training loops)
 
 ---
@@ -136,10 +136,10 @@ Every point on that curve is one number computed from one quantum state: an expe
 
 ## Surviving Failure
 
-A job that runs for hours is a job that can fail for hours' worth of reasons: a spot instance reclaimed, a transient device error, a timeout. Without protection, a failure at iteration 480 of 500 throws away every completed step — you restart from zero. **Checkpointing** is the cure. Your script periodically calls `save_job_checkpoint()` to persist its optimizer state; on restart, `load_job_checkpoint()` resumes from the last saved point, and only the work since that checkpoint is redone. The trade-off is granularity: checkpoint too rarely and a failure still costs you a lot; checkpoint every step and you add I/O overhead. Move the failure point and the checkpoint interval to see how much compute each strategy salvages:
+A job that runs for hours is a job that can fail for hours' worth of reasons: a spot instance reclaimed, a transient device error, a timeout. Without protection, a failure at iteration 480 of 500 throws away every completed step — you restart from zero. **Checkpointing** is the cure. Your script periodically calls `save_job_checkpoint()` to persist its optimizer state; on restart, `load_job_checkpoint()` resumes from the last saved point, and only the work since that checkpoint is redone. A failed job cannot itself be started again, so the restart is a new job: you create it with `copy_checkpoints_from_job` pointing at the old one, and its script passes the old job's name to `load_job_checkpoint()`. The trade-off is granularity: checkpoint too rarely and a failure still costs you a lot; checkpoint every step and you add I/O overhead. Move the failure point and the checkpoint interval to see how much compute each strategy salvages:
 
 ```qcard
-{"id":"hybrid-checkpointing","prompt":"How does checkpointing protect a long-running Hybrid Job from losing all progress when it fails mid-run?","answer":"The script periodically calls `save_job_checkpoint()` to persist its optimizer state; on restart, `load_job_checkpoint()` resumes from the last saved point, so only the work done since that checkpoint is redone rather than the entire run."}
+{"id":"hybrid-checkpointing","prompt":"How does checkpointing protect a long-running Hybrid Job from losing all progress when it fails mid-run?","answer":"The script periodically calls `save_job_checkpoint()` to persist its optimizer state; on restart, `load_job_checkpoint()` resumes from the last saved point, so only the work done since that checkpoint is redone rather than the entire run. The restart is a new job, created with `copy_checkpoints_from_job`, whose script passes the old job's name to `load_job_checkpoint()`."}
 ```
 
 ```qcheckpoint
@@ -155,7 +155,7 @@ The salvage arithmetic above has a dollar sign attached: every iteration between
 Restarting is not just about money — it is about correctness. The checkpoint stores the optimizer's $\theta$, and a resumed run should rebuild the ansatz at that angle and reproduce the very cost value the failed run last logged. Verify the physics of a resumption by hand:
 
 ```qexpect
-{"id":"hybrid-expect-restart-readout-1","prompt":"A failure kills the job right after the checkpoint saves θ = 2.0944. On restart, load_job_checkpoint() restores θ and the script rebuilds the ansatz — RY(2.0944) on qubit 0, then CNOT 0→1 — and re-measures the cost ⟨Z₀⟩ before continuing. What value should the resumed run reproduce?","program":"RY 0 2.0944\nCNOT 0 1","observable":"Z 0","hint":"A correct resumption reproduces the saved state's cost: ⟨Z₀⟩ = cos θ = cos(2.0944) = −0.50. The CNOT entangles qubit 1 with qubit 0 but leaves qubit 0's own populations — and therefore ⟨Z₀⟩ — untouched. 0.25 is P(+1) for this state, not the expectation the metric stream logs."}
+{"id":"hybrid-expect-restart-readout-1","prompt":"A failure kills the job right after the checkpoint saves θ = 2.0944. In the replacement job, load_job_checkpoint(), given the old job's name, restores θ and the script rebuilds the ansatz — RY(2.0944) on qubit 0, then CNOT 0→1 — and re-measures the cost ⟨Z₀⟩ before continuing. What value should the resumed run reproduce?","program":"RY 0 2.0944\nCNOT 0 1","observable":"Z 0","hint":"A correct resumption reproduces the saved state's cost: ⟨Z₀⟩ = cos θ = cos(2.0944) = −0.50. The CNOT entangles qubit 1 with qubit 0 but leaves qubit 0's own populations — and therefore ⟨Z₀⟩ — untouched. 0.25 is P(+1) for this state, not the expectation the metric stream logs."}
 ```
 
 ## Bringing Your Own Environment
@@ -262,7 +262,7 @@ Every exercise so far sat under the heading that named its tool. These four do n
 
 ## Hands-On Exercises
 
-Five of the seven notebooks run in your browser with no AWS account. They run each algorithm script as a **simulated job**: the same script, the same hyperparameters, metrics, checkpoints and result that a real job has, on the local simulator, with no instance, no queue and no bill. The real `AwsQuantumJob.create(...)` call sits beside each one behind a `RUN_ON_AWS` switch, for when you have an account. Notebooks 5 and 6 need the chemistry stack and PennyLane, so they run locally only.
+Five of the seven notebooks run in your browser with no AWS account. They run each algorithm script as a **simulated job**: the same script, the same hyperparameters, metrics, checkpoints and result that a real job has, on the local simulator, with no instance, no queue and no bill. The real `AwsQuantumJob.create(...)` call sits beside each one behind a `RUN_ON_AWS` switch, for when you have an account. Notebook 5 is about packaging the chemistry stack with Docker and notebook 6 needs PennyLane, so they run locally only.
 
 1. **`notebooks/01-first-hybrid-job.ipynb`** — Create your first Hybrid Job: a Bell-state script packaged as an entry point. Run it as a simulated job, poll it through QUEUED, RUNNING and COMPLETED, and read back its result.
 
@@ -272,7 +272,7 @@ Five of the seven notebooks run in your browser with no AWS account. They run ea
 
 4. **`notebooks/04-checkpointing.ipynb`** — Checkpoint a QAOA optimization. Run a job that fails partway, start a second job that resumes from the first one's checkpoint, and verify it ends where an uninterrupted run would.
 
-5. **`notebooks/05-custom-containers.ipynb`** — Build a custom container with extra chemistry libraries. Push to ECR. Run a job using the custom image.
+5. **`notebooks/05-custom-containers.ipynb`** — Write the Dockerfile for a custom container with extra chemistry libraries. The push to ECR and the job that uses the image are shown as code, not run.
 
 6. **`notebooks/06-pennylane-jobs.ipynb`** — Run a full PennyLane variational training loop as a Hybrid Job. Use PennyLane optimizers, log training curves, retrieve optimal parameters.
 

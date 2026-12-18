@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-17-second-pass-corrections",
+    shipped: "2026-12-17",
+    kind: "fixed",
+    title: "A second pass of corrections across every section",
+    body: "A second pass over every section fixed about sixty smaller problems and the last four larger ones from the course read-through. Lesson notebook lists now describe what each notebook does. Terms such as ancilla, phase kickback, density matrix and mixed state are explained before they are used. Dozens of small slips in arithmetic, wording and cross-references are corrected. Many exercise checks no longer accept an answer that was never computed, so a few of them now ask for one more value. Linear Algebra gives the real reason the transpose of a product reverses its order. The job scripts inside the Quantum ML and Quantum Chemistry notebooks now read their settings and resume from a checkpoint the way the Hybrid Jobs section teaches. Two Prerequisites exercises use a new state so they no longer repeat a cell you just ran.",
+  },
+  {
     id: "2026-12-17-complex-numbers-notebook",
     shipped: "2026-12-17",
     kind: "new",

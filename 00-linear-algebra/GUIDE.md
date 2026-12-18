@@ -3,8 +3,8 @@
 Linear algebra is the language quantum computing is written in, and this module builds it
 from high-school algebra in four notebooks of pure NumPy. Everything here is arithmetic on
 grids of numbers: linear equations, matrix addition, matrix multiplication, and the
-transpose, with no calculus, no complex numbers, no quantum mechanics and no AWS account
-anywhere in it. When you finish you are ready for [00-prereqs](../00-prereqs/GUIDE.md),
+transpose, and it asks for no calculus, no complex numbers, no quantum mechanics and no AWS
+account. When you finish you are ready for [00-prereqs](../00-prereqs/GUIDE.md),
 where these same objects pick up their quantum names.
 
 ## Learning Objectives
@@ -27,7 +27,8 @@ After completing this module, you will be able to:
 - A laptop that can run `pip install numpy jupyterlab`
 
 **You do NOT need:** AWS credentials, an AWS account, calculus, complex numbers, or any
-quantum background whatsoever. Nothing in this module mentions a qubit.
+quantum background whatsoever. Each notebook ends with a short note on where its idea shows
+up in quantum computing; no exercise depends on it.
 
 ## Who should skip this module
 
@@ -114,6 +115,8 @@ solution = np.linalg.solve(A, b)
 print("x, y =", solution)
 
 # Never trust a solver you have not checked. Put the answer back in.
+# `@` is NumPy's matrix product (section 3 explains it); here it substitutes
+# the answer into both equations at once. `np.allclose` means equal up to rounding.
 print("A @ solution =", A @ solution)
 print("matches b:", np.allclose(A @ solution, b))
 ```
@@ -260,7 +263,7 @@ print("v =\n", v)
 print("M @ v =\n", M @ v)
 
 # The same product, one entry at a time: a row of M walked against the column.
-by_hand = [sum(M[i, k] * v[k, 0] for k in range(2)) for i in range(2)]
+by_hand = [int(sum(M[i, k] * v[k, 0] for k in range(2))) for i in range(2)]
 print("by hand:", by_hand)
 
 # Shapes: (2, 2) @ (2, 1) -> (2, 1). The inner 2s cancel.
@@ -282,17 +285,25 @@ $$
 (A^T)^T = A, \quad (cA)^T = cA^T, \quad (A + B)^T = A^T + B^T
 $$
 
-The fourth is the one that catches people, every time:
+The product rule is the one that catches people, every time:
 
 $$
 (AB)^T = B^T A^T
 $$
 
-The order **flips**. It is not a typo and it is not a convention someone chose; it is forced
-by the shape rule, since $(m \times n)(n \times p)$ transposes to $(p \times m)$ and only
-$B^T A^T$ has that shape.
+The order **flips**. It is not a typo and it is not a convention someone chose. Follow one
+entry: entry $(i, j)$ of $(AB)^T$ is entry $(j, i)$ of $AB$, which is row $j$ of $A$ against
+column $i$ of $B$. Column $i$ of $B$ is row $i$ of $B^T$, and row $j$ of $A$ is column $j$ of
+$A^T$, so that same number is row $i$ of $B^T$ against column $j$ of $A^T$: entry $(i, j)$ of
+$B^T A^T$.
 
-The fifth fact is a definition rather than an identity. A square matrix that equals its own
+The shapes give a quick sanity check, and no more than that. $(m \times n)(n \times p)$
+transposes to $(p \times m)$, which is the shape of $B^T A^T$, while $A^T B^T$ is
+$(n \times m)(p \times n)$ and is not even defined unless $m = p$. For square matrices of
+one size both orders are defined and have the same shape; $A^T B^T$ is then simply a
+different matrix, as the code below shows.
+
+The last fact is a definition rather than an identity. A square matrix that equals its own
 transpose, $A^T = A$, is called **symmetric**. Verify the four identities at once rather than
 taking anyone's word for them:
 
@@ -316,7 +327,7 @@ for name, holds in checks.items():
 print("all four identities hold:", all(checks.values()))
 print("and subtraction follows the sum rule:", np.array_equal((A - B).T, A.T - B.T))
 
-# The fifth is the one people get wrong. Here is the wrong version, for contrast.
+# The product rule is the one people get wrong. Here is the wrong version, for contrast.
 print("(A @ B).T:\n", (A @ B).T)
 print("A.T @ B.T  (not the same matrix):\n", A.T @ B.T)
 ```
@@ -326,7 +337,7 @@ print("A.T @ B.T  (not the same matrix):\n", A.T @ B.T)
 ```
 
 ```qcard
-{"id":"linalg-transpose-of-product","prompt":"Expand `(A @ B).T`. Why does the order flip?","answer":"`(A @ B).T` equals `B.T @ A.T`. The order flips because the shapes force it: an `(m, n)` times `(n, p)` product has shape `(m, p)`, whose transpose is `(p, m)` — and only `B.T @ A.T` produces that shape. Writing `A.T @ B.T` is the classic error."}
+{"id":"linalg-transpose-of-product","prompt":"Expand `(A @ B).T`. Why does the order flip?","answer":"`(A @ B).T` equals `B.T @ A.T`. The order flips because of where each entry comes from: entry `(i, j)` of `(A @ B).T` is entry `(j, i)` of `A @ B`, which is row `j` of `A` against column `i` of `B`, and that is row `i` of `B.T` against column `j` of `A.T`. Writing `A.T @ B.T` is the classic error: for non-square shapes it may not even be defined, and for square ones it is defined and simply gives a different matrix."}
 ```
 
 A matrix that is its own transpose, $A = A^T$, is called **symmetric**. Symmetric matrices
@@ -359,12 +370,13 @@ averaged = (M + M.T) / 2
 print("the averaged version is symmetric too:", np.allclose(averaged, averaged.T))
 
 # A submatrix: keep rows 0 and 2, and columns 0 and 2, discarding the middle.
+# np.ix_ picks the listed rows and the listed columns.
 sub = M[np.ix_([0, 2], [0, 2])]
 print("submatrix:\n", sub)
 print("its shape:", sub.shape)
 ```
 
-The last two lines introduce the **submatrix**: pick a set of rows and a set of columns,
+The last three lines introduce the **submatrix**: pick a set of rows and a set of columns,
 keep the entries where they cross, discard the rest. It is a humble operation with a large
 future. Selecting a block of a matrix is how you look at two qubits inside a four-qubit
 register, how a Hamiltonian gets carved into pieces small enough to run, and how any large
@@ -385,7 +397,8 @@ Complete these notebooks in order. Each takes 20-40 minutes.
 
 1. **`notebooks/01-linear-equations.ipynb`** — What makes an equation linear, solving a
    two-equation system by elimination and by substitution, the one/none/infinite trichotomy,
-   and packaging a system as `A @ x = b` for `np.linalg.solve`.
+   and stripping a system down to its grid of coefficients, then substituting a solution
+   back with NumPy.
 
 2. **`notebooks/02-matrices-add-subtract.ipynb`** — Shape as the first thing you check.
    Entrywise addition and subtraction, scalar multiplication, the zero matrix, and the
@@ -414,7 +427,7 @@ A short list of what "ready" looks like:
 - You can multiply a 2-by-2 matrix and a 2-by-1 column vector on paper, correctly, first try
 - You never type `*` when you mean `@`, and you can say what the wrong one would have computed
 - You can state the shape rule for multiplication without hedging
-- You write `(A @ B).T` as `B.T @ A.T` automatically, and you know why the order flips
+- You write `(A @ B).T` as `B.T @ A.T` automatically, and you can say why the order flips by following one entry, not by counting shapes
 - You can build a symmetric matrix from any square matrix in one line
 
 If those feel routine, move on to [00-prereqs](../00-prereqs/GUIDE.md).
@@ -472,7 +485,7 @@ forget it.
       "id": "linalg-quiz-transpose-of-product",
       "q": "Expand `(A @ B).T` in terms of `A.T` and `B.T`, and explain why the answer is not `A.T @ B.T`.",
       "hint": "Track the shapes. If A is `(m, n)` and B is `(n, p)`, then `A @ B` is `(m, p)` and its transpose is `(p, m)`. Now check which of the two candidate products actually has shape `(p, m)`.",
-      "a": "`(A @ B).T == B.T @ A.T` — the order flips. Shapes force it: `A.T` is `(n, m)` and `B.T` is `(p, n)`, so `A.T @ B.T` does not even line up, while `B.T @ A.T` is `(p, n)` times `(n, m)`, giving the required `(p, m)`."
+      "a": "`(A @ B).T == B.T @ A.T` — the order flips. Entry `(i, j)` of `(A @ B).T` is row `j` of `A` against column `i` of `B`, which is row `i` of `B.T` against column `j` of `A.T`. The shapes agree: `B.T @ A.T` is `(p, n)` times `(n, m)`, giving the required `(p, m)`. `A.T @ B.T` is `(n, m)` times `(p, n)`: for non-square shapes it may not even be defined, and for square ones it is defined and simply gives a different matrix."
     },
     {
       "id": "linalg-quiz-symmetric-construction",

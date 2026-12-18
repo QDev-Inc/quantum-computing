@@ -84,6 +84,11 @@ algorithms below trade in.
 }
 ```
 
+On hardware the oracle usually arrives as a *bit* oracle, which writes its answer onto a helper
+qubit, an **ancilla**: $\ket{x}\ket{y} \mapsto \ket{x}\ket{y \oplus f(x)}$. Put that ancilla in |−⟩ first
+and the bit oracle acts as the phase oracle above: the ancilla comes back unchanged and the sign
+$(-1)^{f(x)}$ lands on $\ket{x}$. That is **phase kickback**.
+
 Now assemble the whole opener the way you would on hardware — in real Braket Python, graded by
 running your code in the browser: the query qubit in superposition, and a phase-kickback ancilla
 sitting in |−⟩ so the oracle's sign has somewhere to land.
@@ -259,7 +264,7 @@ then run the **inverse QFT** to interfere those phases into a binary readout of 
 The classic check: estimate the phase of a $T$ gate (which adds a phase of $e^{i\pi/4}$, i.e.
 $\phi=1/8$) and the ancillas read $0.001_2 = 1/8$. QPE is the engine of Shor's factoring algorithm
 (find the period of modular exponentiation) and of quantum chemistry (measure molecular energy
-eigenvalues) — exactly where `04-quantum-ml` and `05-quantum-chemistry` are headed.
+eigenvalues) — exactly where `05-quantum-chemistry` is headed.
 
 ## Variational algorithms and QAOA
 
@@ -299,7 +304,7 @@ off its edge term:
 
 Common optimizers for that outer loop: **COBYLA** and **Nelder–Mead** (gradient-free, robust to
 noise), **SPSA** (two evaluations per step), and **Adam** (gradient-based via the parameter-shift
-rule).
+rule, taught in section 04).
 
 ## Amplitude estimation, and a check
 
@@ -343,7 +348,7 @@ $\epsilon$). It's the basis of quantum approaches to option pricing and risk ana
 
 ## Mixed practice
 
-Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+Every exercise so far sat under the heading that named its tool. These four do not. Most need an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
 
 ```quiz
 {
@@ -388,7 +393,7 @@ Every exercise so far sat under the heading that named its tool. These four do n
 
 4. **`notebooks/04-qpe.ipynb`** — Implement QPE to estimate the phase of a T gate (should give phi = 1/8). Explore precision vs. ancilla qubit count. Connect to eigenvalue estimation.
 
-5. **`notebooks/05-qaoa-maxcut.ipynb`** — Define a MaxCut problem on a small graph. Build the QAOA circuit (p=1 and p=2). Optimize gamma and beta with COBYLA. Visualize the energy landscape.
+5. **`notebooks/05-qaoa-maxcut.ipynb`** — Define a MaxCut problem on a small graph. Build the QAOA circuit (p=1 and p=2). Grid-search gamma and beta with NumPy (COBYLA wrappers are in `scripts/variational_utils.py`). Visualize the energy landscape.
 
 6. **`notebooks/06-amplitude-estimation.ipynb`** — Implement basic amplitude estimation. Compare convergence rate to classical Monte Carlo. Apply to a toy financial pricing example.
 

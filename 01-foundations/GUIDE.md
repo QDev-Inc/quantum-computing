@@ -496,17 +496,17 @@ Complete these notebooks in order:
 
 1. **`notebooks/01-first-circuit.ipynb`** — Build your first quantum circuit, run it on the local simulator, and interpret the output. Covers: Circuit creation, LocalSimulator, measurement_counts, basic plotting.
 
-2. **`notebooks/02-single-qubit-gates.ipynb`** — Apply each gate (X, Y, Z, H, S, T, Rx, Ry, Rz) and observe their effects on |0> and |1>. Visualize state transformations on the Bloch sphere.
+2. **`notebooks/02-single-qubit-gates.ipynb`** — Apply X, Z, H, S, T and Ry and observe their effects on |0> and |1>. Visualize state transformations on the Bloch sphere.
 
 3. **`notebooks/03-multi-qubit-gates.ipynb`** — Create Bell states with CNOT. Verify entanglement by checking measurement correlations. Explore SWAP and Toffoli gates.
 
-4. **`notebooks/04-measurement-statistics.ipynb`** — Run circuits with varying shot counts. Observe how statistical accuracy improves with more shots. Explore partial measurement effects.
+4. **`notebooks/04-measurement-statistics.ipynb`** — Run circuits with varying shot counts. Observe how statistical accuracy improves with more shots. Compute expectation values from counts.
 
 5. **`notebooks/05-circuit-composition.ipynb`** — Build larger circuits from reusable subcircuits. Use the `lib/circuits/common.py` module. Create custom parametric circuits.
 
 **Scripts to explore:**
 - `scripts/gate_library.py` — Reference showing all gate matrices and their effects
-- `scripts/state_visualization.py` — Utilities used in the notebooks for visualization
+- `scripts/state_visualization.py` — Standalone helpers for plotting circuit results (the notebooks use `lib/utils/visualization.py`)
 
 ## Where this goes next
 

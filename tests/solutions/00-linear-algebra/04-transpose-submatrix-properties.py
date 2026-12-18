@@ -48,14 +48,14 @@ print(ex6_sum)
 print(ex6_prod)
 """,
     7: """
-ex7_minor = np.delete(
+ex7_sub = np.delete(
     np.delete(np.array([[5, 2, 9, 1],
                         [3, 8, 4, 6],
                         [7, 0, 2, 5],
                         [1, 6, 3, 9]]), 1, axis=0),
     3, axis=1,
 )
-print(ex7_minor)
+print(ex7_sub)
 """,
     8: """
 ex8_block = np.array([[4, 1, 0, 2],

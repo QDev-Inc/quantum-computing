@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-17-second-pass-corrections": {
+    title: "Una segunda pasada de correcciones en todas las secciones",
+    body: "Una segunda pasada por todas las secciones corrigió unos sesenta problemas menores y los últimos cuatro mayores de la lectura completa del curso. Las listas de notebooks de cada lección ahora describen lo que hace cada notebook. Términos como ancilla, retroceso de fase, matriz de densidad y estado mixto se explican antes de usarse. Se corrigieron decenas de pequeños errores de aritmética, redacción y referencias cruzadas. Muchas comprobaciones de ejercicios ya no aceptan una respuesta que nunca se calculó, así que algunas piden ahora un valor más. Álgebra lineal da la razón real por la que la transpuesta de un producto invierte su orden. Los scripts de job dentro de los notebooks de QML y de Química cuántica ahora leen sus ajustes y reanudan desde un checkpoint como enseña la sección Hybrid Jobs. Dos ejercicios de Prerrequisitos usan un estado nuevo para no repetir una celda que acabas de ejecutar.",
+  },
   "2026-12-17-complex-numbers-notebook": {
     title: "Un notebook sobre números complejos y la fórmula de Euler",
     body: "Prerrequisitos tiene un notebook nuevo, Números complejos y la fórmula de Euler, entre Probabilidad y Qué es un cúbit. El curso usaba números complejos desde la primera lección cuántica y nunca los enseñaba. En unos veinte minutos cubre la aritmética a partir de la única regla de que i al cuadrado es menos uno, la magnitud y la fase, qué significa la fórmula de Euler, y por qué una fase no se ve en una sola medición pero decide si dos amplitudes se refuerzan o se cancelan. Se ejecuta en el navegador y tiene tres ejercicios con autocomprobación. Si ya terminaste Prerrequisitos, vale la pena hacerlo antes de seguir.",

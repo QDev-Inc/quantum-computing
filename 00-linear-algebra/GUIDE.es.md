@@ -3,8 +3,8 @@
 El álgebra lineal es el idioma en el que está escrita la computación cuántica, y este módulo
 lo construye desde el álgebra de secundaria en cuatro notebooks de NumPy puro. Todo aquí es
 aritmética sobre cuadrículas de números: ecuaciones lineales, suma de matrices,
-multiplicación de matrices y la transpuesta, sin cálculo, sin números complejos, sin
-mecánica cuántica y sin ninguna cuenta de AWS en ninguna parte. Al terminar estarás listo
+multiplicación de matrices y la transpuesta, y no exige cálculo, números complejos,
+mecánica cuántica ni una cuenta de AWS. Al terminar estarás listo
 para [00-prereqs](../00-prereqs/GUIDE.md), donde estos mismos objetos reciben sus nombres
 cuánticos.
 
@@ -28,7 +28,8 @@ Al completar este módulo, serás capaz de:
 - Una laptop que pueda ejecutar `pip install numpy jupyterlab`
 
 **NO necesitas:** credenciales de AWS, una cuenta de AWS, cálculo, números complejos ni
-formación cuántica alguna. Nada en este módulo menciona un cúbit.
+formación cuántica alguna. Cada notebook termina con una nota breve sobre dónde aparece su
+idea en la computación cuántica; ningún ejercicio depende de ella.
 
 ## Quién debería saltarse este módulo
 
@@ -116,6 +117,8 @@ solution = np.linalg.solve(A, b)
 print("x, y =", solution)
 
 # Never trust a solver you have not checked. Put the answer back in.
+# `@` is NumPy's matrix product (section 3 explains it); here it substitutes
+# the answer into both equations at once. `np.allclose` means equal up to rounding.
 print("A @ solution =", A @ solution)
 print("matches b:", np.allclose(A @ solution, b))
 ```
@@ -265,7 +268,7 @@ print("v =\n", v)
 print("M @ v =\n", M @ v)
 
 # The same product, one entry at a time: a row of M walked against the column.
-by_hand = [sum(M[i, k] * v[k, 0] for k in range(2)) for i in range(2)]
+by_hand = [int(sum(M[i, k] * v[k, 0] for k in range(2))) for i in range(2)]
 print("by hand:", by_hand)
 
 # Shapes: (2, 2) @ (2, 1) -> (2, 1). The inner 2s cancel.
@@ -287,17 +290,25 @@ $$
 (A^T)^T = A, \quad (cA)^T = cA^T, \quad (A + B)^T = A^T + B^T
 $$
 
-El cuarto es el que atrapa a la gente, siempre:
+La regla del producto es la que atrapa a la gente, siempre:
 
 $$
 (AB)^T = B^T A^T
 $$
 
-El orden **se invierte**. No es una errata ni una convención que alguien eligió; la fuerza
-la regla de las formas, porque $(m \times n)(n \times p)$ se transpone a $(p \times m)$ y
-solo $B^T A^T$ tiene esa forma.
+El orden **se invierte**. No es una errata ni una convención que alguien eligió. Sigue una
+sola entrada: la entrada $(i, j)$ de $(AB)^T$ es la entrada $(j, i)$ de $AB$, que es la fila
+$j$ de $A$ contra la columna $i$ de $B$. La columna $i$ de $B$ es la fila $i$ de $B^T$, y la
+fila $j$ de $A$ es la columna $j$ de $A^T$, así que ese mismo número es la fila $i$ de $B^T$
+contra la columna $j$ de $A^T$: la entrada $(i, j)$ de $B^T A^T$.
 
-El quinto hecho es una definición, no una identidad. Una matriz cuadrada que es igual a su
+Las formas sirven de comprobación rápida, y nada más. $(m \times n)(n \times p)$ se
+transpone a $(p \times m)$, que es la forma de $B^T A^T$, mientras que $A^T B^T$ es
+$(n \times m)(p \times n)$ y ni siquiera está definido a menos que $m = p$. Para matrices
+cuadradas de un mismo tamaño los dos órdenes están definidos y tienen la misma forma;
+$A^T B^T$ es entonces, sencillamente, otra matriz, como muestra el código de abajo.
+
+El último hecho es una definición, no una identidad. Una matriz cuadrada que es igual a su
 propia transpuesta, $A^T = A$, se llama **simétrica**. Verifica las cuatro identidades de una
 vez en lugar de creerle a nadie:
 
@@ -321,7 +332,7 @@ for name, holds in checks.items():
 print("all four identities hold:", all(checks.values()))
 print("and subtraction follows the sum rule:", np.array_equal((A - B).T, A.T - B.T))
 
-# The fifth is the one people get wrong. Here is the wrong version, for contrast.
+# The product rule is the one people get wrong. Here is the wrong version, for contrast.
 print("(A @ B).T:\n", (A @ B).T)
 print("A.T @ B.T  (not the same matrix):\n", A.T @ B.T)
 ```
@@ -331,7 +342,7 @@ print("A.T @ B.T  (not the same matrix):\n", A.T @ B.T)
 ```
 
 ```qcard
-{"id":"linalg-transpose-of-product","prompt":"Desarrolla `(A @ B).T`. ¿Por qué se invierte el orden?","answer":"`(A @ B).T` es igual a `B.T @ A.T`. El orden se invierte porque lo fuerzan las formas: un producto `(m, n)` por `(n, p)` tiene forma `(m, p)`, cuya transpuesta es `(p, m)` — y solo `B.T @ A.T` produce esa forma. Escribir `A.T @ B.T` es el error clásico."}
+{"id":"linalg-transpose-of-product","prompt":"Desarrolla `(A @ B).T`. ¿Por qué se invierte el orden?","answer":"`(A @ B).T` es igual a `B.T @ A.T`. El orden se invierte por el lugar de donde sale cada entrada: la entrada `(i, j)` de `(A @ B).T` es la entrada `(j, i)` de `A @ B`, que es la fila `j` de `A` contra la columna `i` de `B`, y eso es la fila `i` de `B.T` contra la columna `j` de `A.T`. Escribir `A.T @ B.T` es el error clásico: con formas no cuadradas puede que ni siquiera esté definido, y con cuadradas está definido y da, sencillamente, otra matriz."}
 ```
 
 Una matriz que es su propia transpuesta, $A = A^T$, se llama **simétrica**. Las matrices
@@ -364,12 +375,13 @@ averaged = (M + M.T) / 2
 print("the averaged version is symmetric too:", np.allclose(averaged, averaged.T))
 
 # A submatrix: keep rows 0 and 2, and columns 0 and 2, discarding the middle.
+# np.ix_ picks the listed rows and the listed columns.
 sub = M[np.ix_([0, 2], [0, 2])]
 print("submatrix:\n", sub)
 print("its shape:", sub.shape)
 ```
 
-Las dos últimas líneas introducen la **submatriz**: elige un conjunto de filas y un conjunto
+Las tres últimas líneas introducen la **submatriz**: elige un conjunto de filas y un conjunto
 de columnas, quédate con las entradas donde se cruzan y descarta el resto. Es una operación
 humilde con un gran futuro. Seleccionar un bloque de una matriz es la forma en que miras dos cúbits
 dentro de un registro de cuatro, como un hamiltoniano se parte en piezas lo bastante
@@ -391,7 +403,8 @@ Completa estos notebooks en orden. Cada uno toma 20-40 minutos.
 
 1. **`notebooks/01-linear-equations.ipynb`** — Qué hace lineal a una ecuación, resolver un
    sistema de dos ecuaciones por eliminación y por sustitución, la tricotomía
-   una/ninguna/infinitas, y empaquetar un sistema como `A @ x = b` para `np.linalg.solve`.
+   una/ninguna/infinitas, y reducir un sistema a su cuadrícula de coeficientes para luego
+   sustituir una solución de vuelta con NumPy.
 
 2. **`notebooks/02-matrices-add-subtract.ipynb`** — La forma como lo primero que revisas.
    Suma y resta entrada por entrada, multiplicación por un escalar, la matriz de ceros, y
@@ -420,7 +433,7 @@ Una lista corta de cómo se ve "estar listo":
 - Puedes multiplicar en papel una matriz 2 por 2 y un vector columna 2 por 1, bien, al primer intento
 - Nunca escribes `*` cuando quieres decir `@`, y sabes decir qué habría calculado el operador equivocado
 - Puedes enunciar la regla de formas de la multiplicación sin titubear
-- Escribes `(A @ B).T` como `B.T @ A.T` de forma automática, y sabes por qué se invierte el orden
+- Escribes `(A @ B).T` como `B.T @ A.T` de forma automática, y puedes explicar por qué se invierte el orden siguiendo una entrada, no contando formas
 - Puedes construir una matriz simétrica a partir de cualquier matriz cuadrada en una línea
 
 Si eso se siente rutinario, avanza a [00-prereqs](../00-prereqs/GUIDE.md).
@@ -478,7 +491,7 @@ habilidad regrese cuando estés a punto de olvidarla.
       "id": "linalg-quiz-transpose-of-product",
       "q": "Desarrolla `(A @ B).T` en términos de `A.T` y `B.T`, y explica por qué la respuesta no es `A.T @ B.T`.",
       "hint": "Sigue las formas. Si A es `(m, n)` y B es `(n, p)`, entonces `A @ B` es `(m, p)` y su transpuesta es `(p, m)`. Ahora revisa cuál de los dos productos candidatos tiene realmente forma `(p, m)`.",
-      "a": "`(A @ B).T == B.T @ A.T` — el orden se invierte. Lo fuerzan las formas: `A.T` es `(n, m)` y `B.T` es `(p, n)`, así que `A.T @ B.T` ni siquiera encaja, mientras que `B.T @ A.T` es `(p, n)` por `(n, m)`, lo que da la forma requerida `(p, m)`."
+      "a": "`(A @ B).T == B.T @ A.T` — el orden se invierte. La entrada `(i, j)` de `(A @ B).T` es la fila `j` de `A` contra la columna `i` de `B`, que es la fila `i` de `B.T` contra la columna `j` de `A.T`. Las formas concuerdan: `B.T @ A.T` es `(p, n)` por `(n, m)`, lo que da la forma requerida `(p, m)`. `A.T @ B.T` es `(n, m)` por `(p, n)`: con formas no cuadradas puede que ni siquiera esté definido, y con cuadradas está definido y da, sencillamente, otra matriz."
     },
     {
       "id": "linalg-quiz-symmetric-construction",

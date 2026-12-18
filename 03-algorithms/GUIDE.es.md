@@ -84,6 +84,11 @@ los algoritmos de abajo negocian.
 }
 ```
 
+En hardware el oráculo suele llegar como un oráculo de *bit*, que escribe su respuesta en un cúbit
+auxiliar, una **ancilla**: $\ket{x}\ket{y} \mapsto \ket{x}\ket{y \oplus f(x)}$. Pon antes esa ancilla en |−⟩
+y el oráculo de bit actúa como el oráculo de fase de arriba: la ancilla vuelve sin cambios y el signo
+$(-1)^{f(x)}$ cae sobre $\ket{x}$. Eso es el **retroceso de fase**.
+
 Ahora arma toda la apertura como lo harías en hardware — en Python real de Braket, calificado al
 ejecutar tu código en el navegador: el cúbit de consulta en superposición y una ancilla de retroceso de fase
 sentada en |−⟩ para que el signo del oráculo tenga dónde aterrizar.
@@ -259,7 +264,7 @@ y luego ejecutas la **QFT inversa** para interferir esas fases en una lectura bi
 La comprobación clásica: estima la fase de una puerta $T$ (que añade una fase de $e^{i\pi/4}$, es decir
 $\phi=1/8$) y las ancillas leen $0.001_2 = 1/8$. QPE es el motor del algoritmo de factorización de Shor
 (encontrar el periodo de la exponenciación modular) y de la química cuántica (medir valores propios de
-energía molecular) — exactamente hacia donde se dirigen `04-quantum-ml` y `05-quantum-chemistry`.
+energía molecular) — exactamente hacia donde se dirige `05-quantum-chemistry`.
 
 ## Algoritmos variacionales y QAOA
 
@@ -299,7 +304,7 @@ su término de arista:
 
 Optimizadores habituales para ese bucle exterior: **COBYLA** y **Nelder–Mead** (sin gradiente, robustos al
 ruido), **SPSA** (dos evaluaciones por paso) y **Adam** (basado en gradiente vía la regla de
-desplazamiento de parámetros).
+desplazamiento de parámetros, que se enseña en la sección 04).
 
 ## Estimación de amplitud, y un control
 
@@ -343,7 +348,7 @@ $\epsilon$). Es la base de enfoques cuánticos a la valuación de opciones y el 
 
 ## Práctica mixta
 
-Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. La mayoría necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
 
 ```quiz
 {
@@ -388,7 +393,7 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 4. **`notebooks/04-qpe.ipynb`** — Implementa QPE para estimar la fase de una puerta T (debe dar phi = 1/8). Explora la precisión frente al número de cúbits ancilla. Conecta con la estimación de valores propios.
 
-5. **`notebooks/05-qaoa-maxcut.ipynb`** — Define un problema MaxCut en un grafo pequeño. Construye el circuito QAOA (p=1 y p=2). Optimiza gamma y beta con COBYLA. Visualiza el paisaje de energía.
+5. **`notebooks/05-qaoa-maxcut.ipynb`** — Define un problema MaxCut en un grafo pequeño. Construye el circuito QAOA (p=1 y p=2). Busca gamma y beta en una malla con NumPy (los envoltorios de COBYLA están en `scripts/variational_utils.py`). Visualiza el paisaje de energía.
 
 6. **`notebooks/06-amplitude-estimation.ipynb`** — Implementa estimación de amplitud básica. Compara la tasa de convergencia con Monte Carlo clásico. Aplícala a un ejemplo toy de valuación financiera.
 
