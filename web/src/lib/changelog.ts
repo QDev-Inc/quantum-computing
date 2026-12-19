@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-19-hybrid-instance-prices",
+    shipped: "2026-12-19",
+    kind: "fixed",
+    title: "One set of instance prices across Hybrid Jobs",
+    body: "Every Hybrid Jobs notebook now takes classical instance prices from the lesson. Two more notebooks link to it instead of quoting their own range, and the production notebook's cost estimator says its hourly rate is the lesson's price for that instance.",
+    section: "06-hybrid-jobs",
+  },
+  {
     id: "2026-12-19-quera-local-run",
     shipped: "2026-12-19",
     kind: "improved",
