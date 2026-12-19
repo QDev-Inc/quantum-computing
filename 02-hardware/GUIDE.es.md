@@ -491,7 +491,7 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 3. **`notebooks/03-iqm-exploration.ipynb`** — Enruta una CNOT a lo largo de una cadena de vecinos más cercanos insertando compuertas SWAP. Demuestra que el circuito enrutado prepara el mismo estado. Compara la cantidad de compuertas de dos cúbits y la profundidad antes/después del enrutamiento.
 
-4. **`notebooks/04-quera-analog.ipynb`** — Define arreglos de átomos con `AnalogHamiltonianSimulation`. Configura campos de impulso (frecuencia de Rabi, desintonización). Inspecciona el programa localmente y comprueba su Maximum Independent Set con una solución clásica; el envío a Aquila se muestra, protegido, con una nota de costo.
+4. **`notebooks/04-quera-analog.ipynb`** — Define arreglos de átomos con `AnalogHamiltonianSimulation`. Configura campos de impulso (frecuencia de Rabi, desintonización). Inspecciona el programa localmente, comprueba su Maximum Independent Set con una solución clásica y ejecútalo gratis en el simulador analógico local del SDK (`LocalSimulator("braket_ahs")`) para comparar sus disparos con esa respuesta. Este cuaderno necesita el SDK real de Braket en tu propia máquina; no se ejecuta en el navegador. El envío a Aquila se muestra, protegido, con una nota de costo.
 
 5. **`notebooks/05-simulator-comparison.ipynb`** — Ejecuta un circuito en el simulador local y luego compara los peldaños de la escalera (SV1, DM1 y el retirado TN1) en límite de cúbits, ruido y costo. Lee el código que lo enviaría a SV1 y DM1 (se muestra, no se ejecuta) y modela el ruido de DM1 en NumPy. Entiende cuándo cada uno es apropiado — y qué quita un retiro.
 
