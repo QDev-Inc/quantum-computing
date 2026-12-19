@@ -53,12 +53,14 @@ WORKED_EXAMPLES = [
 # Dollar figures that are legitimately NOT Braket pricing. Keep this list
 # short and explicit — every entry is a documented exception.
 VALID_EXTRA = {
-    # SageMaker instance-hour figures quoted in 06-hybrid-jobs (source of truth
-    # is web/src/components/quantum/hybrid.ts INSTANCES — TS-only, so pinned
-    # here by hand; update BOTH if the instance table changes).
-    0.10,
-    3.85,
-    0.115,  # ml.m5.large
+    # SageMaker instance-hour figures quoted in 06-hybrid-jobs. The source of
+    # truth is INSTANCES in web/src/components/quantum/hybrid.ts. This set only
+    # admits the figures; tests/test_instance_price_parity.py binds them to
+    # INSTANCES (07's ml.m5.large rate equals its price, the GUIDE band in both
+    # locales contains every price). Update this set if the figures change.
+    0.10,  # GUIDE.md band, low end
+    3.85,  # GUIDE.md band, high end
+    0.115,  # ml.m5.large, notebook 07
     # Free ("$0", "$0.00" cost lines).
     0.0,
 }

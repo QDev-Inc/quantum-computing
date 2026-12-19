@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-19-hybrid-instance-prices": {
+    title: "Un solo conjunto de precios de instancia en Hybrid Jobs",
+    body: "Todos los notebooks de Hybrid Jobs toman ahora los precios de instancia clásica de la lección. Dos notebooks más enlazan a ella en lugar de dar su propio rango, y el estimador de costes del notebook de producción indica que su tarifa por hora es el precio que la lección da para esa instancia.",
+  },
   "2026-12-19-quera-local-run": {
     title: "El notebook de QuEra ahora ejecuta su programa analógico",
     body: "El notebook analógico de QuEra ejecuta su programa de cinco átomos en el simulador local gratuito del SDK de Braket y muestra con qué frecuencia los átomos llegan a la respuesta que el notebook calcula a mano. Se ejecuta en tu propia máquina con el SDK de Braket instalado, sin cuenta de AWS y sin coste. Tres notebooks de Hybrid Jobs ahora remiten a la lección para los precios de instancia en lugar de dar los suyos.",
