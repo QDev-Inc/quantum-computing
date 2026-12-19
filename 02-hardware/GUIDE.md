@@ -471,7 +471,7 @@ Every exercise so far sat under the heading that named its tool. These four do n
 
 3. **`notebooks/03-iqm-exploration.ipynb`** — Route a CNOT across a nearest-neighbor chain by inserting SWAP gates. Prove the routed circuit prepares the same state. Compare two-qubit gate count and depth before/after routing.
 
-4. **`notebooks/04-quera-analog.ipynb`** — Define atom arrangements with `AnalogHamiltonianSimulation`. Set driving fields (Rabi frequency, detuning). Inspect the program locally and check its Maximum Independent Set with a classical solve; the Aquila submission is shown, guarded, with a cost note.
+4. **`notebooks/04-quera-analog.ipynb`** — Define atom arrangements with `AnalogHamiltonianSimulation`. Set driving fields (Rabi frequency, detuning). Inspect the program locally, check its Maximum Independent Set with a classical solve, and run it for free on the SDK's local analog simulator (`LocalSimulator("braket_ahs")`) to compare its shots with that answer. This notebook needs the real Braket SDK on your own machine; it does not run in the browser. The Aquila submission is shown, guarded, with a cost note.
 
 5. **`notebooks/05-simulator-comparison.ipynb`** — Run a circuit on the local simulator, then compare the ladder's rungs (SV1, DM1 and the retired TN1) on qubit limit, noise and cost. Read the code that would submit to SV1 and DM1 (shown, not run) and model DM1's noise in NumPy. Understand when each is appropriate — and what a retirement removes.
 

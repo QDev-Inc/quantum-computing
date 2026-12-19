@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-19-quera-local-run",
+    shipped: "2026-12-19",
+    kind: "improved",
+    title: "The QuEra notebook now runs its analog program",
+    body: "The QuEra analog notebook runs its five-atom program on the Braket SDK's free local simulator and shows how often the atoms land on the answer the notebook works out by hand. It runs on your own machine with the Braket SDK installed, with no AWS account and no charge. Three Hybrid Jobs notebooks now point to the lesson for instance prices instead of quoting their own.",
+    section: "02-hardware",
+  },
+  {
     id: "2026-12-18-exercises-you-have-to-do",
     shipped: "2026-12-18",
     kind: "improved",

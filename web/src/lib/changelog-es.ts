@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-19-quera-local-run": {
+    title: "El notebook de QuEra ahora ejecuta su programa analógico",
+    body: "El notebook analógico de QuEra ejecuta su programa de cinco átomos en el simulador local gratuito del SDK de Braket y muestra con qué frecuencia los átomos llegan a la respuesta que el notebook calcula a mano. Se ejecuta en tu propia máquina con el SDK de Braket instalado, sin cuenta de AWS y sin coste. Tres notebooks de Hybrid Jobs ahora remiten a la lección para los precios de instancia en lugar de dar los suyos.",
+  },
   "2026-12-18-exercises-you-have-to-do": {
     title: "Los ejercicios ahora necesitan tu propio trabajo para aprobarse",
     body: "En Álgebra lineal y Prerrequisitos, las soluciones resueltas son ahora un bloque de texto plegado, así que ejecutar un notebook desde el principio ya no marca todos los ejercicios como correctos. Siete ejercicios de QML, Química cuántica y Hybrid Jobs se rehicieron para que la comprobación ejecute lo que escribiste con casos que no has visto, algo que un número copiado no puede superar. El notebook de job de QML ahora ejecuta su script de job, se detiene en un checkpoint y se reanuda desde él. La línea discontinua del gráfico de métricas de Hybrid Jobs ahora se llama energía objetivo, que es lo que muestra.",
