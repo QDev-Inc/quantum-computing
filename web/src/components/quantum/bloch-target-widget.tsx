@@ -11,6 +11,7 @@ import {
 } from "@/lib/bloch-target-grade";
 import { cardIdFor, ratingForSolve } from "@/lib/challenge-review";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { singleQubitState, blochVector, probabilities } from "./math";
 import { diracString } from "./state-readout";
@@ -89,6 +90,8 @@ export function BlochTargetWidget({
   const [solvedDeg, setSolvedDeg] = useState(0);
   const [missDeg, setMissDeg] = useState<number | null>(null);
   const [scheduled, setScheduled] = useState<number | null>(null);
+  // Whether that grade was made after the answer was shown (see review-peek).
+  const [gradedAssisted, setGradedAssisted] = useState(false);
   const reduced = usePrefersReducedMotion();
   const webgl = useWebGL();
   // One persistent live region announces miss/solve outcomes: swapping text in
@@ -142,8 +145,13 @@ export function BlochTargetWidget({
       setSolved(true);
       setSolvedDeg(grade.angleDeg);
       setMissDeg(null);
-      const graded = gradeCardIfDue(cardId, ratingForSolve(wrongAttempts));
-      if (graded) setScheduled(nextIntervalDays(graded));
+      // Read before grading: grading moves the due window the mark belongs to.
+      const assisted = wasPeeked(cardId);
+      const graded = gradeCardIfDue(cardId, ratingForSolve(wrongAttempts, assisted));
+      if (graded) {
+        setScheduled(nextIntervalDays(graded));
+        setGradedAssisted(assisted);
+      }
       markSolved();
     } else {
       setWrongAttempts((w) => w + 1);
@@ -249,7 +257,7 @@ export function BlochTargetWidget({
                 On target — {fmtDeg(solvedDeg)} from {targetKet}.
               </p>
               {scheduled !== null && (
-                <ScheduleNote days={scheduled} surface={surface} />
+                <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
               )}
             </>
           )}

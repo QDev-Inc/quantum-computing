@@ -5,14 +5,17 @@ import { parseDebugCircuit } from "@/lib/debug-circuit-schema";
 import { debugTruth, gradeDebug } from "@/lib/debug-circuit-grade";
 import type { GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { wasPeeked } from "@/lib/review-peek";
 import { cardIdFor, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { useLocale } from "@/i18n";
 import {
   BestGatesNote,
   CheckIcon,
   cardShell,
+  DslSyntaxNote,
   ErrorCard,
   EyebrowLabel,
   ScheduleNote,
@@ -43,6 +46,7 @@ export function DebugCircuitWidget({
    */
   surface?: "lesson" | "review";
 }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseDebugCircuit(source), [source]);
   const spec = parsed.spec;
   // Author-time validation + both reference states, computed once per spec.
@@ -56,6 +60,7 @@ export function DebugCircuitWidget({
   const [sessionSolved, setSessionSolved] = useState(false);
   const [solved, markSolved] = usePersistentSolved("debug", spec?.id ?? "invalid");
   const editorId = useId();
+  const syntaxId = `${editorId}-syntax`;
 
   const cardId = cardIdFor("debug", spec?.id ?? "invalid");
   // Miss counter in SESSIONSTORAGE, not a ref and not localStorage: a ref
@@ -73,6 +78,8 @@ export function DebugCircuitWidget({
     }
   };
   const [scheduled, setScheduled] = useState<number | null>(null);
+  // Whether that grade was made after the answer was shown (see review-peek).
+  const [gradedAssisted, setGradedAssisted] = useState(false);
   const [solvedGates, setSolvedGates] = useState<number | null>(null);
   const [bestGates, setBestGates] = useState<number | null>(null);
 
@@ -119,8 +126,13 @@ export function DebugCircuitWidget({
         }
       }
     } else if (r.status === "solved") {
-      const graded = gradeCardIfDue(cardId, ratingForSolve(readAttempts()));
-      if (graded) setScheduled(nextIntervalDays(graded));
+      // Read before grading: grading moves the due window the mark belongs to.
+      const assisted = wasPeeked(cardId);
+      const graded = gradeCardIfDue(cardId, ratingForSolve(readAttempts(), assisted));
+      if (graded) {
+        setScheduled(nextIntervalDays(graded));
+        setGradedAssisted(assisted);
+      }
       try {
         sessionStorage.removeItem(attemptsKey);
       } catch {
@@ -182,6 +194,13 @@ export function DebugCircuitWidget({
           id={editorId}
           value={code}
           spellCheck={false}
+          // As in challenge.tsx: phone keyboards otherwise capitalize and
+          // autocorrect gate lines.
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          placeholder={t("reps.dslPlaceholder")}
+          aria-describedby={syntaxId}
           onChange={(e) => {
             setCode(e.target.value);
             // The verdict described the OLD code — especially "you haven't
@@ -192,8 +211,9 @@ export function DebugCircuitWidget({
             if (solvedGates !== null) setSolvedGates(null); // clear the stale "Fixed in N" caption
           }}
           rows={Math.max(3, code.split("\n").length + 1)}
-          className="mt-3 w-full rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 font-mono text-sm text-(--ink) focus-ring resize-y"
+          className="mt-3 w-full rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 font-mono text-sm text-(--ink) placeholder:text-(--text-tertiary) focus-ring resize-y"
         />
+        <DslSyntaxNote id={syntaxId} />
 
         <div className="mt-3 flex items-center gap-3">
           <button
@@ -225,7 +245,7 @@ export function DebugCircuitWidget({
               <EyebrowLabel strong className="mb-2 block">
                 {VERDICT_LABEL[result.status]}
               </EyebrowLabel>
-              {result.message}
+              {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
             </div>
           )}
           {!result && resetNote && (
@@ -236,7 +256,9 @@ export function DebugCircuitWidget({
         </div>
 
         <div role="status">
-          {scheduled !== null && <ScheduleNote days={scheduled} surface={surface} />}
+          {scheduled !== null && (
+            <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
+          )}
           {solvedGates !== null && (
             <BestGatesNote verb="Fixed" gates={solvedGates} best={bestGates} />
           )}

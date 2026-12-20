@@ -3,7 +3,13 @@
 // vectors up to global phase. Zero network, zero backend — the moat.
 
 import { simulate, statesApproxEqual, type Complex } from "@/components/quantum/math";
-import { parseProgram, opsFor, MAX_QUBITS, type Program } from "@/components/quantum/qsim-dsl";
+import {
+  canonicalGateName,
+  parseProgram,
+  opsFor,
+  MAX_QUBITS,
+  type Program,
+} from "@/components/quantum/qsim-dsl";
 import type { ChallengeSpec } from "./challenge-schema";
 
 export type GradeStatus = "solved" | "wrong" | "error";
@@ -13,7 +19,25 @@ export interface GradeResult {
   message: string;
   /** On a solve, the size of the learner's circuit — the raw skill measurement. */
   metrics?: { gates: number; qubits: number };
+  /**
+   * Set on the one "error" a widget words for itself, so its copy can follow
+   * the reader's language. "empty": the editor holds no gate at all.
+   */
+  reason?: "empty";
 }
+
+/**
+ * Pressing Check on an empty editor is not an answer. Grading it as "wrong"
+ * showed the hint (which is close to the answer) before the learner had tried
+ * anything, and counted a miss that turned their first real solve into "hard".
+ * Both graders return this ungraded error instead, the same treatment
+ * debug-circuit gives a Check of its untouched seed.
+ */
+export const EMPTY_PROGRAM: GradeResult = {
+  status: "error",
+  message: "Write at least one gate, one per line, as in H 0.",
+  reason: "empty",
+};
 
 /**
  * The first gate in `parsed` that falls outside `allowedGates`, or null when the
@@ -28,9 +52,11 @@ export function gateViolation(
   allowedGates: string[] | undefined
 ): string | null {
   if (!allowedGates || allowedGates.length === 0) return null;
-  const allowed = new Set(allowedGates.map((g) => g.toUpperCase()));
+  // Canonical names on both sides: the parser stores "CX 0 1" as CNOT, so an
+  // author's ["CX"] must admit it rather than refuse the gate it names.
+  const allowed = new Set(allowedGates.map(canonicalGateName));
   for (const g of parsed.gates) {
-    if (!allowed.has(g.gate.toUpperCase())) return g.gate;
+    if (!allowed.has(canonicalGateName(g.gate))) return g.gate;
   }
   return null;
 }
@@ -72,11 +98,28 @@ export function resolveTarget(spec: ChallengeSpec, extraWidth: number): Resolved
   return { state: simulate(opsFor(target, 0), n), n };
 }
 
+/**
+ * Does the editor as the author ships it (the starter, often empty) already
+ * prepare the target? This is the authoring guard's question (rep-schema), and
+ * it is about the STATE, so it deliberately skips gradeTs's empty-editor rule:
+ * an identity-on-|0⟩ target is still a free card when "I 0" solves it, even
+ * though an empty Check no longer does.
+ */
+export function starterAlreadySolves(spec: ChallengeSpec): boolean {
+  const starter = parseProgram(spec.starter);
+  if (starter.error) return false;
+  const resolved = resolveTarget(spec, Math.max(spec.qubits ?? 0, starter.n));
+  if ("error" in resolved) return false;
+  return statesApproxEqual(simulate(opsFor(starter, 0), resolved.n), resolved.state);
+}
+
 export function gradeTs(learnerSource: string, spec: ChallengeSpec): GradeResult {
   const learner = parseProgram(learnerSource);
   if (learner.error) {
     return { status: "error", message: `Your circuit: ${learner.error}` };
   }
+
+  if (learner.gates.length === 0) return EMPTY_PROGRAM;
 
   const violation = gateViolation(learner, spec.allowedGates);
   if (violation) {

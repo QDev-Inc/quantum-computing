@@ -16,7 +16,7 @@ import { parseProgram, opsFor, MAX_QUBITS } from "@/components/quantum/qsim-dsl"
 import type { DebugCircuitSpec } from "./debug-circuit-schema";
 // gateViolation lives in the challenge kernel this module already depends on:
 // both graders enforce one whitelist rule, so it has exactly one implementation.
-import { gateViolation, type GradeResult } from "./challenge-grade";
+import { gateViolation, EMPTY_PROGRAM, type GradeResult } from "./challenge-grade";
 
 export interface DebugTruth {
   targetState: Complex[];
@@ -88,6 +88,9 @@ export function gradeDebug(
   if (learner.error) {
     return { status: "error", message: `Your circuit: ${learner.error}` };
   }
+  // Deleting every line is not a fix to grade: it would burn the hint and
+  // count a miss without the learner having proposed anything.
+  if (learner.gates.length === 0) return EMPTY_PROGRAM;
   const violation = gateViolation(learner, spec.allowedGates);
   if (violation) {
     return {

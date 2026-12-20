@@ -27,7 +27,7 @@
 
 import { parseChallenge } from "./challenge-schema";
 import { isPyRepE2ECovered } from "./py-reps";
-import { gradeTs } from "./challenge-grade";
+import { gradeTs, starterAlreadySolves } from "./challenge-grade";
 import { parsePredict } from "./predict-schema";
 import { predictionTruth } from "./predict-grade";
 import { parseBlochTarget } from "./bloch-target-schema";
@@ -163,7 +163,9 @@ export function validateRep(source: string): RepValidation {
       // H 0\nH 0) or a starter equal to the solution mints a free "good" card
       // on one Check with zero learner effort (the same degenerate class
       // blochTargetTruth guards with its |0⟩-start check).
-      if (gradeTs(parsed.spec!.starter, parsed.spec!).status === "solved") {
+      // Asked of the state, not of gradeTs: an empty starter is an ungraded
+      // error there now, which would hide an identity target from this guard.
+      if (starterAlreadySolves(parsed.spec!)) {
         error =
           "challenge is solved by the untouched editor (empty/identity target or starter equal to the solution) — there is nothing to do";
       }

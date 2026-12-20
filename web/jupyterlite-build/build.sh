@@ -329,9 +329,14 @@ cp -R ../../lib files/lib
 # Strip Python caches that may have been copied in.
 find files/lib -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
 
-# 5) Inject a Pyodide bootstrap cell into every notebook so qcsim is set
-#    up before the notebook's `from braket.circuits import Circuit` runs.
-echo "==> Injecting Pyodide bootstrap cells"
+# 5) Turn the staged notebooks into their browser copies: the bootstrap that
+#    installs qcsim goes, in view, at the top of the first code cell; every
+#    check cell can recover from a kernel restart; lesson links become absolute
+#    site URLs; an orientation cell goes under the H1; and the kernelspec is the
+#    one the Pyodide kernel writes, so opening a notebook never saves a copy.
+#    Fails the build if any staged notebook still links to an unstaged path.
+#    prepare_notebooks.py says why each one is there.
+echo "==> Preparing the browser copies of the notebooks"
 python prepare_notebooks.py
 
 # 6) Build the JupyterLite distribution.

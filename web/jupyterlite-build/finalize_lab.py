@@ -47,6 +47,15 @@ bump cannot silently revert them.
    site's ground, and a learner who prefers dark can still switch it in
    Settings, which persists.
 
+3. Lesson links follow the lab's own origin
+   prepare_notebooks.py writes each staged notebook's link back to its lesson
+   as an absolute URL on the canonical site, because JupyterLab treats a
+   root-relative ``/learn/...`` as a path inside the lab's own files. A lab
+   served from anywhere else (an Amplify preview, a local build) should send
+   learners to ITS lesson, not production's, so every app page gets a small
+   script that swaps the canonical origin for ``location.origin`` at click
+   time. On the canonical site it does nothing. Asserted like the rest.
+
 Usage::
 
     python finalize_lab.py [<lab-output-dir>]
@@ -105,6 +114,39 @@ _SPINNER_RULE_RE = re.compile(
 )
 SPINNER_LIGHT = "#0F1013"
 SPINNER_DARK = "#F3F5F7"
+
+
+#: Marks the injected script, so a re-run never adds it twice and the assertion can find it.
+LESSON_LINKS_ID = "ql-lesson-links"
+
+
+def lesson_links_script(canonical: str) -> str:
+    """The click-time script that points canonical lesson links at this origin."""
+    return (
+        f'    <script id="{LESSON_LINKS_ID}">\n'
+        "      // Lesson links in the course notebooks name the canonical site. When this lab\n"
+        "      // is served from another origin (a preview, a local build), follow that origin.\n"
+        "      (function () {\n"
+        f'        var canonical = "{canonical}";\n'
+        "        if (location.origin === canonical) return;\n"
+        "        function follow(event) {\n"
+        "          var el = event.target;\n"
+        "          var a = el && el.closest && el.closest('a[href^=\"' + canonical + '/learn/\"]');\n"
+        '          if (a) a.href = location.origin + a.getAttribute("href").slice(canonical.length);\n'
+        "        }\n"
+        '        document.addEventListener("click", follow, true);\n'
+        '        document.addEventListener("auxclick", follow, true);\n'
+        "      })();\n"
+        "    </script>\n"
+    )
+
+
+def site_url(site_ts: Path = SITE_TS) -> str:
+    """SITE_URL from web/src/lib/site.ts (the origin prepare_notebooks.py bakes into links)."""
+    match = re.search(r'SITE_URL\s*=\s*"([^"]+)"', site_ts.read_text(encoding="utf-8"))
+    if not match:
+        raise SystemExit(f"  ERROR: could not parse SITE_URL from {site_ts}")
+    return match.group(1).rstrip("/")
 
 
 def site_name(site_ts: Path = SITE_TS) -> str:
@@ -194,8 +236,9 @@ def brand_logo_style(app_name: str) -> str:
     )
 
 
-def brand_app_html(out: Path, title: str) -> int:
-    """Rewrite the pre-boot title and spinner colour in every emitted app index.html.
+def brand_app_html(out: Path, title: str, canonical: str | None = None) -> int:
+    """Rewrite the pre-boot title and spinner colour in every emitted app index.html,
+    and add the lesson-link script when given the canonical origin.
 
     Returns the number of files changed. These are the frames a learner sees
     while 31 MB of Pyodide loads, long before any JupyterLab setting applies.
@@ -209,10 +252,25 @@ def brand_app_html(out: Path, title: str) -> int:
         patched = patched.replace(STOCK_SPINNER, SPINNER_LIGHT)
         if html_path.parent.name in NOTEBOOK_STYLE_APPS and BRAND_STYLE_ID not in patched:
             patched = patched.replace("</head>", f"{brand_logo_style(title)}\n  </head>", 1)
+        if canonical and f'id="{LESSON_LINKS_ID}"' not in patched:
+            patched = patched.replace("</head>", lesson_links_script(canonical) + "  </head>", 1)
         if patched != original:
             html_path.write_text(patched, encoding="utf-8")
             changed += 1
     return changed
+
+
+def assert_lesson_links(out: Path, canonical: str) -> None:
+    """Every app page that can show a notebook carries the origin-following script."""
+    pages = sorted(out.glob("*/index.html"))
+    if not pages:
+        raise SystemExit(f"  ERROR: no app index.html under {out}")
+    script = lesson_links_script(canonical)
+    for page in pages:
+        if script not in page.read_text(encoding="utf-8"):
+            raise SystemExit(
+                f"  ERROR: {page} does not carry the lesson-link script for {canonical}"
+            )
 
 
 def assert_branding(out: Path, app_name: str, title: str) -> None:
@@ -276,11 +334,14 @@ def main(argv: list[str]) -> int:
 
     stage_brand_favicon(out)
     stage_brand_mark(out)
-    changed = brand_app_html(out, app_name)
+    canonical = site_url()
+    changed = brand_app_html(out, app_name, canonical)
     print(f"  branded as {app_name!r} ({changed} app page(s), favicon, {EXPECTED_THEME})")
 
     assert_branding(out, app_name, app_name)
     print("  OK: branding + theme override verified in the emitted output")
+    assert_lesson_links(out, canonical)
+    print(f"  OK: lesson links follow this lab's origin (canonical {canonical})")
     return 0
 
 

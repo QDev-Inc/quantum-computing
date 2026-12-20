@@ -5,6 +5,7 @@ import { parsePredict } from "@/lib/predict-schema";
 import { predictionTruth, gradePrediction, predictReviewAnswer } from "@/lib/predict-grade";
 import { cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { basisLabel } from "./math";
 import { parseProgram } from "./qsim-dsl";
@@ -71,6 +72,8 @@ export function PredictWidget({
   const [committed, setCommitted] = useState(false);
   const [correct, setCorrect] = useState(false);
   const [scheduled, setScheduled] = useState<number | null>(null);
+  // Whether that grade was made after the answer was shown (see review-peek).
+  const [gradedAssisted, setGradedAssisted] = useState(false);
   // Persistent live region + focus target for the commit outcome — mounting a
   // new role=status with its text announces inconsistently, and the commit
   // unmounts the focused Lock button (same pattern as bloch-target).
@@ -134,8 +137,14 @@ export function PredictWidget({
     const isCorrect = gradePrediction(pick, truth, spec.mode);
     setCorrect(isCorrect);
     setCommitted(true);
-    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect));
-    if (graded) setScheduled(nextIntervalDays(graded));
+    // Read before grading: grading moves the due window the mark belongs to.
+    const assisted = wasPeeked(cardId);
+    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted));
+    if (graded) {
+      setScheduled(nextIntervalDays(graded));
+      // A miss is "again" on its own merits; only blame the peek for a hit.
+      setGradedAssisted(assisted && isCorrect);
+    }
     if (isCorrect) markSolved();
   };
 
@@ -239,7 +248,7 @@ export function PredictWidget({
             </p>
           )}
           {committed && scheduled !== null && (
-            <ScheduleNote days={scheduled} surface={surface} />
+            <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
           )}
         </div>
       </div>

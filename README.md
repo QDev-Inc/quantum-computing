@@ -209,7 +209,7 @@ flowchart TB
     subgraph build["Build (build.sh / Amplify preBuild)"]
         wheel["build qcsim wheel"]
         stage["stage notebooks + lib/"]
-        boot["inject Pyodide bootstrap cell"]
+        boot["prepare the browser copies<br/>(bootstrap in the setup cell, lesson links)"]
         lite["jupyter lite build → web/public/lab/"]
         wheel --> lite
         stage --> lite
