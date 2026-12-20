@@ -47,7 +47,9 @@ const CASES: Record<(typeof PY_REP_E2E_IDS)[number], Case> = {
   "found-ghz-py-1": {
     solution: `${IMPORT}circuit = Circuit().h(0).cnot(0, 1).cnot(1, 2)`,
     wrong: `${IMPORT}circuit = Circuit().h(0).cnot(0, 1)`,
-    wrongText: "chain the entanglement down the line",
+    // This Rep has two hint tiers. A first miss shows the nudge; the recipe
+    // ("chain the entanglement down the line") waits for a second miss.
+    wrongText: "all three qubits must agree",
     // Two qubits against a three-qubit target.
     sameWidth: false,
   },
