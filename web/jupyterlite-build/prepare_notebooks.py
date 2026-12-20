@@ -107,19 +107,28 @@ CHECK_GUARD_SOURCE = (
 )
 
 CHECK_CELL_RE = re.compile(r"^\s*# Check Exercise\b")
+_FUTURE_IMPORT_RE = re.compile(r"^[ \t]*from[ \t]+__future__[ \t]+import\b.*$", re.M)
 
 # ---------------------------------------------------------------- install comments
 
-#: "# Requires: pip install ..." and "# Requires the ..." in code comments. In
-#: the browser nothing gets installed by hand, so they say where they apply.
+#: "# Requires: pip install ...", "# Requires the ..." and "# In the browser
+#: this needs nothing. Locally: ..." in code comments. In the browser nothing
+#: gets installed by hand, and the last form would sit right under a bootstrap
+#: that does install something, so all three say where they apply.
 _REQUIRES_RULES = [
     (
         re.compile(r"^(\s*)# Requires: (pip install\b)", re.M),
         r"\1# On your own machine, install first: \2",
     ),
     (re.compile(r"^(\s*)# Requires (the\b)", re.M), r"\1# On your own machine, this needs \2"),
+    (
+        re.compile(r"^(\s*)# In the browser this needs nothing\. Locally: ", re.M),
+        r"\1# On your own machine, install first: ",
+    ),
 ]
-STALE_REQUIRES_RE = re.compile(r"^\s*# Requires(?::| the\b)", re.M)
+STALE_REQUIRES_RE = re.compile(
+    r"^\s*# (?:Requires(?::| the\b)|In the browser this needs nothing\b)", re.M
+)
 
 # ---------------------------------------------------------------- links
 
@@ -174,8 +183,9 @@ def read_site_url(site_ts: Path = DEFAULT_SITE_TS) -> str:
     return match.group(1).rstrip("/")
 
 
-def lesson_url(origin: str, section: str) -> str:
-    return f"{origin}/learn/{section}"
+def lesson_url(origin: str, slug: str) -> str:
+    """The lesson page. The site routes by the manifest's ``slug``, not its folder name."""
+    return f"{origin}/learn/{slug}"
 
 
 class Curriculum:
@@ -185,6 +195,10 @@ class Curriculum:
         self.origin = origin.rstrip("/")
         self.repo_url = manifest.get("repoUrl", "").rstrip("/")
         self.sections = {s["dirName"]: s for s in manifest["sections"]}
+
+    def lesson_url(self, section: str) -> str:
+        """The lesson page for a section folder (``dirName``)."""
+        return lesson_url(self.origin, self.sections[section]["slug"])
 
     def position(self, section: str, filename: str) -> tuple[int, int, bool] | None:
         """(N, M, runnable) for a notebook listed in the manifest, else None."""
@@ -235,10 +249,17 @@ def _merge_bootstrap(nb) -> None:
     first = code[0]
     head = first.source.lstrip().splitlines()[0] if first.source.strip() else ""
     # A cell magic must be a cell's first line and __future__ imports must come
-    # first in the module, so neither can sit below the bootstrap.
-    if head.startswith("%%") or head.startswith("from __future__"):
+    # first in the module, so neither can sit below the bootstrap. Comments may
+    # come before a __future__ import, so look for one anywhere in the cell.
+    if head.startswith("%%"):
         raise SystemExit(
             f"  ERROR: first code cell starts with {head!r}; the bootstrap cannot go above it"
+        )
+    future = _FUTURE_IMPORT_RE.search(first.source)
+    if future:
+        raise SystemExit(
+            f"  ERROR: first code cell has {future.group(0).strip()!r}; "
+            "the bootstrap cannot go above it"
         )
     first.source = BOOTSTRAP_SOURCE + "\n" + first.source
 
@@ -270,7 +291,7 @@ def _rewrite_links(nb, nb_rel_dir: str, files_root: Path, cur: Curriculum) -> No
         if parts[0] in cur.sections and (
             len(parts) == 1 or (len(parts) == 2 and parts[1] in ("GUIDE.md", "GUIDE.es.md", ""))
         ):
-            return lesson_url(cur.origin, parts[0])
+            return cur.lesson_url(parts[0])
         if (files_root / path).exists():
             return target  # staged beside it: the lab opens it
         if cur.repo_url:
@@ -289,7 +310,7 @@ def _insert_orientation(nb, section: str, filename: str, cur: Curriculum) -> boo
     n, m, runnable = pos
     title = cur.sections[section]["title"]
     cell = nbformat.v4.new_markdown_cell(
-        orientation_source(title, lesson_url(cur.origin, section), n, m, runnable),
+        orientation_source(title, cur.lesson_url(section), n, m, runnable),
         id="ql-orientation",
     )
     first = nb.cells[0] if nb.cells else None

@@ -46,13 +46,15 @@ MANIFEST = json.loads(
 # --------------------------------------------------------------- fixture builders
 
 
-def make_manifest(sections: dict[str, list[tuple[str, bool]]]) -> dict:
+def make_manifest(
+    sections: dict[str, list[tuple[str, bool]]], slugs: dict[str, str] | None = None
+) -> dict:
     return {
         "repoUrl": "https://github.com/example/curriculum",
         "sections": [
             {
                 "dirName": name,
-                "slug": name,
+                "slug": (slugs or {}).get(name, name),
                 "title": f"Title of {name}",
                 "notebooks": [{"filename": f, "runnable": r} for f, r in notebooks],
             }
@@ -184,7 +186,15 @@ def test_a_notebook_without_code_gets_the_bootstrap_as_its_own_cell(tmp_path):
     assert code_cells(nb)[0].source == prep.BOOTSTRAP_SOURCE
 
 
-@pytest.mark.parametrize("head", ["%%time\nx = 1", "from __future__ import annotations\nx = 1"])
+@pytest.mark.parametrize(
+    "head",
+    [
+        "%%time\nx = 1",
+        "from __future__ import annotations\nx = 1",
+        # Comments may come before a __future__ import; the bootstrap may not.
+        "# Setup: Run this cell first\nfrom __future__ import annotations\nx = 1",
+    ],
+)
 def test_a_first_cell_that_must_stay_first_fails_the_build(tmp_path, head):
     files = tmp_path / "files"
     nb_path = write_nb(
@@ -220,6 +230,27 @@ def test_requires_the_extra_form_is_rewritten_too():
     assert "# COST: Requires AWS credentials." in src
     assert "print('Requires: nothing')" in src
     assert not prep.STALE_REQUIRES_RE.search(src)
+
+
+def test_the_in_the_browser_needs_nothing_form_is_rewritten_too():
+    # It would otherwise sit right under a bootstrap that does install something.
+    nb = nbformat.v4.new_notebook()
+    nb.cells.append(
+        nbformat.v4.new_code_cell(
+            "# Setup: Run this cell first\n"
+            "# In the browser this needs nothing. Locally: pip install -e '.[dev]' from the\n"
+            "# project root (see `make setup`).\n"
+        )
+    )
+    prep._rewrite_requires(nb)
+    src = nb.cells[0].source
+    assert "In the browser this needs nothing" not in src
+    assert "# On your own machine, install first: pip install -e '.[dev]' from the\n" in src
+    assert not prep.STALE_REQUIRES_RE.search(src)
+
+
+def test_stale_requires_re_catches_the_in_the_browser_form():
+    assert prep.STALE_REQUIRES_RE.search("# In the browser this needs nothing. Locally: x")
 
 
 # --------------------------------------------------------------- check cells
@@ -338,6 +369,25 @@ def test_lesson_links_become_absolute_site_urls(staged):
     assert f'<a href="{ORIGIN}/learn/01-intro">' in text
     assert f"[ref]: {ORIGIN}/learn/01-intro" in text
     assert "GUIDE.md" not in text
+
+
+def test_lesson_links_use_the_section_slug_not_its_folder_name(tmp_path):
+    # The site routes /learn/<slug>; a folder name that differs from it is a dead link.
+    files = tmp_path / "files"
+    nb_path = write_nb(
+        files / "01-intro" / "notebooks" / "01-first.ipynb",
+        [("markdown", "# T\n\nSee the [guide](../GUIDE.md)."), ("code", "x = 1")],
+    )
+    cur = prep.Curriculum(
+        make_manifest({"01-intro": [("01-first.ipynb", True)]}, slugs={"01-intro": "intro"}),
+        ORIGIN,
+    )
+    prep.prepare_notebook(nb_path, files, cur)
+    nb = nbformat.read(nb_path, as_version=4)
+    text = "\n".join(c.source for c in nb.cells if c.cell_type == "markdown")
+    assert f"[guide]({ORIGIN}/learn/intro)" in text
+    assert f"[Back to the lesson]({ORIGIN}/learn/intro)" in text
+    assert "/learn/01-intro" not in text
 
 
 def test_staged_links_stay_and_unstaged_repo_files_go_to_github(staged):
@@ -528,6 +578,7 @@ def test_no_curriculum_notebook_links_to_an_unstaged_path(staged_curriculum):
 
 def test_every_curriculum_notebook_is_oriented_bootstrapped_and_clean(staged_curriculum):
     paths = sorted(staged_curriculum.rglob("*.ipynb"))
+    slugs = {s["dirName"]: s["slug"] for s in MANIFEST["sections"]}
     assert len(paths) == sum(len(s["notebooks"]) for s in MANIFEST["sections"])
     for path in paths:
         nb = nbformat.read(path, as_version=4)
@@ -535,9 +586,144 @@ def test_every_curriculum_notebook_is_oriented_bootstrapped_and_clean(staged_cur
         assert nb.metadata["kernelspec"] == prep.PYODIDE_KERNELSPEC, where
         assert nb.cells[0].source.splitlines()[-1].startswith("# "), where
         assert nb.cells[1].source.startswith("Part of **"), where
-        assert "/learn/" + where.parts[0] + ")" in nb.cells[1].source, where
+        assert "/learn/" + slugs[where.parts[0]] + ")" in nb.cells[1].source, where
         assert code_cells(nb)[0].source.startswith(prep.BOOTSTRAP_SOURCE), where
+        # The bootstrap installs something; no comment below it may say otherwise.
+        assert "In the browser this needs nothing" not in code_cells(nb)[0].source, where
         for cell in code_cells(nb):
             assert not prep.STALE_REQUIRES_RE.search(cell.source), where
             if prep.CHECK_CELL_RE.match(cell.source):
                 assert prep.CHECK_GUARD_SOURCE in cell.source, where
+
+
+# --------------------------------------------------------------- check cells after a restart
+
+
+def _is_check_block(stmt: ast.stmt) -> bool:
+    return isinstance(stmt, ast.With) and any(
+        isinstance(item.context_expr, ast.Call)
+        and isinstance(item.context_expr.func, ast.Name)
+        and item.context_expr.func.id == "check"
+        for item in stmt.items
+    )
+
+
+def _evaluated_now(node: ast.AST):
+    """The nodes Python evaluates when ``node`` runs, not the bodies it defers."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        args = node.args
+        yield from node.decorator_list
+        yield from args.defaults
+        yield from (d for d in args.kw_defaults if d is not None)
+        return
+    if isinstance(node, ast.Lambda):
+        yield from node.args.defaults
+        yield from (d for d in node.args.kw_defaults if d is not None)
+        return
+    if isinstance(node, ast.ClassDef):
+        yield from node.decorator_list
+        yield from node.bases
+        yield from (k.value for k in node.keywords)
+        yield from node.body
+        return
+    yield from ast.iter_child_nodes(node)
+
+
+def _walk_now(node: ast.AST):
+    yield node
+    for child in _evaluated_now(node):
+        yield from _walk_now(child)
+
+
+def _bound_by(stmt: ast.stmt) -> set[str]:
+    names: set[str] = set()
+    for node in _walk_now(stmt):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            names.add(node.id)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            names.update((a.asname or a.name).split(".")[0] for a in node.names)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+    for node in ast.walk(stmt):  # what a def or class binds is bound once it runs
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+    return names
+
+
+def names_used_before_check(source: str) -> set[str]:
+    """Names a check cell reads outside ``with check(...)`` that it never binds itself.
+
+    On a fresh kernel (after a restart) every such name is a NameError that
+    lib.grading.check never sees, so the learner gets a traceback instead of
+    "not attempted yet". Function bodies are skipped: they run inside the block.
+    """
+    lines = [ln for ln in source.splitlines() if not ln.lstrip().startswith(("%", "!"))]
+    tree = compile(
+        "\n".join(lines), "<cell>", "exec", flags=ast.PyCF_ONLY_AST | ast.PyCF_ALLOW_TOP_LEVEL_AWAIT
+    )
+    builtin = set(dir(__builtins__) if isinstance(__builtins__, types.ModuleType) else __builtins__)
+    bound: set[str] = set()
+    missing: set[str] = set()
+    for stmt in tree.body:
+        if _is_check_block(stmt):
+            continue
+        for node in _walk_now(stmt):
+            if (
+                isinstance(node, ast.Name)
+                and isinstance(node.ctx, ast.Load)
+                and node.id not in bound
+                and node.id not in builtin
+            ):
+                missing.add(node.id)
+        bound |= _bound_by(stmt)
+    return missing - bound
+
+
+def test_the_unbound_name_finder_sees_what_a_restart_would_break():
+    src = (
+        "# Check Exercise 3\n"
+        "import numpy as np\n"
+        "from lib.grading import check\n"
+        "def _helper(x=np.pi):\n"
+        "    return device.run(x)\n"  # a body: runs inside the check block
+        "_c = Circuit().ry(0, 1)\n"  # outside the block, from the setup cell
+        "with check('Exercise 3'):\n"
+        "    assert answer == _helper()\n"
+    )
+    assert names_used_before_check(src) == {"Circuit"}
+    assert names_used_before_check(src.replace("_c = Circuit().ry(0, 1)\n", "")) == set()
+
+
+def test_no_curriculum_check_cell_reads_a_setup_name_outside_its_check_block(staged_curriculum):
+    """After a restart a check cell reports "not attempted yet", never a traceback.
+
+    The guard reloads the course; everything else a check cell needs from the
+    cells above must be read inside ``with check(...)``, where a NameError
+    becomes guidance.
+    """
+    offenders = []
+    for path in sorted(staged_curriculum.rglob("*.ipynb")):
+        nb = nbformat.read(path, as_version=4)
+        for cell in code_cells(nb):
+            if prep.CHECK_CELL_RE.match(cell.source):
+                missing = names_used_before_check(cell.source)
+                if missing:
+                    heading = cell.source.splitlines()[0]
+                    where = path.relative_to(staged_curriculum)
+                    offenders.append(f"{where}: {heading}: {sorted(missing)}")
+    assert offenders == [], "\n".join(offenders)
+
+
+def test_the_parametric_compilation_check_after_a_restart_says_not_attempted(
+    staged_curriculum, browser_kernel
+):
+    # The one cell that used to build circuits from setup-cell names outside its block.
+    nb = nbformat.read(
+        staged_curriculum / "06-hybrid-jobs" / "notebooks" / "02-parametric-compilation.ipynb",
+        as_version=4,
+    )
+    check = next(c for c in code_cells(nb) if c.source.startswith("# Check Exercise 3"))
+    out = _run_cell(check.source, {})
+    assert prep.RESTART_HINT in out
+    assert "[check] Exercise 3: not attempted yet" in out
+    assert "correct." not in out
