@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-lih-depth-check": {
+    title: "El barrido de profundidad de LiH comprueba lo que muestra el barrido",
+    body: "El ejercicio 2 del notebook de LiH comparaba tus tres brechas con valores de referencia exactos, y el mismo código correcto puede dar valores algo distintos en otra máquina. La comprobación ahora pide lo que enseña el ejercicio: cada profundidad queda por encima de la energía exacta, ninguna alcanza la precisión química en 60 pasos y cada par de capas adicional cierra más la brecha. Si tus números no encajan, los muestra junto a una ejecución de referencia.",
+  },
   "2026-12-20-run-output-line-breaks": {
     title: "La salida de Python conserva sus saltos de línea",
     body: "Cuando pulsas Run en un bloque de código de una lección, cada print() aparece ahora en su propia línea, y un mensaje de error empieza en una línea nueva después de la salida. Antes, todo lo que imprimía un bloque salía junto en una sola línea, y el primer ejemplo de Álgebra lineal costaba leerlo.",

@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-lih-depth-check",
+    shipped: "2026-12-20",
+    kind: "fixed",
+    title: "The LiH depth sweep checks what the sweep shows",
+    body: "Exercise 2 in the LiH notebook used to compare your three gaps with exact reference values, and the same correct code can land on slightly different values on a different machine. The check now asks what the exercise teaches: every depth stays above the exact energy, none reaches chemical accuracy in 60 steps, and each extra pair of layers closes the gap further. If your numbers miss, it shows them beside a reference run.",
+    section: "05-quantum-chemistry",
+  },
+  {
     id: "2026-12-20-run-output-line-breaks",
     shipped: "2026-12-20",
     kind: "fixed",
