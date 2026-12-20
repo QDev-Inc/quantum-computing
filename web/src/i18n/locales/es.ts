@@ -387,6 +387,13 @@ export const es: TranslationDict = {
     openOnGithub: "Abrir en GitHub",
     openOnGithubAria: "Abrir en GitHub: {{label}}",
     notebooksLargerScreen: "Los cuadernos se usan mejor en una pantalla más grande.",
+    exercisesPassed: "Ejercicios superados: {{passed}} de {{total}}",
+    exerciseResultsLag:
+      "Los resultados de los ejercicios aparecen aquí cuando el laboratorio guarda tu cuaderno: cada dos minutos, o al instante con Ctrl+S (Cmd+S en Mac).",
+    olderCopy: "Tienes una copia guardada anterior",
+    olderCopyOpenLab: "Abrir el explorador de archivos del laboratorio",
+    olderCopyReset:
+      "El laboratorio abre tu copia, así que no ves las correcciones posteriores. Para obtener el cuaderno actual, ciérralo en el laboratorio, haz clic derecho en el archivo en su explorador de archivos y elige Delete. Tus cambios en esa copia también se borran.",
   },
   gate: {
     sectionPreview: "Vista previa de la sección",

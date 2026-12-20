@@ -390,6 +390,14 @@ export const en: TranslationDict = {
     openOnGithub: "Open on GitHub",
     openOnGithubAria: "Open on GitHub: {{label}}",
     notebooksLargerScreen: "Notebooks are easiest on a larger screen.",
+    // The notebook cards read what the lab has saved in this browser.
+    exercisesPassed: "Exercises {{passed}} of {{total}} passed",
+    exerciseResultsLag:
+      "Exercise results show here after the lab saves your notebook: every two minutes, or at once with Ctrl+S (Cmd+S on a Mac).",
+    olderCopy: "You have an older saved copy",
+    olderCopyOpenLab: "Open the lab's file browser",
+    olderCopyReset:
+      "The lab opens your copy, so you do not see later corrections. To get the current notebook, close it in the lab, then right-click the file in the lab's file browser and choose Delete. Your changes to it are deleted too.",
   },
   gate: {
     sectionPreview: "Section preview",

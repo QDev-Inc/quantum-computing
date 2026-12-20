@@ -334,6 +334,7 @@ find files/lib -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
 #    check cell can recover from a kernel restart; lesson links become absolute
 #    site URLs; an orientation cell goes under the H1; and the kernelspec is the
 #    one the Pyodide kernel writes, so opening a notebook never saves a copy.
+#    Each also gets a version stamp (a hash of its cells) in its metadata.
 #    Fails the build if any staged notebook still links to an unstaged path.
 #    prepare_notebooks.py says why each one is there.
 echo "==> Preparing the browser copies of the notebooks"
@@ -358,6 +359,14 @@ jupyter lite build
 #     jupyterlite bump cannot silently revert any of it.
 echo "==> Locking LAB kernel to same-origin + branding the lab output"
 python finalize_lab.py
+
+# 6c) Publish each served notebook's version stamp and exercise count beside the
+#     lab, as /lab/ql-notebooks.json. The lesson page reads it, and the copies a
+#     learner has saved in this browser, to mark an older saved copy and to show
+#     which exercises passed. Read from the BUILT files, so the versions are the
+#     ones the lab serves; fails if any served notebook is unstamped.
+echo "==> Publishing notebook versions for the lesson page"
+python prepare_notebooks.py --index ../public/lab/files ../public/lab/ql-notebooks.json
 
 # 7) Strip JupyterLite source maps from the production payload. They are ~45MB
 #    of the ~65MB output and are only fetched when devtools is open, so deleting

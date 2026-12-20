@@ -1,0 +1,89 @@
+{
+ "content": {
+  "metadata": {
+   "kernelspec": {
+    "display_name": "Python (Pyodide)",
+    "language": "python",
+    "name": "python"
+   },
+   "language_info": {
+    "codemirror_mode": {
+     "name": "python",
+     "version": 3
+    },
+    "file_extension": ".py",
+    "mimetype": "text/x-python",
+    "name": "python",
+    "nbconvert_exporter": "python",
+    "pygments_lexer": "ipython3",
+    "version": "3.8"
+   },
+   "ql": {
+    "version": "dbb590ea44f80afe"
+   }
+  },
+  "nbformat_minor": 5,
+  "nbformat": 4,
+  "cells": [
+   {
+    "id": "ql-title",
+    "cell_type": "markdown",
+    "source": "# Your First Quantum Circuit",
+    "metadata": {}
+   },
+   {
+    "id": "14",
+    "cell_type": "code",
+    "source": "# Exercise 1: Create a 5-qubit GHZ state and verify all qubits agree.\n# Define: ghz5_counts -- measurement counts from at least 1000 shots.\n\n# TODO: your code here\n\nghz5 = ghz_state(n_qubits=5); ghz5_result = device.run(ghz5, shots=2000).result(); ghz5_counts = parse_counts(ghz5_result)",
+    "metadata": {
+     "trusted": true
+    },
+    "outputs": [],
+    "execution_count": 7
+   },
+   {
+    "id": "15",
+    "cell_type": "code",
+    "source": "# Check Exercise 1 -- run after your attempt.\n# In the browser: loads the course after a kernel restart (skipped on your own machine)\nimport sys\nif \"pyodide\" in sys.modules and \"qcsim\" not in sys.modules:\n    print(\"The cells above have not run since the kernel started.\")\n    print(\"Run the notebook from the top first (Run > Run All Cells).\")\n    import piplite\n    await piplite.install(\"qcsim\")\n    import qcsim  # lets the `from braket...` imports use the course simulator\n    sys.path[:0] = [p for p in (\"/drive\",) if p not in sys.path]  # finds the course's lib/\n\nfrom lib.grading import check\n\nwith check(\"Exercise 1\"):\n    assert sum(ghz5_counts.values()) >= 1000, \"run at least 1000 shots\"\n    assert all(len(k) == 5 for k in ghz5_counts), \"the GHZ state should span 5 qubits\"\n    assert set(ghz5_counts) <= {\"00000\", \"11111\"}, (\n        \"a GHZ state should only ever measure all-0s or all-1s\"\n    )\n    assert len(ghz5_counts) == 2, \"with 1000+ shots you should see BOTH outcomes\"\n",
+    "metadata": {
+     "trusted": true
+    },
+    "outputs": [
+     {
+      "name": "stdout",
+      "output_type": "stream",
+      "text": "[check] Exercise 1: correct.\n"
+     }
+    ],
+    "execution_count": 8
+   },
+   {
+    "id": "18",
+    "cell_type": "code",
+    "source": "# Check Exercise 2 -- run after your attempt.\n# In the browser: loads the course after a kernel restart (skipped on your own machine)\nimport sys\nif \"pyodide\" in sys.modules and \"qcsim\" not in sys.modules:\n    print(\"The cells above have not run since the kernel started.\")\n    print(\"Run the notebook from the top first (Run > Run All Cells).\")\n    import piplite\n    await piplite.install(\"qcsim\")\n    import qcsim  # lets the `from braket...` imports use the course simulator\n    sys.path[:0] = [p for p in (\"/drive\",) if p not in sys.path]  # finds the course's lib/\n\nfrom lib.grading import check\n\nwith check(\"Exercise 2\"):\n    assert list(shot_series) == [10, 50, 100, 500, 5000], (\n        \"use the five shot counts from the prompt\"\n    )\n    assert len(p0_series) == len(shot_series), \"record one probability per shot count\"\n    assert all(0.0 <= p <= 1.0 for p in p0_series), \"probabilities live in [0, 1]\"\n    assert abs(p0_series[-1] - 0.5) < 0.05, (\n        \"5000 shots should estimate P(|0>) within a few percent of 0.5\"\n    )\n",
+    "metadata": {
+     "trusted": true
+    },
+    "outputs": [
+     {
+      "name": "stdout",
+      "output_type": "stream",
+      "text": "[check] Exercise 2: not attempted yet (name 'shot_series' is not defined). Complete the exercise cell above, run it, then re-run this check.\n"
+     }
+    ],
+    "execution_count": 10
+   }
+  ]
+ },
+ "created": "2026-12-20T18:47:12.595473Z",
+ "format": "json",
+ "hash": null,
+ "hash_algorithm": null,
+ "last_modified": "2026-12-20T18:48:28.719Z",
+ "mimetype": "application/x-ipynb+json",
+ "name": "01-first-circuit.ipynb",
+ "path": "01-foundations/notebooks/01-first-circuit.ipynb",
+ "size": 59004,
+ "type": "notebook",
+ "writable": true
+}

@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-exercise-results-on-the-lesson": {
+    title: "Los resultados de los ejercicios se ven en las tarjetas de cuadernos de la lección",
+    body: "Cada tarjeta de cuaderno al final de una lección muestra ahora los ejercicios del cuaderno como cuadrados, rellenos por cada comprobación superada en el laboratorio en este navegador. La lección lee la copia que guarda el laboratorio, así que un resultado aparece cuando el laboratorio guarda: cada dos minutos, o al instante con Ctrl+S. Si tu copia guardada se hizo a partir de una versión anterior de un cuaderno, la tarjeta lo dice y te explica cómo obtener la actual.",
+  },
   "2026-12-20-lih-depth-check": {
     title: "El barrido de profundidad de LiH comprueba lo que muestra el barrido",
     body: "El ejercicio 2 del notebook de LiH comparaba tus tres brechas con valores de referencia exactos, y el mismo código correcto puede dar valores algo distintos en otra máquina. La comprobación ahora pide lo que enseña el ejercicio: cada profundidad queda por encima de la energía exacta, ninguna alcanza la precisión química en 60 pasos y cada par de capas adicional cierra más la brecha. Si tus números no encajan, los muestra junto a una ejecución de referencia.",

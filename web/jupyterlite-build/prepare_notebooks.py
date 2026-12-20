@@ -36,6 +36,13 @@ What each staged notebook gets, and why:
    marks an untouched notebook as changed, and autosave then stores a private
    copy in the browser that hides every later correction to the notebook.
    Writing the kernel's own values here keeps an untouched notebook clean.
+7. **A version stamp**, ``metadata.ql.version``: a hash of the notebook's cells
+   as staged. The lab keeps that metadata when it saves a learner's copy in the
+   browser, so the copy says which course version it was made from. After
+   ``jupyter lite build``, ``--index`` writes ``ql-notebooks.json`` beside the
+   lab: every served notebook's version and how many exercises it has. The
+   lesson page reads that file and the learner's saved copies (read-only) to
+   say "you have an older saved copy" and "exercises 2 of 3 passed".
 
 The origin baked into lesson links is the canonical site (``SITE_URL`` in
 ``web/src/lib/site.ts``). A lab served anywhere else (an Amplify preview, a
@@ -45,6 +52,7 @@ adds that and asserts it.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import posixpath
 import re
@@ -76,6 +84,17 @@ PYODIDE_LANGUAGE_INFO = {
     "pygments_lexer": "ipython3",
     "version": "3.8",
 }
+
+# ---------------------------------------------------------------- version stamp
+
+#: Where the stamp lives in a notebook: ``metadata[QL_METADATA_KEY]["version"]``.
+QL_METADATA_KEY = "ql"
+#: ``ql-notebooks.json``'s shape. web/src/lib/lab-saves.ts reads this file and
+#: refuses a format it does not know, so change the two together.
+INDEX_FORMAT = 1
+INDEX_FILENAME = "ql-notebooks.json"
+#: The first line of a check cell, with the exercise's number captured.
+CHECK_HEADER_RE = re.compile(r"^\s*# Check Exercise (\d+)\b")
 
 # ---------------------------------------------------------------- bootstrap code
 
@@ -332,6 +351,28 @@ def _insert_orientation(nb, section: str, filename: str, cur: Curriculum) -> boo
     return True
 
 
+def content_version(nb) -> str:
+    """A hash of what a learner is given: every cell's kind and source, in order.
+
+    Outputs, execution counts and metadata are left out, so the same cells
+    always get the same version and running a notebook does not change it. Any
+    edit to a cell the course ships does.
+    """
+    cells = [[c.cell_type, c.source] for c in nb.cells]
+    blob = json.dumps(cells, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()[:16]
+
+
+def exercise_numbers(nb) -> list[str]:
+    """The number of every "# Check Exercise N" cell, in notebook order."""
+    found = []
+    for cell in nb.cells:
+        match = CHECK_HEADER_RE.match(cell.source) if cell.cell_type == "code" else None
+        if match:
+            found.append(match.group(1))
+    return found
+
+
 def prepare_notebook(nb_path: Path, files_root: Path, cur: Curriculum) -> bool:
     """Make one staged notebook into its browser copy. False if it already is one."""
     nb = nbformat.read(nb_path, as_version=4)
@@ -348,6 +389,8 @@ def prepare_notebook(nb_path: Path, files_root: Path, cur: Curriculum) -> bool:
     _insert_orientation(nb, section, nb_path.name, cur)
     nb.metadata["kernelspec"] = dict(PYODIDE_KERNELSPEC)
     nb.metadata["language_info"] = json.loads(json.dumps(PYODIDE_LANGUAGE_INFO))
+    # Last, so the version covers everything above.
+    nb.metadata[QL_METADATA_KEY] = {"version": content_version(nb)}
 
     nbformat.validate(nb)
     nbformat.write(nb, nb_path)
@@ -404,7 +447,59 @@ def assert_kernel_version() -> None:
         )
 
 
+def notebook_index(files_root: Path) -> dict:
+    """Every notebook under ``files_root``: its version stamp and exercise count.
+
+    Fails on a notebook with no stamp, or with a stamp that is not the hash of
+    its own cells. Either would make the lesson page call a current copy old,
+    or an old copy current.
+    """
+    notebooks = {}
+    problems = []
+    for nb_path in sorted(files_root.rglob("*.ipynb")):
+        rel = nb_path.relative_to(files_root).as_posix()
+        nb = nbformat.read(nb_path, as_version=4)
+        stamp = nb.metadata.get(QL_METADATA_KEY, {}).get("version")
+        if not stamp:
+            problems.append(f"{rel}: no metadata.{QL_METADATA_KEY}.version")
+            continue
+        if stamp != content_version(nb):
+            problems.append(
+                f"{rel}: metadata.{QL_METADATA_KEY}.version is not the hash of its cells"
+            )
+            continue
+        numbers = exercise_numbers(nb)
+        if len(set(numbers)) != len(numbers):
+            problems.append(f"{rel}: two check cells share an exercise number")
+            continue
+        notebooks[rel] = {"version": stamp, "exercises": len(numbers)}
+    if problems:
+        detail = "\n".join(f"    {p}" for p in problems)
+        raise SystemExit(
+            f"  ERROR: cannot index the served notebooks:\n{detail}\n"
+            "  Every served notebook must have been through prepare_notebooks.py."
+        )
+    if not notebooks:
+        raise SystemExit(f"  ERROR: no notebooks under {files_root}; nothing to index")
+    return {"format": INDEX_FORMAT, "notebooks": notebooks}
+
+
+def write_index(files_root: Path, out_path: Path) -> dict:
+    index = notebook_index(files_root)
+    out_path.write_text(json.dumps(index, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return index
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "--index":
+        # After `jupyter lite build`: index the notebooks the lab SERVES, so the
+        # published versions are the ones a learner's browser is given.
+        if len(argv) != 3:
+            print("usage: prepare_notebooks.py --index <served files dir> <out.json>")
+            return 1
+        index = write_index(Path(argv[1]), Path(argv[2]))
+        print(f"  OK: indexed {len(index['notebooks'])} notebooks -> {argv[2]}")
+        return 0
     files_root = Path(argv[0]) if argv else DEFAULT_FILES_ROOT
     if not files_root.exists():
         print(

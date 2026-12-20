@@ -727,3 +727,140 @@ def test_the_parametric_compilation_check_after_a_restart_says_not_attempted(
     assert prep.RESTART_HINT in out
     assert "[check] Exercise 3: not attempted yet" in out
     assert "correct." not in out
+
+
+# --------------------------------------------------------------- version stamps and the index
+
+
+def test_a_prepared_notebook_carries_the_hash_of_its_own_cells(staged):
+    nb = prepared(staged)
+    stamp = nb.metadata["ql"]["version"]
+    assert re.fullmatch(r"[0-9a-f]{16}", stamp)
+    assert stamp == prep.content_version(nb)
+
+
+def test_the_version_follows_the_cells_and_nothing_else(staged):
+    nb = prepared(staged)
+    before = prep.content_version(nb)
+    # Running a notebook adds outputs and counts. The version must not move, or
+    # a copy a learner saved after running a cell would never match.
+    cell = code_cells(nb)[0]
+    cell.execution_count = 7
+    cell.outputs = [nbformat.v4.new_output("stream", name="stdout", text="hello\n")]
+    nb.metadata["widgets"] = {"anything": 1}
+    assert prep.content_version(nb) == before
+    # A correction to any cell the course ships does move it.
+    nb.cells[-1].source += "\n# corrected"
+    assert prep.content_version(nb) != before
+
+
+def test_the_same_source_always_gets_the_same_version(tmp_path, staged):
+    files, nb_path, cur = staged
+    twin_root = tmp_path / "twin" / "files"
+    shutil.copytree(files, twin_root)
+    twin = twin_root / nb_path.relative_to(files)
+    prep.prepare_notebook(nb_path, files, cur)
+    prep.prepare_notebook(twin, twin_root, cur)
+    first = nbformat.read(nb_path, as_version=4).metadata["ql"]["version"]
+    assert nbformat.read(twin, as_version=4).metadata["ql"]["version"] == first
+
+
+def test_the_index_lists_every_notebook_with_its_version_and_exercise_count(staged, tmp_path):
+    files, nb_path, cur = staged
+    for path in sorted(files.rglob("*.ipynb")):
+        prep.prepare_notebook(path, files, cur)
+    out = tmp_path / "ql-notebooks.json"
+    assert prep.main(["--index", str(files), str(out)]) == 0
+    index = json.loads(out.read_text(encoding="utf-8"))
+    second = nbformat.read(nb_path, as_version=4)
+    # The shape web/src/lib/lab-saves.ts reads. Change the two together.
+    assert index == {
+        "format": 1,
+        "notebooks": {
+            "01-intro/notebooks/02-second.ipynb": {
+                "version": second.metadata["ql"]["version"],
+                "exercises": 1,
+            },
+            "01-intro/notebooks/03-third.ipynb": {
+                "version": nbformat.read(
+                    files / "01-intro" / "notebooks" / "03-third.ipynb", as_version=4
+                ).metadata["ql"]["version"],
+                "exercises": 0,
+            },
+        },
+    }
+
+
+def test_an_unstamped_notebook_fails_the_index(staged):
+    files, nb_path, cur = staged
+    prep.prepare_notebook(nb_path, files, cur)  # 03-third.ipynb is left as copied
+    with pytest.raises(SystemExit, match=r"03-third\.ipynb: no metadata\.ql\.version"):
+        prep.notebook_index(files)
+
+
+def test_a_stamp_that_is_not_the_hash_of_its_cells_fails_the_index(staged):
+    files, nb_path, cur = staged
+    for path in sorted(files.rglob("*.ipynb")):
+        prep.prepare_notebook(path, files, cur)
+    nb = nbformat.read(nb_path, as_version=4)
+    nb.cells[-1].source += "\n# edited after staging"
+    nbformat.write(nb, nb_path)
+    with pytest.raises(SystemExit, match="not the hash of its cells"):
+        prep.notebook_index(files)
+
+
+def test_build_sh_publishes_the_index_from_the_built_lab():
+    build_sh = (BUILD_DIR / "build.sh").read_text(encoding="utf-8")
+    publish = (
+        "python prepare_notebooks.py --index ../public/lab/files ../public/lab/ql-notebooks.json"
+    )
+    assert publish in build_sh
+    # After the lab is built (it reads the served files) and never before.
+    assert build_sh.index("\njupyter lite build\n") < build_sh.index(publish)
+
+
+def test_every_curriculum_notebook_is_stamped_and_indexed(staged_curriculum):
+    index = prep.notebook_index(staged_curriculum)
+    listed = {
+        f"{s['dirName']}/notebooks/{n['filename']}"
+        for s in MANIFEST["sections"]
+        for n in s["notebooks"]
+    }
+    assert set(index["notebooks"]) == listed
+    # Every notebook has exercises, and the count is the number of check cells.
+    for rel, entry in index["notebooks"].items():
+        nb = nbformat.read(staged_curriculum / rel, as_version=4)
+        checks = [c for c in code_cells(nb) if prep.CHECK_CELL_RE.match(c.source)]
+        assert entry["exercises"] == len(checks) > 0, rel
+
+
+# --------------------------------------------------------------- what the lesson page counts
+
+
+def test_the_pass_marker_is_the_text_the_lesson_page_counts(monkeypatch):
+    """lib.grading prints it, the lab saves it, web/src/lib/lab-saves.ts counts it."""
+    from lib.grading import check
+
+    reader = (REPO_ROOT / "web" / "src" / "lib" / "lab-saves.ts").read_text(encoding="utf-8")
+    pattern = re.search(r"PASS_LINE = (/.+/m);", reader)
+    assert pattern, "lab-saves.ts no longer declares PASS_LINE"
+    assert pattern.group(1) == r"/^\[check\] Exercise (\d+): correct\.\s*$/m"
+    python_pattern = re.compile(r"^\[check\] Exercise (\d+): correct\.\s*$", re.M)
+
+    for strict in ("0", "1"):
+        # Strict mode (the solutions harness) changes what a failure does. A
+        # pass prints the same line either way.
+        monkeypatch.setenv("QL_GRADING_STRICT", strict)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), check("Exercise 12"):
+            assert True
+        assert out.getvalue() == "[check] Exercise 12: correct.\n"
+        assert python_pattern.search(out.getvalue()).group(1) == "12"
+
+    monkeypatch.setenv("QL_GRADING_STRICT", "0")
+    for wrong in (AssertionError("no"), NameError("answer"), ValueError("bad")):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), check("Exercise 1"):
+            raise wrong
+        assert out.getvalue().startswith("[check] Exercise 1: ")
+        assert not python_pattern.search(out.getvalue())
