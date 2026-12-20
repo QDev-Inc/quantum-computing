@@ -28,7 +28,9 @@ const memory = new Map<string, string>();
 
 type Marks = Record<string, number | null>;
 
-const storageKey = () => `${KEY_PREFIX}${currentOwner()}`;
+/** This owner's marks. Exported for the progress backup, which carries them. */
+export const peekedStorageKey = () => `${KEY_PREFIX}${currentOwner()}`;
+const storageKey = peekedStorageKey;
 
 /** The window a mark belongs to: the card's due day, or null for a card with no schedule yet. */
 function dueWindow(cardId: string): number | null {

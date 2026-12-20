@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-keep-your-place": {
+    title: "Las lecciones recuerdan dónde ibas, y puedes guardar una copia de tu progreso",
+    body: "Recarga una lección o vuelve a ella con el botón de atrás y se reabren los capítulos que tenías abiertos, en la línea que estabas leyendo. En una visita posterior, un enlace Continuar bajo el título de la lección te lleva a donde lo dejaste. Cerrar un capítulo largo desde su encabezado fijo ahora te deja en la fila de ese capítulo. El Runbook tiene dos controles nuevos, Descargar mi progreso y Restaurar desde un archivo, para conservar una copia de tu progreso o llevarlo a otro navegador.",
+  },
   "2026-12-20-miss-feedback": {
     title: "Un circuito fallado muestra lo que produjo, y una tarjeta olvidada lleva de vuelta a su capítulo",
     body: "Cuando fallas un reto de circuito o un ejercicio de corregir el circuito, ahora ves el estado que produjo tu circuito junto al objetivo, en barras y como línea de estado. En Prerrequisitos y Fundamentos el primer fallo da una pista sobre qué mirar, y los pasos completos esperan a un segundo fallo o a \"Mostrar el siguiente paso\". En Repasar, los pasos completos cuentan como mirar la respuesta, así que la tarjeta vuelve mañana. En Repasar, una sesión con una tarjeta olvidada ahora termina con \"Sesión terminada, 1 por repasar\". La tarjeta enlaza al capítulo del que salió si la viste en una lección después de este cambio, y al final se añade una copia para intentarla de nuevo, con la tarjeta que respondiste plegada encima. Intentarla de nuevo no cambia cuándo vuelve la tarjeta.",

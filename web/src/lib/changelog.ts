@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-keep-your-place",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "Lessons remember your place, and you can back up your progress",
+    body: "Reload a lesson or come back to it with the back button and it reopens the chapters you had open, at the line you were reading. On a later visit, a Resume link under the lesson title takes you to where you stopped. Closing a long chapter from its pinned heading now leaves you at that chapter's row. The Runbook has two new controls, Download my progress and Restore from file, so you can keep a copy of your progress or move it to another browser.",
+    href: "/runbook",
+  },
+  {
     id: "2026-12-20-miss-feedback",
     shipped: "2026-12-20",
     kind: "improved",

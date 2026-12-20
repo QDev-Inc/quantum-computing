@@ -15,6 +15,15 @@ import { useLocale } from "@/i18n";
 import { ChapterLocationContext } from "@/lib/chapter-location";
 import { setSectionComplete } from "@/lib/progress-store";
 import {
+  arrivedByHistory,
+  isWorthResuming,
+  measurePosition,
+  positionTop,
+  readPosition,
+  writePosition,
+  type LessonPosition,
+} from "@/lib/lesson-position";
+import {
   firstUnread,
   noteChapterTotal,
   parseRead,
@@ -36,6 +45,16 @@ import {
  * read, closes it and opens the next, so a 20,000 pixel page reads as ten
  * short ones. Nothing is animated; a chapter opens in place.
  *
+ * The reader's place (the open chapters and the block at the top of the
+ * reading area) is kept under `ql-pos:<lesson>`. A reload or the back button
+ * returns them to it. A fresh visit starts as above and offers the place as a
+ * "Resume" link under the lesson's title.
+ *
+ * The place is written only after the reader's own input (a wheel, a touch, a
+ * key, a press, a chapter opened or closed), never because the page scrolled
+ * by itself. While the "Resume" link is on offer nothing is written at all,
+ * so looking around before using it cannot replace the place it points to.
+ *
  * A closed body stays in the document under `hidden="until-found"`, so the
  * browser's find-in-page still reaches it (and opens it), a link into it can
  * be resolved, and a widget inside keeps its state when its chapter closes.
@@ -49,6 +68,9 @@ interface ChaptersApi {
   continueFrom: (index: number, total: number) => void;
   setAll: (total: number, isOpen: boolean) => void;
   reveal: (index: number) => void;
+  /** The place a fresh visit can return to, or null. */
+  resume: { index: number } | null;
+  resumeNow: () => void;
 }
 
 const ChaptersContext = createContext<ChaptersApi | null>(null);
@@ -59,6 +81,25 @@ export function useChapters(): ChaptersApi | null {
 }
 
 const chapterAnchor = (index: number) => `[data-chapter-index="${index}"]`;
+
+/**
+ * Whether a chapter's heading is pinned under the nav: its body has scrolled
+ * up behind it. A heading still in its own place sits exactly on its body.
+ */
+function isPinned(index: number): boolean {
+  const section = document.querySelector(chapterAnchor(index));
+  const heading = section?.querySelector("[data-chapter-heading]");
+  const body = section?.querySelector("[data-chapter-body]");
+  if (!heading || !body) return false;
+  return body.getBoundingClientRect().top < heading.getBoundingClientRect().bottom - 1;
+}
+
+/** How long a restored place is held while late content (math, widgets, fonts) moves the page. */
+const SETTLE_MS = 2500;
+const SAVE_DELAY_MS = 200;
+const INPUT_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+/** What only a reader does. A scroll event alone is not one: the router and the browser scroll too. */
+const READER_EVENTS = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 /** Put a chapter's heading at the top of the reading area. No smooth scroll: nothing slides. */
 function scrollToChapter(index: number) {
@@ -75,7 +116,69 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
   // The server and the first client render agree on chapter 0. The effect
   // below then moves a returning reader to where they left off.
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([0]));
-  const pendingScroll = useRef<number | string | null>(null);
+  const pendingScroll = useRef<number | string | LessonPosition | null>(null);
+  const [resume, setResume] = useState<{ index: number; position: LessonPosition } | null>(null);
+  const openRef = useRef(open);
+  const arrival = useRef<boolean | null>(null);
+  // While a stored place is being put back, the scrolling is ours and is not saved.
+  const holding = useRef<(() => void) | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Whether the reader has done anything on this visit. Until they have, the
+  // place on record is the one they left, and it stays.
+  const moved = useRef(false);
+  // Whether the "Resume" link is on offer. While it is, the place it points
+  // to is not overwritten.
+  const offering = useRef(false);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  const saveNow = useCallback(() => {
+    if (saveTimer.current !== null) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    if (holding.current || !moved.current || offering.current) return;
+    const at = measurePosition();
+    if (at) writePosition(lesson, { open: [...openRef.current], ...at });
+  }, [lesson]);
+
+  // The page scrolled or what is open changed: record the place shortly after.
+  const touch = useCallback(() => {
+    if (holding.current || !moved.current || offering.current || saveTimer.current !== null) return;
+    saveTimer.current = setTimeout(saveNow, SAVE_DELAY_MS);
+  }, [saveNow]);
+
+  // The reader chose their own chapter: the offer is withdrawn, and from here
+  // on their place is theirs to move.
+  const choose = useCallback(() => {
+    moved.current = true;
+    offering.current = false;
+    setResume(null);
+  }, []);
+
+  /**
+   * Put a stored place at the reading line, and keep it there while the page
+   * is still laying itself out. The reader's first input ends the hold.
+   */
+  const hold = useCallback((position: LessonPosition) => {
+    holding.current?.();
+    const apply = () => {
+      const top = positionTop(position);
+      if (top !== null && Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(apply);
+    const release = () => {
+      observer?.disconnect();
+      clearTimeout(timer);
+      INPUT_EVENTS.forEach((type) => window.removeEventListener(type, release));
+      holding.current = null;
+    };
+    const timer = setTimeout(release, SETTLE_MS);
+    INPUT_EVENTS.forEach((type) => window.addEventListener(type, release, { passive: true }));
+    holding.current = release;
+    apply();
+    observer?.observe(document.body);
+  }, []);
 
   // Open the chapter that holds an element, then bring that element into view.
   const revealId = useCallback((id: string, alone = false): boolean => {
@@ -95,29 +198,65 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
       const id = decodeURIComponent(window.location.hash.slice(1));
       return id ? revealId(id, alone) : false;
     };
-    const onHashChange = () => void fromHash();
+    const onHashChange = () => {
+      if (fromHash()) choose();
+    };
+    const onReaderInput = () => {
+      moved.current = true;
+    };
+    moved.current = false;
+    offering.current = false;
     const total = document.querySelectorAll("[data-chapter-index]").length;
     noteChapterTotal(lesson, total);
-    if (!fromHash(true)) {
-      const start = firstUnread(parseRead(readSnapshot(lesson)), total);
-      // A deliberate one-off sync from storage the server cannot see.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (start !== 0) setOpen(new Set([start]));
+    const stored = readPosition(lesson);
+    const place = stored && stored.chapter < total ? stored : null;
+    // Asked once per mount: the answer is used up by asking.
+    arrival.current ??= arrivedByHistory();
+    let start: Set<number> | null = null;
+    if (place && arrival.current) {
+      // Back, forward or reload: the reader returns to where they were.
+      pendingScroll.current = place;
+      start = new Set(place.open.filter((i) => i < total));
+    } else if (!fromHash(true)) {
+      const unread = firstUnread(parseRead(readSnapshot(lesson)), total);
+      if (unread !== 0) start = new Set([unread]);
     }
+    // Deliberate one-off syncs from storage the server cannot see.
+    if (start) setOpen(start);
+    if (place && !arrival.current && isWorthResuming(place)) {
+      offering.current = true;
+      setResume({ index: place.chapter, position: place });
+    }
+    // The browser's own restoring would land on a page whose chapters have
+    // not reopened yet, so this page places the reader itself.
+    window.history.scrollRestoration = "manual";
+    READER_EVENTS.forEach((type) => window.addEventListener(type, onReaderInput, { passive: true, capture: true }));
+    window.addEventListener("scroll", touch, { passive: true });
+    window.addEventListener("pagehide", saveNow);
     // A link to the heading already in the address bar fires no hashchange,
     // so in-page links are handled on click as well.
     const onClick = (e: MouseEvent) => {
       const link = (e.target as Element | null)?.closest?.('a[href^="#"]');
       const id = link ? decodeURIComponent(link.getAttribute("href")!.slice(1)) : "";
-      if (id) revealId(id);
+      if (id && revealId(id)) choose();
     };
     window.addEventListener("hashchange", onHashChange);
     document.addEventListener("click", onClick);
     return () => {
       window.removeEventListener("hashchange", onHashChange);
       document.removeEventListener("click", onClick);
+      READER_EVENTS.forEach((type) => window.removeEventListener(type, onReaderInput, { capture: true }));
+      window.removeEventListener("scroll", touch);
+      window.removeEventListener("pagehide", saveNow);
+      // Every other page leaves restoring to the browser. The value found on
+      // arrival is not put back: after a reload it is this page's own "manual",
+      // and the back button would then land at the top of every page after.
+      window.history.scrollRestoration = "auto";
+      holding.current?.();
+      if (saveTimer.current !== null) clearTimeout(saveTimer.current);
+      saveTimer.current = null;
     };
-  }, [lesson, revealId]);
+  }, [lesson, revealId, touch, saveNow, hold, choose]);
 
   // Scroll after the chapter has opened, when its position is final.
   useEffect(() => {
@@ -125,8 +264,9 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
     if (target === null) return;
     pendingScroll.current = null;
     if (typeof target === "number") scrollToChapter(target);
-    else document.getElementById(target)?.scrollIntoView({ block: "start" });
-  }, [open]);
+    else if (typeof target === "string") document.getElementById(target)?.scrollIntoView({ block: "start" });
+    else hold(target);
+  }, [open, hold]);
 
   const api = useMemo<ChaptersApi>(
     () => ({
@@ -134,6 +274,11 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
       open,
       read,
       toggle(index) {
+        // Closing a chapter from its pinned heading takes thousands of pixels
+        // out from under the reader, so the page follows the row it became.
+        if (open.has(index) && isPinned(index)) pendingScroll.current = index;
+        choose();
+        touch();
         setOpen((prev) => {
           const next = new Set(prev);
           if (next.has(index)) next.delete(index);
@@ -149,6 +294,8 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
         if (Array.from({ length: total }, (_, i) => i).every((i) => done.has(i))) {
           setSectionComplete(lesson, true);
         }
+        choose();
+        touch();
         const nextIndex = index + 1;
         pendingScroll.current = nextIndex < total ? nextIndex : index;
         setOpen((prev) => {
@@ -159,13 +306,30 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
         });
       },
       setAll(total, isOpen) {
+        choose();
+        touch();
         setOpen(isOpen ? new Set(Array.from({ length: total }, (_, i) => i)) : new Set());
       },
       reveal(index) {
         setOpen((prev) => (prev.has(index) ? prev : new Set(prev).add(index)));
       },
+      resume: resume && { index: resume.index },
+      resumeNow() {
+        if (!resume) return;
+        const total = document.querySelectorAll("[data-chapter-index]").length;
+        pendingScroll.current = resume.position;
+        // The link is about to leave the page. Focus goes to the chapter the
+        // reader is being taken to, so the next Tab starts from there and a
+        // screen reader says where they are. The page is placed by the hold.
+        document
+          .querySelector<HTMLElement>(`${chapterAnchor(resume.index)} [data-chapter-heading] button`)
+          ?.focus({ preventScroll: true });
+        offering.current = false;
+        setOpen(new Set(resume.position.open.filter((i) => i < total)).add(resume.index));
+        setResume(null);
+      },
     }),
-    [lesson, open, read],
+    [lesson, open, read, resume, touch, choose],
   );
 
   return <ChaptersContext.Provider value={api}>{children}</ChaptersContext.Provider>;
@@ -181,6 +345,41 @@ function ReadMark({ isRead }: { isRead: boolean }) {
         isRead ? "bg-(--text-primary)" : "bg-transparent"
       }`}
     />
+  );
+}
+
+/**
+ * "Resume: 04 <title>", for a reader back on a fresh visit. A plain text link
+ * under the lesson's title, where a returning reader lands on any screen. It
+ * opens the chapters they had open and puts them at their line, in place.
+ * Renders nothing outside a lesson, or when there is no place to offer.
+ *
+ * The title is read from the chapter's own heading, and read again when that
+ * heading changes, so it follows the page into the reader's language.
+ */
+export function LessonResume() {
+  const { t } = useLocale();
+  const chapters = useChapters();
+  const index = chapters?.resume?.index ?? null;
+  const [title, setTitle] = useState("");
+  useEffect(() => {
+    if (index === null) return;
+    const heading = document.querySelector(`${chapterAnchor(index)} [data-chapter-title]`);
+    if (!heading) return;
+    const read = () => setTitle(heading.textContent ?? "");
+    read();
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(read);
+    observer.observe(heading, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
+  }, [index]);
+  if (!chapters || index === null) return null;
+  return (
+    <p className="not-prose mt-4">
+      <button type="button" data-chapter-resume className="text-action focus-ring text-left leading-snug" onClick={chapters.resumeNow}>
+        {t("lesson.resume", { n: String(index + 1).padStart(2, "0"), title })}
+      </button>
+    </p>
   );
 }
 
@@ -269,6 +468,7 @@ export function LessonChapter({ level = 2, index, total, minutes, widgets, slug,
       )}
 
       <div
+        data-chapter-heading
         className={`not-prose border-t border-(--border-hairline) ${
           isOpen ? "sticky top-(--site-nav-h) z-10 border-b bg-(--bg-canvas)" : ""
         }`}
@@ -286,6 +486,7 @@ export function LessonChapter({ level = 2, index, total, minutes, widgets, slug,
             </span>
             <span
               ref={titleRef}
+              data-chapter-title
               className="font-display text-xl font-medium text-(--text-primary) text-balance"
             >
               {title}

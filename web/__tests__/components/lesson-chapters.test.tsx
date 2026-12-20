@@ -4,8 +4,9 @@
 import "@testing-library/jest-dom";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ChaptersProvider, LessonChapter } from "@/components/lesson-chapters";
+import { ChaptersProvider, LessonChapter, LessonResume } from "@/components/lesson-chapters";
 import { LocaleProvider } from "@/i18n";
+import { resetArrivalForTests } from "@/lib/lesson-position";
 
 const TITLES = ["The qubit", "Measurement", "Gates"];
 
@@ -13,6 +14,9 @@ function Lesson() {
   return (
     <LocaleProvider>
       <ChaptersProvider lesson="test-lesson">
+        <h1>The lesson</h1>
+        <LessonResume />
+        <p>What this lesson is about.</p>
         {TITLES.map((title, index) => (
           <LessonChapter key={title} index={index} total={TITLES.length} minutes={4} widgets={index} slug={`c${index}`} title={title}>
             <p>Body of {title}</p>
@@ -32,7 +36,16 @@ beforeEach(() => {
   window.localStorage.clear();
   window.location.hash = "";
   Element.prototype.scrollIntoView = jest.fn();
+  window.scrollTo = jest.fn();
+  resetArrivalForTests();
 });
+
+/** Lay a chapter out as if the reader were deep inside it: its body has scrolled up behind its heading. */
+function pin(index: number, bodyTop: number) {
+  const at = (top: number, height: number) => ({ top, bottom: top + height, height }) as DOMRect;
+  chapter(index).querySelector<HTMLElement>("[data-chapter-heading]")!.getBoundingClientRect = () => at(57, 60);
+  chapter(index).querySelector<HTMLElement>("[data-chapter-body]")!.getBoundingClientRect = () => at(bodyTop, 9000);
+}
 
 describe("LessonChapter", () => {
   it("opens the first chapter and keeps the rest closed but in the document", () => {
@@ -122,6 +135,208 @@ describe("LessonChapter", () => {
       chapter(2).querySelector("[data-chapter-body]")!.dispatchEvent(new Event("beforematch"));
     });
     expect(openOnes()).toEqual([0, 2]);
+  });
+
+  it("keeps the reader at a chapter's row when they close it from its pinned heading", async () => {
+    const user = userEvent.setup();
+    render(<Lesson />);
+    // 1,600px into the chapter: the heading is pinned at 57..117 over its body.
+    pin(0, -1600);
+    await user.click(screen.getByRole("button", { name: /The qubit/ }));
+    expect(openOnes()).toEqual([]);
+    const scrolled = (Element.prototype.scrollIntoView as jest.Mock).mock.contexts;
+    expect(scrolled).toEqual([chapter(0)]);
+  });
+
+  it("does not move the page when a chapter is closed from a heading in its own place", async () => {
+    const user = userEvent.setup();
+    render(<Lesson />);
+    // The body starts where the heading ends: nothing is pinned.
+    pin(0, 117);
+    await user.click(screen.getByRole("button", { name: /The qubit/ }));
+    expect(openOnes()).toEqual([]);
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("records the reader's place under ql-pos, outside qc:*, once they scroll", async () => {
+    const user = userEvent.setup();
+    render(<Lesson />);
+    expect(window.localStorage.getItem("ql-pos:test-lesson")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Gates/ }));
+    act(() => void window.dispatchEvent(new Event("scroll")));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 260)));
+    const stored = JSON.parse(window.localStorage.getItem("ql-pos:test-lesson")!);
+    expect(stored.open).toEqual([0, 2]);
+    expect(stored).toEqual(expect.objectContaining({ chapter: expect.any(Number), block: -1 }));
+    expect(Object.keys(window.localStorage).filter((k) => k.startsWith("qc:"))).toEqual([]);
+  });
+
+  it("does not record a place for a reader who has not moved", async () => {
+    render(<Lesson />);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 260)));
+    expect(window.localStorage.getItem("ql-pos:test-lesson")).toBeNull();
+  });
+
+  const SEEDED = JSON.stringify({ open: [0, 2], chapter: 2, block: -1, offset: 12 });
+  const place = () => window.localStorage.getItem("ql-pos:test-lesson");
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 260)));
+  const fire = (type: string) => act(() => void window.dispatchEvent(new Event(type)));
+
+  it("records a place once the reader's own input has moved the page", async () => {
+    render(<Lesson />);
+    fire("wheel");
+    fire("scroll");
+    await settle();
+    expect(JSON.parse(place()!).open).toEqual([0]);
+  });
+
+  it.each(["pagehide", "scroll"])("writes nothing on %s when the reader has done nothing", async (type) => {
+    // The router scrolls a new page to its top, and a tab can close untouched:
+    // neither is the reader moving.
+    render(<Lesson />);
+    fire(type);
+    await settle();
+    expect(place()).toBeNull();
+  });
+
+  it.each(["pagehide", "scroll"])("keeps the stored place on %s while the Resume link is on offer", async (type) => {
+    window.localStorage.setItem("ql-pos:test-lesson", SEEDED);
+    render(<Lesson />);
+    expect(document.querySelector("[data-chapter-resume]")).not.toBeNull();
+    fire(type);
+    await settle();
+    expect(place()).toBe(SEEDED);
+  });
+
+  it("keeps the stored place while the reader looks around with the link still on offer", async () => {
+    window.localStorage.setItem("ql-pos:test-lesson", SEEDED);
+    render(<Lesson />);
+    fire("wheel");
+    fire("touchmove");
+    fire("scroll");
+    await settle();
+    fire("pagehide");
+    expect(place()).toBe(SEEDED);
+    expect(document.querySelector("[data-chapter-resume]")).not.toBeNull();
+  });
+
+  it("starts recording again once the reader opens a chapter themselves", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("ql-pos:test-lesson", SEEDED);
+    render(<Lesson />);
+    await user.click(screen.getByRole("button", { name: /Measurement/ }));
+    await settle();
+    expect(JSON.parse(place()!).open).toEqual([0, 1]);
+  });
+
+  it("does not rewrite the place of a reader who reloads and leaves without moving", async () => {
+    window.localStorage.setItem("ql-pos:test-lesson", SEEDED);
+    resetArrivalForTests(true);
+    render(<Lesson />);
+    // Past the hold, so only the reader's own stillness keeps the record.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 2600)));
+    fire("scroll");
+    await settle();
+    fire("pagehide");
+    expect(place()).toBe(SEEDED);
+  });
+
+  it("leaves scroll restoring to the browser on the pages that follow, even after a reload", () => {
+    // After a reload the lesson's own "manual" is what the page finds on arrival.
+    window.history.scrollRestoration = "manual";
+    const { unmount } = render(<Lesson />);
+    expect(window.history.scrollRestoration).toBe("manual");
+    unmount();
+    expect(window.history.scrollRestoration).toBe("auto");
+  });
+
+  it("puts the Resume link under the title, before the intro and the chapter controls", () => {
+    window.localStorage.setItem("ql-pos:test-lesson", SEEDED);
+    render(<Lesson />);
+    const link = document.querySelector("[data-chapter-resume]")!;
+    const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(before(screen.getByRole("heading", { level: 1 }), link)).toBe(true);
+    expect(before(link, screen.getByText("What this lesson is about."))).toBe(true);
+    expect(before(link, screen.getByRole("button", { name: "Open all" }))).toBe(true);
+    // Drawn where it is in the document: nothing reorders it.
+    expect(link.parentElement!.className).not.toMatch(/order-/);
+  });
+
+  it("moves focus to the chapter it resumes, so the next Tab starts there", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("ql-pos:test-lesson", SEEDED);
+    render(<Lesson />);
+    const focus = jest.spyOn(HTMLElement.prototype, "focus");
+    screen.getByRole("button", { name: "Resume: 03 Gates" }).focus();
+    focus.mockClear();
+    await user.keyboard("{Enter}");
+    const heading = screen.getByRole("button", { name: /^03\s*Gates|Gates/ });
+    expect(heading).toHaveFocus();
+    expect(heading).toHaveAttribute("aria-expanded", "true");
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.activeElement).not.toBe(document.body);
+    focus.mockRestore();
+  });
+
+  it("returns a reader who reloads or comes back to the chapters and place they left", () => {
+    window.localStorage.setItem(
+      "ql-pos:test-lesson",
+      JSON.stringify({ open: [1, 2], chapter: 2, block: -1, offset: 40 }),
+    );
+    resetArrivalForTests(true);
+    render(<Lesson />);
+    expect(openOnes()).toEqual([1, 2]);
+    // The page places the reader itself, in one step.
+    expect(window.history.scrollRestoration).toBe("manual");
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 40);
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-chapter-resume]")).toBeNull();
+  });
+
+  it("offers a fresh visit its place as a link, and goes there when asked", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      "ql-pos:test-lesson",
+      JSON.stringify({ open: [2], chapter: 2, block: -1, offset: 12 }),
+    );
+    render(<Lesson />);
+    // A fresh visit opens as it always has, and nothing scrolls on its own.
+    expect(openOnes()).toEqual([0]);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    const link = screen.getByRole("button", { name: "Resume: 03 Gates" });
+    await user.click(link);
+    expect(openOnes()).toEqual([2]);
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 12);
+    expect(document.querySelector("[data-chapter-resume]")).toBeNull();
+  });
+
+  it("offers no link when the stored place is the start of the lesson", () => {
+    window.localStorage.setItem(
+      "ql-pos:test-lesson",
+      JSON.stringify({ open: [0], chapter: 0, block: 0, offset: 80 }),
+    );
+    render(<Lesson />);
+    expect(document.querySelector("[data-chapter-resume]")).toBeNull();
+  });
+
+  it("drops the link once the reader chooses their own chapter", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      "ql-pos:test-lesson",
+      JSON.stringify({ open: [2], chapter: 2, block: -1, offset: 0 }),
+    );
+    render(<Lesson />);
+    expect(document.querySelector("[data-chapter-resume]")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: /Measurement/ }));
+    expect(document.querySelector("[data-chapter-resume]")).toBeNull();
+  });
+
+  it("ignores a stored place that is not a place", () => {
+    window.localStorage.setItem("ql-pos:test-lesson", '{"open":"<img src=x onerror=alert(1)>","chapter":2}');
+    resetArrivalForTests(true);
+    render(<Lesson />);
+    expect(openOnes()).toEqual([0]);
+    expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
   it("renders open, with no controls, outside a lesson", () => {
