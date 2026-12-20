@@ -40,7 +40,7 @@ const PASS_LINE = /^\[check\] Exercise (\d+): correct\.\s*$/m;
 export interface LabIndexEntry {
   /** The stamp the served notebook carries. */
   version: string;
-  /** How many exercises it has, numbered 1 to `exercises`. */
+  /** How many exercises it has, numbered 1 to `exercises` (the index build refuses anything else). */
   exercises: number;
 }
 
@@ -232,33 +232,61 @@ export async function readSavedNotebooks(paths: string[]): Promise<Map<string, u
   return saved;
 }
 
+/** How long a failed request for the index stands before a routine read asks again. */
+export const LAB_INDEX_RETRY_MS = 60_000;
+
 let indexRequest: Promise<LabIndex | null> | null = null;
+/** The last index that was read. A later failed request does not take it away. */
+let lastIndex: LabIndex | null = null;
+/** When the last request failed (ms), or null when it succeeded or none was made. */
+let indexFailedAt: number | null = null;
+
+async function fetchLabIndex(): Promise<LabIndex | null> {
+  if (typeof fetch === "undefined") return null;
+  try {
+    // Revalidated, never served stale: an index older than the lab's own
+    // files would call every current copy old.
+    const response = await fetch(LAB_INDEX_URL, { cache: "no-cache" });
+    if (!response.ok) return null;
+    return parseLabIndex(await response.json());
+  } catch {
+    return null;
+  }
+}
 
 /**
- * The published index, fetched once per page load. Null when the lab was not
- * built into this site (a local `next dev`), or the file is not readable.
+ * The published index. Null when the lab was not built into this site (a local
+ * `next dev`), or the file is not readable.
+ *
+ * A good answer is kept for the page's life and reused by routine reads. A
+ * failed request is not kept: one dropped connection must not blank the cards
+ * until a reload. It is asked again after LAB_INDEX_RETRY_MS, or at once with
+ * `refresh`. `refresh` also asks again when the last answer was good, because a
+ * tab left open across a deploy would otherwise compare new saves with the
+ * versions of the old build; if that request fails, the last good index stands.
  */
-export function loadLabIndex(): Promise<LabIndex | null> {
-  if (!indexRequest) {
-    indexRequest = (async () => {
-      if (typeof fetch === "undefined") return null;
-      try {
-        // Revalidated, never served stale: an index older than the lab's own
-        // files would call every current copy old.
-        const response = await fetch(LAB_INDEX_URL, { cache: "no-cache" });
-        if (!response.ok) return null;
-        return parseLabIndex(await response.json());
-      } catch {
-        return null;
-      }
-    })();
+export function loadLabIndex({ refresh = false }: { refresh?: boolean } = {}): Promise<LabIndex | null> {
+  const failedRecently = indexFailedAt !== null && Date.now() - indexFailedAt < LAB_INDEX_RETRY_MS;
+  const reuse = indexRequest !== null && !refresh && (indexFailedAt === null || failedRecently);
+  if (!reuse) {
+    const request = fetchLabIndex().then((index) => {
+      // Only the newest request records its outcome.
+      if (indexRequest === request) indexFailedAt = index ? null : Date.now();
+      if (index) lastIndex = index;
+      return index ?? lastIndex;
+    });
+    indexRequest = request;
+    // Until this one settles, a routine read waits for it instead of asking again.
+    indexFailedAt = null;
   }
-  return indexRequest;
+  return indexRequest as Promise<LabIndex | null>;
 }
 
 /** Tests only: forget the fetched index. */
 export function resetLabIndexForTests(): void {
   indexRequest = null;
+  lastIndex = null;
+  indexFailedAt = null;
 }
 
 /** A notebook's path in the lab, which is also its key in the lab's storage. */
@@ -274,8 +302,9 @@ export function labPath(dirName: string, filename: string): string {
 export async function readNotebookStatuses(
   dirName: string,
   filenames: string[],
+  { refresh = false }: { refresh?: boolean } = {},
 ): Promise<Record<string, NotebookStatus> | null> {
-  const index = await loadLabIndex();
+  const index = await loadLabIndex({ refresh });
   if (!index) return null;
   const listed = filenames.filter((f) => index[labPath(dirName, f)]);
   const saved = await readSavedNotebooks(listed.map((f) => labPath(dirName, f)));

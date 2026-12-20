@@ -56,7 +56,7 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     shipped: "2026-12-20",
     kind: "new",
     title: "Exercise results show on the lesson's notebook cards",
-    body: "Each notebook card at the foot of a lesson now shows the notebook's exercises as squares, filled for every check that passed in the lab in this browser. The lesson reads the copy the lab saves, so a result appears after the lab saves: every two minutes, or at once with Ctrl+S. If your saved copy was made from an earlier version of a notebook, the card says so and tells you how to get the current one.",
+    body: "At the foot of a lesson, the card of each notebook that runs in the browser now shows the notebook's exercises as squares, filled for every check that passed in the lab in this browser. The lesson reads the copy the lab saves, so a result appears after the lab saves: every two minutes, or at once with the lab's Save button or Ctrl+S. If your saved copy was made from an earlier version of a notebook, the card says so and tells you how to get the current one.",
   },
   {
     id: "2026-12-20-lih-depth-check",

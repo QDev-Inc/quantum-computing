@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   LAB_DB_NAME,
   LAB_FILES_STORE,
+  LAB_INDEX_RETRY_MS,
   LAB_INDEX_URL,
   labPath,
   loadLabIndex,
@@ -320,12 +321,86 @@ describe("readNotebookStatuses", () => {
     });
   });
 
-  it("fetches the index once, however often the cards are read again", async () => {
+  it("fetches the index once, however often the cards are read again in view", async () => {
     const fetchMock = serveIndex(index);
     installFakeIndexedDB({ files: {} });
     await readNotebookStatuses("01-foundations", [second]);
     await readNotebookStatuses("01-foundations", [second]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe("when the index cannot be fetched", () => {
+    const failThenServe = () => {
+      const fetchMock = jest
+        .fn<Promise<{ ok: boolean; json(): Promise<unknown> }>, [string, RequestInit?]>()
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue({ ok: true, json: async () => index });
+      (globalThis as { fetch?: unknown }).fetch = fetchMock;
+      return fetchMock;
+    };
+    afterEach(() => jest.restoreAllMocks());
+
+    it("asks again when the tab comes back, so one dropped request does not blank the cards", async () => {
+      const fetchMock = failThenServe();
+      installFakeIndexedDB({ files: { [PATH]: savedRecord } });
+      expect(await readNotebookStatuses("01-foundations", ["01-first-circuit.ipynb"])).toBeNull();
+      const statuses = await readNotebookStatuses("01-foundations", ["01-first-circuit.ipynb"], {
+        refresh: true,
+      });
+      expect(statuses).toEqual({
+        "01-first-circuit.ipynb": { exercises: 2, copy: "current", passed: [true, false] },
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks again on a routine read once the retry wait has passed, and not before", async () => {
+      const fetchMock = failThenServe();
+      installFakeIndexedDB({ files: {} });
+      const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+      expect(await readNotebookStatuses("01-foundations", [second])).toBeNull();
+      now.mockReturnValue(1_000_000 + LAB_INDEX_RETRY_MS - 1);
+      expect(await readNotebookStatuses("01-foundations", [second])).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      now.mockReturnValue(1_000_000 + LAB_INDEX_RETRY_MS);
+      expect(await readNotebookStatuses("01-foundations", [second])).not.toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      // Good from here on: no more requests.
+      now.mockReturnValue(1_000_000 + LAB_INDEX_RETRY_MS * 10);
+      await readNotebookStatuses("01-foundations", [second]);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("when the tab comes back into view", () => {
+    it("fetches the index again, so a deploy while the tab was open is picked up", async () => {
+      const fetchMock = serveIndex(index);
+      installFakeIndexedDB({ files: { [PATH]: savedRecord } });
+      const before = await readNotebookStatuses("01-foundations", ["01-first-circuit.ipynb"]);
+      expect(before?.["01-first-circuit.ipynb"].copy).toBe("current");
+      // The site is redeployed with a corrected notebook.
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ format: 1, notebooks: { [PATH]: { version: "2222222222222222", exercises: 2 } } }),
+      });
+      const after = await readNotebookStatuses("01-foundations", ["01-first-circuit.ipynb"], {
+        refresh: true,
+      });
+      expect(after?.["01-first-circuit.ipynb"].copy).toBe("older");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps the index it has when the new request fails", async () => {
+      const fetchMock = serveIndex(index);
+      installFakeIndexedDB({ files: { [PATH]: savedRecord } });
+      await readNotebookStatuses("01-foundations", ["01-first-circuit.ipynb"]);
+      fetchMock.mockRejectedValue(new Error("offline"));
+      const after = await readNotebookStatuses("01-foundations", ["01-first-circuit.ipynb"], {
+        refresh: true,
+      });
+      expect(after).toEqual({
+        "01-first-circuit.ipynb": { exercises: 2, copy: "current", passed: [true, false] },
+      });
+    });
   });
 
   it("says nothing when the site has no index (the lab was not built in)", async () => {

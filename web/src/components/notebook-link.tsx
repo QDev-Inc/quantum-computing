@@ -145,6 +145,9 @@ export function NotebookLink({
             target="_blank"
             rel="noopener noreferrer"
             className="self-start text-xs text-(--text-primary) underline underline-offset-2 interactive focus-ring"
+            // Named for its notebook, like the card's other controls: a lesson
+            // can show several older copies, and each link opens a different one.
+            aria-label={t("lesson.olderCopyOpenLabAria", { label: name })}
           >
             {t("lesson.olderCopyOpenLab")}
           </a>

@@ -229,6 +229,8 @@ describe("NotebookLink", () => {
       expect(
         screen.getByText(/right-click the file in the lab's file browser and choose Delete/),
       ).toBeVisible();
+      // A touch screen has no right-click.
+      expect(screen.getByText(/On a touch screen, press and hold the file instead/)).toBeVisible();
       // Its results are not shown: the exercises may have changed since.
       expect(marks(container)).toEqual([]);
       expect(screen.queryByText(/passed/)).not.toBeInTheDocument();
@@ -244,7 +246,11 @@ describe("NotebookLink", () => {
       render(
         <NotebookLink {...runnable} status={{ exercises: 2, copy: "older", passed: [false, false] }} />,
       );
-      const open = screen.getByRole("link", { name: "Open the lab's file browser" });
+      // Named for its notebook: a lesson can show several older copies.
+      const open = screen.getByRole("link", {
+        name: "Open the lab's file browser: Your First Quantum Circuit",
+      });
+      expect(open).toHaveTextContent("Open the lab's file browser");
       open.addEventListener("click", (e) => e.preventDefault(), { once: true });
       fireEvent.click(open);
       expect(open).toHaveAttribute(

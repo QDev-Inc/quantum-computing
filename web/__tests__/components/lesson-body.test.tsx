@@ -5,6 +5,7 @@ import "@testing-library/jest-dom";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { LessonBody } from "@/components/lesson-body";
 import { readNotebookStatuses, type NotebookStatus } from "@/lib/lab-saves";
+import { LAB_READ_INTERVAL_MS } from "@/hooks/use-lab-notebooks";
 import { LocaleProvider } from "@/i18n";
 import type { NotebookEntry } from "@/lib/content";
 
@@ -104,7 +105,9 @@ describe("LessonBody exercise results", () => {
   it("asks only about the notebooks that run in the browser", async () => {
     renderBody([first, local, second]);
     await waitFor(() => expect(readStatuses).toHaveBeenCalled());
-    expect(readStatuses).toHaveBeenCalledWith("01-foundations", [first.filename, second.filename]);
+    expect(readStatuses).toHaveBeenCalledWith("01-foundations", [first.filename, second.filename], {
+      refresh: false,
+    });
   });
 
   it("puts each notebook's result on its own card", async () => {
@@ -124,6 +127,8 @@ describe("LessonBody exercise results", () => {
     const note = await screen.findByText(LAG_EN);
     expect(note).toHaveTextContent("every two minutes");
     expect(note).toHaveTextContent("Ctrl+S");
+    // A phone has no Ctrl+S; the lab's toolbar has a Save button.
+    expect(note).toHaveTextContent("the lab's Save button");
     expect(screen.getAllByText(LAG_EN)).toHaveLength(1);
   });
 
@@ -150,6 +155,87 @@ describe("LessonBody exercise results", () => {
       window.dispatchEvent(new Event("focus"));
     });
     expect(await screen.findByText("Exercises 1 of 2 passed")).toBeVisible();
+  });
+
+  it("asks for the index again when the tab comes back, since a deploy may have changed it", async () => {
+    saved({ [first.filename]: { exercises: 2, copy: "none", passed: [false, false] } });
+    renderBody([first]);
+    await screen.findByText("Exercises 0 of 2 passed");
+    readStatuses.mockClear();
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(readStatuses).toHaveBeenCalled());
+    expect(readStatuses).toHaveBeenLastCalledWith("01-foundations", [first.filename], { refresh: true });
+  });
+
+  describe("while the lesson stays in view", () => {
+    const setVisibility = (state: "visible" | "hidden") => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    const tick = async (ms: number) => {
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(ms);
+      });
+    };
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => {
+      cleanup();
+      jest.useRealTimers();
+      delete (document as { visibilityState?: unknown }).visibilityState;
+    });
+
+    it("shows a result once the lab's autosave lands, with no focus or visibility event", async () => {
+      saved({ [first.filename]: { exercises: 2, copy: "none", passed: [false, false] } });
+      renderBody([first]);
+      await tick(0);
+      expect(screen.getByText("Exercises 0 of 2 passed")).toBeVisible();
+
+      // The lab, in another window, autosaves. Nothing tells this page.
+      saved({ [first.filename]: { exercises: 2, copy: "current", passed: [true, false] } });
+      await tick(LAB_READ_INTERVAL_MS - 1);
+      expect(screen.getByText("Exercises 0 of 2 passed")).toBeVisible();
+      await tick(1);
+      expect(screen.getByText("Exercises 1 of 2 passed")).toBeVisible();
+      // A routine read reuses the index it has.
+      expect(readStatuses).toHaveBeenLastCalledWith("01-foundations", [first.filename], {
+        refresh: false,
+      });
+    });
+
+    it("reads well inside the two minutes the note names", () => {
+      expect(LAB_READ_INTERVAL_MS).toBeLessThanOrEqual(20_000);
+    });
+
+    it("does not read while the tab is hidden, and reads at once when it is shown again", async () => {
+      saved({ [first.filename]: { exercises: 2, copy: "none", passed: [false, false] } });
+      renderBody([first]);
+      await tick(0);
+      act(() => setVisibility("hidden"));
+      readStatuses.mockClear();
+      await tick(LAB_READ_INTERVAL_MS * 5);
+      expect(readStatuses).not.toHaveBeenCalled();
+
+      saved({ [first.filename]: { exercises: 2, copy: "current", passed: [true, true] } });
+      act(() => setVisibility("visible"));
+      await tick(0);
+      expect(screen.getByText("Exercises 2 of 2 passed")).toBeVisible();
+      readStatuses.mockClear();
+      await tick(LAB_READ_INTERVAL_MS);
+      expect(readStatuses).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops reading when the lesson is left", async () => {
+      saved({ [first.filename]: { exercises: 2, copy: "none", passed: [false, false] } });
+      renderBody([first]);
+      await tick(0);
+      cleanup();
+      readStatuses.mockClear();
+      await tick(LAB_READ_INTERVAL_MS * 3);
+      expect(readStatuses).not.toHaveBeenCalled();
+    });
   });
 
   it("does not read storage for a lesson with no browser notebooks", () => {

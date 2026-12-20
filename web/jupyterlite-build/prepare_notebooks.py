@@ -36,8 +36,9 @@ What each staged notebook gets, and why:
    marks an untouched notebook as changed, and autosave then stores a private
    copy in the browser that hides every later correction to the notebook.
    Writing the kernel's own values here keeps an untouched notebook clean.
-7. **A version stamp**, ``metadata.ql.version``: a hash of the notebook's cells
-   as staged. The lab keeps that metadata when it saves a learner's copy in the
+7. **A version stamp**, ``metadata.ql.version``: a hash of the cells the course
+   wrote, leaving out what this script injects (``authored_cells``), so only a
+   change to the notebook itself moves it. The lab keeps that metadata when it saves a learner's copy in the
    browser, so the copy says which course version it was made from. After
    ``jupyter lite build``, ``--index`` writes ``ql-notebooks.json`` beside the
    lab: every served notebook's version and how many exercises it has. The
@@ -351,15 +352,87 @@ def _insert_orientation(nb, section: str, filename: str, cur: Curriculum) -> boo
     return True
 
 
-def content_version(nb) -> str:
-    """A hash of what a learner is given: every cell's kind and source, in order.
+#: Cells the staging adds whole. They are the build's words, not the course's.
+INJECTED_CELL_IDS = frozenset({"ql-orientation", "ql-bootstrap"})
 
-    Outputs, execution counts and metadata are left out, so the same cells
-    always get the same version and running a notebook does not change it. Any
-    edit to a cell the course ships does.
+#: Mixed into every version. Raise it when a change to what the staging injects
+#: (the bootstrap, the check guard) must reach learners who already saved a
+#: copy: every saved copy is then marked older, once.
+VERSION_EPOCH = 1
+
+
+def authored_cells(nb) -> list[list[str]]:
+    """The notebook's cells as the course wrote them: ``[kind, source]`` pairs.
+
+    A staged notebook also holds text the build put there: the orientation cell
+    (which names the section's title and how many notebooks it has), the
+    bootstrap at the top of the first code cell, and the guard in every check
+    cell. None of that is the notebook, so none of it is returned. The same
+    source therefore reads the same before and after staging, whatever the
+    injected wording is, with two normalizations that depend only on the source:
+    the H1 the orientation cell splits off is joined back to the intro below it
+    with one blank line, and a check cell starts at its header.
     """
-    cells = [[c.cell_type, c.source] for c in nb.cells]
-    blob = json.dumps(cells, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    cells: list[list[str]] = []
+    title = None
+    seen_code = False
+    for cell in nb.cells:
+        cell_id = cell.get("id")
+        if cell_id in INJECTED_CELL_IDS:
+            continue
+        source = cell.source
+        if cell.cell_type == "code":
+            if not seen_code and source.startswith(BOOTSTRAP_SOURCE + "\n"):
+                source = source[len(BOOTSTRAP_SOURCE) + 1 :]
+            seen_code = True
+            if CHECK_CELL_RE.match(source):
+                header, _, rest = source.lstrip().partition("\n")
+                guard = CHECK_GUARD_SOURCE + "\n"
+                if rest.startswith(guard):
+                    rest = rest[len(guard) :]
+                source = f"{header}\n{rest}"
+        if cell_id == "ql-title":
+            title = source
+            continue
+        if title is not None:
+            source = f"{title}\n\n{source}"
+            title = None
+        elif not cells and cell.cell_type == "markdown":
+            source = _normalize_title(source)
+        cells.append([cell.cell_type, source])
+    if title is not None:
+        cells.append(["markdown", title])
+    return cells
+
+
+def _normalize_title(source: str) -> str:
+    """A first markdown cell with its H1 set off from the intro by one blank line.
+
+    This is the form ``authored_cells`` gives a cell the orientation split, so
+    a notebook reads the same whether or not the split happened.
+    """
+    lines = source.split("\n")
+    h1_at = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
+    if h1_at is None:
+        return source
+    rest = "\n".join(lines[h1_at + 1 :]).lstrip("\n")
+    h1 = "\n".join(lines[: h1_at + 1])
+    return f"{h1}\n\n{rest}" if rest else source
+
+
+def content_version(nb) -> str:
+    """A hash of what the course wrote: every authored cell's kind and source, in order.
+
+    Outputs, execution counts and metadata are left out, so running a notebook
+    does not change it. Text the build injects is left out too
+    (``authored_cells``): a section that gains a notebook or changes its title
+    re-words every orientation cell in it, and that must not tell a learner
+    their saved copy is out of date. Any edit to a cell the course ships does
+    change it.
+    """
+    blob = json.dumps(
+        [VERSION_EPOCH, authored_cells(nb)], ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()[:16]
 
 
@@ -389,7 +462,7 @@ def prepare_notebook(nb_path: Path, files_root: Path, cur: Curriculum) -> bool:
     _insert_orientation(nb, section, nb_path.name, cur)
     nb.metadata["kernelspec"] = dict(PYODIDE_KERNELSPEC)
     nb.metadata["language_info"] = json.loads(json.dumps(PYODIDE_LANGUAGE_INFO))
-    # Last, so the version covers everything above.
+    # Read back from the staged cells, the way --index verifies it.
     nb.metadata[QL_METADATA_KEY] = {"version": content_version(nb)}
 
     nbformat.validate(nb)
@@ -451,8 +524,10 @@ def notebook_index(files_root: Path) -> dict:
     """Every notebook under ``files_root``: its version stamp and exercise count.
 
     Fails on a notebook with no stamp, or with a stamp that is not the hash of
-    its own cells. Either would make the lesson page call a current copy old,
-    or an old copy current.
+    its own authored cells. Either would make the lesson page call a current
+    copy old, or an old copy current. Fails too unless the check cells are
+    numbered 1 to m in order, which is how the lesson page maps a pass to a
+    square.
     """
     notebooks = {}
     problems = []
@@ -469,8 +544,13 @@ def notebook_index(files_root: Path) -> dict:
             )
             continue
         numbers = exercise_numbers(nb)
-        if len(set(numbers)) != len(numbers):
-            problems.append(f"{rel}: two check cells share an exercise number")
+        if numbers != [str(i) for i in range(1, len(numbers) + 1)]:
+            # The lesson page draws square i for exercise i, so a gap or a
+            # repeat would leave a pass with no square to fill.
+            problems.append(
+                f"{rel}: check cells are numbered {', '.join(numbers)}; "
+                f"they must run 1 to {len(numbers)} in order"
+            )
             continue
         notebooks[rel] = {"version": stamp, "exercises": len(numbers)}
     if problems:

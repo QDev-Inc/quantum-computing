@@ -19,7 +19,7 @@ export interface ChangeEntryEs {
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
   "2026-12-20-exercise-results-on-the-lesson": {
     title: "Los resultados de los ejercicios se ven en las tarjetas de cuadernos de la lección",
-    body: "Cada tarjeta de cuaderno al final de una lección muestra ahora los ejercicios del cuaderno como cuadrados, rellenos por cada comprobación superada en el laboratorio en este navegador. La lección lee la copia que guarda el laboratorio, así que un resultado aparece cuando el laboratorio guarda: cada dos minutos, o al instante con Ctrl+S. Si tu copia guardada se hizo a partir de una versión anterior de un cuaderno, la tarjeta lo dice y te explica cómo obtener la actual.",
+    body: "Al final de una lección, la tarjeta de cada cuaderno que se ejecuta en el navegador muestra ahora los ejercicios del cuaderno como cuadrados, rellenos por cada comprobación superada en el laboratorio en este navegador. La lección lee la copia que guarda el laboratorio, así que un resultado aparece cuando el laboratorio guarda: cada dos minutos, o al instante con el botón de guardar del laboratorio o Ctrl+S. Si tu copia guardada se hizo a partir de una versión anterior de un cuaderno, la tarjeta lo dice y te explica cómo obtener la actual.",
   },
   "2026-12-20-lih-depth-check": {
     title: "El barrido de profundidad de LiH comprueba lo que muestra el barrido",

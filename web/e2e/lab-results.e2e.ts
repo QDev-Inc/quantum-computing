@@ -123,10 +123,10 @@ test("a lesson card shows the exercise passed in the real lab, an older copy, an
   // The save has landed once the lab's storage holds the notebook, stamp intact.
   await expect.poll(() => savedStamp(lab).catch(() => null), { timeout: 30_000 }).toMatch(/^[0-9a-f]{16}$/);
 
-  // 3. Back on the lesson (the tab was open the whole time): exercise 1 is filled.
-  await page.bringToFront();
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(card(page)).toContainText("Exercises 1 of 2 passed", { timeout: 15_000 });
+  // 3. The lesson was open the whole time, and nothing tells it the lab saved:
+  //    no focus event, no visibility change, no reload. It reads again on its
+  //    own while it is in view (LAB_READ_INTERVAL_MS), so exercise 1 fills in.
+  await expect(card(page)).toContainText("Exercises 1 of 2 passed", { timeout: 40_000 });
   await expect(card(page)).toHaveAttribute("data-saved-copy", "current");
   await expect(marks(page).nth(0)).toHaveAttribute("data-passed", "true");
   await expect(marks(page).nth(1)).toHaveAttribute("data-passed", "false");

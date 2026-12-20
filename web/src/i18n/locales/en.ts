@@ -393,11 +393,12 @@ export const en: TranslationDict = {
     // The notebook cards read what the lab has saved in this browser.
     exercisesPassed: "Exercises {{passed}} of {{total}} passed",
     exerciseResultsLag:
-      "Exercise results show here after the lab saves your notebook: every two minutes, or at once with Ctrl+S (Cmd+S on a Mac).",
+      "Exercise results show here after the lab saves your notebook: every two minutes, or at once with the lab's Save button or Ctrl+S (Cmd+S on a Mac).",
     olderCopy: "You have an older saved copy",
     olderCopyOpenLab: "Open the lab's file browser",
+    olderCopyOpenLabAria: "Open the lab's file browser: {{label}}",
     olderCopyReset:
-      "The lab opens your copy, so you do not see later corrections. To get the current notebook, close it in the lab, then right-click the file in the lab's file browser and choose Delete. Your changes to it are deleted too.",
+      "The lab opens your copy, so you do not see later corrections. To get the current notebook, close it in the lab, then right-click the file in the lab's file browser and choose Delete. On a touch screen, press and hold the file instead; if no menu opens, you need a mouse or trackpad. Your changes to it are deleted too.",
   },
   gate: {
     sectionPreview: "Section preview",

@@ -334,7 +334,7 @@ find files/lib -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
 #    check cell can recover from a kernel restart; lesson links become absolute
 #    site URLs; an orientation cell goes under the H1; and the kernelspec is the
 #    one the Pyodide kernel writes, so opening a notebook never saves a copy.
-#    Each also gets a version stamp (a hash of its cells) in its metadata.
+#    Each also gets a version stamp (a hash of the cells the course wrote) in its metadata.
 #    Fails the build if any staged notebook still links to an unstaged path.
 #    prepare_notebooks.py says why each one is there.
 echo "==> Preparing the browser copies of the notebooks"
