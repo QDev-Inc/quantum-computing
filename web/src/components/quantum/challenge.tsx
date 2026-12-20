@@ -10,6 +10,7 @@ import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
 import { useLocale } from "@/i18n";
+import { PythonErrorView, PythonTraceback } from "./python-error-view";
 import {
   BestGatesNote,
   CheckIcon,
@@ -282,7 +283,18 @@ export function Challenge({
               <EyebrowLabel strong className="mb-2 block">
                 {VERDICT_LABEL[result.status]}
               </EyebrowLabel>
-              {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
+              {result.reason === "empty" ? (
+                t("reps.emptyProgram")
+              ) : result.reason === "no-circuit" ? (
+                t("python.noCircuit")
+              ) : result.python ? (
+                <PythonErrorView info={result.python} />
+              ) : (
+                // Whitespace-preserving: a grader message can be several lines
+                // (a watchdog notice, a traceback this could not read), and as
+                // plain prose they ran together into one paragraph.
+                <span className="whitespace-pre-wrap">{result.message}</span>
+              )}
             </div>
           )}
 
@@ -302,6 +314,10 @@ export function Challenge({
             <BestGatesNote verb="Solved" gates={solvedGates} best={bestGates} />
           )}
         </div>
+
+        {/* A sibling of the status region, not a child: opening it must not
+            be announced as a change to the verdict (see PythonTraceback). */}
+        {result?.python && <PythonTraceback info={result.python} className="mt-2 px-3.5" />}
       </div>
     </div>
   );

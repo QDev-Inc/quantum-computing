@@ -5,6 +5,7 @@ import "@testing-library/jest-dom";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { RunnableEditor } from "@/components/quantum/runnable-editor";
 import { runPython } from "@/lib/pyodide-run";
+import { parsePythonError } from "@/lib/python-error";
 import {
   isPyodideBooted,
   PY_BOOT_NOTICE,
@@ -70,6 +71,102 @@ describe("RunnableEditor", () => {
     render(<RunnableEditor source="print(x)" />);
     fireEvent.click(screen.getByRole("button", { name: /run/i }));
     expect(await screen.findByText(/NameError/)).toBeInTheDocument();
+  });
+
+  it("heads the panel Output after a run that worked", async () => {
+    mockRunPython.mockResolvedValue({ output: "42\n" });
+    render(<RunnableEditor source="print(6 * 7)" />);
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText("Output")).toBeInTheDocument();
+    expect(screen.queryByText("Error")).not.toBeInTheDocument();
+  });
+
+  it("heads the panel Error after a run that failed, and leads with the learner's line", async () => {
+    // Before: the heading read "Output" either way, and the error opened with
+    // a dozen frames of Pyodide's own files.
+    const traceback =
+      "Traceback (most recent call last):\n" +
+      '  File "/lib/python313.zip/_pyodide/_base.py", line 411, in run_async\n' +
+      "    coroutine = eval(self.code, globals, locals)\n" +
+      '  File "<exec>", line 2\n' +
+      "    print('a'\n" +
+      "         ^\n" +
+      "SyntaxError: '(' was never closed\n";
+    mockRunPython.mockResolvedValue({
+      output: "before\n",
+      error: traceback,
+      python: parsePythonError(traceback, "<exec>"),
+    });
+    render(<RunnableEditor source="x" />);
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+
+    expect(await screen.findByText("Error")).toBeInTheDocument();
+    expect(screen.queryByText("Output")).not.toBeInTheDocument();
+    expect(screen.getByText("Line 2: SyntaxError: '(' was never closed")).toBeInTheDocument();
+    // What printed before the failure is kept, above the error.
+    expect(screen.getByText(/before/)).toBeInTheDocument();
+
+    // The whole trace is one disclosure away, closed to begin with.
+    const summary = screen.getByText("Show full traceback");
+    const details = summary.closest("details")!;
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toHaveTextContent("_pyodide/_base.py");
+    // Outside the disclosure, no Pyodide frame is on the page.
+    const view = document.querySelector("[data-python-error]")!;
+    expect(view).not.toHaveTextContent("_pyodide");
+    // The caret keeps its column.
+    expect(view.querySelector("pre")!.textContent).toBe("print('a'\n     ^");
+    // The disclosure is a sibling of the live region, not inside it: an
+    // atomic role="status" is read again in full when anything in it changes.
+    const status = view.closest('[role="status"]')!;
+    expect(status).not.toBeNull();
+    expect(details.closest('[role="status"], [aria-live]')).toBeNull();
+    expect(status).not.toHaveTextContent("_pyodide");
+  });
+
+  it("names the nearest caller only, however deep the call", async () => {
+    // "Called from line 8, 5." read as a list with no order.
+    const traceback =
+      'Traceback (most recent call last):\n  File "<exec>", line 8, in <module>\n' +
+      '  File "<exec>", line 5, in g\n  File "<exec>", line 2, in f\nZeroDivisionError: division by zero\n';
+    mockRunPython.mockResolvedValue({ output: "", error: traceback, python: parsePythonError(traceback, "<exec>") });
+    render(<RunnableEditor source="x" />);
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText("Line 2: ZeroDivisionError: division by zero")).toBeInTheDocument();
+    expect(screen.getByText("Called from line 5.")).toBeInTheDocument();
+    expect(document.querySelector("[data-python-error]")).not.toHaveTextContent("line 8");
+  });
+
+  it("drops the traceback disclosure when the next run succeeds", async () => {
+    const traceback =
+      'Traceback (most recent call last):\n  File "<exec>", line 1, in <module>\nValueError: no\n';
+    mockRunPython.mockResolvedValueOnce({ output: "", error: traceback, python: parsePythonError(traceback, "<exec>") });
+    render(<RunnableEditor source="x" />);
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText("Show full traceback")).toBeInTheDocument();
+    mockRunPython.mockResolvedValueOnce({ output: "fine\n" });
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText(/fine/)).toBeInTheDocument();
+    expect(screen.queryByText("Show full traceback")).not.toBeInTheDocument();
+  });
+
+  it("names the Braket gate when the code used the Qiskit one", async () => {
+    const traceback =
+      'Traceback (most recent call last):\n  File "<exec>", line 3, in <module>\n' +
+      "AttributeError: 'Circuit' object has no attribute 'cx'\n";
+    mockRunPython.mockResolvedValue({ output: "", error: traceback, python: parsePythonError(traceback, "<exec>") });
+    render(<RunnableEditor source="x" />);
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText("cx is the Qiskit name. Braket calls it cnot.")).toBeInTheDocument();
+  });
+
+  it("shows a failure that is not a traceback as written, with no disclosure", async () => {
+    mockRunPython.mockResolvedValue({ output: "", error: "Execution stopped after 30 seconds." });
+    render(<RunnableEditor source="x" />);
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText("Execution stopped after 30 seconds.")).toBeInTheDocument();
+    expect(screen.getByText("Error")).toBeInTheDocument();
+    expect(screen.queryByText("Show full traceback")).not.toBeInTheDocument();
   });
 
   it("resets the editor back to the original source", () => {
@@ -234,8 +331,11 @@ describe("RunnableEditor output scroll region", () => {
       expect(wrapper).toHaveAttribute("role", "region");
       expect(wrapper).toHaveAttribute("aria-label", "Python output");
       expect(wrapper.className).toContain("focus-ring");
-      // The live region stays on the <pre>; the wrapper carries the scrolling.
-      expect(screen.getByRole("status").tagName).toBe("PRE");
+      // The live region is separate from the wrapper that carries the
+      // scrolling. It is a <div> now: a failed run holds a disclosure, which a
+      // <pre> may not contain, and the printed text keeps a <pre> of its own.
+      expect(screen.getByRole("status").tagName).toBe("DIV");
+      expect(screen.getByRole("status")).not.toBe(wrapper);
     } finally {
       scrollSpy.mockRestore();
       clientSpy.mockRestore();

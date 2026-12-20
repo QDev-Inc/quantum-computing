@@ -12,6 +12,8 @@ import {
 } from "@/components/quantum/qsim-dsl";
 import type { ChallengeSpec } from "./challenge-schema";
 
+import type { PythonErrorInfo } from "./python-error";
+
 export type GradeStatus = "solved" | "wrong" | "error";
 
 export interface GradeResult {
@@ -22,8 +24,14 @@ export interface GradeResult {
   /**
    * Set on the one "error" a widget words for itself, so its copy can follow
    * the reader's language. "empty": the editor holds no gate at all.
+   * "no-circuit": the Python ran and bound nothing to the name `circuit`.
    */
-  reason?: "empty";
+  reason?: "empty" | "no-circuit";
+  /**
+   * Set when the learner's Python raised: the line, the exception and the
+   * whole traceback, for the widget to lay out (see python-error.ts).
+   */
+  python?: PythonErrorInfo;
 }
 
 /**

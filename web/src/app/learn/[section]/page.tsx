@@ -86,6 +86,7 @@ export default async function SectionPage({ params }: PageProps) {
               content={content.markdownEs}
               lineSlugs={lineSlugMapFrom(headingsEs)}
               sectionDir={section.dirName}
+              locale="es"
             />
           }
           headingsEn={headingsEn}

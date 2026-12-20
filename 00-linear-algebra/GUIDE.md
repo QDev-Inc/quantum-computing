@@ -294,7 +294,11 @@ Five facts cover the whole of transposition. Three are the boring ones you would
 and subtraction follows the sum rule for the same reason:
 
 $$
-(A^T)^T = A, \quad (cA)^T = cA^T, \quad (A + B)^T = A^T + B^T
+\begin{aligned}
+(A^T)^T &= A \\
+(cA)^T &= cA^T \\
+(A + B)^T &= A^T + B^T
+\end{aligned}
 $$
 
 The product rule is the one that catches people, every time:

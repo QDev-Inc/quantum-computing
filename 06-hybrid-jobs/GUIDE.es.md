@@ -1,6 +1,6 @@
 # Trabajos híbridos cuántico-clásicos en producción
 
-Todo lo que has visto en este currículo hasta ahora se ha ejecutado desde un notebook en tu laptop: armar un circuito, enviarlo, esperar, leer el resultado. Así es exactamente como debes aprender — y exactamente como no debes ejecutar un algoritmo variacional real. Un VQE que barre las longitudes de enlace de una molécula envía miles de circuitos, cada uno esperando en una cola compartida del dispositivo, cada iteración bloqueada por la anterior. Si lo corres desde un notebook, te pasarás el fin de semana cuidándolo. Este módulo final trata de entregar ese bucle a AWS: empaquetar el VQE que construiste en el módulo 05 como un **Hybrid Job** administrado que obtiene acceso prioritario al hardware, compila una sola vez, hace checkpoint de sí mismo, transmite sus propias métricas y se desmonta cuando termina.
+Todo lo que has visto en este currículo hasta ahora se ha ejecutado desde un notebook en tu laptop: armar un circuito, enviarlo, esperar, leer el resultado. Así es exactamente como debes aprender — y exactamente como no debes ejecutar un algoritmo variacional real. Un VQE que barre las longitudes de enlace de una molécula envía miles de circuitos, cada uno esperando en una cola compartida del dispositivo, cada iteración bloqueada por la anterior. Si lo corres desde un notebook, te pasarás el fin de semana cuidándolo. Este módulo final trata de entregar ese bucle a AWS: empaquetar el VQE que construiste en la lección de Química cuántica como un **Hybrid Job** administrado que obtiene acceso prioritario al hardware, compila una sola vez, hace checkpoint de sí mismo, transmite sus propias métricas y se desmonta cuando termina.
 
 ## Objetivos de aprendizaje
 
@@ -14,7 +14,7 @@ Al completar esta sección, podrás:
 
 ## Requisitos previos
 
-- Completado: 00 a 05 (todas las secciones anteriores)
+- Completado: todas las secciones anteriores
 - Credenciales de AWS con permisos de Braket e IAM (ejecuta `make deploy-infra`), solo para enviar un job real: cinco de los siete notebooks no necesitan cuenta de AWS
 - Comprensión de algoritmos variacionales (bucles de entrenamiento de VQE, QAOA, QML)
 
@@ -122,7 +122,7 @@ Ahora congela ese bucle en un solo paso del optimizador. El programa compilado n
 
 Un job recorre un ciclo de vida fijo: lo **creas**, **hace cola** por el dispositivo, el contenedor se levanta y **ejecuta** tu algoritmo con acceso cuántico prioritario, tu script **registra métricas** a medida que avanza, opcionalmente hace **checkpoint** de su estado, y al **completar** escribe resultados en S3 para su **recuperación**. Tres canales llevan información de entrada y salida. Los *hiperparámetros* son perillas clave-valor (tasa de aprendizaje, conteo de capas, conteo de shots) que se pasan a tu script. Los *datos de entrada* — conjuntos de entrenamiento, geometrías moleculares, grafos — se cargan desde S3 al contenedor al arrancar. Los *artefactos de salida y métricas* salen de regreso: archivos a S3, y métricas numéricas transmitidas en vivo a CloudWatch vía `log_metric`.
 
-Ese flujo de métricas es lo que convierte un job de una caja negra en algo que puedes observar. Registrar la energía en cada iteración del VQE te da una curva de convergencia en vivo — el mismo descenso que manejaste a mano en el módulo 05, ahora reportándose desde dentro de un job en ejecución. Esto es exactamente lo que verías en CloudWatch mientras la optimización se acerca al estado fundamental; la línea punteada es una energía objetivo que tu script de algoritmo puede revisar en cada iteración para que el bucle regrese antes cuando la alcance. (Un objetivo es una forma de parar antes; el notebook 03 usa la otra, una `tol` sobre cuánto cambia todavía la energía entre iteraciones.)
+Ese flujo de métricas es lo que convierte un job de una caja negra en algo que puedes observar. Registrar la energía en cada iteración del VQE te da una curva de convergencia en vivo — el mismo descenso que manejaste a mano en [Química cuántica](../05-quantum-chemistry/GUIDE.es.md), ahora reportándose desde dentro de un job en ejecución. Esto es exactamente lo que verías en CloudWatch mientras la optimización se acerca al estado fundamental; la línea punteada es una energía objetivo que tu script de algoritmo puede revisar en cada iteración para que el bucle regrese antes cuando la alcance. (Un objetivo es una forma de parar antes; el notebook 03 usa la otra, una `tol` sobre cuánto cambia todavía la energía entre iteraciones.)
 
 ```qmetrics
 { "R": 0.74, "threshold": -1.13 }
@@ -160,7 +160,7 @@ Reiniciar no es solo por dinero: es por corrección. El checkpoint almacena el $
 
 ## Trae tu propio entorno
 
-El contenedor por defecto de Braket trae el SDK y paquetes comunes, pero las cargas de trabajo reales tienen dependencias reales: el stack de química del módulo 05 (OpenFermion, PySCF), un framework de ML pesado, una versión fija de una librería. Para eso construyes un **contenedor personalizado**: parte de la imagen base de Braket, agrega tus dependencias, construye y sube a Amazon ECR, y pasa el URI de la imagen a `AwsQuantumJob.create(image_uri=...)`. El directorio `containers/` de aquí tiene un `Dockerfile` funcional y un `build_and_push.sh` para hacer exactamente eso; ejecútalo desde ese directorio como `QL_AWS_PROFILE=<tu perfil> ./build_and_push.sh`. El script nunca sigue el `AWS_PROFILE` de tu shell, así que la imagen llega a la cuenta que indicaste y no a la que tu shell tenga configurada en ese momento. Las tareas enviadas desde dentro de tu contenedor siguen llevando el token de job, así que conservan el acceso prioritario y se cobran a las tarifas habituales por tarea y por shot.
+El contenedor por defecto de Braket trae el SDK y paquetes comunes, pero las cargas de trabajo reales tienen dependencias reales: el stack de química de Química cuántica (OpenFermion, PySCF), un framework de ML pesado, una versión fija de una librería. Para eso construyes un **contenedor personalizado**: parte de la imagen base de Braket, agrega tus dependencias, construye y sube a Amazon ECR, y pasa el URI de la imagen a `AwsQuantumJob.create(image_uri=...)`. El directorio `containers/` de aquí tiene un `Dockerfile` funcional y un `build_and_push.sh` para hacer exactamente eso; ejecútalo desde ese directorio como `QL_AWS_PROFILE=<tu perfil> ./build_and_push.sh`. El script nunca sigue el `AWS_PROFILE` de tu shell, así que la imagen llega a la cuenta que indicaste y no a la que tu shell tenga configurada en ese momento. Las tareas enviadas desde dentro de tu contenedor siguen llevando el token de job, así que conservan el acceso prioritario y se cobran a las tarifas habituales por tarea y por shot.
 
 ## Mantener la factura bajo control
 
