@@ -10,6 +10,7 @@ import {
   kindLabel as labelForKind,
   type CardKind,
 } from "@/lib/review-store";
+import { markPeeked } from "@/lib/review-peek";
 import { ReviewCard } from "@/components/quantum/review-card";
 // The lean primitives module, not ./widget-ui — this route's own chunk has no
 // use for the math kernel, the Dirac readout or CopyButton.
@@ -60,7 +61,10 @@ function liveSkeleton() {
  * wrapper components that existed only to pin surface="review" are gone, and
  * the single call site passes it instead.
  */
-type SourceWidget = ComponentType<{ source: string; surface?: "lesson" | "review" }>;
+type SourceWidget = ComponentType<{
+  source: string;
+  surface?: "lesson" | "review";
+}>;
 
 /** widget-fence.tsx's lazyWidget, minus the skeleton-height parameter. */
 function liveWidget(
@@ -222,8 +226,9 @@ export function ReviewDashboard() {
               ? labelForKind(content.kind as CardKind, t)
               : t("review.recallKind");
             const done = !dueSet.has(id);
+            const entryKey = `${id}:${gen}`;
             return (
-              <li key={`${id}:${gen}`} className="mt-10 first:mt-0">
+              <li key={entryKey} className="mt-10 first:mt-0">
                 <span className="sr-only">
                   {t("review.itemSr", {
                     i: i + 1,
@@ -269,9 +274,18 @@ export function ReviewDashboard() {
                   )}
                 </div>
                 {/* Failure remediation for live re-attempts: the recall answer is
-                    already cached — a stuck learner should not be dead-ended. */}
+                    already cached — a stuck learner should not be dead-ended.
+                    Opening it marks the card for this due window (review-peek):
+                    a later solve, here, after a reload or on the lesson page, is
+                    graded "again", since the answer was on screen. Closing the
+                    panel does not un-see it. */}
                 {Live && !done && (
-                  <details className="mt-2 text-xs">
+                  <details
+                    className="mt-2 text-xs"
+                    onToggle={(e) => {
+                      if (e.currentTarget.open) markPeeked(id);
+                    }}
+                  >
                     {/* py-1 (not the bare px-1 this had) clears WCAG 2.5.8's
                         24px target: 16px line-box + 2 x 4px. */}
                     <summary className="inline-flex cursor-pointer rounded-control px-1 py-1 text-caption focus-ring">

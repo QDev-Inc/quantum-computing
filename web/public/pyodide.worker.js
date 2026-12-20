@@ -100,9 +100,23 @@ async function run(msg) {
     return;
   }
   const emit = (text) => self.postMessage({ type: "output", id, text });
-  pyodide.setStdout({ batched: emit });
-  pyodide.setStderr({ batched: emit });
+  // `write` hands over the exact bytes Python wrote, newlines included. The
+  // `batched` handler this used to register strips the newline from every line
+  // written to stdout or stderr (print(), warnings), so three print() calls
+  // arrived as one run-on line and the last of them ran into the first line of
+  // a traceback. The traceback itself travels as the error outcome's message
+  // and always kept its newlines. One streaming decoder per run keeps a
+  // multi-byte character that straddles two writes intact.
+  const decoder = new TextDecoder();
+  const write = (buffer) => {
+    const text = decoder.decode(buffer, { stream: true });
+    if (text) emit(text);
+    return buffer.length;
+  };
+  pyodide.setStdout({ write });
+  pyodide.setStderr({ write });
   const namespace = pyodide.toPy({});
+  let outcome;
   try {
     let value = await pyodide.runPythonAsync(msg.code, { globals: namespace });
     if (value !== null && (typeof value === "object" || typeof value === "function")) {
@@ -113,12 +127,24 @@ async function run(msg) {
       if (typeof value.destroy === "function") value.destroy();
       value = undefined;
     }
-    self.postMessage({ type: "result", id, value });
+    outcome = { type: "result", id, value };
   } catch (e) {
-    self.postMessage({ type: "error", id, message: String((e && e.message) || e) });
+    outcome = { type: "error", id, message: String((e && e.message) || e) };
   } finally {
     if (typeof namespace.destroy === "function") namespace.destroy();
   }
+  // Python keeps a line with no newline (`print(x, end="")`) in its own buffer.
+  // Flush it now, before the outcome is posted, so it shows with THIS run
+  // rather than at the top of the next one.
+  try {
+    pyodide.runPython("import sys\nsys.stdout.flush()\nsys.stderr.flush()");
+  } catch {
+    // A learner who replaced sys.stdout can break flush(); their run's outcome
+    // still stands.
+  }
+  const tail = decoder.decode();
+  if (tail) emit(tail);
+  self.postMessage(outcome);
 }
 
 self.onmessage = (ev) => {

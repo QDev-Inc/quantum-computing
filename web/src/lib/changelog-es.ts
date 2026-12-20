@@ -21,6 +21,18 @@ export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
     title: "Los notebooks del laboratorio se preparan solos y enlazan a la lección",
     body: "Cada notebook del laboratorio se abre ahora con un enlace a su lección y una nota breve sobre cómo ejecutarlo, y su primera celda de código instala por sí misma el simulador del curso. Tras reiniciar el kernel, una comprobación de ejercicio carga lo que necesita y te pide ejecutar el notebook desde el principio, donde antes se detenía con un error. Abrir un notebook ya no guarda en tu navegador una copia que oculta las correcciones posteriores, y si tienes una copia guardada antigua, cierra el notebook y bórrala en el explorador de archivos del laboratorio para recuperar la versión actual.",
   },
+  "2026-12-20-run-output-line-breaks": {
+    title: "La salida de Python conserva sus saltos de línea",
+    body: "Cuando pulsas Run en un bloque de código de una lección, cada print() aparece ahora en su propia línea, y un mensaje de error empieza en una línea nueva después de la salida. Antes, todo lo que imprimía un bloque salía junto en una sola línea, y el primer ejemplo de Álgebra lineal costaba leerlo.",
+  },
+  "2026-12-20-circuit-editor-notation": {
+    title: "Los ejercicios de circuitos muestran cómo escribir una puerta",
+    body: "Cada ejercicio de circuitos que se escribe como lista de puertas tiene ahora una línea bajo el editor con la notación: una puerta por línea, cúbits numerados desde 0, y CNOT escrita primero el control y luego el objetivo. Puedes escribir un cúbit como q0, como lo muestran las etiquetas de las puertas, y CX sirve como otro nombre de CNOT. Pulsar Check con el editor vacío ahora te pide una puerta en lugar de mostrar la pista y contarte un fallo.",
+  },
+  "2026-12-20-review-answer-shown": {
+    title: "Una tarjeta de Repasar resuelta con la respuesta abierta vuelve mañana",
+    body: "En Repasar, si abres «¿Atascado? Muestra una respuesta correcta» y luego resuelves la tarjeta, ahora vuelve mañana, y la tarjeta te dice por qué. Vale también si recargas la página antes o resuelves la tarjeta en su lección. Antes contaba como recordarla, así que el siguiente repaso se alejaba para una tarjeta en la que habías necesitado la respuesta.",
+  },
   "2026-12-19-hybrid-instance-prices": {
     title: "Un solo conjunto de precios de instancia en Hybrid Jobs",
     body: "Todos los notebooks de Hybrid Jobs toman ahora los precios de instancia clásica de la lección. Dos notebooks más enlazan a ella en lugar de dar su propio rango, y el estimador de costes del notebook de producción indica que su tarifa por hora es el precio que la lección da para esa instancia.",

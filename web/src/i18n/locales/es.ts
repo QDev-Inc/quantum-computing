@@ -56,6 +56,15 @@ export const es: TranslationDict = {
       other: "en {{count}} días",
     },
   },
+  reps: {
+    scheduleAdded: "Añadida a tu repaso — vuelve {{phrase}}.",
+    scheduleReviewed: "Repasada — próximo repaso {{phrase}}.",
+    scheduleAssisted: "Miraste la respuesta antes, así que esta tarjeta vuelve {{phrase}}.",
+    dslSyntax:
+      "Una puerta por línea, cúbits numerados desde 0: H 0 · X 1 · RY 0 1.57 · CNOT 0 1 (control, luego objetivo)",
+    dslPlaceholder: "Escribe una puerta, por ejemplo H 0",
+    emptyProgram: "Escribe al menos una puerta, una por línea, como H 0.",
+  },
   review: {
     eyebrow: "Repetición espaciada",
     heading: "Repasar",
