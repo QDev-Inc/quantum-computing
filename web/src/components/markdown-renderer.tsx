@@ -7,6 +7,7 @@ import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { makeComponents } from "./markdown-components";
 import { rehypeChapters } from "@/lib/rehype-chapters";
 import { rehypeNotebookLinks } from "@/lib/rehype-notebook-links";
+import { rehypeInPageAnchors } from "@/lib/rehype-in-page-anchors";
 import { remarkDetails } from "@/lib/remark-details";
 import { buildLineSlugMap } from "@/lib/extract-headings";
 import { KATEX_OPTIONS } from "@/lib/katex-macros";
@@ -71,6 +72,9 @@ export function MarkdownRenderer({
         remarkPlugins={[remarkGfm, remarkMath, remarkDetails]}
         rehypePlugins={[
           [rehypeNotebookLinks, { dirName: sectionDir }],
+          // A guide links to its own headings in GitHub's form; point each
+          // such link at the id this site gave the heading.
+          rehypeInPageAnchors,
           // KATEX_OPTIONS is shared with the glossary's InlineMarkdown; it carries
           // the build-safety note (a malformed expression renders as a red
           // .katex-error span rather than aborting the export, and CI greps the
