@@ -1,7 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { getSectionBySlug } from "./sections";
-import { isNotebookRunnable } from "./manifest";
+import { isNotebookRunnable, notebookTitle } from "./manifest";
 import { stripLinksAndEmphasis } from "./strip-inline";
 
 const REPO_ROOT = path.resolve(process.cwd(), "..");
@@ -10,6 +10,8 @@ export type GuideLocale = "en" | "es";
 
 export interface NotebookEntry {
   filename: string;
+  /** The notebook's own H1 (from the content manifest), or undefined if unlisted. */
+  title?: string;
   browserRunnable: boolean;
 }
 
@@ -116,6 +118,7 @@ async function listNotebooks(dirName: string): Promise<NotebookEntry[]> {
     // qcsim contract) rather than the weaker marker-only check this used to do.
     return ipynbs.map((filename) => ({
       filename,
+      title: notebookTitle(dirName, filename),
       browserRunnable: isNotebookRunnable(dirName, filename),
     }));
   } catch {

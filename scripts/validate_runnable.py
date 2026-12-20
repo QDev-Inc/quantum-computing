@@ -319,6 +319,28 @@ def _guide_title(section_root: Path) -> str:
     return section_root.name
 
 
+def _notebook_title(nb_path: Path) -> str:
+    """The notebook's own H1, so a lesson's card names it the way the notebook does.
+
+    The cards used to derive a label from the filename ("qft", "qpe", "grovers
+    search"), which says less than the heading the author wrote and cannot be
+    translated by a learner who does not already know the acronym. The first
+    ``# `` line in the first markdown cell that has one is the title; a notebook
+    with none falls back to its filename stem, so the field is never empty.
+    """
+    try:
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return nb_path.stem
+    for cell in nb.get("cells") or []:
+        if cell.get("cell_type") != "markdown":
+            continue
+        for line in _cell_source(cell).splitlines():
+            if line.startswith("# "):
+                return line[2:].strip()
+    return nb_path.stem
+
+
 def _notebook_runnable(nb_path: Path) -> bool:
     """A notebook ships a green Run button iff it is marked AND clears the scan."""
     try:
@@ -340,7 +362,11 @@ def build_content_manifest() -> dict:
         if nb_dir.is_dir():
             for nb_path in sorted(nb_dir.glob("*.ipynb")):
                 notebooks.append(
-                    {"filename": nb_path.name, "runnable": _notebook_runnable(nb_path)}
+                    {
+                        "filename": nb_path.name,
+                        "title": _notebook_title(nb_path),
+                        "runnable": _notebook_runnable(nb_path),
+                    }
                 )
         sections.append(
             {

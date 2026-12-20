@@ -24,7 +24,8 @@ After completing this module, you will be able to:
 
 - High-school algebra: you can solve $2x + 3y = 8$ for $y$ and substitute it somewhere else
 - Comfort running Python (you do not need to be an expert)
-- A laptop that can run `pip install numpy jupyterlab`
+- A web browser. To work on your own machine instead, a laptop that can run
+  `pip install numpy jupyterlab`
 
 **You do NOT need:** AWS credentials, an AWS account, calculus, complex numbers, or any
 quantum background whatsoever. Each notebook ends with a short note on where its idea shows
@@ -45,11 +46,20 @@ If two or more of those made you hesitate, spend the four notebooks here first. 
 in `00-prereqs` — inner products, unitary matrices, tensor products — is built out of the
 operations on this page, and it moves fast because it assumes them.
 
-## Setup (90 seconds, no AWS)
+## Setup (nothing to install)
 
-From the repo root:
+Nothing to install: each notebook opens in your browser. Start with
+[Linear Equations](notebooks/01-linear-equations.ipynb), the first notebook. The list at the
+end of this lesson opens the rest, and the drills and exercise checks run in the same tab.
+
+<details>
+<summary>Prefer your own machine?</summary>
+
+Clone the course and set up a virtual environment from its root:
 
 ```bash
+git clone https://github.com/QDev-Inc/quantum-computing.git
+cd quantum-computing
 python -m venv .venv
 source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install numpy jupyterlab
@@ -57,10 +67,12 @@ pip install -e . --no-deps   # puts the course's own lib/ on the path; installs 
 jupyter lab 00-linear-algebra/notebooks
 ```
 
-That is the whole setup. One dependency does the mathematics; JupyterLab just renders it.
-The third line makes the repo's own `lib/` importable: the drills and the exercise checks
-live there, and without it every check cell stops on `No module named 'lib'`.
-No `make setup`, no AWS credentials, no IAM roles, no quantum SDK.
+One dependency does the mathematics; JupyterLab just renders it. The `pip install -e .`
+line makes the repo's own `lib/` importable: the drills and the exercise checks live
+there, and without it every check cell stops on `No module named 'lib'`. No `make setup`,
+no AWS credentials, no IAM roles, no quantum SDK.
+
+</details>
 
 ---
 

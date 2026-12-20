@@ -25,7 +25,8 @@ Al completar este módulo, serás capaz de:
 
 - Álgebra de secundaria: puedes despejar $y$ en $2x + 3y = 8$ y sustituirlo en otro lado
 - Comodidad al ejecutar Python (no necesitas ser experto)
-- Una laptop que pueda ejecutar `pip install numpy jupyterlab`
+- Un navegador web. Para trabajar en tu propia máquina, una laptop que pueda ejecutar
+  `pip install numpy jupyterlab`
 
 **NO necesitas:** credenciales de AWS, una cuenta de AWS, cálculo, números complejos ni
 formación cuántica alguna. Cada notebook termina con una nota breve sobre dónde aparece su
@@ -46,11 +47,21 @@ Si dos o más te hicieron dudar, dedica primero los cuatro notebooks de aquí. T
 en `00-prereqs` — productos internos, matrices unitarias, productos tensoriales — está
 construido con las operaciones de esta página, y avanza rápido porque las da por sabidas.
 
-## Configuración (90 segundos, sin AWS)
+## Configuración (nada que instalar)
 
-Desde la raíz del repositorio:
+Nada que instalar: cada cuaderno se abre en tu navegador. Empieza con
+[Linear Equations](notebooks/01-linear-equations.ipynb), el primer cuaderno. La lista al
+final de esta lección abre los demás, y los ejercicios de práctica y las comprobaciones se
+ejecutan en la misma pestaña.
+
+<details>
+<summary>¿Prefieres tu propia máquina?</summary>
+
+Clona el curso y prepara un entorno virtual desde su raíz:
 
 ```bash
+git clone https://github.com/QDev-Inc/quantum-computing.git
+cd quantum-computing
 python -m venv .venv
 source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install numpy jupyterlab
@@ -58,11 +69,13 @@ pip install -e . --no-deps   # pone el lib/ del curso en la ruta; no instala nad
 jupyter lab 00-linear-algebra/notebooks
 ```
 
-Esa es toda la configuración. Una sola dependencia hace la matemática; JupyterLab solo la
-muestra. La tercera línea hace importable el `lib/` del propio repositorio: ahí viven los
+Una sola dependencia hace la matemática; JupyterLab solo la muestra. La línea
+`pip install -e .` hace importable el `lib/` del propio repositorio: ahí viven los
 ejercicios de práctica y las comprobaciones, y sin ella cada celda de comprobación se
 detiene con `No module named 'lib'`. Sin `make setup`, sin credenciales de AWS, sin roles
 de IAM, sin SDK cuántico.
+
+</details>
 
 ---
 

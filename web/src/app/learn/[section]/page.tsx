@@ -78,12 +78,14 @@ export default async function SectionPage({ params }: PageProps) {
             <MarkdownRenderer
               content={content.markdown}
               lineSlugs={lineSlugMapFrom(headingsEn)}
+              sectionDir={section.dirName}
             />
           }
           bodyEs={
             <MarkdownRenderer
               content={content.markdownEs}
               lineSlugs={lineSlugMapFrom(headingsEs)}
+              sectionDir={section.dirName}
             />
           }
           headingsEn={headingsEn}

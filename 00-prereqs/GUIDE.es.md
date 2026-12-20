@@ -2,7 +2,7 @@
 
 Este es el módulo de entrada. Si **no tienes formación en computación cuántica**, empieza aquí. Al final de este módulo tendrás la matemática, el código y la intuición que necesitas para comenzar [01-foundations](../01-foundations/GUIDE.md) sin perderte en la notación.
 
-Si ya te sientes cómodo con números complejos, vectores, matrices, NumPy, probabilidad básica y la idea de un cúbit como un vector unitario en C^2, puedes saltar a [01-foundations](../01-foundations/GUIDE.md). El cuestionario de ubicación al final de esta GUIDE te lo confirmará.
+Si ya te sientes cómodo con números complejos, vectores, matrices, NumPy, probabilidad básica y la idea de un cúbit como un vector unitario en C^2, puedes saltar a [01-foundations](../01-foundations/GUIDE.md). El [cuestionario de ubicación](#cuestionario-de-ubicación) al final de esta lección te lo confirmará.
 
 En sentido contrario: este módulo avanza rápido con las matrices y, para el cuaderno 02, da por hecho que ya sabes multiplicar dos a mano y explicar por qué `A @ B` y `B @ A` no coinciden. Si todavía no es así, dedica unas horas a [00-linear-algebra](../00-linear-algebra/GUIDE.md) primero. Empieza resolviendo dos ecuaciones en papel y termina justo donde empieza este módulo.
 
@@ -21,9 +21,9 @@ Al completar esta sección, serás capaz de:
 
 - Álgebra de secundaria
 - Comodidad al ejecutar Python (no necesitas ser experto)
-- Una laptop que pueda ejecutar `pip install numpy matplotlib jupyterlab`
+- Un navegador web. Para trabajar en tu propia máquina, una laptop que pueda ejecutar `pip install numpy matplotlib jupyterlab`
 
-**NO necesitas:** credenciales de AWS, una cuenta de AWS, Docker ni ningún SDK cuántico para completar este módulo. Todo corre de forma local en NumPy.
+**NO necesitas:** credenciales de AWS, una cuenta de AWS, Docker ni ningún SDK cuántico para completar este módulo. Todo corre en NumPy, en tu navegador o en tu propia máquina.
 
 ## Cómo se diferencia este módulo del resto del currículo
 
@@ -38,11 +38,18 @@ El notebook 1 está organizado exactamente con esta forma. Los demás se organiz
 
 ---
 
-## Configuración (90 segundos, sin AWS)
+## Configuración (nada que instalar)
 
-Desde la raíz del repositorio:
+Nada que instalar: cada cuaderno se abre en tu navegador. Empieza con [Python & NumPy Warm-Up](notebooks/01-python-numpy-warmup.ipynb), el primer cuaderno. La lista al final de esta lección abre los demás, y las comprobaciones de los ejercicios se ejecutan en la misma pestaña.
+
+<details>
+<summary>¿Prefieres tu propia máquina?</summary>
+
+Clona el curso y prepara un entorno virtual desde su raíz:
 
 ```bash
+git clone https://github.com/QDev-Inc/quantum-computing.git
+cd quantum-computing
 python -m venv .venv
 source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install numpy matplotlib jupyterlab ipywidgets
@@ -50,7 +57,9 @@ pip install -e . --no-deps   # pone el lib/ del curso en la ruta; no instala nad
 jupyter lab 00-prereqs/notebooks
 ```
 
-Eso es toda la configuración. La tercera línea hace importable el `lib/` del propio repositorio: ahí viven las comprobaciones de los ejercicios, y sin ella cada celda de comprobación se detiene con `No module named 'lib'`. Sin `make setup`, sin credenciales de AWS, sin roles de IAM. Esos llegan más adelante en `02-hardware`.
+La línea `pip install -e .` hace importable el `lib/` del propio repositorio: ahí viven las comprobaciones de los ejercicios, y sin ella cada celda de comprobación se detiene con `No module named 'lib'`. Sin `make setup`, sin credenciales de AWS, sin roles de IAM. Esos llegan más adelante en `02-hardware`.
+
+</details>
 
 ---
 
