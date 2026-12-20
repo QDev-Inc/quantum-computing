@@ -122,6 +122,18 @@ describe("readWorkspace — the single local read", () => {
     expect(read.checks.tried).toBe(0);
   });
 
+  it("counts a circuit check answered wrong as tried, and carries the chapters read", () => {
+    const ids = sectionCheckIds("01-foundations");
+    const circuit = ids.find((id) => id.startsWith("challenge:"))!;
+    localStorage.setItem("ql-tried:anon", JSON.stringify([circuit]));
+    localStorage.setItem("ql-total:01-foundations", "12");
+    localStorage.setItem("ql-read:01-foundations", "0,3");
+    const section = readWorkspace(100).sections.find((s) => s.slug === "01-foundations")!;
+    expect(section.checks).toEqual({ total: ids.length, tried: 1, retained: 0 });
+    expect(section.chaptersRead).toBe(2);
+    expect(readWorkspace(100).sections.find((s) => s.slug === "02-hardware")!.chaptersRead).toBe(0);
+  });
+
   it("builds a Lab launcher href that resolves to a real manifest notebook path", () => {
     const m = readWorkspace(100);
     const foundations = m.sections.find((s) => s.slug === "01-foundations")!;

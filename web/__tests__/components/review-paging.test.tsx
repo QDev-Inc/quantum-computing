@@ -27,6 +27,19 @@ function seed(id: string, overdue = 1, stability = 1) {
   localStorage.setItem(`qc:card-content:${id}`, JSON.stringify({ prompt: `Prompt ${id} .`, answer: `Answer ${id}` }));
 }
 
+/** Give a seeded card the chapter it was met in. */
+function locate(id: string) {
+  localStorage.setItem(
+    `qc:card-content:${id}`,
+    JSON.stringify({
+      prompt: `Prompt ${id} .`,
+      answer: `Answer ${id}`,
+      href: "/learn/00-linear-algebra#matrices",
+      chapter: "Matrices",
+    }),
+  );
+}
+
 const backlog = (n: number) => Array.from({ length: n }, (_, i) => `card-${String(i).padStart(2, "0")}`);
 
 /** The card ids on the page, in the order shown. */
@@ -159,17 +172,83 @@ describe("/review with a backlog", () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
   });
 
+  it("moves focus to the status line on a turn that serves as many cards again as the page it leaves", () => {
+    // 20 due: skip five on page one, answer ten, answer the five on page two.
+    // "Next 5" then serves the five skipped cards, starting where page two did.
+    backlog(20).forEach((id) => seed(id));
+    render(<ReviewDashboard />);
+    const first = shown();
+    const skipped = first.slice(0, 5);
+    first.slice(5).forEach((id) => answer(id));
+    fireEvent.click(nextButton()!);
+    shown().forEach((id) => answer(id));
+    expect(nextButton()).toHaveTextContent("Next 5");
+    (Element.prototype.scrollIntoView as jest.Mock).mockClear();
+    nextButton()!.focus();
+    fireEvent.click(nextButton()!);
+    expect(shown()).toEqual(skipped);
+    // The button is gone with the last page; focus is on the status line, not <body>.
+    expect(nextButton()).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector("[data-review-page]"));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves focus on every turn of a backlog skimmed without answering", () => {
+    backlog(45).forEach((id) => seed(id));
+    render(<ReviewDashboard />);
+    const first = shown();
+    for (let turn = 1; turn <= 3; turn++) {
+      nextButton()!.focus();
+      fireEvent.click(nextButton()!);
+      expect(document.activeElement).toBe(document.querySelector("[data-review-page]"));
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(turn);
+    }
+    // The third turn serves page one again.
+    expect(shown()).toEqual(first);
+  });
+
+  it("does not move focus or scroll until the page is turned", () => {
+    backlog(20).forEach((id) => seed(id));
+    render(<ReviewDashboard />);
+    answer(shown()[0]);
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(document.querySelector("[data-review-page]"));
+  });
+
   it("counts a lapse on an earlier page when the session ends, and offers it for practice", () => {
     const ids = backlog(16);
     ids.forEach((id) => seed(id));
     render(<ReviewDashboard />);
     const first = shown();
+    locate(first[0]);
     answer(first[0], "Again");
+    // On its own page the forgotten card carries the link back to its chapter.
+    expect(document.querySelectorAll("[data-reread]")).toHaveLength(1);
     first.slice(1).forEach((id) => answer(id));
     fireEvent.click(nextButton()!);
     shown().forEach((id) => answer(id));
     expect(document.querySelector('[data-session="revisit"]')).toHaveTextContent("Session done, 1 to revisit");
-    expect(document.querySelector(`[data-practice="${first[0]}"]`)).not.toBeNull();
+    const practice = document.querySelector(`[data-practice="${first[0]}"]`);
+    expect(practice).not.toBeNull();
+    // Its original is on an earlier page, so the practice copy carries the link.
+    const links = document.querySelectorAll("[data-reread]");
+    expect(links).toHaveLength(1);
+    expect(practice).toContainElement(links[0] as HTMLElement);
+    expect(links[0]).toHaveAttribute("href", "/learn/00-linear-algebra#matrices");
+    expect(links[0]).toHaveTextContent("Re-read: Matrices");
+  });
+
+  it("gives the link once when the forgotten card's original is on the page", () => {
+    backlog(3).forEach((id) => seed(id));
+    render(<ReviewDashboard />);
+    const [first, ...rest] = shown();
+    locate(first);
+    answer(first, "Again");
+    rest.forEach((id) => answer(id));
+    expect(document.querySelector(`[data-practice="${first}"]`)).not.toBeNull();
+    const links = document.querySelectorAll("[data-reread]");
+    expect(links).toHaveLength(1);
+    expect(links[0].closest("[data-practice]")).toBeNull();
   });
 
   it("shows no paging and only the time for a short list", () => {

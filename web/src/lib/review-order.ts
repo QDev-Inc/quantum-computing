@@ -9,7 +9,10 @@
  *    forgotten than one three days late on a sixty-day interval, so cards are
  *    ranked by days overdue divided by stability (the interval, in days).
  * 2. INTERLEAVING. Cards from one section are spread out, so the next card is
- *    from another lesson wherever the mix of sections allows it.
+ *    from another lesson wherever the mix of sections allows it. This is done
+ *    within one page's worth of the urgency order at a time, so a card moves
+ *    a few places for variety and never from the bottom of the queue to the
+ *    top: the most urgent PAGE_SIZE cards are the first page.
  * 3. PAGING. A page is PAGE_SIZE cards. The next page takes cards not yet
  *    served; cards served and left unanswered come back after those.
  */
@@ -52,13 +55,14 @@ export function sortByUrgency(cards: readonly DueCard[]): DueCard[] {
  * section holds more than half of what remains, it must go now, or two of its
  * cards end up side by side later. Two neighbours share a section only when
  * the mix makes that unavoidable (one section larger than all others plus one).
+ * `after` is the section of the card that comes before the first of these.
  */
-export function interleaveSections(sorted: readonly DueCard[]): DueCard[] {
+export function interleaveSections(sorted: readonly DueCard[], after: string | null = null): DueCard[] {
   const remaining = [...sorted];
   const left = new Map<string, number>();
   for (const card of remaining) left.set(card.section, (left.get(card.section) ?? 0) + 1);
   const out: DueCard[] = [];
-  let previous: string | null = null;
+  let previous: string | null = after;
   while (remaining.length > 0) {
     let crowded: string | null = null;
     for (const [section, count] of left) {
@@ -77,9 +81,18 @@ export function interleaveSections(sorted: readonly DueCard[]): DueCard[] {
   return out;
 }
 
-/** The whole queue: by urgency, then interleaved. */
-export function orderDue(cards: readonly DueCard[]): string[] {
-  return interleaveSections(sortByUrgency(cards)).map((c) => c.id);
+/**
+ * The whole queue: by urgency, then interleaved a page's worth at a time.
+ * A card stays within the band of `size` cards its urgency puts it in.
+ */
+export function orderDue(cards: readonly DueCard[], size: number = PAGE_SIZE): string[] {
+  const sorted = sortByUrgency(cards);
+  const out: DueCard[] = [];
+  for (let start = 0; start < sorted.length; start += size) {
+    const after = out.length > 0 ? out[out.length - 1].section : null;
+    out.push(...interleaveSections(sorted.slice(start, start + size), after));
+  }
+  return out.map((c) => c.id);
 }
 
 /**

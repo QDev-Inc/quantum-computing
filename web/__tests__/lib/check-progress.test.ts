@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { checkCounts, checkMarks, countMarks, isRetained, isTried } from "@/lib/check-progress";
+import { checkCounts, checkMarks, countMarks, isRetained, isTried, showsChecks } from "@/lib/check-progress";
 import { RETENTION_STABILITY, masteryCount } from "@/lib/runbook";
 import { newCard, schedule, type CardState, type Grade } from "@/lib/review-schedule";
 import { getAllCardStates, getCardState, gradeCardIfDue, setCardContent } from "@/lib/review-store";
@@ -24,7 +24,23 @@ function review(id: string, grades: Grade[], start = T0): number {
   return now;
 }
 
+describe("showsChecks", () => {
+  it("shows a count for a section with checks once it is started by reading or by one check tried", () => {
+    expect(showsChecks({ total: 20, tried: 0 }, false)).toBe(false);
+    expect(showsChecks({ total: 20, tried: 0 }, true)).toBe(true);
+    expect(showsChecks({ total: 20, tried: 1 }, false)).toBe(true);
+    expect(showsChecks({ total: 0, tried: 0 }, true)).toBe(false);
+  });
+});
+
 describe("tried", () => {
+  it("is true for a graded miss with no schedule record, which is never retained", () => {
+    const none = () => null;
+    expect(checkMarks(["a", "b"], none, (id) => id === "a")).toBe("t-");
+    expect(isTried(null, true)).toBe(true);
+    expect(isRetained(null)).toBe(false);
+  });
+
   it("is false for a card with no schedule record and true once an answer is graded", () => {
     expect(isTried(getCardState("a"))).toBe(false);
     gradeCardIfDue("a", "again", T0);

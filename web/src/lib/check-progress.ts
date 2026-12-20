@@ -1,12 +1,15 @@
 /**
  * What a learner has done with a lesson's checks, read from the review store.
  *
- * Two words, both defined by the card's schedule record and nothing else:
+ * Two words. "Retained" is defined by the card's schedule record and nothing
+ * else; "tried" by that record or a graded miss:
  *
- * TRIED: the card has a schedule record. One is written only when an answer
- * is graded: a prediction committed (right or wrong), a circuit solved, a
- * recall card rated. Opening a hint, revealing an answer or reading the
- * chapter writes nothing, so none of them can make a check count as tried.
+ * TRIED: an answer was graded. That is a schedule record, which is written
+ * when a prediction is committed (right or wrong), a circuit is solved or a
+ * recall card is rated; or, for a circuit check answered wrong and never
+ * solved, the browser's own mark of a graded miss (check-attempts). Opening a
+ * hint, revealing an answer or reading the chapter writes neither, so none
+ * of them can make a check count as tried.
  *
  * RETAINED: the card is in proven retention, the meaning the Runbook and
  * /workspace already give the word: its interval has reached
@@ -24,9 +27,10 @@
 
 import type { CardState } from "./review-schedule";
 import { getCardState } from "./review-store";
+import { wasAttempted } from "./check-attempts";
 import { RETENTION_STABILITY } from "./runbook";
 
-export const isTried = (state: CardState | null): boolean => state !== null;
+export const isTried = (state: CardState | null, missed = false): boolean => state !== null || missed;
 
 export const isRetained = (state: CardState | null): boolean =>
   state !== null && state.stability >= RETENTION_STABILITY;
@@ -39,17 +43,28 @@ export type CheckCounts = {
 };
 
 /**
+ * Whether a section's count is shown, in the sidebar and on /workspace alike:
+ * it has checks, and the section has been started. `started` is the reading
+ * half (the section is complete, or a chapter of it is read); one check
+ * tried starts it too.
+ */
+export function showsChecks(counts: Pick<CheckCounts, "total" | "tried">, started: boolean): boolean {
+  return counts.total > 0 && (started || counts.tried > 0);
+}
+
+/**
  * One character per card, in order: "-" untried, "t" tried, "r" retained (and
  * so tried). A string, so it is a stable snapshot for useSyncExternalStore.
  */
 export function checkMarks(
   ids: readonly string[],
   read: (id: string) => CardState | null = getCardState,
+  missed: (id: string) => boolean = wasAttempted,
 ): string {
   let out = "";
   for (const id of ids) {
     const state = read(id);
-    out += isRetained(state) ? "r" : isTried(state) ? "t" : "-";
+    out += isRetained(state) ? "r" : isTried(state, missed(id)) ? "t" : "-";
   }
   return out;
 }
@@ -68,6 +83,7 @@ export function countMarks(marks: string): CheckCounts {
 export function checkCounts(
   ids: readonly string[],
   read: (id: string) => CardState | null = getCardState,
+  missed: (id: string) => boolean = wasAttempted,
 ): CheckCounts {
-  return countMarks(checkMarks(ids, read));
+  return countMarks(checkMarks(ids, read, missed));
 }

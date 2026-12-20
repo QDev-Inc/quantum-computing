@@ -13,6 +13,7 @@ import { cardIdFor, ratingForSolve } from "@/lib/challenge-review";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
+import { markAttempted } from "@/lib/check-attempts";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { singleQubitState, blochVector, probabilities } from "./math";
 import { diracString } from "./state-readout";
@@ -161,6 +162,9 @@ export function BlochTargetWidget({
     } else {
       setWrongAttempts((w) => w + 1);
       setMissDeg(grade.angleDeg);
+      // An answer was graded: the check counts as tried. The schedule is not
+      // touched by a miss here.
+      markAttempted(cardId);
     }
   };
 

@@ -38,6 +38,7 @@ import { parsePosition } from "./lesson-position";
 import { applySnapshot, exportSnapshot, mergeSnapshots, type ProgressSnapshot } from "./progress-merge";
 import { MAX_DIFFICULTY, MAX_INTERVAL, epochDay, parseCardState } from "./review-schedule";
 import { peekedStorageKey } from "./review-peek";
+import { attemptedStorageKey, parseAttempted } from "./check-attempts";
 import { parseBlochTarget } from "./bloch-target-schema";
 import { parseChallenge } from "./challenge-schema";
 import { parseCostEstimate } from "./cost-estimate-schema";
@@ -91,6 +92,10 @@ const SOURCE_ID: Record<string, (source: string) => string | null> = {
 };
 const LESSON = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const PEEKED_KEY = "ql-peeked";
+const TRIED_KEY = "ql-tried";
+/** The key a file's entry is stored under here: the per-account marks are filed unnamed. */
+const storageKeyFor = (fileKey: string): string =>
+  fileKey === PEEKED_KEY ? peekedStorageKey() : fileKey === TRIED_KEY ? attemptedStorageKey() : fileKey;
 
 function parseObject(raw: string): Record<string, unknown> | null {
   try {
@@ -195,9 +200,16 @@ function validPeeked(raw: string): boolean {
   );
 }
 
+/** Graded misses (check-attempts): a list of card ids, each a plain identifier. */
+function validTried(raw: string): boolean {
+  const ids = parseAttempted(raw);
+  return !!ids && ids.every(plainKey);
+}
+
 const browserEntry: Check = (key, value) => {
   if (key === "ql-last") return keepIf(LESSON.test(value), value);
   if (key === PEEKED_KEY) return keepIf(validPeeked(value), value);
+  if (key === TRIED_KEY) return keepIf(validTried(value), value);
   if (key.startsWith("ql-read:")) {
     return keepIf(LESSON.test(key.slice("ql-read:".length)) && /^\d{1,3}(,\d{1,3})*$/.test(value), value);
   }
@@ -233,7 +245,8 @@ export function buildBackup(nowMs: number = Date.now()): BackupFile {
       if (value === null) continue;
       // Marks are stored per account; the file carries only this learner's, unnamed.
       if (key === peekedStorageKey()) browser[PEEKED_KEY] = value;
-      else if (!key.startsWith("ql-peeked:")) browser[key] = value;
+      else if (key === attemptedStorageKey()) browser[TRIED_KEY] = value;
+      else if (!key.startsWith("ql-peeked:") && !key.startsWith("ql-tried:")) browser[key] = value;
     }
   } catch {
     /* storage unavailable: the backup is simply empty */
@@ -318,6 +331,7 @@ function getItem(key: string): string | null {
  * The value a bookmark should have after a restore, given what is here.
  *   ql-read    union: a chapter read in either copy is read.
  *   ql-peeked  union of marks; this browser's own mark for a card stands.
+ *   ql-tried   union: a check answered wrong in either copy was tried.
  *   the rest   (ql-total, ql-last, ql-pos) describe this browser's latest
  *              visit, so what is here stands and the file only fills gaps.
  */
@@ -330,6 +344,12 @@ function mergeBrowserValue(key: string, local: string | null, incoming: string):
     const here = parseObject(local);
     if (!here) return incoming;
     return JSON.stringify({ ...parseObject(incoming), ...here });
+  }
+  if (key === TRIED_KEY) {
+    const here = parseAttempted(local);
+    if (!here) return incoming;
+    const merged = [...new Set([...here, ...(parseAttempted(incoming) ?? [])])];
+    return merged.length === here.length ? local : JSON.stringify(merged);
   }
   return local;
 }
@@ -360,7 +380,7 @@ export function restoreBackup(parsed: Extract<ParsedBackup, { ok: true }>): numb
 
   let bookmarks = 0;
   for (const [fileKey, value] of Object.entries(parsed.browser)) {
-    const key = fileKey === PEEKED_KEY ? peekedStorageKey() : fileKey;
+    const key = storageKeyFor(fileKey);
     const current = getItem(key);
     const next = mergeBrowserValue(fileKey, current, value);
     if (next === current) continue;

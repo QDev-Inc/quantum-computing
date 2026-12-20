@@ -180,15 +180,18 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
       // becomes a CodeBlock with the rehype-highlight token spans preserved.
       if (language && WIDGET_LANGS.has(language)) {
         // A check (a fence that makes review cards) gets an anchor, so the
-        // foot of its chapter can link to it while it is untried. The margin
-        // clears the nav and the chapter heading pinned under it.
+        // foot of its chapter can link to it while it is untried. The root's
+        // scroll-padding already clears the nav and 1.5rem more (globals.css);
+        // the margin here adds only the chapter heading pinned under it, whose
+        // height the chapter measures (a long title wraps), less half of that
+        // 1.5rem.
         const [firstCard] = fenceCardIds(language, raw);
         if (firstCard) {
           return (
             <div
               id={checkAnchorId(firstCard)}
               data-check-anchor
-              className="scroll-mt-[calc(var(--site-nav-h)+5rem)]"
+              className="scroll-mt-[calc(var(--chapter-head-h,4.5rem)-0.75rem)]"
             >
               <WidgetFence language={language} source={raw} />
             </div>

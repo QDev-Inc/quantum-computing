@@ -8,6 +8,7 @@ import type { GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
 import { markPeeked, wasPeeked } from "@/lib/review-peek";
+import { markAttempted } from "@/lib/check-attempts";
 import { cardIdFor, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
@@ -140,6 +141,9 @@ export function DebugCircuitWidget({
       // UNTOUCHED seed is reproducing the symptom, not answering — neither
       // may push the eventual clean fix from "good" to "hard".
       if (code !== spec.broken.program) {
+        // An answer was graded: the check counts as tried. The schedule is
+        // not touched by a miss here.
+        markAttempted(cardId);
         try {
           sessionStorage.setItem(attemptsKey, String(readAttempts() + 1));
         } catch {

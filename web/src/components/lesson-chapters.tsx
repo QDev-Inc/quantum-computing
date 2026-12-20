@@ -388,8 +388,8 @@ export function LessonResume() {
 /**
  * A chapter's checks at its foot: one square each, filled once the check has
  * been tried, hollow until then, and the count in words. A hollow square is a
- * link to its widget. "Tried" is the review store's word (lib/check-progress):
- * an answer was graded. Reading the chapter, opening a hint or showing an
+ * link to its widget. "Tried" is defined in lib/check-progress: an answer was
+ * graded, right or wrong. Reading the chapter, opening a hint or showing an
  * answer fills nothing.
  */
 function ChapterChecks({ checks, marks }: { checks: ChapterCheck[]; marks: string }) {
@@ -480,6 +480,20 @@ export function LessonChapter({
   // Until storage can be read every check counts as untried.
   const untried = checks.length - [...marks].filter((m) => m !== "-").length;
   const body = useRef<HTMLDivElement>(null);
+  // The pinned heading's height, for anything in the chapter that is jumped
+  // to (a check, from its square): it must land below the heading, and a
+  // long title wraps to two or three lines.
+  const head = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = head.current;
+    const section = el?.parentElement;
+    if (!el || !section || typeof ResizeObserver === "undefined") return;
+    const measure = () => section.style.setProperty("--chapter-head-h", `${el.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   // What a review card inside this chapter records as the place it was met.
   const titleRef = useRef<HTMLSpanElement>(null);
   const location = useMemo(() => ({ slug, title: titleRef }), [slug]);
@@ -538,6 +552,7 @@ export function LessonChapter({
       )}
 
       <div
+        ref={head}
         data-chapter-heading
         className={`not-prose border-t border-(--border-hairline) ${
           isOpen ? "sticky top-(--site-nav-h) z-10 border-b bg-(--bg-canvas)" : ""
@@ -595,8 +610,9 @@ export function LessonChapter({
               onClick={() => chapters.continueFrom(index, total)}
               className="rounded-xs bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--text-on-accent) hover:bg-(--accent-hover) interactive focus-ring"
             >
-              {/* With checks left untried the button says only what it does to
-                  the record: the chapter is marked read, and nothing more. */}
+              {/* With checks left untried the label names only the record it
+                  makes: "read". It still moves on to the next chapter; the
+                  hollow squares above are the way back to what was skipped. */}
               {isLast || untried > 0 ? t("lesson.finishChapter") : t("lesson.continueChapter")}
             </button>
             <span className="mono-label tabular-nums">

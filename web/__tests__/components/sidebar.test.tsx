@@ -428,13 +428,38 @@ describe("Sidebar", () => {
       expect(label()).toHaveTextContent(`checks 2/${ids.length}`);
     });
 
-    it("explains the two words", () => {
+    it("explains the two words in plain sight, once a count is on show", () => {
+      const { unmount } = render(<Sidebar />);
+      expect(document.querySelector("[data-checks-help]")).toBeNull();
+      unmount();
       store(ids[0]);
       render(<Sidebar />);
-      expect(label()).toHaveAttribute(
-        "title",
+      const help = document.querySelectorAll("[data-checks-help]");
+      expect(help).toHaveLength(1);
+      // Text on the page, where touch and a keyboard reach it; not a tooltip.
+      expect(help[0]).toHaveTextContent(
         "Tried: you answered it and it was graded. Retained: its review interval has reached three weeks.",
       );
+      expect(label()).not.toHaveAttribute("title");
+    });
+
+    it("counts a section with a chapter read and nothing tried, as /workspace does", () => {
+      localStorage.setItem("ql-total:03-algorithms", "9");
+      localStorage.setItem("ql-read:03-algorithms", "0");
+      render(<Sidebar />);
+      expect(label()).toHaveTextContent(`checks 0/${ids.length} · retained 0`);
+      expect(document.querySelector("[data-checks-help]")).not.toBeNull();
+    });
+
+    it("counts a circuit check answered wrong as tried, when it is marked", () => {
+      const circuit = ids.find((id) => id.startsWith("challenge:"))!;
+      render(<Sidebar />);
+      expect(label()).toBeNull();
+      act(() => {
+        localStorage.setItem("ql-tried:anon", JSON.stringify([circuit]));
+        window.dispatchEvent(new Event("qc-progress"));
+      });
+      expect(label()).toHaveTextContent(`checks 1/${ids.length} · retained 0`);
     });
   });
 });

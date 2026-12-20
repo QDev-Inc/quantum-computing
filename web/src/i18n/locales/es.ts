@@ -106,7 +106,7 @@ export const es: TranslationDict = {
       other: "{{count}} tarjetas seguidas",
     },
     pageStatus: "{{due}} pendientes · se muestran {{shown}} (unos {{minutes}} min)",
-    pageDone: "{{due}} pendientes · esta página está lista",
+    pageDone: "{{due}} pendientes · esta página está terminada",
     aboutMinutes: "unos {{minutes}} min",
     nextPage: {
       one: "Siguiente {{count}}",

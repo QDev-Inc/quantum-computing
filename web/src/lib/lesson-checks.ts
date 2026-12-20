@@ -92,7 +92,7 @@ export function parseChapterChecks(raw: unknown): ChapterCheck[] {
   }
 }
 
-/** A check as the committed map records it: its card and the headings above it. */
+/** A check as a guide carries it: its card and the headings above it. */
 export interface GuideCheck {
   id: string;
   /** Which `##` heading of the guide it sits under, counted from 0 (-1 before the first). */
@@ -131,5 +131,32 @@ export function extractGuideChecks(markdown: string): GuideCheck[] {
       h3 = -1;
     } else if (/^### /.test(line)) h3 += 1;
   }
+  return out;
+}
+
+/**
+ * Lines that open a check fence where `extractGuideChecks` does not look: one
+ * indented four spaces or more (inside a list item) or quoted with `>`. The
+ * renderer finds a fence at any depth and gives it a square in its chapter,
+ * so such a fence would be on the page and missing from the section's count.
+ * Returned as 1-based line numbers; a guide must have none.
+ */
+export function strayCheckFences(markdown: string): number[] {
+  const out: number[] = [];
+  let fence: string | null = null;
+  markdown.split("\n").forEach((line, at) => {
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
+      if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
+      return;
+    }
+    const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (open) {
+      fence = open[1];
+      return;
+    }
+    const deep = /^[\s>]*(?:`{3,}|~{3,})\s*([^\s`]*)/.exec(line);
+    if (deep && isCheckFence(deep[1])) out.push(at + 1);
+  });
   return out;
 }

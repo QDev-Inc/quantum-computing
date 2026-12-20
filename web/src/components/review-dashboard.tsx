@@ -157,6 +157,12 @@ interface RosterState {
   entries: RosterEntry[];
   /** Where the page on screen starts in `entries`. */
   pageStart: number;
+  /**
+   * How many times "Next" has been pressed. A page of cards served again can
+   * start where the page before it did, so this, not `pageStart`, is what
+   * says the page turned.
+   */
+  turn: number;
 }
 
 /** The due ids arrive already in serving order (review-queue). */
@@ -182,21 +188,20 @@ export function ReviewDashboard() {
   // Session-sticky roster, advanced with the guarded adjust-state-during-render
   // pattern (not an effect) so a just-graded card never flashes out before
   // paint. Runs once per snapshot change; `entries` renders this same pass.
-  const [roster, setRoster] = useState<RosterState>({ key: "|0", entries: [], pageStart: 0 });
+  const [roster, setRoster] = useState<RosterState>({ key: "|0", entries: [], pageStart: 0, turn: 0 });
   // The cards that can be drawn, in serving order. A due card whose content
   // is missing is never put on a page (see `items` below).
   const queue = dueIds.filter((id) => getCardContent(id) !== null);
   const statusRef = useRef<HTMLParagraphElement>(null);
-  const turned = useRef(false);
   // A new page starts at its top: focus goes to the line that says what is
-  // on it, and the page follows. Nothing slides.
+  // on it, and the page follows. Nothing slides. Keyed on the turn count, so
+  // it runs for every press of "Next", and not on the first render.
   useEffect(() => {
-    if (!turned.current) return;
-    turned.current = false;
+    if (roster.turn === 0) return;
     const line = statusRef.current;
     line?.focus({ preventScroll: true });
     line?.scrollIntoView?.({ block: "start" });
-  }, [roster.pageStart]);
+  }, [roster.turn]);
   // Forgotten cards whose answered original the learner has opened again
   // (see `collapsed` below).
   const [reopened, setReopened] = useState<ReadonlySet<string>>(new Set());
@@ -228,7 +233,7 @@ export function ReviewDashboard() {
       .slice(0, room)
       .map((id) => ({ id, gen: 0, lapses: lapsesOf(id) }));
     if (fresh.length > 0) entries = [...entries, ...fresh];
-    setRoster({ key: snap, entries, pageStart: roster.pageStart });
+    setRoster({ key: snap, entries, pageStart: roster.pageStart, turn: roster.turn });
   }
 
   const dueSet = new Set(dueIds);
@@ -266,8 +271,24 @@ export function ReviewDashboard() {
       const before = entries.find((e) => e.id === id);
       return before ? { ...before, gen: before.gen + 1 } : { id, gen: 0, lapses: lapsesOf(id) };
     });
-    turned.current = true;
-    setRoster({ key: snap, entries: [...kept, ...added], pageStart: kept.length });
+    setRoster({ key: snap, entries: [...kept, ...added], pageStart: kept.length, turn: roster.turn + 1 });
+  };
+
+  /**
+   * The way back to the chapter that taught a forgotten card, where one was
+   * recorded (content cached before locations existed has none). The href is
+   * checked: it is stored data.
+   */
+  const rereadLink = (content: (typeof items)[number]["content"]) => {
+    const href = lessonHref(content.href);
+    if (!href) return null;
+    return (
+      <p className="mt-2 px-1 text-sm">
+        <Link href={href} data-reread className="text-action focus-ring">
+          {content.chapter ? t("review.reread", { chapter: content.chapter }) : t("review.rereadLesson")}
+        </Link>
+      </p>
+    );
   };
 
   /** The card as /review mounts it: its live widget, or the recall card. */
@@ -310,13 +331,14 @@ export function ReviewDashboard() {
           </span>
         </div>
         {/* What this page holds, and about how long it takes. With more due
-            than the page shows, it says so. */}
+            than the page shows, it says so. No scroll margin of its own: the
+            root's scroll-padding already clears the nav. */}
         {(dueOnPage.length > 0 || upcoming.length > 0) && (
           <p
             ref={statusRef}
             tabIndex={-1}
             data-review-page
-            className="mt-2 scroll-mt-[calc(var(--site-nav-h)+1rem)] font-mono text-sm tabular-nums text-caption outline-none"
+            className="mt-2 font-mono text-sm tabular-nums text-caption outline-none"
           >
             {upcoming.length === 0
               ? t("review.aboutMinutes", { minutes })
@@ -454,22 +476,8 @@ export function ReviewDashboard() {
                 <div id={bodyId} data-answered-body hidden={collapsed} className="[&>*]:my-0">
                   {renderCard(id, content)}
                 </div>
-                {/* A forgotten card points back to the chapter that taught it,
-                    where one was recorded (content cached before locations
-                    existed has none). The href is checked: it is stored data. */}
-                {lapsed && lessonHref(content.href) && (
-                  <p className="mt-2 px-1 text-sm">
-                    <Link
-                      href={lessonHref(content.href)!}
-                      data-reread
-                      className="text-action focus-ring"
-                    >
-                      {content.chapter
-                        ? t("review.reread", { chapter: content.chapter })
-                        : t("review.rereadLesson")}
-                    </Link>
-                  </p>
-                )}
+                {/* A forgotten card points back to the chapter that taught it. */}
+                {lapsed && rereadLink(content)}
                 {/* Failure remediation for live re-attempts: the recall answer is
                     already cached — a stuck learner should not be dead-ended.
                     Opening it marks the card for this due window (review-peek):
@@ -500,13 +508,16 @@ export function ReviewDashboard() {
               same card mounted again under a new key. Its card is not due,
               so nothing it grades reaches the schedule. */}
           {sessionComplete &&
-            lapsedItems.map(({ id, gen, content }) => (
+            lapsedItems.map(({ id, gen, content, onPage }) => (
               <li key={`${id}:${gen}:practice`} data-practice={id} className="mt-10">
                 <p className="eyebrow eyebrow-mut mb-2 flex items-center gap-2">
                   <HollowSquare />
                   <span className="text-caption">{t("review.tryAgain")}</span>
                 </p>
                 <div className="[&>*]:my-0">{renderCard(id, content)}</div>
+                {/* The original of a card forgotten on an earlier page is not
+                    on this one, so its way back to the chapter goes here. */}
+                {!onPage && rereadLink(content)}
               </li>
             ))}
         </ul>

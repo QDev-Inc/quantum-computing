@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Panel } from "./panel";
 import type { WorkspaceSection } from "@/lib/workspace";
+import { showsChecks } from "@/lib/check-progress";
 import { useLocale } from "@/i18n";
 
 /**
@@ -57,7 +58,7 @@ export function CurriculumMap({
                 {/* What was answered, beside the reading mark at the right:
                     "done" means the chapters were read. */}
                 {showChecks(s) && (
-                  <span data-section-checks className="block" title={t("sidebar.checksHelp")}>
+                  <span data-section-checks className="block">
                     <span aria-hidden="true" className="mono-label tabular-nums">
                       {t("sidebar.checks", s.checks)}
                     </span>
@@ -72,13 +73,19 @@ export function CurriculumMap({
           </li>
         ))}
       </ul>
+      {/* The two words, said once where a count is on show. */}
+      {sections.some(showChecks) && (
+        <p data-checks-help className="mt-3 border-t border-(--bd) pt-3 text-xs leading-relaxed text-caption">
+          {t("sidebar.checksHelp")}
+        </p>
+      )}
     </Panel>
   );
 }
 
-/** As in the sidebar: a section's checks are counted once it has been started. */
+/** The sidebar's rule: a section's checks are counted once it has been started. */
 function showChecks(s: WorkspaceSection): boolean {
-  return s.checks.total > 0 && (s.done || s.checks.tried > 0);
+  return showsChecks(s.checks, s.done || s.chaptersRead > 0);
 }
 
 function Status({ done }: { done: boolean }) {

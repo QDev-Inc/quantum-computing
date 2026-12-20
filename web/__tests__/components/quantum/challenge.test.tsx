@@ -60,6 +60,23 @@ describe("Challenge", () => {
     expect(localStorage.getItem("qc:challenge:bell-widget-1")).toBeNull();
   });
 
+  it("a graded wrong answer marks the check as tried and writes no schedule record", () => {
+    render(<Challenge source={bell} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0" } });
+    fireEvent.click(screen.getByRole("button", { name: /check/i }));
+    expect(localStorage.getItem("ql-tried:anon")).toBe('["challenge:bell-widget-1"]');
+    expect(localStorage.getItem("qc:card:challenge:bell-widget-1")).toBeNull();
+  });
+
+  it("an answer that could not be checked is not a try", () => {
+    render(<Challenge source={bell} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /check/i }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "NOPE 0" } });
+    fireEvent.click(screen.getByRole("button", { name: /check/i }));
+    expect(localStorage.getItem("ql-tried:anon")).toBeNull();
+  });
+
   // The grade -> CardState adapter: a solved challenge becomes a review card.
   const challengeCardKey = () =>
     Object.keys(localStorage).find((k) => k.startsWith("qc:card:challenge:"));

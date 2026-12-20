@@ -1,24 +1,22 @@
 // The committed map of every check (review card) in the curriculum to the
-// lesson and the chapter headings it sits under.
+// lesson that carries it.
 //
 // web/src/lib/check-map.json is written by `npm run gen:check-map` from every
 // GUIDE.md, and __tests__/content/check-map.test.ts fails when it no longer
 // matches a guide in either language. Regenerate it after adding, moving or
 // removing a qcard, a quiz question or a graded fence.
 //
-// A section holds three lists of one length: `ids` (review card ids, in
-// reading order), and for each card the `##` and `###` ordinals it sits under
-// (`h2`, `h3`; see GuideCheck in lesson-checks.ts). The sidebar and /workspace
-// count a section's checks from it; a chapter's own list comes from the
-// renderer (rehypeChapters). The ids are one to a line, apart from the
-// numbers, so a card id is never read as a figure by the repo's text guards.
+// A section holds `ids`: its review card ids, in reading order. The sidebar
+// and /workspace count a section's checks from it, and /review reads a card's
+// section from it. A chapter's own list comes from the renderer
+// (rehypeChapters); the test holds the two to the same cards, each under a
+// heading. The ids are one to a line, so a card id is never read as a figure
+// by the repo's text guards.
 
 import map from "./check-map.json";
 
 interface SectionChecks {
   ids: string[];
-  h2: number[];
-  h3: number[];
 }
 const SECTIONS = map.sections as Record<string, SectionChecks>;
 

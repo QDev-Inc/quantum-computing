@@ -10,6 +10,7 @@ import { resetArrivalForTests } from "@/lib/lesson-position";
 import { checkAnchorId, type ChapterCheck } from "@/lib/lesson-checks";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { markPeeked } from "@/lib/review-peek";
+import { markAttempted } from "@/lib/check-attempts";
 import { isSectionComplete } from "@/lib/progress-store";
 
 const QUIZ: ChapterCheck[] = [
@@ -78,6 +79,16 @@ describe("a chapter's checks at its foot", () => {
     expect(count(0)).toBe("2 of 3 checks tried");
   });
 
+  it("fills a square for a circuit check answered wrong and never solved", () => {
+    // Such a check has no schedule record: a circuit enters review when solved.
+    render(<Lesson />);
+    act(() => markAttempted("card-1"));
+    expect(squares(2)).toEqual([true]);
+    expect(count(2)).toBe("1 of 1 check tried");
+    expect(button(2)).toHaveTextContent(/^Mark read$/); // the last chapter
+    expect(chapter(2).querySelector('[data-check="card-1"]')).toHaveTextContent("Check 1, tried");
+  });
+
   it("links each hollow square to its widget, and a quiz question to its quiz", () => {
     render(<Lesson />);
     const links = [...chapter(0).querySelectorAll<HTMLAnchorElement>("[data-check] a")];
@@ -138,5 +149,37 @@ describe("a chapter's checks at its foot", () => {
     window.localStorage.setItem("qc:locale", "es");
     render(<Lesson />);
     expect(screen.getAllByText("0 de 3 comprobaciones intentadas").length).toBe(1);
+  });
+});
+
+describe("the pinned heading's height", () => {
+  const original = globalThis.ResizeObserver;
+  afterEach(() => {
+    globalThis.ResizeObserver = original;
+  });
+
+  it("is published on the chapter, and follows the heading when a long title wraps", () => {
+    const observers: Array<{ run: () => void; target: Element | null }> = [];
+    globalThis.ResizeObserver = class {
+      private entry: { run: () => void; target: Element | null };
+      constructor(run: () => void) {
+        this.entry = { run, target: null };
+        observers.push(this.entry);
+      }
+      observe(target: Element) {
+        this.entry.target = target;
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    let height = 66;
+    const offsetHeight = jest.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => height);
+    render(<Lesson />);
+    expect(chapter(0).style.getPropertyValue("--chapter-head-h")).toBe("66px");
+    const mine = observers.find((o) => o.target === chapter(0).querySelector("[data-chapter-heading]"))!;
+    height = 96;
+    act(() => mine.run());
+    expect(chapter(0).style.getPropertyValue("--chapter-head-h")).toBe("96px");
+    offsetHeight.mockRestore();
   });
 });

@@ -23,6 +23,7 @@ const section = (over: Partial<WorkspaceSection>): WorkspaceSection => ({
   notebookCount: 5,
   runnableCount: 5,
   done: false,
+  chaptersRead: 0,
   checks: { total: 20, tried: 9, retained: 3 },
   runnable: [],
   ...over,
@@ -45,6 +46,28 @@ describe("CurriculumMap", () => {
     unmount();
     render(<CurriculumMap sections={[section({ checks: none })]} sectionsDone={0} />);
     expect(document.querySelector("[data-section-checks]")).toBeNull();
+    expect(document.querySelector("[data-checks-help]")).toBeNull();
+  });
+
+  it("counts a section with a chapter read and nothing tried, as the sidebar does", () => {
+    const none = { total: 20, tried: 0, retained: 0 };
+    render(<CurriculumMap sections={[section({ chaptersRead: 1, checks: none })]} sectionsDone={0} />);
+    expect(document.querySelector("[data-section-checks]")).toHaveTextContent("checks 0/20 · retained 0");
+  });
+
+  it("explains the two words in plain sight, once, where a count is on show", () => {
+    render(
+      <CurriculumMap
+        sections={[section({ done: true }), section({ slug: "02-hardware", title: "Hardware", done: true })]}
+        sectionsDone={2}
+      />,
+    );
+    const help = document.querySelectorAll("[data-checks-help]");
+    expect(help).toHaveLength(1);
+    expect(help[0]).toHaveTextContent(
+      "Tried: you answered it and it was graded. Retained: its review interval has reached three weeks.",
+    );
+    expect(document.querySelector("[data-section-checks]")).not.toHaveAttribute("title");
   });
 
   it("shows no count for a section with no checks", () => {
