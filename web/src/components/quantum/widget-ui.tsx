@@ -504,6 +504,39 @@ export function ScheduleNote({
 }
 
 /**
+ * A prediction's kept answer (kept-work), shown where this visit's verdict
+ * would be: the learner's last pick and how it went.
+ */
+export function KeptAnswer({ answer, correct }: { answer: string; correct: boolean }) {
+  const { t } = useLocale();
+  return (
+    <p data-kept-answer={correct ? "right" : "wrong"} className="mt-3 text-sm font-medium text-(--text-primary)">
+      {correct ? t("keep.yourAnswerRight", { answer }) : t("keep.yourAnswerWrong", { answer })}
+    </p>
+  );
+}
+
+/** Starts a prediction over. Lesson only: a review is one graded commit. */
+export function TryAgainButton({ onClick }: { onClick: () => void }) {
+  const { t } = useLocale();
+  return (
+    <button type="button" onClick={onClick} className={`mt-3 ${secondaryActionClass}`}>
+      {t("keep.tryAgain")}
+    </button>
+  );
+}
+
+/** Why a widget the learner answered before is blank: its card is due. */
+export function KeptDueNote({ solved = false }: { solved?: boolean }) {
+  const { t } = useLocale();
+  return (
+    <p data-kept-due className="mt-3 text-xs text-caption">
+      {solved ? t("keep.solvedDue") : t("keep.dueBlank")}
+    </p>
+  );
+}
+
+/**
  * "Sure" or "Guessing", asked before a prediction with few enough options that
  * a blind pick is often right (challenge-review's asksConfidence). A correct
  * guess is scheduled as "guess" rather than "good" (Grade in review-schedule).

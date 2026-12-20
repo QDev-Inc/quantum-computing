@@ -12,6 +12,7 @@ import { cardIdFor, ratingForSolve, challengeReviewAnswer } from "@/lib/challeng
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { useKeptSource } from "./use-kept-work";
 import { useLocale } from "@/i18n";
 import {
   BestGatesNote,
@@ -20,6 +21,7 @@ import {
   DslSyntaxNote,
   ErrorCard,
   EyebrowLabel,
+  KeptDueNote,
   NextStep,
   ScheduleNote,
   ShowNextStep,
@@ -59,7 +61,19 @@ export function DebugCircuitWidget({
   // Author-time validation + both reference states, computed once per spec.
   const truth = useMemo(() => (spec ? debugTruth(spec) : undefined), [spec]);
 
-  const [code, setCode] = useState(spec?.broken.program ?? "");
+  const cardId = cardIdFor("debug", spec?.id ?? "invalid");
+  // The editor's text is kept in this browser (kept-work), so a reload opens
+  // on the learner's last version. Lesson only: /review neither reads nor
+  // writes it, and a fixed version is not handed back while the card is due.
+  const kept = useKeptSource({
+    kind: "debug",
+    id: spec?.id ?? "",
+    source,
+    starter: spec?.broken.program ?? "",
+    cardId,
+    enabled: surface === "lesson" && !!spec,
+  });
+  const { code, setCode } = kept;
   const [result, setResult] = useState<GradeResult | null>(null);
   const [resetNote, setResetNote] = useState(false);
   // Session-sticky solve so a post-solve Reset on /review can't un-complete
@@ -69,7 +83,6 @@ export function DebugCircuitWidget({
   const editorId = useId();
   const syntaxId = `${editorId}-syntax`;
 
-  const cardId = cardIdFor("debug", spec?.id ?? "invalid");
   // Miss counter in SESSIONSTORAGE, not a ref and not localStorage: a ref
   // resets on reload (Check wrong N times, reload, paste the fix -> a
   // laundered "good"), while a localStorage qc:* key would enter the ADDITIVE
@@ -161,6 +174,9 @@ export function DebugCircuitWidget({
       }
       setSessionSolved(true);
       markSolved();
+      // The text that was graded, marked as an answer: kept-work hands a
+      // fixed version back only while the card is not due.
+      kept.markSolved(code);
       if (r.metrics) {
         recordBest(cardId, { gates: r.metrics.gates });
         setSolvedGates(r.metrics.gates);
@@ -174,7 +190,7 @@ export function DebugCircuitWidget({
   // session. The note swaps into the persistent status region so screen
   // readers hear the restore (a removed/unmounted verdict is never announced).
   const onReset = () => {
-    setCode(spec.broken.program);
+    kept.reset();
     setResult(null);
     setResetNote(true);
     setSolvedGates(null); // clear the "Fixed in N gates" caption with the verdict
@@ -246,8 +262,14 @@ export function DebugCircuitWidget({
           className="mt-3 w-full rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 font-mono text-sm text-(--ink) placeholder:text-(--text-tertiary) focus-ring resize-y"
         />
         <DslSyntaxNote id={syntaxId} />
+        {kept.note === "restored" && (
+          <p data-kept-source className="mt-2 text-xs text-caption">
+            {t("keep.restoredSource")}
+          </p>
+        )}
+        {kept.note === "due" && <KeptDueNote solved />}
 
-        <div className="mt-3 flex items-center gap-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={onCheck}

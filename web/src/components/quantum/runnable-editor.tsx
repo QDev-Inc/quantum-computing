@@ -14,6 +14,8 @@ import {
 import { useScrollRegion } from "@/hooks/use-scroll-region";
 import { useLocale } from "@/i18n";
 import { PythonErrorView, PythonTraceback } from "./python-error-view";
+import { sourceHash } from "@/lib/kept-work";
+import { useKeptSource } from "./use-kept-work";
 import {
   cardShell,
   EyebrowLabel,
@@ -25,10 +27,29 @@ import {
  * edits real Braket-style Python in a Monaco editor and clicks Run; the code
  * executes in-browser via the shared Pyodide runtime (qcsim wheel installed), and
  * stdout/errors stream into the output panel. No backend, no login.
+ *
+ * Edits are kept in this browser (kept-work), so a reload opens on the
+ * learner's last version; "Reset to starter" puts the lesson's code back. A
+ * cell has no id of its own, so it is keyed by a hash of its starter: a cell
+ * the lesson has since changed starts from the new starter.
  */
-export function RunnableEditor({ source }: { source: string }) {
+export function RunnableEditor({
+  source,
+  persist = true,
+}: {
+  source: string;
+  /** false for the /e2e-fixtures page: nothing is read from or written to storage. */
+  persist?: boolean;
+}) {
   const { t } = useLocale();
-  const [code, setCode] = useState(source);
+  const kept = useKeptSource({
+    kind: "run",
+    id: sourceHash(source),
+    source,
+    starter: source,
+    enabled: persist,
+  });
+  const { code, setCode } = kept;
   const [result, setResult] = useState<RunResult | null>(null);
   const [busy, setBusy] = useState(false);
   // Whether the CURRENT wait includes an interpreter boot (asked at click time,
@@ -74,7 +95,7 @@ export function RunnableEditor({ source }: { source: string }) {
    */
   const reset = () => {
     runToken.current++;
-    setCode(source);
+    kept.reset();
     setResult(null);
   };
 
@@ -124,7 +145,9 @@ export function RunnableEditor({ source }: { source: string }) {
       {/* py-3 (not py-2.5) is the activity-card header recipe challenge, quiz,
           predict, debug and review-card all render; this row used to be 4px
           shorter than its siblings in the same lesson. */}
-      <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 py-3 sm:px-5">
+      {/* Wraps below sm: "Reset to starter" and Run drop to their own line
+          instead of squeezing the eyebrow into three. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-(--bd) px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
           <EyebrowLabel strong>
             Run it yourself
@@ -133,13 +156,13 @@ export function RunnableEditor({ source }: { source: string }) {
             python
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
             onClick={reset}
-            className="rounded-control px-2.5 py-1 text-xs font-medium text-caption hover:text-(--ink) interactive focus-ring"
+            className="whitespace-nowrap rounded-control px-2.5 py-1 text-xs font-medium text-caption hover:text-(--ink) interactive focus-ring"
           >
-            Reset
+            {t("keep.resetStarter")}
           </button>
           <button
             type="button"
@@ -163,6 +186,11 @@ export function RunnableEditor({ source }: { source: string }) {
       </div>
 
       <CodeEditor value={code} onChange={setCode} language="python" />
+      {kept.note === "restored" && (
+        <p data-kept-source className="border-t border-(--bd) px-4 py-2 text-xs text-caption">
+          {t("keep.restoredSource")}
+        </p>
+      )}
 
       {/* The output panel's live region stays mounted (sr-only when idle) so a
           screen reader announces results as they appear, not just when the box

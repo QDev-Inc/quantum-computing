@@ -10,6 +10,7 @@ import { challengeCardId, ratingForSolve, challengeReviewAnswer } from "@/lib/ch
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { useKeptSource } from "./use-kept-work";
 import { useLocale } from "@/i18n";
 import { PythonErrorView, PythonTraceback } from "./python-error-view";
 import {
@@ -19,8 +20,10 @@ import {
   DslSyntaxNote,
   ErrorCard,
   EyebrowLabel,
+  KeptDueNote,
   NextStep,
   ScheduleNote,
+  secondaryActionClass,
   ShowNextStep,
   StateCompare,
   VERDICT_LABEL,
@@ -65,7 +68,21 @@ export function Challenge({
   const parsed = useMemo(() => parseChallenge(source), [source]);
   const spec = parsed.spec;
 
-  const [code, setCode] = useState(spec?.starter ?? "");
+  const cardId = challengeCardId(spec?.id ?? "invalid");
+  // The editor's text is kept in this browser (kept-work), so a reload opens
+  // on the learner's last version. Lesson only: /review and the fixture pages
+  // neither read nor write it, and a solved version is not handed back while
+  // the card is due.
+  const kept = useKeptSource({
+    kind: "challenge",
+    id: spec?.id ?? "",
+    source,
+    starter: spec?.starter ?? "",
+    cardId,
+    enabled: persist && surface === "lesson" && !!spec,
+  });
+  const { code, setCode } = kept;
+  const [resetNote, setResetNote] = useState(false);
   const [result, setResult] = useState<GradeResult | null>(null);
   // Pyodide is booting/running. This is a UI LIFECYCLE state, deliberately kept
   // out of `result`: GradeStatus is the grader's verdict vocabulary, and the
@@ -84,7 +101,6 @@ export function Challenge({
   const tierNoteId = `${editorId}-tier`;
   const syntaxId = `${editorId}-syntax`;
 
-  const cardId = challengeCardId(spec?.id ?? "invalid");
   const wrongAttempts = useRef(0);
   // Misses since the last solve, as state: it decides which hint tier shows.
   // (wrongAttempts is the same count as a ref, read at grading time.)
@@ -124,6 +140,10 @@ export function Challenge({
   const apply = (r: GradeResult) => {
     setResult(r);
     setRecipeFocus(false);
+    setResetNote(false);
+    // The text that was graded, marked as an answer: kept-work hands a solved
+    // version back only while the card is not due.
+    if (r.status === "solved") kept.markSolved(code);
     if (r.status !== "solved") {
       // Retire the previous solve's banners. Both render on a bare non-null
       // check, so without this a follow-up miss printed "Not quite …" directly
@@ -188,6 +208,14 @@ export function Challenge({
       return;
     }
     apply(gradeTs(code, spec));
+  };
+
+  const onReset = () => {
+    kept.reset();
+    setResult(null);
+    setSolvedGates(null);
+    setScheduled(null);
+    setResetNote(true);
   };
 
   const showSolved = (surface !== "review" && solved) || result?.status === "solved";
@@ -269,13 +297,20 @@ export function Challenge({
             if (result !== null) setResult(null);
             if (solvedGates !== null) setSolvedGates(null);
             if (scheduled !== null) setScheduled(null);
+            if (resetNote) setResetNote(false);
           }}
           rows={Math.max(3, code.split("\n").length + 1)}
           className="mt-3 w-full rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 font-mono text-sm text-(--ink) placeholder:text-(--text-tertiary) focus-ring resize-y"
         />
         {!isPy && <DslSyntaxNote id={syntaxId} />}
+        {kept.note === "restored" && (
+          <p data-kept-source className="mt-2 text-xs text-caption">
+            {t("keep.restoredSource")}
+          </p>
+        )}
+        {kept.note === "due" && <KeptDueNote solved />}
 
-        <div className="mt-3 flex items-center gap-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={onCheck}
@@ -289,6 +324,13 @@ export function Challenge({
           >
             <CheckIcon />
             Check
+          </button>
+          <button
+            type="button"
+            onClick={onReset}
+            className={secondaryActionClass.replace("px-4", "px-3")}
+          >
+            {t("keep.resetStarter")}
           </button>
           {spec.tier === "py" && (
             <span id={tierNoteId} className="text-xs text-caption">
@@ -332,6 +374,10 @@ export function Challenge({
                 </NextStep>
               )}
             </div>
+          )}
+
+          {!result && resetNote && (
+            <p className="mt-3 text-sm text-caption">{t("keep.resetDone")}</p>
           )}
 
           {busy && (

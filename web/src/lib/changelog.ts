@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-answers-kept-on-reload",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "A reload keeps your answers, and self-checks have a place to write yours first",
+    body: "Reload a lesson and a prediction you locked in shows your pick and how it went, with Try again. Challenge, fix-the-circuit and runnable editors open on your last version, and Reset to starter puts the lesson's code back. This is kept in this browser only. A card that is due for review still starts blank, and Review always does. Self-check questions and recall cards now have an optional Your answer box above Show answer; what you write appears beside the model answer, and it is not saved or sent.",
+  },
+  {
     id: "2026-12-20-exercise-results-on-the-lesson",
     shipped: "2026-12-20",
     kind: "new",

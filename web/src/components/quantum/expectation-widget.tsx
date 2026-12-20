@@ -16,12 +16,16 @@ import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { useKeptPick } from "./use-kept-work";
 import {
   CheckIcon,
   Chip,
   ConfidenceToggle,
   PredictionExplanation,
   ErrorCard,
+  KeptAnswer,
+  KeptDueNote,
+  TryAgainButton,
   EyebrowLabel,
   OPTION_BASE,
   OPTION_TONE,
@@ -93,6 +97,22 @@ export function ExpectationWidget({
   // mounted region is reliably announced, mounting a new region is not. Focus
   // moves here when the commit unmounts the focused Lock button.
   const outcomeRef = useRef<HTMLDivElement>(null);
+  const optionsRef = useRef<HTMLFieldSetElement>(null);
+
+  // The last pick made here, kept in this browser. Lesson only: on /review
+  // the options are reshuffled and the attempt is always blank.
+  const kept = useKeptPick({
+    kind: "expect",
+    id: spec?.id ?? "",
+    source,
+    optionCount: truth?.options.length ?? 0,
+    cardId,
+    enabled: surface === "lesson" && !!spec,
+  });
+  // "Try again" leaves the page as it is pressed: focus goes to the options.
+  useEffect(() => {
+    if (kept.retries > 0) optionsRef.current?.querySelector("button")?.focus();
+  }, [kept.retries]);
 
   useEffect(() => {
     if (committed) outcomeRef.current?.focus();
@@ -126,13 +146,21 @@ export function ExpectationWidget({
   const bareLabel = pauliString(truth.factors); // a shot measures the OPERATOR, not ⟨…⟩
   const confidence = asksConfidence(truth.options.length);
 
+  // What is on screen: this visit's commit, or the kept answer from an
+  // earlier one. A kept answer is shown as it was; nothing is graded again.
+  const restored = committed ? null : kept.restored;
+  const locked = committed || restored !== null;
+  const pick = restored ? restored.pick[0] : selected;
+  const verdict = restored ? restored.correct : correct;
+
   const commit = () => {
-    if (committed || selected === null) return;
+    if (locked || selected === null) return;
     const isCorrect = gradeExpectation(selected, truth);
     setCorrect(isCorrect);
     setCommitted(true);
     // Read before grading: grading moves the due window the mark belongs to.
-    const assisted = wasPeeked(cardId);
+    // So is trying again: the answer was on screen a moment ago.
+    const assisted = wasPeeked(cardId) || kept.answerSeen;
     const guessed = confidence && guessing;
     const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted, guessed));
     if (graded) {
@@ -143,12 +171,24 @@ export function ExpectationWidget({
       setGradedGuess(guessed && isCorrect && !assisted);
     }
     if (isCorrect) markSolved();
+    kept.keep([selected], isCorrect);
+  };
+
+  const tryAgain = () => {
+    kept.retry();
+    setSelected(null);
+    setCommitted(false);
+    setCorrect(false);
+    setScheduled(null);
+    setGradedAssisted(false);
+    setGuessing(false);
+    setGradedGuess(false);
   };
 
   const optionTone = (i: number): string => {
-    if (!committed) return selected === i ? OPTION_TONE.selected : OPTION_TONE.neutral;
+    if (!locked) return selected === i ? OPTION_TONE.selected : OPTION_TONE.neutral;
     if (i === truth.correctIndex) return OPTION_TONE.correct;
-    if (selected === i) return OPTION_TONE.wrong;
+    if (pick === i) return OPTION_TONE.wrong;
     return OPTION_TONE.neutral;
   };
 
@@ -156,9 +196,9 @@ export function ExpectationWidget({
     <WidgetCard
       eyebrow="Expectation value"
       headerRight={
-        committed ? (
-          <VerdictBadge tone={correct ? "accent" : "warm"}>
-            {correct ? "Correct" : "Not quite"}
+        locked ? (
+          <VerdictBadge tone={verdict ? "accent" : "warm"}>
+            {verdict ? "Correct" : "Not quite"}
           </VerdictBadge>
         ) : undefined
       }
@@ -182,16 +222,16 @@ export function ExpectationWidget({
         {/* Toggle buttons, not fake radios — same rationale as cost-estimate:
             aria-pressed keeps native button keyboard behavior and the fieldset
             legend names the group. */}
-        <fieldset className="mt-4 m-0 border-0 p-0" disabled={committed}>
+        <fieldset ref={optionsRef} className="mt-4 m-0 border-0 p-0" disabled={locked}>
           <legend className="mb-1.5 text-[11px] text-caption">What is {label} for this state?</legend>
           <div className="flex flex-wrap gap-2">
             {truth.options.map((v, i) => (
               <button
                 key={i}
                 type="button"
-                aria-pressed={selected === i}
-                onClick={() => !committed && setSelected(i)}
-                disabled={committed}
+                aria-pressed={pick === i}
+                onClick={() => !locked && setSelected(i)}
+                disabled={locked}
                 className={`${OPTION_BASE} ${OPTION_SIZE} ${optionTone(i)}`}
               >
                 {fmtExpectation(v)}
@@ -200,11 +240,12 @@ export function ExpectationWidget({
           </div>
         </fieldset>
 
-        {confidence && (
-          <ConfidenceToggle guessing={guessing} onChange={setGuessing} disabled={committed} />
+        {/* Not part of a kept answer: how sure they were is not recorded. */}
+        {confidence && !restored && (
+          <ConfidenceToggle guessing={guessing} onChange={setGuessing} disabled={locked} />
         )}
 
-        {!committed ? (
+        {!locked ? (
           <button
             type="button"
             onClick={commit}
@@ -237,7 +278,7 @@ export function ExpectationWidget({
 
             {/* After every commit, right or wrong: a correct pick deserves
                 its reason as much as a miss does. */}
-            {spec.hint && <PredictionExplanation correct={correct}>{spec.hint}</PredictionExplanation>}
+            {spec.hint && <PredictionExplanation correct={verdict}>{spec.hint}</PredictionExplanation>}
           </>
         )}
 
@@ -266,7 +307,10 @@ export function ExpectationWidget({
               guessed={gradedGuess}
             />
           )}
+          {restored && <KeptAnswer answer={fmtExpectation(truth.options[restored.pick[0]])} correct={restored.correct} />}
         </div>
+        {!locked && kept.due && !kept.answerSeen && <KeptDueNote />}
+        {locked && surface === "lesson" && <TryAgainButton onClick={tryAgain} />}
       </div>
     </WidgetCard>
   );

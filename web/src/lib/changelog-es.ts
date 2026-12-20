@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-answers-kept-on-reload": {
+    title: "Recargar conserva tus respuestas, y las autoevaluaciones tienen dónde escribir la tuya antes",
+    body: "Recarga una lección y una predicción que fijaste muestra tu elección y cómo salió, con Intentar de nuevo. Los editores de retos, de corregir el circuito y de código ejecutable se abren con tu última versión, y Volver al código inicial repone el código de la lección. Esto se guarda solo en este navegador. Una tarjeta que toca repasar sigue empezando en blanco, y Repasar siempre empieza así. Las preguntas de autoevaluación y las tarjetas de recordar tienen ahora un cuadro opcional Tu respuesta encima de Mostrar respuesta; lo que escribes aparece junto a la respuesta modelo, y no se guarda ni se envía.",
+  },
   "2026-12-20-exercise-results-on-the-lesson": {
     title: "Los resultados de los ejercicios se ven en las tarjetas de cuadernos de la lección",
     body: "Al final de una lección, la tarjeta de cada cuaderno que se ejecuta en el navegador muestra ahora los ejercicios del cuaderno como cuadrados, rellenos por cada comprobación superada en el laboratorio en este navegador. La lección lee la copia que guarda el laboratorio, así que un resultado aparece cuando el laboratorio guarda: cada dos minutos, o al instante con el botón de guardar del laboratorio o Ctrl+S. Si tu copia guardada se hizo a partir de una versión anterior de un cuaderno, la tarjeta lo dice y te explica cómo obtener la actual.",

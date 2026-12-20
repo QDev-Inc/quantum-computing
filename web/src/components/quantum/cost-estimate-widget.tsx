@@ -15,10 +15,14 @@ import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { PRICING, costLabel } from "./cost";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { useKeptPick } from "./use-kept-work";
 import {
   CheckIcon,
   Chip,
   ErrorCard,
+  KeptAnswer,
+  KeptDueNote,
+  TryAgainButton,
   EyebrowLabel,
   OPTION_BASE,
   OPTION_TONE,
@@ -92,6 +96,22 @@ export function CostEstimateWidget({
   // mounted region is reliably announced, mounting a new region is not. Focus
   // moves here when the commit unmounts the focused Lock button.
   const outcomeRef = useRef<HTMLDivElement>(null);
+  const optionsRef = useRef<HTMLFieldSetElement>(null);
+
+  // The last pick made here, kept in this browser. Lesson only: on /review
+  // the options are reshuffled and the attempt is always blank.
+  const kept = useKeptPick({
+    kind: "cost",
+    id: spec?.id ?? "",
+    source,
+    optionCount: truth?.options.length ?? 0,
+    cardId,
+    enabled: surface === "lesson" && !!spec,
+  });
+  // "Try again" leaves the page as it is pressed: focus goes to the options.
+  useEffect(() => {
+    if (kept.retries > 0) optionsRef.current?.querySelector("button")?.focus();
+  }, [kept.retries]);
 
   useEffect(() => {
     if (committed) outcomeRef.current?.focus();
@@ -127,13 +147,21 @@ export function CostEstimateWidget({
     .replaceAll("{perShot}", `$${perShot}`)
     .replaceAll("{shots}", spec.shots.toLocaleString("en-US"));
 
+  // What is on screen: this visit's commit, or the kept answer from an
+  // earlier one. A kept answer is shown as it was; nothing is graded again.
+  const restored = committed ? null : kept.restored;
+  const locked = committed || restored !== null;
+  const pick = restored ? restored.pick[0] : selected;
+  const verdict = restored ? restored.correct : correct;
+
   const commit = () => {
-    if (committed || selected === null) return;
+    if (locked || selected === null) return;
     const isCorrect = gradeCostEstimate(selected, truth);
     setCorrect(isCorrect);
     setCommitted(true);
     // Read before grading: grading moves the due window the mark belongs to.
-    const assisted = wasPeeked(cardId);
+    // So is trying again: the answer was on screen a moment ago.
+    const assisted = wasPeeked(cardId) || kept.answerSeen;
     const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted));
     if (graded) {
       setScheduled(nextIntervalDays(graded));
@@ -141,12 +169,22 @@ export function CostEstimateWidget({
       setGradedAssisted(assisted && isCorrect);
     }
     if (isCorrect) markSolved();
+    kept.keep([selected], isCorrect);
+  };
+
+  const tryAgain = () => {
+    kept.retry();
+    setSelected(null);
+    setCommitted(false);
+    setCorrect(false);
+    setScheduled(null);
+    setGradedAssisted(false);
   };
 
   const optionTone = (i: number): string => {
-    if (!committed) return selected === i ? OPTION_TONE.selected : OPTION_TONE.neutral;
+    if (!locked) return selected === i ? OPTION_TONE.selected : OPTION_TONE.neutral;
     if (i === truth.correctIndex) return OPTION_TONE.correct;
-    if (selected === i) return OPTION_TONE.wrong;
+    if (pick === i) return OPTION_TONE.wrong;
     return OPTION_TONE.neutral;
   };
 
@@ -154,9 +192,9 @@ export function CostEstimateWidget({
     <WidgetCard
       eyebrow="Cost estimate"
       headerRight={
-        committed ? (
-          <VerdictBadge tone={correct ? "accent" : "warm"}>
-            {correct ? "Correct" : "Not quite"}
+        locked ? (
+          <VerdictBadge tone={verdict ? "accent" : "warm"}>
+            {verdict ? "Correct" : "Not quite"}
           </VerdictBadge>
         ) : undefined
       }
@@ -176,16 +214,16 @@ export function CostEstimateWidget({
             tabindex arrow-key contract contradicts what a screen reader
             announces. aria-pressed keeps native button keyboard behavior and
             the fieldset legend names the group. */}
-        <fieldset className="mt-4 m-0 border-0 p-0" disabled={committed}>
+        <fieldset ref={optionsRef} className="mt-4 m-0 border-0 p-0" disabled={locked}>
           <legend className="mb-1.5 text-[11px] text-caption">What does this run cost?</legend>
           <div className="flex flex-wrap gap-2">
             {truth.options.map((v, i) => (
               <button
                 key={i}
                 type="button"
-                aria-pressed={selected === i}
-                onClick={() => !committed && setSelected(i)}
-                disabled={committed}
+                aria-pressed={pick === i}
+                onClick={() => !locked && setSelected(i)}
+                disabled={locked}
                 className={`${OPTION_BASE} ${OPTION_SIZE} ${optionTone(i)}`}
               >
                 {fmtUsd(v)}
@@ -194,7 +232,7 @@ export function CostEstimateWidget({
           </div>
         </fieldset>
 
-        {!committed ? (
+        {!locked ? (
           <button
             type="button"
             onClick={commit}
@@ -240,7 +278,7 @@ export function CostEstimateWidget({
               </p>
             </div>
 
-            {hintText && !correct && (
+            {hintText && !verdict && (
               <p className="mt-3 text-sm leading-relaxed text-warm-dark">{hintText}</p>
             )}
           </>
@@ -266,7 +304,10 @@ export function CostEstimateWidget({
           {committed && scheduled !== null && (
             <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
           )}
+          {restored && <KeptAnswer answer={fmtUsd(truth.options[restored.pick[0]])} correct={restored.correct} />}
         </div>
+        {!locked && kept.due && !kept.answerSeen && <KeptDueNote />}
+        {locked && surface === "lesson" && <TryAgainButton onClick={tryAgain} />}
       </div>
     </WidgetCard>
   );
