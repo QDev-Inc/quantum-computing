@@ -300,7 +300,11 @@ Cinco hechos cubren toda la transposición. Tres son los aburridos que habrías 
 la resta sigue la regla de la suma por el mismo motivo:
 
 $$
-(A^T)^T = A, \quad (cA)^T = cA^T, \quad (A + B)^T = A^T + B^T
+\begin{aligned}
+(A^T)^T &= A \\
+(cA)^T &= cA^T \\
+(A + B)^T &= A^T + B^T
+\end{aligned}
 $$
 
 La regla del producto es la que atrapa a la gente, siempre:

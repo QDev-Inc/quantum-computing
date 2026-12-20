@@ -480,10 +480,13 @@ export function ScheduleNote({
   days,
   surface,
   assisted = false,
+  guessed = false,
 }: {
   days: number;
   surface?: "lesson" | "review";
   assisted?: boolean;
+  /** A correct commit the learner marked as a guess: graded "guess", and the note says so. */
+  guessed?: boolean;
 }) {
   const { t } = useLocale();
   const phrase = reviewDayPhrase(days, t);
@@ -491,10 +494,78 @@ export function ScheduleNote({
     <p className="mt-2 text-xs text-caption">
       {assisted
         ? t("reps.scheduleAssisted", { phrase })
-        : surface === "review"
+        : guessed
+          ? t("reps.scheduleGuessed", { phrase })
+          : surface === "review"
           ? t("reps.scheduleReviewed", { phrase })
           : t("reps.scheduleAdded", { phrase })}
     </p>
+  );
+}
+
+/**
+ * "Sure" or "Guessing", asked before a prediction with few enough options that
+ * a blind pick is often right (challenge-review's asksConfidence). A correct
+ * guess is scheduled as "guess" rather than "good" (Grade in review-schedule).
+ *
+ * Two aria-pressed buttons under a legend, the same shape the answer options
+ * use, and the same form for the chosen one: filled. It starts on "Sure", so
+ * a learner who ignores it is graded as before.
+ */
+export function ConfidenceToggle({
+  guessing,
+  onChange,
+  disabled,
+}: {
+  guessing: boolean;
+  onChange: (guessing: boolean) => void;
+  disabled: boolean;
+}) {
+  const { t } = useLocale();
+  const option = (value: boolean, label: string) => (
+    <button
+      type="button"
+      aria-pressed={guessing === value}
+      onClick={() => !disabled && onChange(value)}
+      disabled={disabled}
+      // Its own base, not OPTION_BASE: that one is mono, for basis states,
+      // and two same-layer font utilities resolve by stylesheet order.
+      className={`rounded-control border px-2.5 py-1 text-xs interactive focus-ring disabled:cursor-default ${
+        guessing === value ? OPTION_TONE.selected : OPTION_TONE.neutral
+      }`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <fieldset className="m-0 mt-4 border-0 p-0" disabled={disabled}>
+      <legend className="mb-1.5 text-[11px] text-caption">{t("reps.confidenceLegend")}</legend>
+      <div className="flex flex-wrap gap-2">
+        {option(false, t("reps.confidenceSure"))}
+        {option(true, t("reps.confidenceGuessing"))}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * The explanation under a committed prediction. It shows after every commit:
+ * a learner who was right, perhaps by luck, used to get the verdict and no
+ * reason. The heading and the rule carry the outcome (solid for right, dashed
+ * for wrong), as every verdict panel does.
+ */
+export function PredictionExplanation({ correct, children }: { correct: boolean; children: ReactNode }) {
+  const { t } = useLocale();
+  return (
+    <div
+      data-explanation={correct ? "right" : "wrong"}
+      className={`mt-3 rounded-control px-3.5 py-3 ${correct ? REVEAL_PANEL.accent : REVEAL_PANEL.warm}`}
+    >
+      <EyebrowLabel strong className="mb-1.5 block">
+        {correct ? t("reps.explainRight") : t("reps.explainWrong")}
+      </EyebrowLabel>
+      <p className="text-sm leading-relaxed text-(--text-body)">{children}</p>
+    </div>
   );
 }
 

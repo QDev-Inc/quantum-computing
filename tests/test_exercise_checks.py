@@ -44,7 +44,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import validate_runnable as vr  # noqa: E402
 
-from tests.conftest import notebook_group  # noqa: E402
+from tests.conftest import execute_notebook, notebook_group  # noqa: E402
 
 SOLUTIONS_DIR = Path(__file__).resolve().parent / "solutions"
 
@@ -275,7 +275,7 @@ def _execute(nb_path: Path, kernel: str, strict: bool, inject_solutions: bool):
         kernel_name=kernel,
         resources={"metadata": {"path": str(nb_path.parent)}},
     )
-    client.execute()
+    execute_notebook(client)
     return nb
 
 

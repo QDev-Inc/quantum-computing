@@ -139,13 +139,13 @@ repaso espaciado:
 ```
 
 No toda rotación es un medio giro limpio — detente a medias y *sesgas* la moneda en lugar de
-voltearla. $R_y(2.2143)$ arrastra la flecha más allá del ecuador, la mayor parte pero no todo el camino hacia
-$\ket{1}$. Comprométete con una predicción antes de que el simulador responda:
+voltearla. $R_y(2.2143)$ gira la flecha unos 127° desde $\ket{0}$, sin llegar a los 180° completos
+que alcanzan $\ket{1}$. Comprométete con una predicción antes de que el simulador responda:
 
 ```qpredict
 {
   "id": "found-ry-bias-1",
-  "prompt": "RY(2.2143) inclina la flecha más allá del ecuador. ¿Cuál resultado de medición individual es el más probable para este estado? Compromete tu predicción y luego revela.",
+  "prompt": "RY(2.2143) gira la flecha unos 127° desde |0⟩. ¿Cuál resultado de medición individual es el más probable para este estado? Compromete tu predicción y luego revela.",
   "program": "RY 0 2.2143",
   "mode": "top-outcome",
   "hint": "P(1) = sin²(θ/2), y aquí θ ≈ 2.2143 > π/2 — la flecha cruzó el ecuador, así que sin²(θ/2) = 0.8 y la mayoría de la amplitud se asienta en |1⟩. La trampa es pensar que cualquier cosa corta de un medio giro completo aún favorece |0⟩; el ecuador es el punto de inflexión, no el polo."
@@ -280,7 +280,12 @@ La bestia de carga es **CNOT** (controlled-NOT): voltea el cúbit objetivo si y 
 control es $\ket{1}$.
 
 $$
-\text{CNOT}\ket{00}=\ket{00},\quad \text{CNOT}\ket{01}=\ket{01},\quad \text{CNOT}\ket{10}=\ket{11},\quad \text{CNOT}\ket{11}=\ket{10}
+\begin{aligned}
+\text{CNOT}\ket{00} &= \ket{00} \\
+\text{CNOT}\ket{01} &= \ket{01} \\
+\text{CNOT}\ket{10} &= \ket{11} \\
+\text{CNOT}\ket{11} &= \ket{10}
+\end{aligned}
 $$
 
 CNOT junto con las puertas de un solo cúbit es **universal** — ese par puede aproximar cualquier

@@ -12,7 +12,7 @@
 
 import {
   type CardState,
-  type Rating,
+  type Grade,
   newCard,
   schedule,
   isDue,
@@ -137,7 +137,7 @@ export function getCardStateRaw(id: string): string | null {
  * persist. Returns the new state so the widget can show "next review in N days".
  * `nowMs` is injectable for deterministic tests; production callers omit it.
  */
-export function gradeCard(id: string, rating: Rating, nowMs: number = Date.now()): CardState {
+export function gradeCard(id: string, rating: Grade, nowMs: number = Date.now()): CardState {
   const today = epochDay(nowMs);
   const prev = getCardState(id) ?? newCard(today);
   const next = schedule(prev, rating, today);
@@ -157,7 +157,7 @@ export function gradeCard(id: string, rating: Rating, nowMs: number = Date.now()
  * schedule (otherwise repeated same-session re-checks would inflate the interval).
  * Returns the new CardState when it graded, or null when the solve was a no-op.
  */
-export function gradeCardIfDue(id: string, rating: Rating, nowMs: number = Date.now()): CardState | null {
+export function gradeCardIfDue(id: string, rating: Grade, nowMs: number = Date.now()): CardState | null {
   const existing = getCardState(id);
   if (existing !== null && !isDue(existing, epochDay(nowMs))) {
     // Re-practicing a not-yet-due card must not advance the schedule, but it is

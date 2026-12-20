@@ -3,7 +3,7 @@
 // objective grade to a review Rating is trivially unit-testable. The widget
 // (challenge.tsx) and the store (review-store.ts) supply the effects.
 
-import type { Rating } from "./review-schedule";
+import type { Grade, Rating } from "./review-schedule";
 import type { CardKind } from "./review-store";
 
 /**
@@ -74,10 +74,29 @@ export function challengeReviewAnswer(program: string): string {
  * correct — so ratingForSolve's retry model does not apply: a correct prediction
  * is "good", and a genuine miss is exactly an FSRS lapse ("again"). So is a
  * correct commit with the answer shown (`assisted`, as in ratingForSolve).
+ * `guessed`: the learner said they were guessing before they committed.
  */
-export function ratingForPrediction(correct: boolean, assisted = false): Rating {
+export function ratingForPrediction(correct: boolean, assisted = false, guessed = false): Grade {
   // A correct commit made with the answer shown on /review is not a recall.
-  return correct && !assisted ? "good" : "again";
+  if (!correct || assisted) return "again";
+  // A commit the learner marked as a guess. With two options a blind pick is
+  // right half the time, and "good" would push a card they could not explain
+  // days out. "guess" keeps it close without calling a right answer a lapse:
+  // it is "hard", and on a new card it is not the learning step either, since
+  // "hard" and "good" both mean one day there (see Grade in review-schedule).
+  return guessed ? "guess" : "good";
+}
+
+/**
+ * How few options make a single pick a plausible guess. Predictions with this
+ * many or fewer ask the learner whether they are sure (see ConfidenceToggle);
+ * past it, a blind pick is unlikely enough to take at face value.
+ */
+export const GUESSABLE_OPTIONS = 4;
+
+/** True when a prediction with `optionCount` options should ask for confidence. */
+export function asksConfidence(optionCount: number): boolean {
+  return optionCount >= 2 && optionCount <= GUESSABLE_OPTIONS;
 }
 
 // Which rating adapter each remaining kind uses, recorded once instead of in

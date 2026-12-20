@@ -304,7 +304,7 @@ su término de arista:
 
 Optimizadores habituales para ese bucle exterior: **COBYLA** y **Nelder–Mead** (sin gradiente, robustos al
 ruido), **SPSA** (dos evaluaciones por paso) y **Adam** (basado en gradiente vía la regla de
-desplazamiento de parámetros, que se enseña en la sección 04).
+desplazamiento de parámetros, que se enseña en [Aprendizaje automático cuántico](../04-quantum-ml/GUIDE.es.md)).
 
 ## Estimación de amplitud, y un control
 

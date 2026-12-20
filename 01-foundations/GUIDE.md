@@ -139,13 +139,13 @@ spaced review:
 ```
 
 Not every rotation is a clean half-turn — stop partway and you *bias* the coin instead of
-flipping it. $R_y(2.2143)$ drags the arrow past the equator, most but not all of the way to
-$\ket{1}$. Commit to a prediction before the simulator answers:
+flipping it. $R_y(2.2143)$ turns the arrow about 127° away from $\ket{0}$, short of the full
+180° that reaches $\ket{1}$. Commit to a prediction before the simulator answers:
 
 ```qpredict
 {
   "id": "found-ry-bias-1",
-  "prompt": "RY(2.2143) tips the arrow past the equator. Which single measurement outcome is most likely for this state? Commit your prediction, then reveal.",
+  "prompt": "RY(2.2143) turns the arrow about 127° away from |0⟩. Which single measurement outcome is most likely for this state? Commit your prediction, then reveal.",
   "program": "RY 0 2.2143",
   "mode": "top-outcome",
   "hint": "P(1) = sin²(θ/2), and here θ ≈ 2.2143 > π/2 — the arrow has crossed the equator, so sin²(θ/2) = 0.8 and the amplitude majority sits on |1⟩. The trap is thinking anything short of a full half-turn still favors |0⟩; the equator is the tipping point, not the pole."
@@ -280,7 +280,12 @@ The workhorse is **CNOT** (controlled-NOT): it flips the target qubit if and onl
 control is $\ket{1}$.
 
 $$
-\text{CNOT}\ket{00}=\ket{00},\quad \text{CNOT}\ket{01}=\ket{01},\quad \text{CNOT}\ket{10}=\ket{11},\quad \text{CNOT}\ket{11}=\ket{10}
+\begin{aligned}
+\text{CNOT}\ket{00} &= \ket{00} \\
+\text{CNOT}\ket{01} &= \ket{01} \\
+\text{CNOT}\ket{10} &= \ket{11} \\
+\text{CNOT}\ket{11} &= \ket{10}
+\end{aligned}
 $$
 
 CNOT together with the single-qubit gates is **universal** — that pair can approximate any

@@ -17,6 +17,18 @@
 
 export type Rating = "again" | "hard" | "good" | "easy";
 
+/**
+ * What a review can be graded as: one of the four ratings, or "guess", a
+ * correct answer the learner said they were guessing (see ConfidenceToggle).
+ *
+ * A guess is scheduled as "hard" with one difference. On a card's first review
+ * "hard" and "good" both mean one day, so "hard" alone would leave a guess and
+ * a sure answer on the same schedule from then on: tomorrow, then six days. A
+ * guess therefore does not count as the learning step. The card stays new, and
+ * its next correct review is the one-day step again.
+ */
+export type Grade = Rating | "guess";
+
 export interface CardState {
   /** Consecutive successful reviews (reset to 0 on a lapse). */
   reps: number;
@@ -97,9 +109,12 @@ function easeFor(difficulty: number): number {
  * Apply a review grade to a card and return its next state. Pure: same inputs
  * always yield the same output.
  */
-export function schedule(state: CardState, rating: Rating, todayEpochDay: number): CardState {
+export function schedule(state: CardState, grade: Grade, todayEpochDay: number): CardState {
+  const guess = grade === "guess";
+  const rating: Rating = guess ? "hard" : grade;
   const difficulty = clamp(state.difficulty + DIFFICULTY_DELTA[rating], MIN_DIFFICULTY, MAX_DIFFICULTY);
-  const reps = rating === "again" ? 0 : state.reps + 1;
+  // A guess on a new card is not the learning step (see Grade).
+  const reps = rating === "again" || (guess && state.reps === 0) ? 0 : state.reps + 1;
   const lapses = rating === "again" ? state.lapses + 1 : state.lapses;
 
   let interval: number;

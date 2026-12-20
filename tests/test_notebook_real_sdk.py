@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import notebook_group
+from tests.conftest import execute_notebook, notebook_group
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -76,7 +76,7 @@ def test_notebook_executes_under_real_sdk(rel_path: str, real_sdk_kernel: str):
         resources={"metadata": {"path": str(nb_path.parent)}},
     )
     try:
-        client.execute()
+        execute_notebook(client)
     except CellExecutionError as exc:
         pytest.fail(
             f"{rel_path} failed to execute under the REAL amazon-braket-sdk "

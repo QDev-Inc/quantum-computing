@@ -91,6 +91,43 @@ describe("gradePy — verdicts", () => {
     expect(r.message).toMatch(/name 'circuit' is not defined/);
   });
 
+  it("reads the learner's line out of the traceback, past the harness's own frames", async () => {
+    mockRunSerialized.mockRejectedValue(
+      new Error(
+        "Traceback (most recent call last):\n" +
+          '  File "/lib/python313.zip/_pyodide/_base.py", line 411, in run_async\n' +
+          "    coroutine = eval(self.code, globals, locals)\n" +
+          '  File "<exec>", line 28, in <module>\n' +
+          '  File "<exec>", line 15, in __grader_extract\n' +
+          '  File "<string>", line 3, in <module>\n' +
+          "AttributeError: 'Circuit' object has no attribute 'cx'\n",
+      ),
+    );
+    const r = await gradePy("circuit = Circuit().h(0)\n\ncircuit.cx(0, 1)", bellSpec);
+    expect(r.status).toBe("error");
+    expect(r.python).toMatchObject({
+      line: 3,
+      type: "AttributeError",
+      hint: { kind: "rename", from: "cx", to: "cnot" },
+    });
+    expect(r.python!.traceback).toContain("__grader_extract");
+  });
+
+  it("asks for a variable named circuit when the code ran and bound none", async () => {
+    // The harness returns a typed sentinel. It used to raise a NameError of
+    // its own, which reached the learner as "Your code raised: Traceback…"
+    // for code that raised nothing.
+    mockRunSerialized.mockResolvedValue(JSON.stringify({ __grader_error: "no-circuit" }));
+    const r = await gradePy("answer = 42", bellSpec);
+    expect(r).toEqual({
+      status: "error",
+      message: "Assign your circuit to a variable named circuit.",
+      reason: "no-circuit",
+    });
+    expect(lastProgram()).toContain("{'__grader_error': 'no-circuit'}");
+    expect(lastProgram()).not.toContain("raise NameError");
+  });
+
   it("shows a watchdog timeout message verbatim — never misattributed as a raised exception", async () => {
     mockRunSerialized.mockRejectedValue(
       new PythonTimeoutError("Execution stopped after 30 seconds, so the Python environment was reset.")

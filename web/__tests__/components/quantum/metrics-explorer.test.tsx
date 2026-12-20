@@ -31,6 +31,14 @@ describe("MetricsExplorer", () => {
     expect(screen.getByText("Live job metrics")).toBeInTheDocument();
   });
 
+  it("names the lesson its kernel comes from, as the sidebar does", () => {
+    // It said "module 05": the folder number, which the sidebar gives to
+    // Quantum ML.
+    const { container } = render(<MetricsExplorer source="" />);
+    expect(container).toHaveTextContent("the verified chemistry kernel (Quantum Chemistry & Biochemistry)");
+    expect(container.textContent).not.toMatch(/module 0\d/i);
+  });
+
   it("renders the header with a valid JSON source", () => {
     render(
       <MetricsExplorer source={JSON.stringify({ R: 0.74, threshold: -1.13 })} />
