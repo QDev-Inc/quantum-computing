@@ -13,4 +13,4 @@ export {
   localizePath,
   STATIC_TWIN_PATHS,
 } from "./routes";
-export { sectionTitle, sectionPitch } from "./section-title";
+export { sectionTitle, sectionShort, sectionPitch } from "./section-title";
