@@ -429,6 +429,9 @@ export const es: TranslationDict = {
     openOnGithub: "Abrir en GitHub",
     openOnGithubAria: "Abrir en GitHub: {{label}}",
     notebooksLargerScreen: "Los cuadernos se usan mejor en una pantalla más grande.",
+    notebooksInEnglish: "Los cuadernos están en inglés. Las explicaciones están en esta lección.",
+    notebookLanguageBadge: "EN",
+    notebookLanguageName: "En inglés",
     exercisesPassed: "Ejercicios superados: {{passed}} de {{total}}",
     exerciseResultsLag:
       "Los resultados de los ejercicios aparecen aquí cuando el laboratorio guarda tu cuaderno: cada dos minutos, o al instante con el botón de guardar del laboratorio o Ctrl+S (Cmd+S en Mac).",

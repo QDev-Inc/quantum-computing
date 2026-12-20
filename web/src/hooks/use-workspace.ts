@@ -8,6 +8,7 @@ import { getAllMeasurements } from "@/lib/skill-measure";
 import { getSections } from "@/lib/sections";
 import { epochDay } from "@/lib/review-schedule";
 import { readWorkspace, type WorkspaceModel } from "@/lib/workspace";
+import { useLocale } from "@/i18n";
 
 /**
  * The ONE external-store snapshot for /workspace, modelled exactly on
@@ -45,9 +46,12 @@ function snapshot(): string {
 /** The full workspace model, or null on the server / first paint (the inert shell). */
 export function useWorkspace(): WorkspaceModel | null {
   const snap = useSyncExternalStore(subscribe, snapshot, () => SERVER_SNAPSHOT);
+  // The model carries text (module titles, card kinds), so a change of
+  // language rebuilds it as a change of data does.
+  const { locale } = useLocale();
   return useMemo(() => {
     if (snap === SERVER_SNAPSHOT) return null;
     const today = Number(snap.split("|")[0]) || 0;
-    return readWorkspace(today);
-  }, [snap]);
+    return readWorkspace(today, locale);
+  }, [snap, locale]);
 }

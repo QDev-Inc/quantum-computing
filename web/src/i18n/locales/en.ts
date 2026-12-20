@@ -432,6 +432,11 @@ export const en: TranslationDict = {
     openOnGithub: "Open on GitHub",
     openOnGithubAria: "Open on GitHub: {{label}}",
     notebooksLargerScreen: "Notebooks are easiest on a larger screen.",
+    // Shown only where the interface language differs from the notebooks'
+    // (they are written in English), so an English reader never sees these.
+    notebooksInEnglish: "The notebooks are in English. The explanations are in this lesson.",
+    notebookLanguageBadge: "EN",
+    notebookLanguageName: "In English",
     // The notebook cards read what the lab has saved in this browser.
     exercisesPassed: "Exercises {{passed}} of {{total}} passed",
     exerciseResultsLag:

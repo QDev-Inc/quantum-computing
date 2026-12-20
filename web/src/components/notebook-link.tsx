@@ -19,6 +19,9 @@ interface NotebookLinkProps {
   status?: NotebookStatus;
 }
 
+/** The language every notebook is written in. */
+export const NOTEBOOK_LANGUAGE = "en";
+
 /**
  * One square per exercise, in order: filled once its check has passed, hollow
  * until then. The same two forms a read and an unread chapter use.
@@ -61,6 +64,9 @@ export function NotebookLink({
   status,
 }: NotebookLinkProps) {
   const { t, locale } = useLocale();
+  // The notebooks are written in English. A reader in another language is told
+  // so on the card, before the click; an English reader sees no badge.
+  const otherLanguage = locale !== NOTEBOOK_LANGUAGE;
   const githubHref = notebookLinkHref(sectionDir, filename, false);
   // Both the lab route and the label rule come from manifest.ts, which owns the
   // manifest-derived link helpers.
@@ -98,11 +104,19 @@ export function NotebookLink({
         <div className="min-w-0 flex-1">
           {/* The notebooks are written in English. Marking the title lets a
               Spanish screen reader pronounce it as English. */}
-          <p
-            className="text-sm font-medium text-(--ink) text-pretty break-words"
-            lang={locale === "es" ? "en" : undefined}
-          >
-            {name}
+          <p className="text-sm font-medium text-(--ink) text-pretty break-words">
+            <span lang={otherLanguage ? NOTEBOOK_LANGUAGE : undefined}>{name}</span>
+            {otherLanguage && (
+              // Text, not colour: the letters are the badge. A screen reader
+              // gets the phrase instead of two spelled-out letters.
+              <span
+                data-notebook-language={NOTEBOOK_LANGUAGE}
+                className="ml-2 inline-block rounded-chip border border-(--bd) px-1 align-[0.1em] font-mono text-[10px] font-normal leading-4 text-(--text-secondary)"
+              >
+                <span aria-hidden="true">{t("lesson.notebookLanguageBadge")}</span>
+                <span className="sr-only">{t("lesson.notebookLanguageName")}</span>
+              </span>
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
             <p className="max-w-full text-[11px] text-caption truncate font-mono">

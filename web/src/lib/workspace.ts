@@ -40,8 +40,9 @@ import {
 import { MASTERY_TIERS, CONSISTENCY_TIERS, nextUnearnedTier } from "./credentials";
 import { getAllMeasurements } from "./skill-measure";
 import { translate } from "@/i18n/translate";
+import { sectionTitle } from "@/i18n/section-title";
 import { readStoredLocale } from "@/i18n/storage";
-import type { TFunction } from "@/i18n/types";
+import type { Locale, TFunction } from "@/i18n/types";
 
 /** Below this many tracked cards the histogram is three thin bars and looks broken;
  *  Z1 shows an honest hairline list of intervals instead (which becomes the spectrum
@@ -206,7 +207,10 @@ export function resolveValve(input: {
  * external-store snapshot. activeDays is filtered to `d <= today` before the streak
  * kernel (the fast-clock guard both existing callers apply).
  */
-export function readWorkspace(today: number): WorkspaceModel {
+export function readWorkspace(
+  today: number,
+  locale: Locale = readStoredLocale(),
+): WorkspaceModel {
   // One scan of the card store: valid states + their content, id-aligned.
   const cards: { id: string; state: CardState; content: ReturnType<typeof getCardContent> }[] = [];
   for (const id of getAllCardIds()) {
@@ -240,7 +244,6 @@ export function readWorkspace(today: number): WorkspaceModel {
       raw && Object.hasOwn(KIND_LABELS, raw) ? (raw as CardKind) : "unknown";
     kindCounts[k] = (kindCounts[k] ?? 0) + 1;
   }
-  const locale = readStoredLocale();
   const t: TFunction = (key, values, count) => translate(locale, key, values, count);
   const dueKinds: DueKindRow[] = ([...Object.keys(KIND_LABELS), "unknown"] as (CardKind | "unknown")[])
     .filter((k) => (kindCounts[k] ?? 0) > 0)
@@ -264,7 +267,9 @@ export function readWorkspace(today: number): WorkspaceModel {
     return {
       slug: s.slug,
       dirName: s.dirName,
-      title: s.title,
+      // In the reader's language, so the map, the lab chips and the
+      // "Continue" button name a module the way the sidebar does.
+      title: sectionTitle(t, s.slug, s.title),
       index: s.index,
       notebookCount: s.notebookCount,
       runnableCount: runnable.length,

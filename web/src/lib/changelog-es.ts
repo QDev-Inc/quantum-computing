@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-notebooks-marked-english": {
+    title: "En español, las lecciones avisan de que los cuadernos están en inglés",
+    body: "Los cuadernos están escritos en inglés. Con el sitio en español, la lista de cuadernos al final de una lección ahora lo dice en una línea, y la tarjeta de cada cuaderno lleva una marca EN, para que lo sepas antes de abrir uno. La pestaña del navegador muestra el título de la lección en español, y el espacio de trabajo nombra cada módulo en español: en la lista del currículo, en el laboratorio y en el botón Continuar. Con el sitio en inglés no cambia nada.",
+  },
   "2026-12-20-exercise-results-on-the-lesson": {
     title: "Los resultados de los ejercicios se ven en las tarjetas de cuadernos de la lección",
     body: "Al final de una lección, la tarjeta de cada cuaderno que se ejecuta en el navegador muestra ahora los ejercicios del cuaderno como cuadrados, rellenos por cada comprobación superada en el laboratorio en este navegador. La lección lee la copia que guarda el laboratorio, así que un resultado aparece cuando el laboratorio guarda: cada dos minutos, o al instante con el botón de guardar del laboratorio o Ctrl+S. Si tu copia guardada se hizo a partir de una versión anterior de un cuaderno, la tarjeta lo dice y te explica cómo obtener la actual.",
