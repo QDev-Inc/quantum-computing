@@ -10,7 +10,7 @@ import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
 import { useLocale } from "@/i18n";
-import { PythonErrorView } from "./python-error-view";
+import { PythonErrorView, PythonTraceback } from "./python-error-view";
 import {
   BestGatesNote,
   CheckIcon,
@@ -314,6 +314,10 @@ export function Challenge({
             <BestGatesNote verb="Solved" gates={solvedGates} best={bestGates} />
           )}
         </div>
+
+        {/* A sibling of the status region, not a child: opening it must not
+            be announced as a change to the verdict (see PythonTraceback). */}
+        {result?.python && <PythonTraceback info={result.python} className="mt-2 px-3.5" />}
       </div>
     </div>
   );

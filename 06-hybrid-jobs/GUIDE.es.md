@@ -14,7 +14,7 @@ Al completar esta sección, podrás:
 
 ## Requisitos previos
 
-- Completado: 00 a 05 (todas las secciones anteriores)
+- Completado: todas las secciones anteriores
 - Credenciales de AWS con permisos de Braket e IAM (ejecuta `make deploy-infra`), solo para enviar un job real: cinco de los siete notebooks no necesitan cuenta de AWS
 - Comprensión de algoritmos variacionales (bucles de entrenamiento de VQE, QAOA, QML)
 

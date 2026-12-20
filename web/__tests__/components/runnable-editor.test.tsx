@@ -112,11 +112,42 @@ describe("RunnableEditor", () => {
     expect(details).not.toHaveAttribute("open");
     expect(details).toHaveTextContent("_pyodide/_base.py");
     // Outside the disclosure, no Pyodide frame is on the page.
-    const outside = document.querySelector("[data-python-error]")!.cloneNode(true) as HTMLElement;
-    outside.querySelector("details")!.remove();
-    expect(outside).not.toHaveTextContent("_pyodide");
+    const view = document.querySelector("[data-python-error]")!;
+    expect(view).not.toHaveTextContent("_pyodide");
     // The caret keeps its column.
-    expect(outside.querySelector("pre")!.textContent).toBe("print('a'\n     ^");
+    expect(view.querySelector("pre")!.textContent).toBe("print('a'\n     ^");
+    // The disclosure is a sibling of the live region, not inside it: an
+    // atomic role="status" is read again in full when anything in it changes.
+    const status = view.closest('[role="status"]')!;
+    expect(status).not.toBeNull();
+    expect(details.closest('[role="status"], [aria-live]')).toBeNull();
+    expect(status).not.toHaveTextContent("_pyodide");
+  });
+
+  it("names the nearest caller only, however deep the call", async () => {
+    // "Called from line 8, 5." read as a list with no order.
+    const traceback =
+      'Traceback (most recent call last):\n  File "<exec>", line 8, in <module>\n' +
+      '  File "<exec>", line 5, in g\n  File "<exec>", line 2, in f\nZeroDivisionError: division by zero\n';
+    mockRunPython.mockResolvedValue({ output: "", error: traceback, python: parsePythonError(traceback, "<exec>") });
+    render(<RunnableEditor source="x" />);
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText("Line 2: ZeroDivisionError: division by zero")).toBeInTheDocument();
+    expect(screen.getByText("Called from line 5.")).toBeInTheDocument();
+    expect(document.querySelector("[data-python-error]")).not.toHaveTextContent("line 8");
+  });
+
+  it("drops the traceback disclosure when the next run succeeds", async () => {
+    const traceback =
+      'Traceback (most recent call last):\n  File "<exec>", line 1, in <module>\nValueError: no\n';
+    mockRunPython.mockResolvedValueOnce({ output: "", error: traceback, python: parsePythonError(traceback, "<exec>") });
+    render(<RunnableEditor source="x" />);
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText("Show full traceback")).toBeInTheDocument();
+    mockRunPython.mockResolvedValueOnce({ output: "fine\n" });
+    fireEvent.click(screen.getByRole("button", { name: /run/i }));
+    expect(await screen.findByText(/fine/)).toBeInTheDocument();
+    expect(screen.queryByText("Show full traceback")).not.toBeInTheDocument();
   });
 
   it("names the Braket gate when the code used the Qiskit one", async () => {

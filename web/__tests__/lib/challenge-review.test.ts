@@ -94,10 +94,12 @@ describe("challenge-review adapter", () => {
       expect(ratingForPrediction(false)).toBe("again");
     });
 
-    it("maps a correct commit marked as a guess to hard", () => {
+    it("maps a correct commit marked as a guess to guess", () => {
       // Half of all blind picks on a two-option prediction are right; "good"
-      // would schedule a card the learner could not explain days out.
-      expect(ratingForPrediction(true, false, true)).toBe("hard");
+      // would schedule a card the learner could not explain days out. Not
+      // "hard": on a first review that is the same one day as "good", with
+      // the same six days after it (see Grade in review-schedule).
+      expect(ratingForPrediction(true, false, true)).toBe("guess");
     });
 
     it("a guess changes nothing about a miss or a peeked commit", () => {

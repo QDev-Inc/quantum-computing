@@ -7,8 +7,8 @@ import { exceptionText, type PythonErrorInfo } from "@/lib/python-error";
 /**
  * A Python failure, laid out for the person who wrote the code: the line of
  * theirs that failed and the exception first, the offending source under a
- * syntax error, a Braket name where they reached for a Qiskit one, and the
- * interpreter's whole traceback behind a native disclosure.
+ * syntax error and a Braket name where they reached for a Qiskit one. The
+ * interpreter's whole traceback is PythonTraceback, below.
  *
  * Shared by the runnable cell and the Python challenge, which used to print
  * the raw traceback: a dozen frames of Pyodide's own files (and, in a
@@ -24,9 +24,13 @@ export function PythonErrorView({ info }: { info: PythonErrorInfo }) {
   const error = exceptionText(info);
   const lead =
     info.line === null ? error : t("python.errorAtLine", { line: info.line, error });
+  const caller = info.calledFrom.at(-1);
   const hint =
     info.hint?.kind === "rename"
-      ? t("python.braketName", { from: info.hint.from, to: info.hint.to })
+      ? t(info.hint.angleLast ? "python.braketNameAngleLast" : "python.braketName", {
+          from: info.hint.from,
+          to: info.hint.to,
+        })
       : info.hint?.kind === "module"
         ? t("python.notQiskit")
         : null;
@@ -41,25 +45,43 @@ export function PythonErrorView({ info }: { info: PythonErrorInfo }) {
           {info.context}
         </pre>
       )}
-      {info.calledFrom.length > 0 && (
+      {caller !== undefined && (
+        // The nearest caller only. A chain of them ("line 8, 5") read as a
+        // list with no order, and a recursion would list hundreds; the
+        // traceback has every frame.
         <p className="m-0 mt-1 font-sans text-sm text-(--text-secondary)">
-          {t("python.calledFrom", { lines: info.calledFrom.join(", ") })}
+          {t("python.calledFrom", { line: caller })}
         </p>
       )}
       {hint && <p className="m-0 mt-2 font-sans text-sm text-(--text-primary)">{hint}</p>}
-      <details className="mt-2">
-        <summary className="w-fit cursor-pointer rounded-control font-sans text-xs text-(--text-secondary) focus-ring">
-          {t("python.showTraceback")}
-        </summary>
-        <pre
-          tabIndex={0}
-          role="region"
-          aria-label={t("python.traceback")}
-          className="m-0 mt-2 max-h-64 overflow-auto whitespace-pre rounded-control text-(--text-secondary) focus-ring"
-        >
-          {info.traceback}
-        </pre>
-      </details>
     </div>
+  );
+}
+
+/**
+ * The interpreter's whole traceback, behind a native disclosure.
+ *
+ * Its own component because it must sit OUTSIDE the host's live region. Both
+ * hosts announce the error from a role="status", which is polite and atomic:
+ * any change inside it is read again in full. Opened inside that region, the
+ * disclosure queued the lead line, the hint and every Pyodide frame for
+ * speech. Render it as a sibling of the region.
+ */
+export function PythonTraceback({ info, className = "" }: { info: PythonErrorInfo; className?: string }) {
+  const { t } = useLocale();
+  return (
+    <details data-python-traceback className={`font-mono text-[13px] leading-relaxed ${className}`}>
+      <summary className="w-fit cursor-pointer rounded-control font-sans text-xs text-(--text-secondary) focus-ring">
+        {t("python.showTraceback")}
+      </summary>
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={t("python.traceback")}
+        className="m-0 mt-2 max-h-64 overflow-auto whitespace-pre rounded-control text-(--text-secondary) focus-ring"
+      >
+        {info.traceback}
+      </pre>
+    </details>
   );
 }

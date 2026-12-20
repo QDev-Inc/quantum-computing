@@ -51,6 +51,39 @@ describe("guides refer to sections by name", () => {
     expect(NUMBERED.test("la sección 4")).toBe(false);
   });
 
+  // A folder name as plain text is the same wrong number, and the renderer
+  // cannot help: it names a folder written as a code span or as a link, and
+  // leaves prose alone. 05-quantum-chemistry listed its prerequisites as
+  // "01-foundations, 02-hardware, 03-algorithms", which the sidebar calls
+  // 02, 03 and 04. A longer path (`02-hardware/scripts/`) names a folder and
+  // means it, and a fenced block is a command to type.
+  const bareFolderNames = (markdown: string): string[] => {
+    const prose = markdown
+      .replace(/```[\s\S]*?```/g, "")
+      .replace(/`[^`\n]*`/g, "")
+      .replace(/\[[^\]]*\]\([^)\s]*\)/g, "");
+    return getManifestSections()
+      .map((s) => s.dirName)
+      .filter((dirName) => new RegExp(`(?<![\\w/.-])${dirName}(?![\\w/-])`).test(prose));
+  };
+
+  it.each(cases)("%s has no section folder name as plain text", (_name, { file }) => {
+    expect(bareFolderNames(fs.readFileSync(file, "utf8"))).toEqual([]);
+  });
+
+  it("catches a bare folder name and allows the forms the renderer names", () => {
+    expect(bareFolderNames("- Completed: 01-foundations, 02-hardware")).toEqual([
+      "01-foundations",
+      "02-hardware",
+    ]);
+    expect(bareFolderNames("- Completado: 03-algorithms (especialmente QPE)")).toEqual(["03-algorithms"]);
+    expect(bareFolderNames("- Completed: `01-foundations`")).toEqual([]);
+    expect(bareFolderNames("See [01-foundations](../01-foundations/GUIDE.md).")).toEqual([]);
+    expect(bareFolderNames("Run `python 02-hardware/scripts/device_status.py`.")).toEqual([]);
+    expect(bareFolderNames("The scripts are in 02-hardware/scripts/.")).toEqual([]);
+    expect(bareFolderNames("```bash\njupyter lab 01-foundations\n```")).toEqual([]);
+  });
+
   // Where a guide writes a section's name into a link itself, it has to be
   // the name the site uses, or the prose and the sidebar disagree again.
   it.each(cases)("%s names a linked section as the sidebar does", (_name, { file, name }) => {

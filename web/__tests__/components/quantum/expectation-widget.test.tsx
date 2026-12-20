@@ -67,7 +67,7 @@ describe("ExpectationWidget", () => {
     expect(panel).toHaveTextContent("What happened");
   });
 
-  it("asks Sure or Guessing, and schedules a correct guess hard", () => {
+  it("asks Sure or Guessing, and schedules a correct guess as a guess", () => {
     // Four options, three of them named misconceptions: a blind pick is right
     // one time in four.
     render(<ExpectationWidget source={zOnPlus} />);
@@ -76,9 +76,10 @@ describe("ExpectationWidget", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guessing" }));
     fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
     expect(getCardState(cardIdFor("expect", "t-expect"))).toEqual(
-      schedule(newCard(today()), "hard", today()),
+      schedule(newCard(today()), "guess", today()),
     );
-    expect(screen.getByText(/You marked this as a guess/)).toBeInTheDocument();
+    expect(getCardState(cardIdFor("expect", "t-expect"))!.reps).toBe(0);
+    expect(screen.getByText(/You marked this as a guess, so this card will come back more often/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Guessing" })).toBeDisabled();
   });
 

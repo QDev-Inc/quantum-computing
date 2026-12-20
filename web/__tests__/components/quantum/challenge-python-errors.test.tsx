@@ -60,17 +60,53 @@ describe("a Python challenge's errors", () => {
     expect(screen.getByText("cx is the Qiskit name. Braket calls it cnot.")).toBeInTheDocument();
 
     const view = document.querySelector("[data-python-error]")!;
-    const details = view.querySelector("details")!;
+    const details = document.querySelector("details[data-python-traceback]")!;
     expect(details).not.toHaveAttribute("open");
     // The trace is whole, line breaks and all, inside the disclosure…
     expect(details.querySelector("pre")!.textContent).toBe(TRACEBACK.trimEnd());
     expect(details.querySelector("pre")!.className).toContain("whitespace-pre");
     // …and nowhere else.
-    const outside = view.cloneNode(true) as HTMLElement;
-    outside.querySelector("details")!.remove();
-    expect(outside).not.toHaveTextContent("__grader_extract");
-    expect(outside).not.toHaveTextContent("_pyodide");
+    expect(view).not.toHaveTextContent("__grader_extract");
+    expect(view).not.toHaveTextContent("_pyodide");
     expect(screen.queryByText(/Your code raised/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the traceback out of the live region that announces the verdict", async () => {
+    // role="status" is polite and atomic: a change anywhere inside it is read
+    // again in full. Opened in there, the disclosure queued every Pyodide and
+    // harness frame for speech.
+    mockGradePy.mockResolvedValue({
+      status: "error",
+      message: `Your code raised: ${TRACEBACK}`,
+      python: parsePythonError(TRACEBACK, "<string>"),
+    });
+    render(<Challenge source={py} />);
+    await check();
+    const status = document.querySelector("[data-python-error]")!.closest('[role="status"]')!;
+    expect(status).not.toBeNull();
+    const details = document.querySelector("details[data-python-traceback]") as HTMLDetailsElement;
+    expect(details.closest('[role="status"], [aria-live]')).toBeNull();
+    expect(status.querySelector("details")).toBeNull();
+    const before = status.textContent;
+    details.open = true;
+    expect(status.textContent).toBe(before);
+    expect(status).not.toHaveTextContent("__grader_extract");
+  });
+
+  it("gives the argument order with a rename that moves the angle", async () => {
+    const tb = TRACEBACK.replace(/'cx'/g, "'cp'");
+    mockGradePy.mockResolvedValue({
+      status: "error",
+      message: `Your code raised: ${tb}`,
+      python: parsePythonError(tb, "<string>"),
+    });
+    render(<Challenge source={py} />);
+    await check();
+    expect(
+      screen.getByText(
+        "cp is the Qiskit name. Braket calls it cphaseshift and takes the angle last, after the qubits.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says to name the circuit when the code ran and bound nothing to circuit", async () => {

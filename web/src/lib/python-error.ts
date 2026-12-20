@@ -22,13 +22,25 @@ export type LearnerFile = "<exec>" | "<string>";
 
 /** A Qiskit name the code reached for, and what to write here instead. */
 export type BraketHint =
-  | { kind: "rename"; from: string; to: string }
+  | {
+      kind: "rename";
+      from: string;
+      to: string;
+      /**
+       * The Braket gate takes its angle after the qubits, where Qiskit takes
+       * it first. Renaming the call alone would raise a second error.
+       */
+      angleLast: boolean;
+    }
   | { kind: "module" };
 
 export interface PythonErrorInfo {
   /** 1-based line of the learner's source where it failed; null when no frame is theirs. */
   line: number | null;
-  /** Lines of the learner's own code the failing line was called from, outermost first. */
+  /**
+   * Lines of the learner's own code the failing line was called from,
+   * outermost first, so the last is the call that reached the failing line.
+   */
   calledFrom: number[];
   /** The exception class as Python printed it: "NameError". */
   type: string;
@@ -42,6 +54,10 @@ export interface PythonErrorInfo {
 }
 
 const TRACEBACK_HEAD = "Traceback (most recent call last):";
+// An ExceptionGroup prints its traceback as a box: this head, then every
+// line behind "  | ", then one boxed section per sub-exception.
+const GROUP_HEAD = `  + Exception Group ${TRACEBACK_HEAD}`;
+const GROUP_PREFIX = "  | ";
 const FRAME = /^ {2}File "([^"]*)", line (\d+)(?:, in (.+))?$/;
 // `Type: message`, `pkg.Type: message` or a bare `Type`.
 const EXCEPTION = /^([A-Za-z_][\w.]*)(?::\s?([\s\S]*))?$/;
@@ -50,7 +66,8 @@ const EXCEPTION = /^([A-Za-z_][\w.]*)(?::\s?([\s\S]*))?$/;
  * Method and class names carried over from Qiskit, mapped to what this
  * runtime answers to. Only names qcsim implements are offered (qcsim/API.md):
  * pointing a learner at a second missing attribute would be worse than
- * saying nothing.
+ * saying nothing. For the same reason a gate whose arguments also move is
+ * listed in ANGLE_LAST, and its hint says so.
  */
 export const QISKIT_TO_BRAKET: Readonly<Record<string, string>> = {
   cx: "cnot",
@@ -62,20 +79,62 @@ export const QISKIT_TO_BRAKET: Readonly<Record<string, string>> = {
   QuantumCircuit: "Circuit",
 };
 
+/**
+ * Renames where the angle moves too: Qiskit writes `cp(theta, control, target)`
+ * and `rzz(theta, q1, q2)`, Braket `cphaseshift(control, target, angle)` and
+ * `zz(q1, q2, angle)`.
+ */
+export const ANGLE_LAST: ReadonlySet<string> = new Set(["cp", "rzz"]);
+
 function braketHint(type: string, message: string): BraketHint | null {
   if (type === "ModuleNotFoundError" || type === "ImportError") {
     return /No module named 'qiskit[\w.]*'/.test(message) ? { kind: "module" } : null;
   }
+  // Only a missing attribute of a Circuit (an instance, or the class itself)
+  // is a gate name. `id` is in the map, and `task.id` is real Braket that
+  // qcsim does not implement: its AttributeError is not a Qiskit habit.
   const name =
     type === "AttributeError"
-      ? /has no attribute '(\w+)'/.exec(message)?.[1]
+      ? /^(?:'Circuit' object|type object 'Circuit') has no attribute '(\w+)'/.exec(message)?.[1]
       : type === "NameError"
         ? /name '(\w+)' is not defined/.exec(message)?.[1]
         : undefined;
   if (!name || !Object.hasOwn(QISKIT_TO_BRAKET, name)) return null;
   // A NameError for `cx` is a variable the learner forgot, not a gate.
   if (type === "NameError" && name !== "QuantumCircuit") return null;
-  return { kind: "rename", from: name, to: QISKIT_TO_BRAKET[name] };
+  return { kind: "rename", from: name, to: QISKIT_TO_BRAKET[name], angleLast: ANGLE_LAST.has(name) };
+}
+
+/**
+ * The lines under the traceback that ended the run, without its head line.
+ * An exception raised while handling another prints both tracebacks, and the
+ * last is the one that counts. Null when the text holds no traceback.
+ */
+function tracebackBody(raw: string): string[] | null {
+  const all = raw.replace(/\s+$/, "").split("\n");
+  let head = -1;
+  let group = false;
+  for (let i = 0; i < all.length; i++) {
+    if (all[i] === GROUP_HEAD) {
+      head = i;
+      group = true;
+    } else if (all[i].endsWith(TRACEBACK_HEAD) && !/^\s/.test(all[i])) {
+      // Column 0 only: an indented head belongs to a sub-exception's box.
+      head = i;
+      group = false;
+    }
+  }
+  if (head === -1) return null;
+  const body = all.slice(head + 1);
+  if (!group) return body;
+  // Unbox the group's own traceback. The sub-exceptions' sections start at
+  // the first line that is not behind the bar; the full traceback keeps them.
+  const unboxed: string[] = [];
+  for (const line of body) {
+    if (!line.startsWith(GROUP_PREFIX)) break;
+    unboxed.push(line.slice(GROUP_PREFIX.length));
+  }
+  return unboxed;
 }
 
 /** Drop the indent every line shares, so the caret still sits under its column. */
@@ -89,11 +148,8 @@ function dedent(lines: string[]): string {
  * notice, a boot failure), which the caller shows as written.
  */
 export function parsePythonError(raw: string, learnerFile: LearnerFile): PythonErrorInfo | null {
-  // An exception raised while handling another prints both tracebacks; the
-  // last is the one that ended the run.
-  const start = raw.lastIndexOf(TRACEBACK_HEAD);
-  if (start === -1) return null;
-  const lines = raw.slice(start).replace(/\s+$/, "").split("\n").slice(1);
+  const lines = tracebackBody(raw);
+  if (!lines) return null;
 
   // Frames are `  File …` lines, each followed by more deeply indented source
   // and caret lines. The exception starts at the first line back at column 0.

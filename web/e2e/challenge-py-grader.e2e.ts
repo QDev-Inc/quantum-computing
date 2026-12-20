@@ -111,11 +111,18 @@ test("tier:py challenge: real Pyodide grades solve/wrong/error, fully same-origi
   await check.click();
   await expect(verdict).toContainText("Line 3: AttributeError", { timeout: 60_000 });
   await expect(verdict).toContainText("cx is the Qiskit name. Braket calls it cnot.");
-  const trace = verdict.locator("details");
+  // The disclosure is a sibling of the status region, not inside it: the
+  // region is atomic, so opening a disclosure in there would have the whole
+  // traceback read out as a change to the verdict.
+  await expect(verdict.locator("details")).toHaveCount(0);
+  const trace = page.locator("details[data-python-traceback]");
   await expect(trace).not.toHaveAttribute("open", /.*/);
   await expect(trace.locator("pre")).toBeHidden();
+  const announced = await verdict.innerText();
   await trace.locator("summary").click();
   await expect(trace.locator("pre")).toContainText("__grader_extract");
+  expect(await verdict.innerText()).toBe(announced);
+  await expect(verdict).not.toContainText("__grader_extract");
 
   // Exactly ONE interpreter boot across all four checks — the premise that
   // makes step 3 a real fresh-namespace proof rather than a virgin-boot alias.

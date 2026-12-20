@@ -350,7 +350,7 @@ export function ScheduleNote({
   days: number;
   surface?: "lesson" | "review";
   assisted?: boolean;
-  /** A correct commit the learner marked as a guess: graded "hard", and the note says so. */
+  /** A correct commit the learner marked as a guess: graded "guess", and the note says so. */
   guessed?: boolean;
 }) {
   const { t } = useLocale();
@@ -371,7 +371,7 @@ export function ScheduleNote({
 /**
  * "Sure" or "Guessing", asked before a prediction with few enough options that
  * a blind pick is often right (challenge-review's asksConfidence). A correct
- * guess is scheduled "hard" rather than "good".
+ * guess is scheduled as "guess" rather than "good" (Grade in review-schedule).
  *
  * Two aria-pressed buttons under a legend, the same shape the answer options
  * use, and the same form for the chosen one: filled. It starts on "Sure", so

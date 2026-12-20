@@ -14,7 +14,7 @@ After completing this section, you will be able to:
 
 ## Prerequisites
 
-- Completed: 00 through 05 (all previous sections)
+- Completed: every earlier section
 - AWS credentials with Braket and IAM permissions (run `make deploy-infra`), only to submit a real job: five of the seven notebooks need no AWS account
 - Understanding of variational algorithms (VQE, QAOA, QML training loops)
 

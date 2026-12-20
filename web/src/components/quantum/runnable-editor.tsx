@@ -13,7 +13,7 @@ import {
 } from "@/lib/pyodide-runtime";
 import { useScrollRegion } from "@/hooks/use-scroll-region";
 import { useLocale } from "@/i18n";
-import { PythonErrorView } from "./python-error-view";
+import { PythonErrorView, PythonTraceback } from "./python-error-view";
 import {
   cardShell,
   EyebrowLabel,
@@ -186,9 +186,8 @@ export function RunnableEditor({ source }: { source: string }) {
               : "sr-only"
           }
         >
-          {/* A <div>, not the <pre> it was: a failed run now holds a
-              disclosure, which a <pre> may not contain. The printed output
-              keeps its own <pre> inside. */}
+          {/* A <div>, not the <pre> it was: a failed run lays its error out
+              in paragraphs. The printed output keeps its own <pre> inside. */}
           <div role="status" aria-live="polite" className="font-mono text-[13px] leading-relaxed">
             {phase === "running" ? (
               <span className="text-caption">{notice}</span>
@@ -196,6 +195,11 @@ export function RunnableEditor({ source }: { source: string }) {
               <Output result={result} />
             ) : null}
           </div>
+          {/* Outside the live region, so opening it is not announced as a
+              change to the result (see PythonTraceback). */}
+          {phase === "error" && result?.python && (
+            <PythonTraceback info={result.python} className="mt-2" />
+          )}
         </div>
       </div>
     </div>
