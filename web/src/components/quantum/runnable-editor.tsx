@@ -12,6 +12,8 @@ import {
   PY_SLOW_NOTICE_MS,
 } from "@/lib/pyodide-runtime";
 import { useScrollRegion } from "@/hooks/use-scroll-region";
+import { useLocale } from "@/i18n";
+import { PythonErrorView, PythonTraceback } from "./python-error-view";
 import {
   cardShell,
   EyebrowLabel,
@@ -25,6 +27,7 @@ import {
  * stdout/errors stream into the output panel. No backend, no login.
  */
 export function RunnableEditor({ source }: { source: string }) {
+  const { t } = useLocale();
   const [code, setCode] = useState(source);
   const [result, setResult] = useState<RunResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -168,8 +171,10 @@ export function RunnableEditor({ source }: { source: string }) {
         {showOutput && (
           <div className="flex items-center gap-2 bg-(--field) px-4 pt-3 sm:px-5">
             <StatusDot phase={phase} />
-            <span className="eyebrow eyebrow-mut">
-              Output
+            {/* The heading names the outcome. A failed run used to sit under
+                "Output" too, told apart only by the tone of the dot. */}
+            <span className={phase === "error" ? "eyebrow eyebrow-warm" : "eyebrow eyebrow-mut"}>
+              {phase === "error" ? t("python.errorHeading") : t("python.outputHeading")}
             </span>
           </div>
         )}
@@ -181,17 +186,20 @@ export function RunnableEditor({ source }: { source: string }) {
               : "sr-only"
           }
         >
-          <pre
-            role="status"
-            aria-live="polite"
-            className="font-mono text-[13px] leading-relaxed"
-          >
+          {/* A <div>, not the <pre> it was: a failed run lays its error out
+              in paragraphs. The printed output keeps its own <pre> inside. */}
+          <div role="status" aria-live="polite" className="font-mono text-[13px] leading-relaxed">
             {phase === "running" ? (
               <span className="text-caption">{notice}</span>
             ) : result ? (
               <Output result={result} />
             ) : null}
-          </pre>
+          </div>
+          {/* Outside the live region, so opening it is not announced as a
+              change to the result (see PythonTraceback). */}
+          {phase === "error" && result?.python && (
+            <PythonTraceback info={result.python} className="mt-2" />
+          )}
         </div>
       </div>
     </div>
@@ -202,17 +210,22 @@ function Output({ result }: { result: RunResult }) {
   if (result.error) {
     return (
       <>
-        {result.output && (
-          <span className="text-(--mut)">{result.output}</span>
+        {/* What the code printed before it failed stays above the error. */}
+        {result.output && <pre className="m-0 mb-2 text-(--mut)">{result.output}</pre>}
+        {result.python ? (
+          <PythonErrorView info={result.python} />
+        ) : (
+          // Not a traceback (a watchdog stop, a boot failure): the message is
+          // already written for the learner.
+          <pre className="m-0 whitespace-pre-wrap text-warm-dark">{result.error}</pre>
         )}
-        <span className="text-warm-dark">{result.error}</span>
       </>
     );
   }
   if (!result.output) {
     return <span className="text-caption">(no output)</span>;
   }
-  return <span className="text-(--ink)">{result.output}</span>;
+  return <pre className="m-0 text-(--ink)">{result.output}</pre>;
 }
 
 function StatusDot({ phase }: { phase: "running" | "ok" | "error" }) {

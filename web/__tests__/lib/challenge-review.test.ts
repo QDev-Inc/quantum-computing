@@ -4,6 +4,7 @@ import {
   ratingForSolve,
   challengeReviewAnswer,
   ratingForPrediction,
+  asksConfidence,
 } from "@/lib/challenge-review";
 import { KIND_LABELS, type CardKind } from "@/lib/review-store";
 
@@ -93,10 +94,30 @@ describe("challenge-review adapter", () => {
       expect(ratingForPrediction(false)).toBe("again");
     });
 
+    it("maps a correct commit marked as a guess to guess", () => {
+      // Half of all blind picks on a two-option prediction are right; "good"
+      // would schedule a card the learner could not explain days out. Not
+      // "hard": on a first review that is the same one day as "good", with
+      // the same six days after it (see Grade in review-schedule).
+      expect(ratingForPrediction(true, false, true)).toBe("guess");
+    });
+
+    it("a guess changes nothing about a miss or a peeked commit", () => {
+      expect(ratingForPrediction(false, false, true)).toBe("again");
+      expect(ratingForPrediction(true, true, true)).toBe("again");
+    });
+
     it("maps a commit made with the answer shown to again, right or wrong", () => {
       expect(ratingForPrediction(true, true)).toBe("again");
       expect(ratingForPrediction(false, true)).toBe("again");
     });
   });
 
+  describe("asksConfidence", () => {
+    it("asks on two to four options and not past that", () => {
+      expect([1, 2, 3, 4, 5, 8, 16].map(asksConfidence)).toEqual([
+        false, true, true, true, false, false, false,
+      ]);
+    });
+  });
 });

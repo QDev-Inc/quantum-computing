@@ -10,7 +10,7 @@ import {
   pauliString,
   fmtExpectation,
 } from "@/lib/expectation-grade";
-import { cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
+import { asksConfidence, cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
 import { gradeCardIfDue, getCardState, setCardContent } from "@/lib/review-store";
 import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
@@ -18,6 +18,8 @@ import { usePersistentSolved } from "./use-persistent-solved";
 import {
   CheckIcon,
   Chip,
+  ConfidenceToggle,
+  PredictionExplanation,
   ErrorCard,
   EyebrowLabel,
   OPTION_BASE,
@@ -83,6 +85,9 @@ export function ExpectationWidget({
   const [scheduled, setScheduled] = useState<number | null>(null);
   // Whether that grade was made after the answer was shown (see review-peek).
   const [gradedAssisted, setGradedAssisted] = useState(false);
+  // "Sure" or "Guessing", asked only where a blind pick is often right.
+  const [guessing, setGuessing] = useState(false);
+  const [gradedGuess, setGradedGuess] = useState(false);
   // One persistent live region announces the verdict: swapping text in a
   // mounted region is reliably announced, mounting a new region is not. Focus
   // moves here when the commit unmounts the focused Lock button.
@@ -114,6 +119,7 @@ export function ExpectationWidget({
     .filter(Boolean);
   const label = observableLabel(truth.factors);
   const bareLabel = pauliString(truth.factors); // a shot measures the OPERATOR, not ⟨…⟩
+  const confidence = asksConfidence(truth.options.length);
 
   const commit = () => {
     if (committed || selected === null) return;
@@ -122,11 +128,14 @@ export function ExpectationWidget({
     setCommitted(true);
     // Read before grading: grading moves the due window the mark belongs to.
     const assisted = wasPeeked(cardId);
-    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted));
+    const guessed = confidence && guessing;
+    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted, guessed));
     if (graded) {
       setScheduled(nextIntervalDays(graded));
       // A miss is "again" on its own merits; only blame the peek for a hit.
       setGradedAssisted(assisted && isCorrect);
+      // Likewise the guess: it only changed the grade of a correct commit.
+      setGradedGuess(guessed && isCorrect && !assisted);
     }
     if (isCorrect) markSolved();
   };
@@ -186,6 +195,10 @@ export function ExpectationWidget({
           </div>
         </fieldset>
 
+        {confidence && (
+          <ConfidenceToggle guessing={guessing} onChange={setGuessing} disabled={committed} />
+        )}
+
         {!committed ? (
           <button
             type="button"
@@ -217,9 +230,9 @@ export function ExpectationWidget({
               </p>
             </div>
 
-            {spec.hint && !correct && (
-              <p className="mt-3 text-sm leading-relaxed text-warm-dark">{spec.hint}</p>
-            )}
+            {/* After every commit, right or wrong: a correct pick deserves
+                its reason as much as a miss does. */}
+            {spec.hint && <PredictionExplanation correct={correct}>{spec.hint}</PredictionExplanation>}
           </>
         )}
 
@@ -241,7 +254,12 @@ export function ExpectationWidget({
             </p>
           )}
           {committed && scheduled !== null && (
-            <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
+            <ScheduleNote
+              days={scheduled}
+              surface={surface}
+              assisted={gradedAssisted}
+              guessed={gradedGuess}
+            />
           )}
         </div>
       </div>

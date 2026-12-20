@@ -6,6 +6,7 @@
 // watchdog timeout surfaces its learner-facing reset message via `error`.
 
 import { getPyodide, runSerialized, PY_BOOT_FAILURE_PREFIX } from "./pyodide-runtime";
+import { parsePythonError, type PythonErrorInfo } from "./python-error";
 
 /**
  * The outcome of one run. `error` is the ONLY success discriminant: it is
@@ -20,6 +21,12 @@ export interface RunResult {
   output: string;
   /** Present when the run failed; the learner-facing message. */
   error?: string;
+  /**
+   * The same failure read as a Python traceback: the learner's line, the
+   * exception and the whole trace. Absent when the failure is not a traceback
+   * (a watchdog stop, a boot failure), whose `error` is already the message.
+   */
+  python?: PythonErrorInfo;
 }
 
 export async function runPython(code: string): Promise<RunResult> {
@@ -37,6 +44,9 @@ export async function runPython(code: string): Promise<RunResult> {
     await runSerialized(py, code, (text) => chunks.push(text));
     return { output: chunks.join("") };
   } catch (e) {
-    return { output: chunks.join(""), error: (e as Error).message };
+    const error = (e as Error).message;
+    // A cell's source is compiled by Pyodide itself, so its frames are "<exec>".
+    const python = parsePythonError(error, "<exec>");
+    return { output: chunks.join(""), error, ...(python ? { python } : {}) };
   }
 }

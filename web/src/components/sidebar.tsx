@@ -62,7 +62,10 @@ function SidebarItem({
       >
         {complete ? <CheckBadge /> : String(section.index).padStart(2, "0")}
       </span>
-      <span className="min-w-0 flex-1 truncate">{title}</span>
+      {/* The whole title, wrapped, not one line cut short: "Prerequisites:
+          From Zero to…" and "Production Hybrid Quantum-Cl…" lost the words
+          that tell two rows apart. The longest title here runs to three lines. */}
+      <span className="min-w-0 flex-1 leading-snug">{title}</span>
       {complete && <span className="sr-only">{t("sidebar.completed")}</span>}
       {partway && (
         <span
