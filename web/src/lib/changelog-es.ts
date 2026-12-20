@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-lab-notebooks-set-themselves-up": {
+    title: "Los notebooks del laboratorio se preparan solos y enlazan a la lección",
+    body: "Cada notebook del laboratorio se abre ahora con un enlace a su lección y una nota breve sobre cómo ejecutarlo, y su primera celda de código instala por sí misma el simulador del curso. Tras reiniciar el kernel, una comprobación de ejercicio carga lo que necesita y te pide ejecutar el notebook desde el principio, donde antes se detenía con un error. Abrir un notebook ya no guarda en tu navegador una copia que oculta las correcciones posteriores, y si tienes una copia guardada antigua, al borrarla en el explorador de archivos del laboratorio vuelve la versión actual.",
+  },
   "2026-12-19-hybrid-instance-prices": {
     title: "Un solo conjunto de precios de instancia en Hybrid Jobs",
     body: "Todos los notebooks de Hybrid Jobs toman ahora los precios de instancia clásica de la lección. Dos notebooks más enlazan a ella en lugar de dar su propio rango, y el estimador de costes del notebook de producción indica que su tarifa por hora es el precio que la lección da para esa instancia.",

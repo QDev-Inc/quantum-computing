@@ -30,8 +30,8 @@ async function runAllCells(page: Page, notebookPath: string): Promise<void> {
   await page.goto(nbUrl(notebookPath));
   await page.locator(".jp-Notebook").first().waitFor({ state: "visible", timeout: 120_000 });
   // Running cells auto-starts the single Pyodide kernel (no kernel-select dialog); the
-  // injected bootstrap cell installs qcsim from the local wheel before the notebook's
-  // own cells import braket.*. "^Run$" so it doesn't match the "Run All Cells" submenu
+  // bootstrap at the top of the first code cell installs qcsim from the local wheel
+  // before the notebook's own cells import braket.*. "^Run$" so it doesn't match the "Run All Cells" submenu
   // hover; "^Run All Cells$" so it doesn't match "Restart Kernel and Run All Cells…".
   await page.locator(".lm-MenuBar-itemLabel", { hasText: /^Run$/ }).click();
   await page.locator(".lm-Menu-itemLabel", { hasText: /^Run All Cells$/ }).click();
@@ -128,6 +128,51 @@ test("06 checkpointing: a simulated hybrid job fails, a second one resumes, full
     outputs(page).filter({ hasText: "ran iterations 11 to 19" }).first()
   ).toBeVisible({ timeout: 60_000 });
   // The failed job's traceback stays in job.logs(); nothing in the notebook raised.
+  await expect(outputs(page).filter({ hasText: "Traceback" })).toHaveCount(0);
+
+  assertSameOrigin(external, "lab");
+});
+
+test("staged copy: opening saves nothing, a check survives a fresh kernel, the lesson link works", async ({
+  page,
+  baseURL,
+  context,
+}) => {
+  test.setTimeout(420_000);
+
+  // web/jupyterlite-build/prepare_notebooks.py rewrites each staged notebook for the
+  // browser. These are the three things a learner meets first.
+  const { external } = instrument(page, baseURL, "lab");
+  await page.goto(nbUrl("01-foundations/notebooks/01-first-circuit.ipynb"));
+  await page.locator(".jp-Notebook").first().waitFor({ state: "visible", timeout: 120_000 });
+
+  // 1. An untouched notebook stays clean once the kernel has started. Its kernelspec
+  //    is the Pyodide kernel's own, so the kernel has nothing to rewrite, and autosave
+  //    never stores a private copy that would hide later corrections to the notebook.
+  await expect(page.locator(".jp-StatusBar-TextItem", { hasText: /Python \(Pyodide\) \| Idle/ })).toBeVisible({
+    timeout: 180_000,
+  });
+  await page.waitForTimeout(15_000);
+  await expect(page.locator(".lm-TabBar-tab.jp-mod-dirty")).toHaveCount(0);
+
+  // 2. The orientation cell's link opens the lesson on THIS origin, not production's
+  //    (finalize_lab.py's click-time script), in a new tab.
+  const link = page.locator(".jp-RenderedMarkdown a", { hasText: "Back to the lesson" }).first();
+  const [lesson] = await Promise.all([context.waitForEvent("page"), link.click()]);
+  await expect(lesson).toHaveURL(new URL("/learn/01-foundations", baseURL).href);
+  await lesson.close();
+
+  // 3. A check cell run first, on a fresh kernel, loads the course itself and says
+  //    to run from the top. Before, this was `No module named 'lib'`.
+  const check = page.locator(".jp-Notebook .jp-CodeCell", { hasText: "# Check Exercise 1" }).first();
+  await check.scrollIntoViewIfNeeded();
+  await check.locator(".jp-InputArea-editor").click();
+  await page.keyboard.press("Shift+Enter");
+  await expect(
+    check.locator(".jp-OutputArea-output", { hasText: "Run the notebook from the top first" })
+  ).toBeVisible({ timeout: 150_000 });
+  // The guard defines no exercise name, so the check cannot pass on a fresh kernel.
+  await expect(check.locator(".jp-OutputArea-output", { hasText: "not attempted yet" })).toBeVisible();
   await expect(outputs(page).filter({ hasText: "Traceback" })).toHaveCount(0);
 
   assertSameOrigin(external, "lab");

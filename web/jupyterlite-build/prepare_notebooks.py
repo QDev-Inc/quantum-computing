@@ -1,89 +1,412 @@
-"""Inject a Pyodide bootstrap cell into every notebook staged for JupyterLite.
+"""Turn the staged notebooks into the browser copies the lab serves.
 
-The cell is a no-op when the notebook is opened under real Python (the
-``if "pyodide" in sys.modules`` guard short-circuits before the ``await``
-runs). In Pyodide it installs the qcsim wheel and triggers qcsim's
-braket.* alias registration so the notebook's ``from braket.circuits
-import Circuit`` works without modification.
+Runs from ``web/jupyterlite-build/`` after build.sh has staged the curriculum
+under ``files/`` and before ``jupyter lite build``. It changes only those staged
+copies. The source notebooks keep working, unchanged, on a learner's own machine
+and on GitHub.
 
-Run from ``web/jupyterlite-build/`` *before* ``jupyter lite build``.
+What each staged notebook gets, and why:
+
+1. **The bootstrap goes in the first code cell, in view.** It used to be a
+   separate hidden cell above the H1, labelled "no-op under real Python", so a
+   learner who started at the visible "# Setup" cell got
+   ``No module named 'braket'``. Now the setup cell installs the course
+   simulator itself, under a comment that says what it does.
+2. **Every "# Check Exercise" cell can recover from a kernel restart.** A
+   restart is the only way out of a runaway cell in the lab (Interrupt does
+   nothing without cross-origin isolation), and it used to leave the next check
+   cell failing with ``No module named 'lib'`` at the moment a correct answer
+   should have been confirmed. The guard reloads the course library when this
+   kernel has not loaded it yet, and says to run the notebook from the top. It
+   defines no exercise name, so it cannot make an unsolved exercise pass: the
+   check that follows reports "not attempted yet".
+3. **"Requires: pip install ..." comments say where they apply.** Nobody can
+   pip install in a browser tab.
+4. **Links to the lesson open the lesson.** ``../GUIDE.md`` is not staged, so
+   in the lab it was a dead link. Lesson links become absolute URLs on the
+   site (``<origin>/learn/<section>``). They must be absolute: JupyterLab treats
+   a root-relative ``/learn/...`` as a path inside the lab's own files. Links to
+   other repo files that are not staged go to GitHub. ``assert_links_staged``
+   then fails the build if any relative link still points at nothing.
+5. **An orientation cell under the H1**: which lesson this belongs to, where it
+   sits in the lesson, how to run a cell, what to do when one runs forever, and
+   how to get the course version back after saving changes.
+6. **The kernelspec the browser kernel writes.** The repo's notebooks say
+   ``python3``; the Pyodide kernel rewrites that to its own spec on open, which
+   marks an untouched notebook as changed, and autosave then stores a private
+   copy in the browser that hides every later correction to the notebook.
+   Writing the kernel's own values here keeps an untouched notebook clean.
+
+The origin baked into lesson links is the canonical site (``SITE_URL`` in
+``web/src/lib/site.ts``). A lab served anywhere else (an Amplify preview, a
+local build) sends those links to its own origin at click time; finalize_lab.py
+adds that and asserts it.
 """
 
 from __future__ import annotations
 
 import json
+import posixpath
+import re
 import sys
+from importlib import metadata
 from pathlib import Path
 
-BOOTSTRAP_MARKER = "Auto-injected Pyodide bootstrap"
-BOOTSTRAP_SOURCE = """\
-# Auto-injected Pyodide bootstrap (no-op under real Python).
-import sys
-if "pyodide" in sys.modules:
+import nbformat
+
+DEFAULT_FILES_ROOT = Path("files")
+DEFAULT_MANIFEST = Path("../src/lib/content-manifest.json")
+DEFAULT_SITE_TS = Path("../src/lib/site.ts")
+
+# ---------------------------------------------------------------- kernel metadata
+
+#: What jupyterlite-pyodide-kernel writes into a notebook it opens, observed
+#: against this exact version (the kernelspec from the extension's registration,
+#: language_info from the kernel's kernel_info reply). If the staged notebook
+#: already carries these, opening it changes nothing and it stays clean.
+KERNEL_PACKAGE = "jupyterlite-pyodide-kernel"
+KERNEL_PACKAGE_VERSION = "0.7.0"
+PYODIDE_KERNELSPEC = {"display_name": "Python (Pyodide)", "language": "python", "name": "python"}
+PYODIDE_LANGUAGE_INFO = {
+    "codemirror_mode": {"name": "python", "version": 3},
+    "file_extension": ".py",
+    "mimetype": "text/x-python",
+    "name": "python",
+    "nbconvert_exporter": "python",
+    "pygments_lexer": "ipython3",
+    "version": "3.8",
+}
+
+# ---------------------------------------------------------------- bootstrap code
+
+BOOTSTRAP_MARKER = "In the browser: installs the course simulator"
+
+#: The lines that load the course in a browser kernel. Idempotent: a kernel that
+#: already imported qcsim skips all of it, so Run All never pays for it twice.
+_LOAD_COURSE = """\
     import piplite
     await piplite.install("qcsim")
-    import qcsim  # registers braket.* aliases in sys.modules
-    # Make `from lib...` resolvable against the staged curriculum library.
-    # JupyterLite typically mounts contents at /drive/; we add a couple of
-    # plausible roots so the import works regardless of kernel version.
-    for _p in ("/drive", "/home/pyodide", "/files"):
-        if _p not in sys.path:
-            sys.path.insert(0, _p)
+    import qcsim  # lets the `from braket...` imports use the course simulator
+    sys.path[:0] = [p for p in ("/drive",) if p not in sys.path]  # finds the course's lib/
 """
 
+BOOTSTRAP_SOURCE = (
+    "# In the browser: installs the course simulator (skipped on your own machine)\n"
+    "import sys\n"
+    'if "pyodide" in sys.modules and "qcsim" not in sys.modules:\n' + _LOAD_COURSE
+)
 
-def inject_bootstrap(notebook_path: Path) -> bool:
-    with notebook_path.open("r", encoding="utf-8") as fh:
-        nb = json.load(fh)
+RESTART_HINT = "Run the notebook from the top first (Run > Run All Cells)."
+CHECK_GUARD_MARKER = "In the browser: loads the course after a kernel restart"
+CHECK_GUARD_SOURCE = (
+    f"# {CHECK_GUARD_MARKER} (skipped on your own machine)\n"
+    "import sys\n"
+    'if "pyodide" in sys.modules and "qcsim" not in sys.modules:\n'
+    '    print("The cells above have not run since the kernel started.")\n'
+    f'    print("{RESTART_HINT}")\n' + _LOAD_COURSE
+)
 
-    cells = nb.get("cells") or []
-    if cells:
-        first = cells[0]
-        if isinstance(first.get("source"), list):
-            first_source = "".join(first["source"])
+CHECK_CELL_RE = re.compile(r"^\s*# Check Exercise\b")
+
+# ---------------------------------------------------------------- install comments
+
+#: "# Requires: pip install ..." and "# Requires the ..." in code comments. In
+#: the browser nothing gets installed by hand, so they say where they apply.
+_REQUIRES_RULES = [
+    (
+        re.compile(r"^(\s*)# Requires: (pip install\b)", re.M),
+        r"\1# On your own machine, install first: \2",
+    ),
+    (re.compile(r"^(\s*)# Requires (the\b)", re.M), r"\1# On your own machine, this needs \2"),
+]
+STALE_REQUIRES_RE = re.compile(r"^\s*# Requires(?::| the\b)", re.M)
+
+# ---------------------------------------------------------------- links
+
+#: Link targets in rendered markdown: inline links and images, reference
+#: definitions, and HTML href/src attributes. Group "t" is the target.
+_LINK_RES = [
+    re.compile(r"(?P<pre>\]\()(?P<t>[^)\s]+)(?P<post>(?:\s+\"[^\"]*\")?\))"),
+    re.compile(r"(?P<pre>^[ \t]*\[[^\]]+\]:[ \t]*)(?P<t>\S+)(?P<post>)", re.M),
+    re.compile(r"(?P<pre>\b(?:href|src)=\")(?P<t>[^\"]+)(?P<post>\")"),
+]
+_ABSOLUTE_RE = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|#)")
+
+
+def is_relative(target: str) -> bool:
+    return not _ABSOLUTE_RE.match(target)
+
+
+def link_targets(markdown: str) -> list[str]:
+    return [m.group("t") for rx in _LINK_RES for m in rx.finditer(markdown)]
+
+
+def rewrite_links(markdown: str, rewrite) -> str:
+    """Apply ``rewrite(target) -> target`` to every relative link target."""
+
+    def sub(m: re.Match) -> str:
+        target = m.group("t")
+        new = rewrite(target) if is_relative(target) else target
+        return f"{m.group('pre')}{new}{m.group('post')}"
+
+    for rx in _LINK_RES:
+        markdown = rx.sub(sub, markdown)
+    return markdown
+
+
+def resolve(nb_rel_dir: str, target: str) -> str | None:
+    """A relative target as a path from the curriculum root, or None if it escapes it."""
+    path = target.split("#", 1)[0].split("?", 1)[0]
+    joined = posixpath.normpath(posixpath.join(nb_rel_dir, path))
+    if joined == ".." or joined.startswith("../"):
+        return None
+    return joined
+
+
+# ---------------------------------------------------------------- site facts
+
+
+def read_site_url(site_ts: Path = DEFAULT_SITE_TS) -> str:
+    """SITE_URL from web/src/lib/site.ts, the one place the site's origin is written."""
+    match = re.search(r'SITE_URL\s*=\s*"([^"]+)"', site_ts.read_text(encoding="utf-8"))
+    if not match:
+        raise SystemExit(f"  ERROR: could not parse SITE_URL from {site_ts}")
+    return match.group(1).rstrip("/")
+
+
+def lesson_url(origin: str, section: str) -> str:
+    return f"{origin}/learn/{section}"
+
+
+class Curriculum:
+    """What the staging needs from the content manifest."""
+
+    def __init__(self, manifest: dict, origin: str):
+        self.origin = origin.rstrip("/")
+        self.repo_url = manifest.get("repoUrl", "").rstrip("/")
+        self.sections = {s["dirName"]: s for s in manifest["sections"]}
+
+    def position(self, section: str, filename: str) -> tuple[int, int, bool] | None:
+        """(N, M, runnable) for a notebook listed in the manifest, else None."""
+        sec = self.sections.get(section)
+        if not sec:
+            return None
+        names = [n["filename"] for n in sec["notebooks"]]
+        if filename not in names:
+            return None
+        entry = sec["notebooks"][names.index(filename)]
+        return names.index(filename) + 1, len(names), bool(entry.get("runnable"))
+
+
+# ---------------------------------------------------------------- the cells
+
+
+def orientation_source(title: str, url: str, n: int, m: int, runnable: bool) -> str:
+    lines = [
+        f"Part of **{title}** · notebook {n} of {m} · [Back to the lesson]({url})",
+        "",
+        "Click a code cell and press **Shift+Enter** to run it, and run the cells from the top. "
+        "If a cell runs forever, use **Kernel > Restart Kernel and Run All Cells**.",
+    ]
+    if not runnable:
+        lines += [
+            "",
+            "This notebook does not run in the browser. You can read it here. "
+            "To run it, use your own machine and install what the first code cell names.",
+        ]
+    lines += [
+        "",
+        "Your changes are saved in this browser. To get the course version back, close this "
+        "notebook, then right-click it in the file browser and choose **Delete**. "
+        "The course version takes its place.",
+    ]
+    return "\n".join(lines)
+
+
+def _is_prepared(nb) -> bool:
+    return any(BOOTSTRAP_MARKER in c.source for c in nb.cells if c.cell_type == "code")
+
+
+def _merge_bootstrap(nb) -> None:
+    code = [c for c in nb.cells if c.cell_type == "code"]
+    if not code:
+        nb.cells.insert(0, nbformat.v4.new_code_cell(BOOTSTRAP_SOURCE, id="ql-bootstrap"))
+        return
+    first = code[0]
+    head = first.source.lstrip().splitlines()[0] if first.source.strip() else ""
+    # A cell magic must be a cell's first line and __future__ imports must come
+    # first in the module, so neither can sit below the bootstrap.
+    if head.startswith("%%") or head.startswith("from __future__"):
+        raise SystemExit(
+            f"  ERROR: first code cell starts with {head!r}; the bootstrap cannot go above it"
+        )
+    first.source = BOOTSTRAP_SOURCE + "\n" + first.source
+
+
+def _guard_check_cells(nb) -> int:
+    guarded = 0
+    for cell in nb.cells:
+        if cell.cell_type != "code" or not CHECK_CELL_RE.match(cell.source):
+            continue
+        header, _, rest = cell.source.lstrip().partition("\n")
+        cell.source = f"{header}\n{CHECK_GUARD_SOURCE}\n{rest}"
+        guarded += 1
+    return guarded
+
+
+def _rewrite_requires(nb) -> None:
+    for cell in nb.cells:
+        if cell.cell_type == "code":
+            for rx, repl in _REQUIRES_RULES:
+                cell.source = rx.sub(repl, cell.source)
+
+
+def _rewrite_links(nb, nb_rel_dir: str, files_root: Path, cur: Curriculum) -> None:
+    def rewrite(target: str) -> str:
+        path = resolve(nb_rel_dir, target)
+        if path is None:
+            return target
+        parts = path.split("/")
+        if parts[0] in cur.sections and (
+            len(parts) == 1 or (len(parts) == 2 and parts[1] in ("GUIDE.md", "GUIDE.es.md", ""))
+        ):
+            return lesson_url(cur.origin, parts[0])
+        if (files_root / path).exists():
+            return target  # staged beside it: the lab opens it
+        if cur.repo_url:
+            return f"{cur.repo_url}/blob/main/{path}"
+        return target
+
+    for cell in nb.cells:
+        if cell.cell_type == "markdown":
+            cell.source = rewrite_links(cell.source, rewrite)
+
+
+def _insert_orientation(nb, section: str, filename: str, cur: Curriculum) -> bool:
+    pos = cur.position(section, filename)
+    if pos is None:
+        return False
+    n, m, runnable = pos
+    title = cur.sections[section]["title"]
+    cell = nbformat.v4.new_markdown_cell(
+        orientation_source(title, lesson_url(cur.origin, section), n, m, runnable),
+        id="ql-orientation",
+    )
+    first = nb.cells[0] if nb.cells else None
+    lines = first.source.split("\n") if first is not None and first.cell_type == "markdown" else []
+    h1_at = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
+    if h1_at is not None:
+        # The H1 and anything above it (a "<!-- browser-runnable -->" marker).
+        h1 = "\n".join(lines[: h1_at + 1])
+        rest = "\n".join(lines[h1_at + 1 :]).lstrip("\n")
+        if rest:
+            # Under the H1 itself, not under the whole intro: split the cell.
+            # The intro keeps the original cell id; the title gets a new one.
+            first.source = rest
+            nb.cells[0:0] = [nbformat.v4.new_markdown_cell(h1, id="ql-title"), cell]
         else:
-            first_source = first.get("source", "")
-        if BOOTSTRAP_MARKER in first_source:
-            return False
-
-    cell = {
-        "cell_type": "code",
-        "execution_count": None,
-        # source_hidden collapses the INPUT only: the cell still runs first and
-        # "Run All Cells" is unchanged, but the notebook now opens on its own H1
-        # instead of on build-tooling boilerplate about a package the learner has
-        # never heard of. JupyterLab's own collapse mechanism, already in the
-        # shipped lab bundle — no new dependency. The tag stays as the machine-
-        # readable marker; the source text is untouched so the BOOTSTRAP_MARKER
-        # idempotency check above still recognises an already-injected cell.
-        "metadata": {"tags": ["pyodide-bootstrap"], "jupyter": {"source_hidden": True}},
-        "outputs": [],
-        "source": BOOTSTRAP_SOURCE.splitlines(keepends=True),
-    }
-    cells.insert(0, cell)
-    nb["cells"] = cells
-
-    with notebook_path.open("w", encoding="utf-8") as fh:
-        json.dump(nb, fh, indent=1)
+            nb.cells.insert(1, cell)
+    else:
+        nb.cells.insert(0, cell)
     return True
 
 
-def main() -> int:
-    root = Path("files")
-    if not root.exists():
-        print("error: files/ does not exist (run from web/jupyterlite-build)", file=sys.stderr)
+def prepare_notebook(nb_path: Path, files_root: Path, cur: Curriculum) -> bool:
+    """Make one staged notebook into its browser copy. False if it already is one."""
+    nb = nbformat.read(nb_path, as_version=4)
+    if _is_prepared(nb):
+        return False
+    rel = nb_path.relative_to(files_root).as_posix()
+    section = rel.split("/", 1)[0]
+    nb_rel_dir = posixpath.dirname(rel)
+
+    _rewrite_links(nb, nb_rel_dir, files_root, cur)
+    _rewrite_requires(nb)
+    _guard_check_cells(nb)
+    _merge_bootstrap(nb)
+    _insert_orientation(nb, section, nb_path.name, cur)
+    nb.metadata["kernelspec"] = dict(PYODIDE_KERNELSPEC)
+    nb.metadata["language_info"] = json.loads(json.dumps(PYODIDE_LANGUAGE_INFO))
+
+    nbformat.validate(nb)
+    nbformat.write(nb, nb_path)
+    return True
+
+
+# ---------------------------------------------------------------- build guards
+
+
+def dangling_links(files_root: Path) -> list[str]:
+    """Every relative link in a staged notebook that points at nothing staged."""
+    problems = []
+    for nb_path in sorted(files_root.rglob("*.ipynb")):
+        rel_dir = posixpath.dirname(nb_path.relative_to(files_root).as_posix())
+        nb = nbformat.read(nb_path, as_version=4)
+        for cell in nb.cells:
+            if cell.cell_type != "markdown":
+                continue
+            for target in link_targets(cell.source):
+                if not is_relative(target):
+                    continue
+                path = resolve(rel_dir, target)
+                if path is None or not (files_root / path).exists():
+                    problems.append(f"{nb_path.relative_to(files_root)}: {target}")
+    return problems
+
+
+def assert_links_staged(files_root: Path) -> None:
+    problems = dangling_links(files_root)
+    if problems:
+        detail = "\n".join(f"    {p}" for p in problems)
+        raise SystemExit(
+            "  ERROR: staged notebooks link to files the lab does not serve:\n"
+            f"{detail}\n"
+            "  Stage the file, or teach prepare_notebooks._rewrite_links where it lives."
+        )
+
+
+def assert_kernel_version() -> None:
+    """The kernel metadata above was observed against one kernel version; hold it to that."""
+    try:
+        installed = metadata.version(KERNEL_PACKAGE)
+    except metadata.PackageNotFoundError:
+        return
+    if installed != KERNEL_PACKAGE_VERSION:
+        raise SystemExit(
+            f"  ERROR: {KERNEL_PACKAGE} is {installed}, but the staged kernelspec and "
+            f"language_info were taken from {KERNEL_PACKAGE_VERSION}.\n"
+            "  Open an untouched notebook in the built lab, read the kernelspec and "
+            "language_info the kernel writes, and update PYODIDE_KERNELSPEC, "
+            "PYODIDE_LANGUAGE_INFO and KERNEL_PACKAGE_VERSION in prepare_notebooks.py. "
+            "If they no longer match, every notebook a learner opens gets saved as a "
+            "private copy that hides later corrections."
+        )
+
+
+def main(argv: list[str]) -> int:
+    files_root = Path(argv[0]) if argv else DEFAULT_FILES_ROOT
+    if not files_root.exists():
+        print(
+            f"error: {files_root}/ does not exist (run from web/jupyterlite-build)", file=sys.stderr
+        )
         return 1
-    injected = 0
-    skipped = 0
-    for nb_path in sorted(root.rglob("*.ipynb")):
-        if inject_bootstrap(nb_path):
-            injected += 1
+    assert_kernel_version()
+    manifest = json.loads(DEFAULT_MANIFEST.read_text(encoding="utf-8"))
+    cur = Curriculum(manifest, read_site_url())
+
+    prepared = skipped = 0
+    for nb_path in sorted(files_root.rglob("*.ipynb")):
+        if prepare_notebook(nb_path, files_root, cur):
+            prepared += 1
             print(f"  + {nb_path}")
         else:
             skipped += 1
-    print(f"Injected: {injected}, already-bootstrapped: {skipped}")
+    print(f"Prepared: {prepared}, already prepared: {skipped}")
+
+    assert_links_staged(files_root)
+    print("  OK: every relative link in a staged notebook points at a staged file")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

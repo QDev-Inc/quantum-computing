@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-lab-notebooks-set-themselves-up",
+    shipped: "2026-12-20",
+    kind: "fixed",
+    title: "Notebooks in the lab set themselves up and link back to the lesson",
+    body: "Each notebook in the lab now opens with a link back to its lesson and a short note on how to run it, and its first code cell installs the course simulator itself. After a kernel restart, an exercise check loads what it needs and tells you to run the notebook from the top, where it used to stop with an error. Opening a notebook no longer saves a copy in your browser that hides later corrections, and if you have an older saved copy, deleting it in the lab's file browser brings back the current version.",
+  },
+  {
     id: "2026-12-19-hybrid-instance-prices",
     shipped: "2026-12-19",
     kind: "fixed",
