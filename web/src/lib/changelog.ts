@@ -52,6 +52,15 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-readable-errors-named-sections",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "Python errors you can read, explanations after every prediction, and lessons called by name",
+    body: "A Python error in a lesson now starts with your own line and the error, as in \"Line 2: NameError\", with the full traceback one click below it. If you type a Qiskit gate name such as cx, the error gives Braket's name for it. After you lock in a prediction you always see the explanation, and a prediction with four options or fewer asks whether you are sure or guessing, so a lucky guess comes back for review sooner. Lessons now refer to each other by name, with a link, where they used folder numbers that did not match the sidebar, and the sidebar shows each title in full. On a phone, the CNOT table in Foundations is four short rows, and a wide equation can be scrolled from the keyboard.",
+    href: "/learn/01-foundations",
+    section: "01-foundations",
+  },
+  {
     id: "2026-12-20-lih-depth-check",
     shipped: "2026-12-20",
     kind: "fixed",

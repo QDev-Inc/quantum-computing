@@ -47,6 +47,26 @@ describe("runPython", () => {
     expect(result.error).toMatch(/NameError/);
   });
 
+  it("reads a traceback into the learner's line and the exception", async () => {
+    const traceback =
+      "Traceback (most recent call last):\n" +
+      '  File "/lib/python313.zip/_pyodide/_base.py", line 411, in run_async\n' +
+      "    coroutine = eval(self.code, globals, locals)\n" +
+      '  File "<exec>", line 2, in <module>\n' +
+      "NameError: name 'x' is not defined\n";
+    mockRunSerialized.mockRejectedValue(new Error(traceback));
+    const result = await runPython("a = 1\nprint(x)");
+    expect(result.error).toBe(traceback);
+    expect(result.python).toMatchObject({ line: 2, type: "NameError", message: "name 'x' is not defined" });
+  });
+
+  it("leaves a failure that is not a traceback as its message alone", async () => {
+    mockRunSerialized.mockRejectedValue(new Error("Execution stopped after 30 seconds."));
+    const result = await runPython("while True: pass");
+    expect(result.python).toBeUndefined();
+    expect(result.error).toBe("Execution stopped after 30 seconds.");
+  });
+
   it("preserves any output printed before an exception", async () => {
     mockRunSerialized.mockImplementation(async (_py, _code, onOutput) => {
       onOutput("partial\n");

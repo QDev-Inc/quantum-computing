@@ -10,6 +10,7 @@ import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
 import { useLocale } from "@/i18n";
+import { PythonErrorView } from "./python-error-view";
 import {
   BestGatesNote,
   CheckIcon,
@@ -282,7 +283,18 @@ export function Challenge({
               <EyebrowLabel strong className="mb-2 block">
                 {VERDICT_LABEL[result.status]}
               </EyebrowLabel>
-              {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
+              {result.reason === "empty" ? (
+                t("reps.emptyProgram")
+              ) : result.reason === "no-circuit" ? (
+                t("python.noCircuit")
+              ) : result.python ? (
+                <PythonErrorView info={result.python} />
+              ) : (
+                // Whitespace-preserving: a grader message can be several lines
+                // (a watchdog notice, a traceback this could not read), and as
+                // plain prose they ran together into one paragraph.
+                <span className="whitespace-pre-wrap">{result.message}</span>
+              )}
             </div>
           )}
 

@@ -38,19 +38,23 @@ import {
 
 const WRONG_BUT_VALID = "from braket.circuits import Circuit\ncircuit = Circuit().x(0)";
 const NO_CIRCUIT_BOUND = "answer = 42";
+const NO_CIRCUIT_COPY = "Assign your circuit to a variable named circuit.";
+// Qiskit's name for CNOT, on the third line of the submission.
+const RAISES_ON_LINE_3 =
+  "from braket.circuits import Circuit\ncircuit = Circuit().h(0)\ncircuit.cx(0, 1)";
 
 test("tier:py challenge: real Pyodide grades solve/wrong/error, fully same-origin", async ({
   page,
   baseURL,
 }) => {
-  // Three sequential grades on one boot declare more waiting (15 + 150 + 60 +
-  // 60) than the config's per-test cap allows, so a late failure would surface
-  // as "Test timeout exceeded" rather than as the expectation that broke.
-  test.setTimeout(300_000);
+  // Four sequential grades on one boot declare more waiting (15 + 150 + 60 +
+  // 60 + 60) than the config's per-test cap allows, so a late failure would
+  // surface as "Test timeout exceeded" rather than as the expectation that broke.
+  test.setTimeout(360_000);
 
   // Every fetch of the Pyodide wasm marks an interpreter BOOT; the runtime must
-  // boot exactly once across all three checks or step 3's fresh-namespace proof
-  // goes vacuous (a virgin interpreter raises NameError with or without the
+  // boot exactly once across all four checks or step 3's fresh-namespace proof
+  // goes vacuous (a virgin interpreter has no `circuit` with or without the
   // namespace guard).
   const { external, bootFetches } = instrument(page, baseURL, "fixture");
 
@@ -93,14 +97,29 @@ test("tier:py challenge: real Pyodide grades solve/wrong/error, fully same-origi
   // defines `circuit` must error — the previous run's binding may not leak in.
   await editor.fill(NO_CIRCUIT_BOUND);
   await check.click();
-  // The verdict embeds a multi-line Python traceback, so assert the two
-  // substrings separately rather than with a (newline-blind) `.*` regex.
-  await expect(verdict).toContainText("Your code raised:", { timeout: 60_000 });
-  await expect(verdict).toContainText("name 'circuit' is not defined");
+  // The harness reports the missing name as a typed sentinel, and the widget
+  // says what to do about it. Nothing in the submission raised, so no
+  // traceback and no "Line N" belong here.
+  await expect(verdict).toContainText(NO_CIRCUIT_COPY, { timeout: 60_000 });
+  await expect(verdict).not.toContainText("Traceback");
 
-  // Exactly ONE interpreter boot across all three checks — the premise that
+  // 4) A submission that DOES raise leads with the learner's own line and the
+  // exception. The harness exec()s the source, so the line is counted in what
+  // the learner typed (line 3 here), not in the harness wrapped around it.
+  // Pyodide's and the harness's frames stay inside the closed disclosure.
+  await editor.fill(RAISES_ON_LINE_3);
+  await check.click();
+  await expect(verdict).toContainText("Line 3: AttributeError", { timeout: 60_000 });
+  await expect(verdict).toContainText("cx is the Qiskit name. Braket calls it cnot.");
+  const trace = verdict.locator("details");
+  await expect(trace).not.toHaveAttribute("open", /.*/);
+  await expect(trace.locator("pre")).toBeHidden();
+  await trace.locator("summary").click();
+  await expect(trace.locator("pre")).toContainText("__grader_extract");
+
+  // Exactly ONE interpreter boot across all four checks — the premise that
   // makes step 3 a real fresh-namespace proof rather than a virgin-boot alias.
-  assertBoots(bootFetches, 1, "the interpreter must be cached across all three checks");
+  assertBoots(bootFetches, 1, "the interpreter must be cached across all four checks");
 
   // The entire boot + three grades made zero third-party requests: Pyodide came
   // from the self-hosted /pyodide/, the qcsim wheel from /lab/files/wheels/.

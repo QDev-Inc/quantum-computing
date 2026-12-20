@@ -12,11 +12,12 @@ import {
 import { usePrefersReducedMotion } from "./use-display-caps";
 import { parseJsonObject } from "./parse-utils";
 import { formatHartree, formatAngstrom, hartreeSR } from "./format";
+import { sectionTitle, useLocale } from "@/i18n";
 
 /**
  * Inline live-metrics dashboard rendered from a ```qmetrics fenced block in the
  * hybrid-jobs GUIDE. Frames a REAL single-qubit VQE optimization (the verified
- * chemistry kernel from module 05) as CloudWatch-style job monitoring: it runs
+ * chemistry kernel from the Quantum Chemistry lesson) as CloudWatch-style job monitoring: it runs
  * vqeGradientDescent on the tapered H2 Hamiltonian at bond length R and plots the
  * per-iteration energy trace as a metric line (iteration on x, energy in Ha on
  * y), with a dashed target-energy line and a current-energy readout.
@@ -106,6 +107,10 @@ function ErrorCard({ message }: { message: string }) {
 // ---------------------------------------------------------------------------
 
 export function MetricsExplorer({ source }: { source: string }) {
+  // The lesson is named as the sidebar names it. This said "module 05", a
+  // folder number the sidebar gives to a different lesson.
+  const { t } = useLocale();
+  const chemistryLesson = sectionTitle(t, "05-quantum-chemistry", "Quantum Chemistry").split(":")[0];
   const parsed = useMemo(() => parseSource(source), [source]);
   const reducedMotion = usePrefersReducedMotion();
 
@@ -120,7 +125,7 @@ export function MetricsExplorer({ source }: { source: string }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Run the REAL VQE optimization once per parsed R. history[i] is the energy at
-  // iteration i; the chemistry kernel is the same one verified in module 05.
+  // iteration i; the chemistry kernel is the same one verified in Quantum Chemistry.
   const run = useMemo(() => {
     if (!parsed.ok) return null;
     const { c0, cz, cx } = h2OneQubit(parsed.R, H.points);
@@ -487,7 +492,7 @@ export function MetricsExplorer({ source }: { source: string }) {
         </p>
         <p className="mt-2 text-[11px] leading-relaxed text-caption">
           Honesty note: the curve is a genuine single-qubit VQE optimization from
-          the verified chemistry kernel (module 05) &mdash; real
+          the verified chemistry kernel ({chemistryLesson}) &mdash; real
           parameter-shift gradient descent on the tapered H&#8322; Hamiltonian.
           Only the framing as job monitoring is illustrative; no AWS call is made.
         </p>

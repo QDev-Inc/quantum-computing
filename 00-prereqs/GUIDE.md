@@ -166,8 +166,8 @@ That is it. The rest of the module builds the math machinery to make this precis
 intuition stays the same all the way to the end of the curriculum.
 
 One move is available before any spinning, and classical intuition already covers it: the
-gate `X` flips the coin over without spinning it — heads-up becomes tails-up, `|0>` becomes
-`|1>`. Predict what stopping the coin reads:
+gate `X` flips the coin over without spinning it. The coin starts heads-up, `|0>`. Predict
+what stopping it reads:
 
 ```qpredict
 {
@@ -193,18 +193,8 @@ Reading someone else's flip is one thing; writing it is another. This is your fi
 }
 ```
 
-Watch the spin happen. Below, qubit 0 starts as the coin lying flat — `|0>`, heads-up with
-certainty. Apply a Hadamard (`H`) and it becomes the perfectly balanced spin `|+>`: stop it
-now and the bars say heads or tails with equal odds. This is the whole story of section 4 in
-one gate — read the probabilities for yourself.
-
-```qsim
-qubits 1
-H 0
-```
-
-The simulator just handed you the bars. Now own the claim yourself — commit to a graded
-prediction of which faces a spun coin can actually land on:
+Before you watch a spin, commit to a graded prediction of which faces a spun coin can land
+on:
 
 ```qpredict
 {
@@ -214,6 +204,15 @@ prediction of which faces a spun coin can actually land on:
   "mode": "nonzero-states",
   "hint": "H turns the amplitudes (1, 0) into (1/√2, 1/√2). Both amplitudes are nonzero, so both outcomes can happen — each with probability |1/√2|² = 1/2. A spun coin can land either way."
 }
+```
+
+Now watch the spin happen. Below, qubit 0 starts as the coin lying flat — `|0>`, heads-up with
+certainty. Apply a Hadamard (`H`) and it becomes the perfectly balanced spin `|+>`. This is the
+whole story of section 4 in one gate — read the probabilities for yourself.
+
+```qsim
+qubits 1
+H 0
 ```
 
 ### 5. Dirac notation, decoded
@@ -252,9 +251,9 @@ coin:
 By the end of this notebook you will read `<0|H|+>` and immediately reach for
 `zero.conj() @ H @ plus` without thinking.
 
-That expression is worth a prediction of its own. `<0|H|+> = 1` says that applying `H` to
-`|+>` lands exactly on `|0>` — overlap one, certainty. Run the two-gate sequence in your
-head, then commit:
+That expression is worth a prediction of its own. Read it right to left: start in `|+>`,
+apply `H`, then ask how much of the result is `|0>`. `|+>` is itself `H` applied to `|0>`, so
+the question is what two Hadamards in a row do. Run the sequence in your head, then commit:
 
 ```qpredict
 {

@@ -6,6 +6,9 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { ExpectationWidget } from "@/components/quantum/expectation-widget";
 import { getCardState } from "@/lib/review-store";
 import { cardIdFor } from "@/lib/challenge-review";
+import { epochDay, newCard, schedule } from "@/lib/review-schedule";
+
+const today = () => epochDay(Date.now());
 
 // ⟨Z⟩ on |+⟩ = 0 — the canonical basis-matters case; options are 0.00 (truth),
 // 0.50 (P(+1) confusion), −1.00 and 1.00 (determinism).
@@ -43,6 +46,40 @@ describe("ExpectationWidget", () => {
     const card = getCardState(cardIdFor("expect", "t-expect"))!;
     expect(card.reps).toBe(1);
     expect(card.lapses).toBe(0);
+  });
+
+  it("explains a correct prediction under the heading Why", () => {
+    // The hint used to show only on a miss.
+    render(<ExpectationWidget source={zOnPlus} />);
+    fireEvent.click(screen.getByRole("button", { name: "0.00" }));
+    fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
+    const panel = screen.getByText(/equally likely/i).closest("[data-explanation]")!;
+    expect(panel).toHaveAttribute("data-explanation", "right");
+    expect(panel).toHaveTextContent("Why");
+  });
+
+  it("explains a miss under the heading What happened", () => {
+    render(<ExpectationWidget source={zOnPlus} />);
+    fireEvent.click(screen.getByRole("button", { name: "0.50" }));
+    fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
+    const panel = screen.getByText(/equally likely/i).closest("[data-explanation]")!;
+    expect(panel).toHaveAttribute("data-explanation", "wrong");
+    expect(panel).toHaveTextContent("What happened");
+  });
+
+  it("asks Sure or Guessing, and schedules a correct guess hard", () => {
+    // Four options, three of them named misconceptions: a blind pick is right
+    // one time in four.
+    render(<ExpectationWidget source={zOnPlus} />);
+    expect(screen.getByRole("button", { name: "Sure" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "0.00" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guessing" }));
+    fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
+    expect(getCardState(cardIdFor("expect", "t-expect"))).toEqual(
+      schedule(newCard(today()), "hard", today()),
+    );
+    expect(screen.getByText(/You marked this as a guess/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guessing" })).toBeDisabled();
   });
 
   it("announces the verdict in a persistent status region and moves focus to it", () => {

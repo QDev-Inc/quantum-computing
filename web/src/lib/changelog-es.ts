@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-readable-errors-named-sections": {
+    title: "Errores de Python que se pueden leer, explicaciones tras cada predicción y lecciones llamadas por su nombre",
+    body: "Un error de Python en una lección empieza ahora con tu propia línea y el error, como en \"Línea 2: NameError\", con el traceback completo a un clic debajo. Si escribes el nombre de una puerta de Qiskit, como cx, el error da el nombre que usa Braket. Después de fijar una predicción siempre ves la explicación, y una predicción con cuatro opciones o menos pregunta si estás seguro o adivinando, para que un acierto por suerte vuelva antes al repaso. Las lecciones se refieren ahora unas a otras por su nombre, con un enlace, donde antes usaban números de carpeta que no coincidían con la barra lateral, y la barra lateral muestra cada título completo. En un teléfono, la tabla de CNOT en Fundamentos son cuatro filas cortas, y una ecuación ancha se puede desplazar con el teclado.",
+  },
   "2026-12-20-lih-depth-check": {
     title: "El barrido de profundidad de LiH comprueba lo que muestra el barrido",
     body: "El ejercicio 2 del notebook de LiH comparaba tus tres brechas con valores de referencia exactos, y el mismo código correcto puede dar valores algo distintos en otra máquina. La comprobación ahora pide lo que enseña el ejercicio: cada profundidad queda por encima de la energía exacta, ninguna alcanza la precisión química en 60 pasos y cada par de capas adicional cierra más la brecha. Si tus números no encajan, los muestra junto a una ejecución de referencia.",
