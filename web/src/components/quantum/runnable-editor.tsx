@@ -45,7 +45,7 @@ export function RunnableEditor({
   const kept = useKeptSource({
     kind: "run",
     id: sourceHash(source),
-    source,
+    fit: sourceHash(source),
     starter: source,
     enabled: persist,
   });

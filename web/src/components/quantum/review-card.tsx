@@ -173,13 +173,18 @@ export function ReviewCard({ source }: { source: string }) {
       </div>
 
       <div className="px-4 py-4 sm:px-5">
-        <p className="text-[0.95rem] leading-relaxed text-(--ink)">
+        <p id={`${answerId}-prompt`} className="text-[0.95rem] leading-relaxed text-(--ink)">
           {renderInline(spec.prompt)}
         </p>
 
         {!revealed ? (
           <>
-            <AttemptField id={`${answerId}-attempt`} value={attempt} onChange={setAttempt} />
+            <AttemptField
+              id={`${answerId}-attempt`}
+              promptId={`${answerId}-prompt`}
+              value={attempt}
+              onChange={setAttempt}
+            />
             <button
               type="button"
               onClick={() => setRevealed(true)}

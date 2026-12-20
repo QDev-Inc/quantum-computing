@@ -526,13 +526,20 @@ export function TryAgainButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Why a widget the learner answered before is blank: its card is due. */
-export function KeptDueNote({ solved = false }: { solved?: boolean }) {
+/**
+ * Why a widget the learner answered before is blank: its card is due. The
+ * kept work is one press away, and the note says what the press costs: the
+ * caller marks the card as peeked, so the review is graded as assisted.
+ */
+export function KeptDueNote({ solved = false, onShow }: { solved?: boolean; onShow: () => void }) {
   const { t } = useLocale();
   return (
-    <p data-kept-due className="mt-3 text-xs text-caption">
-      {solved ? t("keep.solvedDue") : t("keep.dueBlank")}
-    </p>
+    <div data-kept-due className="mt-3">
+      <p className="text-xs text-caption">{solved ? t("keep.solvedDue") : t("keep.dueBlank")}</p>
+      <button type="button" onClick={onShow} className={`mt-2 ${secondaryActionClass}`}>
+        {solved ? t("keep.showVersion") : t("keep.showAnswer")}
+      </button>
+    </div>
   );
 }
 

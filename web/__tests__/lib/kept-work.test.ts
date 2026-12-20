@@ -11,6 +11,7 @@ import {
   parseKeptPick,
   parseKeptSource,
   restoreGate,
+  fitHash,
   sourceHash,
   writeKeptPick,
   writeKeptSource,
@@ -110,6 +111,30 @@ describe("kept-work", () => {
     expect(localStorage.getItem(keptKey("run", `r${MAX_KEPT_ENTRIES + 4}`)!)).not.toBeNull();
   });
 
+  it("fitHash covers the parts given and nothing else", () => {
+    expect(fitHash("H 0", "top-outcome")).toBe(fitHash("H 0", "top-outcome"));
+    expect(fitHash("H 0", "top-outcome")).not.toBe(fitHash("X 0", "top-outcome"));
+    expect(fitHash("H 0", undefined)).not.toBe(fitHash("H 0", 2));
+    expect(fitHash(["H", "X"])).not.toBe(fitHash(["H"]));
+  });
+
+  it("a refused write drops the stored record, so an older version cannot come back", () => {
+    writeKeptSource("challenge", "c1", H, { code: "old", solved: false });
+    const refuse = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    writeKeptSource("challenge", "c1", H, { code: "new", solved: false });
+    refuse.mockRestore();
+    expect(localStorage.getItem(keptKey("challenge", "c1")!)).toBeNull();
+    // This visit still has the newer text.
+    expect(loadKeptSource("challenge", "c1", H)).toMatchObject({ value: { code: "new" } });
+    // A later write that succeeds is the one that counts.
+    writeKeptSource("challenge", "c1", H, { code: "newest", solved: false });
+    expect(loadKeptSource("challenge", "c1", H)).toMatchObject({ value: { code: "newest" } });
+    clearKept("challenge", "c1");
+    expect(loadKeptSource("challenge", "c1", H)).toBeNull();
+  });
+
   it("clearKept removes the record", () => {
     writeKeptSource("challenge", "c1", H, { code: "H 0", solved: false });
     clearKept("challenge", "c1");
@@ -129,7 +154,10 @@ describe("kept-work", () => {
       writeKeptPick("predict", "p1", H, { pick: [1], correct: true });
       expect(loadKeptPick("predict", "p1", H, 2, "predict:p1")).toBeNull();
       gradeCard("predict:p1", "good", Date.now() - DAY); // due today
-      expect(loadKeptPick("predict", "p1", H, 2, "predict:p1")).toEqual({ kind: "due" });
+      expect(loadKeptPick("predict", "p1", H, 2, "predict:p1")).toEqual({
+        kind: "due",
+        value: { pick: [1], correct: true },
+      });
       gradeCard("predict:p1", "good"); // reviewed: due in six days
       expect(loadKeptPick("predict", "p1", H, 2, "predict:p1")).toEqual({
         kind: "restored",
@@ -137,13 +165,55 @@ describe("kept-work", () => {
       });
     });
 
-    it("always hands back an unsolved draft, and gates a solved one", () => {
+    it("with no card, hands back a draft and withholds a solved version", () => {
       writeKeptSource("challenge", "c1", H, { code: "H 0", solved: false });
       expect(loadKeptSource("challenge", "c1", H, "challenge:c1")).toMatchObject({ kind: "restored" });
       writeKeptSource("challenge", "c1", H, { code: "H 0\nCNOT 0 1", solved: true });
-      expect(loadKeptSource("challenge", "c1", H, "challenge:c1")).toEqual({ kind: "due" });
+      expect(loadKeptSource("challenge", "c1", H, "challenge:c1")).toMatchObject({ kind: "due" });
       gradeCard("challenge:c1", "good");
       expect(loadKeptSource("challenge", "c1", H, "challenge:c1")).toMatchObject({ kind: "restored" });
+    });
+
+    it("decides a graded editor from the card and the day the text was written, not the solved flag", () => {
+      const now = Date.UTC(2026, 11, 20, 12);
+      gradeCard("challenge:c1", "good", now); // due the next day
+      // Written the day of the solve, flagged as a draft (an edit after the solve).
+      writeKeptSource("challenge", "c1", H, { code: "H 0\nCNOT 0 1\n", solved: false }, now + 1000);
+      const load = (at: number) => loadKeptSource("challenge", "c1", H, "challenge:c1", at);
+      // Not due: shown, and marked as carried over from before the due day.
+      expect(load(now + 2000)).toEqual({
+        kind: "restored",
+        value: { code: "H 0\nCNOT 0 1\n", solved: false },
+        carried: true,
+      });
+      // Due: withheld, with the text available on request.
+      expect(load(now + DAY)).toEqual({ kind: "due", value: { code: "H 0\nCNOT 0 1\n", solved: false } });
+      // Text written on the due day is this review's own work.
+      writeKeptSource("challenge", "c1", H, { code: "H 0\nX 1", solved: false }, now + DAY);
+      expect(load(now + DAY + 1000)).toEqual({
+        kind: "restored",
+        value: { code: "H 0\nX 1", solved: false },
+        carried: false,
+      });
+      // An editor with no card to grade always gets its text back.
+      expect(loadKeptSource("challenge", "c1", H, undefined, now + 9 * DAY)).toMatchObject({ kind: "restored" });
+    });
+
+    it("a record with no usable time stamp counts as old", () => {
+      const now = Date.UTC(2026, 11, 20, 12);
+      gradeCard("challenge:c1", "good", now - DAY); // due today
+      localStorage.setItem(keptKey("challenge", "c1")!, JSON.stringify({ v: 1, h: H, code: "H 0", t: "soon" }));
+      expect(loadKeptSource("challenge", "c1", H, "challenge:c1", now)).toMatchObject({ kind: "due" });
+    });
+
+    it("drops a pick older than the card's last grade", () => {
+      const now = Date.UTC(2026, 11, 20, 12);
+      gradeCard("predict:p1", "again", now); // missed in the lesson
+      writeKeptPick("predict", "p1", H, { pick: [0], correct: false }, now);
+      expect(loadKeptPick("predict", "p1", H, 2, "predict:p1", now)).toMatchObject({ kind: "restored" });
+      gradeCard("predict:p1", "good", now + DAY); // answered on /review
+      expect(loadKeptPick("predict", "p1", H, 2, "predict:p1", now + DAY)).toBeNull();
+      expect(loadKeptPick("predict", "p1", H, 2, "predict:p1", now + 3 * DAY)).toBeNull();
     });
 
     it("reading never writes to the review store", () => {

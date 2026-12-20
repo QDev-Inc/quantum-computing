@@ -12,6 +12,7 @@ import { cardIdFor, ratingForSolve, challengeReviewAnswer } from "@/lib/challeng
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { fitHash } from "@/lib/kept-work";
 import { useKeptSource } from "./use-kept-work";
 import { useLocale } from "@/i18n";
 import {
@@ -64,11 +65,12 @@ export function DebugCircuitWidget({
   const cardId = cardIdFor("debug", spec?.id ?? "invalid");
   // The editor's text is kept in this browser (kept-work), so a reload opens
   // on the learner's last version. Lesson only: /review neither reads nor
-  // writes it, and a fixed version is not handed back while the card is due.
+  // writes it. While the card is due, a version from before the due day is
+  // held back and offered on request (see kept-work).
   const kept = useKeptSource({
     kind: "debug",
     id: spec?.id ?? "",
-    source,
+    fit: fitHash(spec?.broken.program, spec?.target.program, spec?.qubits, spec?.allowedGates),
     starter: spec?.broken.program ?? "",
     cardId,
     enabled: surface === "lesson" && !!spec,
@@ -161,7 +163,9 @@ export function DebugCircuitWidget({
       }
     } else if (r.status === "solved") {
       // Read before grading: grading moves the due window the mark belongs to.
-      const assisted = wasPeeked(cardId);
+      // So is text carried over from before the due day: the card can come
+      // due while a restored fix sits in the editor.
+      const assisted = wasPeeked(cardId) || kept.carriedOver();
       const graded = gradeCardIfDue(cardId, ratingForSolve(readAttempts(), assisted));
       if (graded) {
         setScheduled(nextIntervalDays(graded));
@@ -174,8 +178,7 @@ export function DebugCircuitWidget({
       }
       setSessionSolved(true);
       markSolved();
-      // The text that was graded, marked as an answer: kept-work hands a
-      // fixed version back only while the card is not due.
+      // The text that was graded, marked as an answer.
       kept.markSolved(code);
       if (r.metrics) {
         recordBest(cardId, { gates: r.metrics.gates });
@@ -267,7 +270,7 @@ export function DebugCircuitWidget({
             {t("keep.restoredSource")}
           </p>
         )}
-        {kept.note === "due" && <KeptDueNote solved />}
+        {kept.note === "due" && <KeptDueNote solved onShow={kept.showKept} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button

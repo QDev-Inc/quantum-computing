@@ -11,6 +11,7 @@ import { nextIntervalDays } from "@/lib/review-schedule";
 import { basisLabel } from "./math";
 import { parseProgram } from "./qsim-dsl";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { fitHash } from "@/lib/kept-work";
 import { useKeptPick } from "./use-kept-work";
 import {
   CheckIcon,
@@ -102,7 +103,7 @@ export function PredictWidget({
   const kept = useKeptPick({
     kind: "predict",
     id: spec?.id ?? "",
-    source,
+    fit: fitHash(spec?.program, spec?.mode),
     optionCount: truth ? 1 << truth.n : 0,
     cardId,
     enabled: surface === "lesson" && !!spec,
@@ -325,7 +326,7 @@ export function PredictWidget({
             />
           )}
         </div>
-        {!locked && kept.due && !kept.answerSeen && <KeptDueNote />}
+        {!locked && kept.due && !kept.answerSeen && <KeptDueNote onShow={kept.showKept} />}
         {locked && surface === "lesson" && <TryAgainButton onClick={tryAgain} />}
       </div>
     </div>

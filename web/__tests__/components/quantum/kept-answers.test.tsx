@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { PredictWidget } from "@/components/quantum/predict-widget";
 import { ExpectationWidget } from "@/components/quantum/expectation-widget";
 import { CostEstimateWidget } from "@/components/quantum/cost-estimate-widget";
@@ -12,6 +12,8 @@ import { RunnableEditor } from "@/components/quantum/runnable-editor";
 import { getCardState, gradeCard } from "@/lib/review-store";
 import { epochDay } from "@/lib/review-schedule";
 import { MAX_KEPT_CODE } from "@/lib/kept-work";
+import { gradePy } from "@/lib/pyodide-grader";
+import { wasPeeked } from "@/lib/review-peek";
 
 // Swap Monaco for a plain textarea so the runnable editor is driveable in jsdom.
 jest.mock("@/components/code-editor", () => ({
@@ -20,8 +22,12 @@ jest.mock("@/components/code-editor", () => ({
   ),
 }));
 jest.mock("@/lib/pyodide-run", () => ({ runPython: jest.fn() }));
+jest.mock("@/lib/pyodide-grader", () => ({ gradePy: jest.fn() }));
 
 const DAY = 86_400_000;
+// The clock every module reads. Noon UTC, so a test picks its own midnight.
+const NOON = Date.UTC(2026, 11, 20, 12);
+let now = NOON;
 const today = () => epochDay(Date.now());
 
 const flip = JSON.stringify({
@@ -88,7 +94,15 @@ function reload(view: { unmount: () => void }, ui: React.ReactElement) {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  now = NOON;
+  jest.spyOn(Date, "now").mockImplementation(() => now);
 });
+afterEach(() => jest.restoreAllMocks());
+
+const DUE_ANSWER =
+  "You answered this before. It is due for review, so it starts blank. If you look at your last answer first, this card comes back tomorrow.";
+const DUE_VERSION =
+  "You solved this before. It is due for review, so the editor starts from the starter. If you look at your last version first, this card comes back tomorrow.";
 
 describe("a prediction after a reload", () => {
   it("shows the last pick and its verdict, with the reveal, and offers Try again", () => {
@@ -182,9 +196,8 @@ describe("a prediction after a reload", () => {
     fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
     lock();
     first.unmount();
-    // The same card, as it stands once its day has come.
-    localStorage.removeItem("qc:card:predict:k-flip");
-    gradeCard("predict:k-flip", "good", Date.now() - DAY);
+    // The next day: the card is due.
+    now += DAY;
     expect(getCardState("predict:k-flip")).toMatchObject({ reps: 1, dueEpochDay: today() });
 
     render(<PredictWidget source={flip} />);
@@ -192,14 +205,98 @@ describe("a prediction after a reload", () => {
     expect(screen.queryByLabelText(/simulated outcome/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Correct")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "|1⟩" })).toHaveAttribute("aria-pressed", "false");
-    expect(
-      screen.getByText("You answered this before. It is due for review, so it starts blank."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(DUE_ANSWER)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show my last answer" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
     lock();
     // Graded "good" on its own merits: nothing was shown first.
     expect(getCardState("predict:k-flip")).toMatchObject({ reps: 2, lapses: 0 });
+  });
+
+  it("an answer given minutes before midnight UTC is already due after it, and can be asked for", () => {
+    now = Date.UTC(2026, 11, 20, 23, 50);
+    const first = render(<PredictWidget source={flip} />);
+    fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
+    lock();
+    first.unmount();
+    now = Date.UTC(2026, 11, 21, 0, 10);
+
+    render(<PredictWidget source={flip} />);
+    expect(screen.queryByText(/Your answer:/)).not.toBeInTheDocument();
+    expect(screen.getByText(DUE_ANSWER)).toBeInTheDocument();
+    expect(wasPeeked("predict:k-flip")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show my last answer" }));
+    expect(screen.getByText("Your answer: |1⟩. Correct.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/simulated outcome/i)).toBeInTheDocument();
+    expect(screen.queryByText(DUE_ANSWER)).not.toBeInTheDocument();
+    // Looking is recorded where every widget reads it, and survives a reload.
+    expect(wasPeeked("predict:k-flip")).toBe(true);
+    // Nothing is graded by looking.
+    expect(getCardState("predict:k-flip")).toMatchObject({ reps: 1, lapses: 0 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
+    lock();
+    // Correct after looking: a lapse, back tomorrow, as the note said.
+    expect(getCardState("predict:k-flip")).toMatchObject({ reps: 0, lapses: 1, dueEpochDay: today() + 1 });
+    expect(screen.getByText(/You looked at the answer first/)).toBeInTheDocument();
+  });
+
+  it("looking at a due answer still counts after a reload", () => {
+    const first = render(<PredictWidget source={flip} />);
+    fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
+    lock();
+    first.unmount();
+    now += DAY;
+    const second = render(<PredictWidget source={flip} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show my last answer" }));
+    reload(second, <PredictWidget source={flip} />);
+
+    // Blank again, and the commit is graded as assisted.
+    fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
+    lock();
+    expect(getCardState("predict:k-flip")).toMatchObject({ reps: 0, lapses: 1 });
+  });
+
+  it("an answer given on /review since replaces the lesson's older pick: nothing is shown", () => {
+    // Missed in the lesson.
+    const first = render(<PredictWidget source={flip} />);
+    fireEvent.click(screen.getByRole("button", { name: "|0⟩" }));
+    lock();
+    first.unmount();
+    // Answered correctly on /review the next day.
+    now += DAY;
+    const review = render(<PredictWidget source={flip} surface="review" />);
+    fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
+    lock();
+    expect(getCardState("predict:k-flip")).toMatchObject({ reps: 1, lapses: 1 });
+    review.unmount();
+
+    render(<PredictWidget source={flip} />);
+    expect(screen.queryByText(/Your answer:/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Not quite")).not.toBeInTheDocument();
+    expect(screen.queryByText(/due for review/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /lock in/i })).toBeInTheDocument();
+  });
+
+  it("a pick kept in English is shown in the Spanish lesson: only the translated text differs", () => {
+    const spanish = JSON.stringify({ ...JSON.parse(flip), prompt: "X sobre |0⟩.", hint: "X intercambia." });
+    const first = render(<PredictWidget source={flip} />);
+    fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
+    lock();
+    reload(first, <PredictWidget source={spanish} />);
+    expect(screen.getByText("Your answer: |1⟩. Correct.")).toBeInTheDocument();
+  });
+
+  it("a pick kept for another circuit is not shown", () => {
+    const changed = JSON.stringify({ ...JSON.parse(flip), program: "H 0\nH 0" });
+    const first = render(<PredictWidget source={flip} />);
+    fireEvent.click(screen.getByRole("button", { name: "|1⟩" }));
+    lock();
+    reload(first, <PredictWidget source={changed} />);
+    expect(screen.queryByText(/Your answer:/)).not.toBeInTheDocument();
   });
 
   it("a card that came due while its answer was on screen is graded as assisted", () => {
@@ -371,25 +468,170 @@ describe("an editor after a reload", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
     first.unmount();
-    localStorage.removeItem("qc:card:challenge:k-bell-challenge");
-    gradeCard("challenge:k-bell-challenge", "good", Date.now() - DAY);
+    now += DAY;
 
     render(<Challenge source={bellChallenge} />);
     expect(screen.getByRole("textbox")).toHaveValue("H 0");
-    expect(
-      screen.getByText("You solved this before. It is due for review, so the editor starts from the starter."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(DUE_VERSION)).toBeInTheDocument();
   });
 
-  it("an edit after a solve is a draft again, and comes back even when the card is due", () => {
+  // This replaces "an edit after a solve is a draft again, and comes back
+  // even when the card is due". That rule let a solution with one keystroke
+  // added come back on a due card, where one Check earned a clean "good".
+  it.each([
+    ["a trailing newline", "H 0\nCNOT 0 1\n"],
+    ["a trailing space", "H 0\nCNOT 0 1 "],
+    ["another draft", "H 0\nX 0"],
+  ])("a solve followed by %s is not handed back once the card is due", (_name, edited) => {
     const first = render(<Challenge source={bellChallenge} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 0" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: edited } });
+    expect(JSON.parse(localStorage.getItem(keptKeys()[0])!)).toMatchObject({ code: edited, solved: false });
     first.unmount();
-    localStorage.removeItem("qc:card:challenge:k-bell-challenge");
-    gradeCard("challenge:k-bell-challenge", "good", Date.now() - DAY);
+    now += DAY;
+
     render(<Challenge source={bellChallenge} />);
+    expect(screen.getByRole("textbox")).toHaveValue("H 0");
+    expect(screen.queryByText("Your last version, kept in this browser.")).not.toBeInTheDocument();
+    expect(screen.getByText(DUE_VERSION)).toBeInTheDocument();
+
+    // Solved from the starter, with nothing shown: a clean grade.
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(getCardState("challenge:k-bell-challenge")).toMatchObject({ reps: 2, lapses: 0 });
+  });
+
+  it("Show my last version puts the kept text back, and the solve after it is a lapse", () => {
+    const first = render(<Challenge source={bellChallenge} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1\n" } });
+    first.unmount();
+    now += DAY;
+
+    render(<Challenge source={bellChallenge} />);
+    const before = progress();
+    fireEvent.click(screen.getByRole("button", { name: "Show my last version" }));
+    expect(screen.getByRole("textbox")).toHaveValue("H 0\nCNOT 0 1\n");
+    expect(screen.getByText("Your last version, kept in this browser.")).toBeInTheDocument();
+    expect(screen.queryByText(DUE_VERSION)).not.toBeInTheDocument();
+    expect(progress()).toBe(before); // looking grades nothing
+    expect(wasPeeked("challenge:k-bell-challenge")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(getCardState("challenge:k-bell-challenge")).toMatchObject({
+      reps: 0,
+      lapses: 1,
+      dueEpochDay: today() + 1,
+    });
+    expect(screen.getByText(/You looked at the answer first/)).toBeInTheDocument();
+  });
+
+  it("a draft written on the due day is this review's own work and comes back", () => {
+    const first = render(<Challenge source={bellChallenge} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    first.unmount();
+    now += DAY;
+    const second = render(<Challenge source={bellChallenge} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0" } });
+    reload(second, <Challenge source={bellChallenge} />);
+
+    expect(screen.getByRole("textbox")).toHaveValue("H 0\nCNOT 0");
+    expect(screen.getByText("Your last version, kept in this browser.")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(getCardState("challenge:k-bell-challenge")).toMatchObject({ reps: 2, lapses: 0 });
+  });
+
+  it("a restored solution left on screen until the card is due is graded as assisted", () => {
+    const first = render(<Challenge source={bellChallenge} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    reload(first, <Challenge source={bellChallenge} />);
+    expect(screen.getByRole("textbox")).toHaveValue("H 0\nCNOT 0 1");
+    // The page stays open past the due day.
+    now += DAY;
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(getCardState("challenge:k-bell-challenge")).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByText(/You looked at the answer first/)).toBeInTheDocument();
+  });
+
+  it("Reset to starter after that restore makes the solve the learner's own again", () => {
+    const first = render(<Challenge source={bellChallenge} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    reload(first, <Challenge source={bellChallenge} />);
+    now += DAY;
+    fireEvent.click(screen.getByRole("button", { name: "Reset to starter" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(getCardState("challenge:k-bell-challenge")).toMatchObject({ reps: 2, lapses: 0 });
+  });
+
+  it("a draft kept in English opens in the Spanish lesson, and typing there does not lose it", () => {
+    const spanish = JSON.stringify({
+      ...JSON.parse(bellChallenge),
+      prompt: "Prepara el estado de Bell Φ+ en 2 cúbits.",
+      hint: "Entrelaza después de una Hadamard.",
+    });
+    const first = render(<Challenge source={bellChallenge} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 1" } });
+    const second = reload(first, <Challenge source={spanish} />);
+    expect(screen.getByRole("textbox")).toHaveValue("H 0\nX 1");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 1\nX 0" } });
+    reload(second, <Challenge source={bellChallenge} />);
+    expect(screen.getByRole("textbox")).toHaveValue("H 0\nX 1\nX 0");
+  });
+
+  it("a draft kept for another starter or target is not opened", () => {
+    const changed = JSON.stringify({ ...JSON.parse(bellChallenge), target: { program: "H 0\nCNOT 0 1\nX 0" } });
+    const first = render(<Challenge source={bellChallenge} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 1" } });
+    reload(first, <Challenge source={changed} />);
+    expect(screen.getByRole("textbox")).toHaveValue("H 0");
+  });
+
+  it("Python typed while the grader runs is what is kept, not the older graded text", async () => {
+    const py = JSON.stringify({
+      id: "k-py",
+      prompt: "Build the Bell state.",
+      tier: "py",
+      qubits: 2,
+      target: { program: "H 0\nCNOT 0 1" },
+      starter: "circuit = Circuit()",
+    });
+    let finish: (r: unknown) => void = () => {};
+    (gradePy as jest.Mock).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const first = render(<Challenge source={py} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "circuit = Circuit().h(0).cnot(0, 1)" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    await act(async () => {}); // the grader module has loaded and is running
+    const newer = "circuit = Circuit().h(0).cnot(0, 1)\n# and now\ncircuit.x(0)";
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: newer } });
+    await act(async () => finish({ status: "solved", message: "ok" }));
+
+    expect(JSON.parse(localStorage.getItem(keptKeys()[0])!)).toMatchObject({ code: newer, solved: false });
+    reload(first, <Challenge source={py} />);
+    expect(screen.getByRole("textbox")).toHaveValue(newer);
+  });
+
+  it("a write the browser refuses does not leave an older version to come back", () => {
+    const first = render(<Challenge source={bellChallenge} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 1" } });
+    const refuse = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    refuse.mockRestore();
+    expect(keptKeys()).toEqual([]);
+    // Same visit: the newer text is still what a remount opens on.
+    const second = reload(first, <Challenge source={bellChallenge} />);
+    expect(screen.getByRole("textbox")).toHaveValue("H 0\nCNOT 0 1");
+    // Storage works again: the next edit is stored, and replaces the memory copy.
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 0" } });
+    reload(second, <Challenge source={bellChallenge} />);
     expect(screen.getByRole("textbox")).toHaveValue("H 0\nX 0");
   });
 
@@ -469,11 +711,26 @@ describe("an editor after a reload", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
     expect(getCardState("debug:k-bell-debug")).not.toBeNull();
     first.unmount();
-    localStorage.removeItem("qc:card:debug:k-bell-debug");
-    gradeCard("debug:k-bell-debug", "good", Date.now() - DAY);
+    now += DAY;
     render(<DebugCircuitWidget source={bellDebug} />);
     expect(screen.getByRole("textbox")).toHaveValue("H 0\nCNOT 1 0");
     expect(screen.getByText(/You solved this before/)).toBeInTheDocument();
+  });
+
+  it("a fix followed by a trailing space is not handed back on a due card; asking for it is a lapse", () => {
+    const first = render(<DebugCircuitWidget source={bellDebug} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1 " } });
+    first.unmount();
+    now += DAY;
+
+    render(<DebugCircuitWidget source={bellDebug} />);
+    expect(screen.getByRole("textbox")).toHaveValue("H 0\nCNOT 1 0");
+    fireEvent.click(screen.getByRole("button", { name: "Show my last version" }));
+    expect(screen.getByRole("textbox")).toHaveValue("H 0\nCNOT 0 1 ");
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(getCardState("debug:k-bell-debug")).toMatchObject({ reps: 0, lapses: 1 });
   });
 
   it("a runnable cell opens on the learner's edit; Reset to starter forgets it", () => {

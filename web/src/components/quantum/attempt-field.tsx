@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { EyebrowLabel } from "./error-card";
 import { useLocale } from "@/i18n";
 
@@ -22,6 +22,7 @@ export function AttemptField({
   onChange,
   question,
   describedBy,
+  promptId,
 }: {
   id: string;
   value: string;
@@ -33,12 +34,24 @@ export function AttemptField({
    * one note; without this the field carries its own.
    */
   describedBy?: string;
+  /**
+   * The id of the prompt this field answers, on a card that stands alone (a
+   * recall card). The prompt joins the field's name, so several cards on one
+   * page are told apart by a screen reader. Such a card carries its own note,
+   * which stays out of sight until the field is in use: a lesson holds many
+   * of these cards, and the same line under every one is noise. It is always
+   * the field's description.
+   */
+  promptId?: string;
 }) {
   const { t } = useLocale();
+  const [focused, setFocused] = useState(false);
   const noteId = describedBy ?? `${id}-note`;
+  const labelId = `${id}-label`;
+  const quiet = promptId !== undefined && !focused && value === "";
   return (
     <div className="mt-3">
-      <label htmlFor={id} className="mb-1 block text-[11px] text-caption">
+      <label id={labelId} htmlFor={id} className="mb-1 block text-[11px] text-caption">
         {t("attempt.label")}
         {/* The number is for a screen reader moving between fields. */}
         {question !== undefined && <span className="sr-only">{t("attempt.labelQuestion", { n: question })}</span>}
@@ -50,10 +63,13 @@ export function AttemptField({
         onChange={(e) => onChange(e.target.value)}
         rows={2}
         autoComplete="off"
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        aria-labelledby={promptId !== undefined ? `${labelId} ${promptId}` : undefined}
         aria-describedby={noteId}
         className="w-full resize-y rounded-control border border-(--bd) bg-(--field) px-3 py-2 text-sm leading-relaxed text-(--ink) focus-ring"
       />
-      {describedBy === undefined && <AttemptNote id={noteId} className="mt-1" />}
+      {describedBy === undefined && <AttemptNote id={noteId} className={quiet ? "sr-only" : "mt-1"} />}
     </div>
   );
 }

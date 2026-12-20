@@ -83,9 +83,13 @@ export const es: TranslationDict = {
     yourAnswerRight: "Tu respuesta: {{answer}}. Correcta.",
     yourAnswerWrong: "Tu respuesta: {{answer}}. No del todo.",
     tryAgain: "Intentar de nuevo",
-    dueBlank: "Ya respondiste esto. Toca repasarlo, así que empieza en blanco.",
+    dueBlank:
+      "Ya respondiste esto. Toca repasarlo, así que empieza en blanco. Si miras antes tu última respuesta, esta tarjeta vuelve mañana.",
+    showAnswer: "Mostrar mi última respuesta",
     restoredSource: "Tu última versión, guardada en este navegador.",
-    solvedDue: "Ya resolviste esto. Toca repasarlo, así que el editor empieza con el código inicial.",
+    solvedDue:
+      "Ya resolviste esto. Toca repasarlo, así que el editor empieza con el código inicial. Si miras antes tu última versión, esta tarjeta vuelve mañana.",
+    showVersion: "Mostrar mi última versión",
     resetStarter: "Volver al código inicial",
     resetDone: "El editor volvió al código inicial.",
   },

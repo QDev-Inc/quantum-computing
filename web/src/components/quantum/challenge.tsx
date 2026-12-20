@@ -10,6 +10,7 @@ import { challengeCardId, ratingForSolve, challengeReviewAnswer } from "@/lib/ch
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { fitHash } from "@/lib/kept-work";
 import { useKeptSource } from "./use-kept-work";
 import { useLocale } from "@/i18n";
 import { PythonErrorView, PythonTraceback } from "./python-error-view";
@@ -71,12 +72,12 @@ export function Challenge({
   const cardId = challengeCardId(spec?.id ?? "invalid");
   // The editor's text is kept in this browser (kept-work), so a reload opens
   // on the learner's last version. Lesson only: /review and the fixture pages
-  // neither read nor write it, and a solved version is not handed back while
-  // the card is due.
+  // neither read nor write it. While the card is due, a version from before
+  // the due day is held back and offered on request (see kept-work).
   const kept = useKeptSource({
     kind: "challenge",
     id: spec?.id ?? "",
-    source,
+    fit: fitHash(spec?.starter, spec?.target.program, spec?.tier, spec?.qubits, spec?.allowedGates),
     starter: spec?.starter ?? "",
     cardId,
     enabled: persist && surface === "lesson" && !!spec,
@@ -137,13 +138,10 @@ export function Challenge({
     return <ErrorCard label="challenge" message={parsed.error} className="my-8" />;
   }
 
-  const apply = (r: GradeResult) => {
+  const apply = (r: GradeResult, checked: string) => {
     setResult(r);
     setRecipeFocus(false);
     setResetNote(false);
-    // The text that was graded, marked as an answer: kept-work hands a solved
-    // version back only while the card is not due.
-    if (r.status === "solved") kept.markSolved(code);
     if (r.status !== "solved") {
       // Retire the previous solve's banners. Both render on a bare non-null
       // check, so without this a follow-up miss printed "Not quite …" directly
@@ -163,7 +161,9 @@ export function Challenge({
     } else if (r.status === "solved") {
       if (persist) {
         // Read before grading: grading moves the due window the mark belongs to.
-        const assisted = wasPeeked(cardId);
+        // So is text carried over from before the due day: the card can come
+        // due while a restored solution sits in the editor.
+        const assisted = wasPeeked(cardId) || kept.carriedOver();
         const graded = gradeCardIfDue(cardId, ratingForSolve(wrongAttempts.current, assisted));
         if (graded) {
           setScheduled(nextIntervalDays(graded));
@@ -176,6 +176,9 @@ export function Challenge({
           setBestGates(getBest(cardId)?.gates ?? r.metrics.gates);
         }
       }
+      // The text that was graded, marked as an answer. After the grade, so
+      // the record is not older than the card it belongs to.
+      kept.markSolved(checked);
       wrongAttempts.current = 0;
       setMisses(0);
       setRecipeAsked(false);
@@ -189,7 +192,7 @@ export function Challenge({
     // from `busy` instead, in the neutral tone (see the status region below).
     try {
       const { gradePy } = await import("@/lib/pyodide-grader");
-      apply(await gradePy(code, spec));
+      apply(await gradePy(code, spec), code);
     } catch (e) {
       setResult({ status: "error", message: `Python grader failed: ${(e as Error).message}` });
     } finally {
@@ -207,7 +210,7 @@ export function Challenge({
       void runPy();
       return;
     }
-    apply(gradeTs(code, spec));
+    apply(gradeTs(code, spec), code);
   };
 
   const onReset = () => {
@@ -308,7 +311,7 @@ export function Challenge({
             {t("keep.restoredSource")}
           </p>
         )}
-        {kept.note === "due" && <KeptDueNote solved />}
+        {kept.note === "due" && <KeptDueNote solved onShow={kept.showKept} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button

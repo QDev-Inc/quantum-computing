@@ -18,8 +18,8 @@ export interface ChangeEntryEs {
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
   "2026-12-20-answers-kept-on-reload": {
-    title: "Recargar conserva tus respuestas, y las autoevaluaciones tienen dónde escribir la tuya antes",
-    body: "Recarga una lección y una predicción que fijaste muestra tu elección y cómo salió, con Intentar de nuevo. Los editores de retos, de corregir el circuito y de código ejecutable se abren con tu última versión, y Volver al código inicial repone el código de la lección. Esto se guarda solo en este navegador. Una tarjeta que toca repasar sigue empezando en blanco, y Repasar siempre empieza así. Las preguntas de autoevaluación y las tarjetas de recordar tienen ahora un cuadro opcional Tu respuesta encima de Mostrar respuesta; lo que escribes aparece junto a la respuesta modelo, y no se guarda ni se envía.",
+    title: "Las lecciones conservan tus respuestas hasta que toca repasarlas, y las autoevaluaciones tienen dónde escribir la tuya antes",
+    body: "Recarga una lección y una predicción que fijaste muestra tu elección y cómo salió, con Intentar de nuevo. Los editores de retos, de corregir el circuito y de código ejecutable se abren con tu última versión, y Volver al código inicial repone el código de la lección. Esto se guarda solo en este navegador. Cuando toca repasar una tarjeta, empieza en blanco, y eso puede pasar la misma tarde: los días de repaso cambian a medianoche UTC. Mostrar mi última respuesta o Mostrar mi última versión recuperan tu trabajo, y la tarjeta vuelve entonces al día siguiente. Repasar siempre empieza en blanco. Las preguntas de autoevaluación y las tarjetas de recordar tienen ahora un cuadro opcional Tu respuesta encima de Mostrar respuesta; lo que escribes aparece junto a la respuesta modelo, y no se guarda ni se envía.",
   },
   "2026-12-20-exercise-results-on-the-lesson": {
     title: "Los resultados de los ejercicios se ven en las tarjetas de cuadernos de la lección",

@@ -150,6 +150,35 @@ describe("the Your answer field", () => {
       );
     });
 
+    it("several cards on a page are told apart by their prompts", () => {
+      const other = JSON.stringify({ id: "a-card-2", prompt: "What does X do to |0⟩?", answer: "It makes |1⟩." });
+      render(
+        <>
+          <ReviewCard source={card} />
+          <ReviewCard source={other} />
+        </>,
+      );
+      const fields = screen.getAllByLabelText(/Your answer \(optional\)/);
+      expect(fields).toHaveLength(2);
+      expect(fields[0]).toHaveAccessibleName("Your answer (optional) What does H do to |0⟩?");
+      expect(fields[1]).toHaveAccessibleName("Your answer (optional) What does X do to |0⟩?");
+    });
+
+    it("keeps its note out of sight until the field is in use, and always as the description", () => {
+      render(<ReviewCard source={card} />);
+      const field = screen.getByLabelText(/Your answer \(optional\)/);
+      const note = screen.getByText("What you write in Your answer stays on this page. It is not saved or sent.");
+      expect(note).toHaveClass("sr-only");
+      fireEvent.focus(field);
+      expect(note).not.toHaveClass("sr-only");
+      fireEvent.change(field, { target: { value: "plus" } });
+      fireEvent.blur(field);
+      expect(note).not.toHaveClass("sr-only"); // something is written
+      fireEvent.change(field, { target: { value: "" } });
+      expect(note).toHaveClass("sr-only");
+      expect(field).toHaveAccessibleDescription(note.textContent!);
+    });
+
     it("shows what was written beside the model answer, with the rating note", () => {
       render(<ReviewCard source={card} />);
       fireEvent.change(screen.getByLabelText("Your answer (optional)"), { target: { value: "plus state" } });

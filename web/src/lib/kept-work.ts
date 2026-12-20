@@ -9,13 +9,26 @@
  * always a blank attempt, and nothing here is graded, scheduled or counted.
  *
  * A stored answer is the answer. So a record is handed back only while showing
- * it cannot stand in for recall: a prediction (or a solved source) is restored
- * while its review card is not due, and withheld once the card is due, when
- * the lesson's own widget is a graded attempt again (see `restoreGate`).
+ * it cannot stand in for recall. The decision is made from the review card and
+ * the time the record was written, never from what the record says about
+ * itself:
+ *   - a prediction is restored while its card is not due, and withheld once
+ *     the card is due, when the lesson's own widget is a graded attempt again;
+ *   - an editor's text is withheld when its card is due and the text was
+ *     written before the card's due day. Text written on or after the due day
+ *     is this review's own work and comes back;
+ *   - a pick older than the card's last grade is dropped: the card was
+ *     answered somewhere else since (on /review), so it is no longer the
+ *     learner's last answer.
+ * A withheld record is still returned, marked "due", so the widget can offer
+ * it on request; the widget marks the card as peeked when it does.
  *
- * Every record carries a hash of the fence it was made in. A fence that has
- * changed since (new options, a new starter) no longer matches, and the record
- * is ignored. Anything that does not parse as exactly one record is ignored.
+ * Every record carries a hash of the parts of its fence that decide whether
+ * it still fits (the program and options, the starter and target), and not
+ * the prompt or hints: those are translated, and a record made in one
+ * language fits the same widget in the other. A fence that has changed since
+ * no longer matches, and the record is ignored. Anything that does not parse
+ * as exactly one record is ignored.
  */
 
 import { currentOwner } from "./progress-owner";
@@ -50,11 +63,20 @@ export interface KeptSource {
   solved: boolean;
 }
 
-/** djb2 over the fence source, as hex: enough to notice a changed fence. */
+/** djb2 over a text, as hex: enough to notice a changed fence. */
 export function sourceHash(text: string): string {
   let h = 5381;
   for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
   return h.toString(16);
+}
+
+/**
+ * The hash a record is validated against: over the given parts of a fence
+ * only. Pass what decides whether an old record still fits and nothing that
+ * is translated.
+ */
+export function fitHash(...parts: unknown[]): string {
+  return sourceHash(JSON.stringify(parts));
 }
 
 const validId = (id: string) => id.length > 0 && id.length <= MAX_ID && !/[\u0000-\u001f\u007f]/.test(id);
@@ -62,6 +84,11 @@ const validId = (id: string) => id.length > 0 && id.length <= MAX_ID && !/[\u000
 /** The storage key, or null for an id that is never stored. */
 export function keptKey(kind: KeptKind, id: string): string | null {
   return validId(id) ? `${KEY_PREFIX}${currentOwner()}:${kind}:${id}` : null;
+}
+
+/** The epoch-day a record was written on, or 0 for one with no usable stamp. */
+function writtenDay(p: Record<string, unknown>): number {
+  return typeof p.t === "number" && Number.isFinite(p.t) && p.t > 0 ? epochDay(p.t) : 0;
 }
 
 function parseRecord(raw: string | null | undefined, hash: string): Record<string, unknown> | null {
@@ -100,9 +127,10 @@ export function parseKeptSource(raw: string | null | undefined, hash: string): K
   return { code: p.code, solved: p.solved === true };
 }
 
+/** Storage first; the in-memory copy stands in where storage has none. */
 function readRaw(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return localStorage.getItem(key) ?? memory.get(key) ?? null;
   } catch {
     return memory.get(key) ?? null;
   }
@@ -148,9 +176,18 @@ function write(key: string, record: Record<string, unknown>, nowMs: number): voi
   try {
     const fresh = localStorage.getItem(key) === null;
     localStorage.setItem(key, raw);
+    memory.delete(key);
     if (fresh) prune();
   } catch {
+    // The write failed (quota, private mode). Keep the new record for this
+    // visit, and drop the stored one: it is now older than what the learner
+    // has, and must not come back after a reload as their last version.
     memory.set(key, raw);
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* storage unavailable */
+    }
   }
   notify();
 }
@@ -217,35 +254,66 @@ export function restoreGate(cardId: string, nowMs: number = Date.now()): "show" 
   return isDue(state, epochDay(nowMs)) ? "due" : "show";
 }
 
-export type Restored<T> = { kind: "restored"; value: T } | { kind: "due" } | null;
+/**
+ * "restored": show it. `carried` marks text written before the card's
+ * current due day: if the card comes due while it is on screen, a solve from
+ * it is graded as assisted.
+ * "due": withheld because the card is due; `value` is offered on request.
+ */
+export type Restored<T> =
+  | { kind: "restored"; value: T; carried?: boolean }
+  | { kind: "due"; value: T }
+  | null;
 
-/** The pick to restore for a prediction, "due" when it is withheld, or null. */
+/**
+ * The pick to restore for a prediction, "due" when it is withheld, or null.
+ * A pick written before the card's last grade is not the learner's latest
+ * answer (the card was answered on /review since) and is not returned.
+ */
 export function loadKeptPick(
   kind: KeptKind,
   id: string,
   hash: string,
   optionCount: number,
   cardId: string,
+  nowMs: number = Date.now(),
 ): Restored<KeptPick> {
   const key = keptKey(kind, id);
   if (!key) return null;
-  const value = parseKeptPick(readRaw(key), hash, optionCount);
+  const raw = readRaw(key);
+  const value = parseKeptPick(raw, hash, optionCount);
   if (!value) return null;
-  const gate = restoreGate(cardId);
-  if (gate === "none") return null;
-  return gate === "due" ? { kind: "due" } : { kind: "restored", value };
+  const card = getCardState(cardId);
+  if (card === null) return null;
+  if (card.lastEpochDay > writtenDay(parseRecord(raw, hash) ?? {})) return null;
+  return isDue(card, epochDay(nowMs)) ? { kind: "due", value } : { kind: "restored", value };
 }
 
 /**
- * The source to restore into an editor. An unsolved draft always comes back.
- * A solved one is an answer, so it follows `restoreGate`; pass no `cardId`
- * for an editor that is not graded (a runnable cell).
+ * The source to restore into an editor. Pass no `cardId` for an editor that
+ * is not graded (a runnable cell): its text always comes back.
+ *
+ * For a graded editor the card decides. Whether the text was marked solved
+ * does not: one keystroke after a solve clears that mark and leaves the
+ * solution in place. So while the card is due, any text written before the
+ * due day is withheld. With no card, only text marked solved is withheld.
  */
-export function loadKeptSource(kind: KeptKind, id: string, hash: string, cardId?: string): Restored<KeptSource> {
+export function loadKeptSource(
+  kind: KeptKind,
+  id: string,
+  hash: string,
+  cardId?: string,
+  nowMs: number = Date.now(),
+): Restored<KeptSource> {
   const key = keptKey(kind, id);
   if (!key) return null;
-  const value = parseKeptSource(readRaw(key), hash);
+  const raw = readRaw(key);
+  const value = parseKeptSource(raw, hash);
   if (!value) return null;
-  if (value.solved && cardId !== undefined && restoreGate(cardId) !== "show") return { kind: "due" };
-  return { kind: "restored", value };
+  if (cardId === undefined) return { kind: "restored", value };
+  const card = getCardState(cardId);
+  if (card === null) return value.solved ? { kind: "due", value } : { kind: "restored", value };
+  const carried = writtenDay(parseRecord(raw, hash) ?? {}) < card.dueEpochDay;
+  if (isDue(card, epochDay(nowMs)) && (carried || value.solved)) return { kind: "due", value };
+  return { kind: "restored", value, carried };
 }

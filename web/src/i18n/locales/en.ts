@@ -83,9 +83,13 @@ export const en: TranslationDict = {
     yourAnswerRight: "Your answer: {{answer}}. Correct.",
     yourAnswerWrong: "Your answer: {{answer}}. Not quite.",
     tryAgain: "Try again",
-    dueBlank: "You answered this before. It is due for review, so it starts blank.",
+    dueBlank:
+      "You answered this before. It is due for review, so it starts blank. If you look at your last answer first, this card comes back tomorrow.",
+    showAnswer: "Show my last answer",
     restoredSource: "Your last version, kept in this browser.",
-    solvedDue: "You solved this before. It is due for review, so the editor starts from the starter.",
+    solvedDue:
+      "You solved this before. It is due for review, so the editor starts from the starter. If you look at your last version first, this card comes back tomorrow.",
+    showVersion: "Show my last version",
     resetStarter: "Reset to starter",
     resetDone: "Editor restored to the starter.",
   },

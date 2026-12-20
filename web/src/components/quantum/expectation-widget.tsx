@@ -16,6 +16,7 @@ import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { fitHash } from "@/lib/kept-work";
 import { useKeptPick } from "./use-kept-work";
 import {
   CheckIcon,
@@ -104,7 +105,7 @@ export function ExpectationWidget({
   const kept = useKeptPick({
     kind: "expect",
     id: spec?.id ?? "",
-    source,
+    fit: fitHash(spec?.program, spec?.observable, spec?.qubits),
     optionCount: truth?.options.length ?? 0,
     cardId,
     enabled: surface === "lesson" && !!spec,
@@ -309,7 +310,7 @@ export function ExpectationWidget({
           )}
           {restored && <KeptAnswer answer={fmtExpectation(truth.options[restored.pick[0]])} correct={restored.correct} />}
         </div>
-        {!locked && kept.due && !kept.answerSeen && <KeptDueNote />}
+        {!locked && kept.due && !kept.answerSeen && <KeptDueNote onShow={kept.showKept} />}
         {locked && surface === "lesson" && <TryAgainButton onClick={tryAgain} />}
       </div>
     </WidgetCard>

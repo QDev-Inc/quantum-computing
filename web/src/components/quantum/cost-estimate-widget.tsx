@@ -15,6 +15,7 @@ import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { PRICING, costLabel } from "./cost";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { fitHash } from "@/lib/kept-work";
 import { useKeptPick } from "./use-kept-work";
 import {
   CheckIcon,
@@ -103,7 +104,7 @@ export function CostEstimateWidget({
   const kept = useKeptPick({
     kind: "cost",
     id: spec?.id ?? "",
-    source,
+    fit: fitHash(spec?.provider, spec?.shots, spec?.tasks),
     optionCount: truth?.options.length ?? 0,
     cardId,
     enabled: surface === "lesson" && !!spec,
@@ -306,7 +307,7 @@ export function CostEstimateWidget({
           )}
           {restored && <KeptAnswer answer={fmtUsd(truth.options[restored.pick[0]])} correct={restored.correct} />}
         </div>
-        {!locked && kept.due && !kept.answerSeen && <KeptDueNote />}
+        {!locked && kept.due && !kept.answerSeen && <KeptDueNote onShow={kept.showKept} />}
         {locked && surface === "lesson" && <TryAgainButton onClick={tryAgain} />}
       </div>
     </WidgetCard>

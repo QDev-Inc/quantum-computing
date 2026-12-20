@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { markPeeked } from "@/lib/review-peek";
 import {
   clearKept,
   loadKeptPick,
   loadKeptSource,
-  sourceHash,
   writeKeptPick,
   writeKeptSource,
   type KeptKind,
@@ -23,6 +23,13 @@ import {
  *
  * `enabled` is false on /review and for fixture mounts: nothing is read and
  * nothing is written, so a review is always a blank attempt.
+ *
+ * `fit` is kept-work's `fitHash` of the fence: the parts that decide whether
+ * an old record still belongs to this widget, without the translated text.
+ *
+ * A record withheld because its card is due can be asked for (`showKept`).
+ * Asking marks the card as peeked first, so the attempt that follows is
+ * graded as assisted by the mechanism every widget already reads.
  */
 
 export interface KeptPickState {
@@ -30,6 +37,8 @@ export interface KeptPickState {
   restored: KeptPick | null;
   /** An answer is stored but withheld because the card is due for review. */
   due: boolean;
+  /** Show the withheld answer. The card is marked as peeked first. */
+  showKept: () => void;
   /**
    * The answer was on screen before this attempt (a restored answer, or this
    * visit's own reveal). A commit after that is graded as assisted.
@@ -46,31 +55,37 @@ export interface KeptPickState {
 export function useKeptPick({
   kind,
   id,
-  source,
+  fit: hash,
   optionCount,
   cardId,
   enabled,
 }: {
   kind: KeptKind;
   id: string;
-  source: string;
+  fit: string;
   optionCount: number;
   cardId: string;
   enabled: boolean;
 }): KeptPickState {
-  const hash = useMemo(() => sourceHash(source), [source]);
   const [initial] = useState(() => (enabled ? loadKeptPick(kind, id, hash, optionCount, cardId) : null));
   const [retries, setRetries] = useState(0);
+  const [asked, setAsked] = useState(false);
   const retry = useCallback(() => setRetries((n) => n + 1), []);
+  const showKept = useCallback(() => {
+    markPeeked(cardId);
+    setAsked(true);
+  }, [cardId]);
   const keep = useCallback(
     (pick: number[], correct: boolean) => {
       if (enabled) writeKeptPick(kind, id, hash, { pick, correct });
     },
     [enabled, kind, id, hash],
   );
+  const shown = initial !== null && (initial.kind === "restored" || asked);
   return {
-    restored: retries === 0 && initial?.kind === "restored" ? initial.value : null,
-    due: initial?.kind === "due",
+    restored: retries === 0 && initial !== null && shown ? initial.value : null,
+    due: initial?.kind === "due" && !asked,
+    showKept,
     answerSeen: retries > 0,
     retries,
     retry,
@@ -84,34 +99,44 @@ export interface KeptSourceState {
   setCode: (code: string) => void;
   /** Back to the starter; the kept copy is removed. */
   reset: () => void;
-  /** Record that the current text was graded as solved. */
+  /**
+   * Record that `code` was graded as solved. Ignored when the editor has
+   * moved on since (a slow grader): the newer draft is what is kept.
+   */
   markSolved: (code: string) => void;
   /**
    * "restored": the editor opened on the learner's last version.
-   * "due": a solved version is stored but withheld, because the card is due.
+   * "due": a version is stored but withheld, because the card is due.
    * Cleared by the first edit or reset.
    */
   note: "restored" | "due" | null;
+  /** Put the withheld version in the editor. The card is marked as peeked first. */
+  showKept: () => void;
+  /**
+   * true while the editor holds text carried over from before the card's
+   * current due day. A solve from it is graded as assisted: the card can come
+   * due while a restored solution sits in the editor. Reset clears it.
+   */
+  carriedOver: () => boolean;
 }
 
 export function useKeptSource({
   kind,
   id,
-  source,
+  fit: hash,
   starter,
   cardId,
   enabled,
 }: {
   kind: KeptKind;
   id: string;
-  /** The fence source: a changed fence drops what was kept for the old one. */
-  source: string;
+  /** A changed fence drops what was kept for the old one. */
+  fit: string;
   starter: string;
   /** The review card this editor grades, when it grades one. */
   cardId?: string;
   enabled: boolean;
 }): KeptSourceState {
-  const hash = useMemo(() => sourceHash(source), [source]);
   const [initial] = useState(() => (enabled ? loadKeptSource(kind, id, hash, cardId) : null));
   const restoredCode = initial?.kind === "restored" ? initial.value.code : null;
   const [code, setCodeState] = useState(restoredCode ?? starter);
@@ -121,6 +146,16 @@ export function useKeptSource({
   // The latest text, for the no-change guard: an editor can report its own
   // value back on mount, and that is not an edit.
   const latest = useRef(code);
+  const carried = useRef(initial?.kind === "restored" && initial.carried === true);
+  const carriedOver = useCallback(() => carried.current, []);
+
+  const showKept = useCallback(() => {
+    if (initial?.kind !== "due") return;
+    if (cardId !== undefined) markPeeked(cardId);
+    latest.current = initial.value.code;
+    setCodeState(initial.value.code);
+    setNote("restored");
+  }, [initial, cardId]);
 
   const setCode = useCallback(
     (next: string) => {
@@ -136,6 +171,7 @@ export function useKeptSource({
   );
 
   const reset = useCallback(() => {
+    carried.current = false;
     latest.current = starter;
     setCodeState(starter);
     setNote(null);
@@ -144,10 +180,12 @@ export function useKeptSource({
 
   const markSolved = useCallback(
     (solvedCode: string) => {
-      if (enabled) writeKeptSource(kind, id, hash, { code: solvedCode, solved: true });
+      if (enabled && solvedCode === latest.current) {
+        writeKeptSource(kind, id, hash, { code: solvedCode, solved: true });
+      }
     },
     [enabled, kind, id, hash],
   );
 
-  return { code, setCode, reset, markSolved, note };
+  return { code, setCode, reset, markSolved, note, showKept, carriedOver };
 }
