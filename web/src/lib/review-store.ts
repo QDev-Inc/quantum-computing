@@ -21,6 +21,7 @@ import {
 } from "./review-schedule";
 import { PROGRESS_EVENT_NAME, subscribe } from "./progress-store";
 import { recordActivity } from "./activity-log";
+import { requestPersistentStorage } from "./storage-persist";
 import { ownedLocalKeys, toCanonicalKey, toLocalKey } from "./progress-owner";
 
 // Canonical (server-side) prefixes. Every localStorage access goes through
@@ -119,6 +120,8 @@ export function gradeCard(id: string, rating: Rating, nowMs: number = Date.now()
   } catch {
     /* storage unavailable — grading still works in-session, just isn't remembered */
   }
+  // There is now something worth keeping: ask the browser not to clear it.
+  requestPersistentStorage();
   return next;
 }
 

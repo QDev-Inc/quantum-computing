@@ -1,0 +1,245 @@
+/**
+ * @jest-environment jsdom
+ */
+import {
+  BACKUP_FORMAT,
+  MAX_BACKUP_BYTES,
+  backupFileName,
+  backupIsEmpty,
+  buildBackup,
+  parseBackup,
+  restoreBackup,
+} from "@/lib/progress-backup";
+import { resetLocalDeletions } from "@/lib/progress-merge";
+import { epochDay } from "@/lib/review-schedule";
+
+const today = epochDay(Date.now());
+const card = (lastEpochDay: number, reps = 2) =>
+  JSON.stringify({ reps, lapses: 0, stability: 4, difficulty: 5, dueEpochDay: lastEpochDay + 4, lastEpochDay });
+
+const file = (progress: unknown, browser: unknown = {}, extra: Record<string, unknown> = {}) =>
+  JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: "2026-12-20T00:00:00.000Z", progress, browser, ...extra });
+
+function restore(text: string): number {
+  const parsed = parseBackup(text);
+  if (!parsed.ok) throw new Error(`refused: ${parsed.reason}`);
+  return restoreBackup(parsed);
+}
+
+const stored = () => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]));
+
+beforeEach(() => {
+  localStorage.clear();
+  resetLocalDeletions();
+});
+
+describe("buildBackup", () => {
+  it("carries the qc:* progress and the ql-* bookmarks, and nothing else", () => {
+    localStorage.setItem("qc:section:01-foundations", "1");
+    localStorage.setItem("qc:card:bell", card(today - 1));
+    localStorage.setItem("qc:locale", "es");
+    localStorage.setItem("ql-read:01-foundations", "0,1");
+    localStorage.setItem("ql-pos:01-foundations", '{"open":[2],"chapter":2,"block":3,"offset":10}');
+    localStorage.setItem("ql-peeked:anon", '{"bell":20000}');
+    localStorage.setItem("ql-peeked:someone-else", '{"x":1}');
+    localStorage.setItem("qc:o:someone-else:card:bell", card(today));
+    localStorage.setItem("qc-sync:meta", '{"sub":"x"}');
+    localStorage.setItem("theme", "dark");
+
+    const backup = buildBackup(Date.UTC(2026, 11, 20));
+    expect(backup.format).toBe(BACKUP_FORMAT);
+    expect(backup.exportedAt).toBe("2026-12-20T00:00:00.000Z");
+    expect(Object.keys(backup.progress).sort()).toEqual(["qc:card:bell", "qc:locale", "qc:section:01-foundations"]);
+    expect(Object.keys(backup.browser).sort()).toEqual(["ql-peeked", "ql-pos:01-foundations", "ql-read:01-foundations"]);
+    expect(backupFileName(Date.UTC(2026, 11, 20))).toBe("quantum-learner-progress-2026-12-20.json");
+    expect(backupIsEmpty(backup)).toBe(false);
+  });
+
+  it("is empty for a browser with only a language choice", () => {
+    localStorage.setItem("qc:locale", "es");
+    expect(backupIsEmpty(buildBackup())).toBe(true);
+  });
+});
+
+describe("restoreBackup", () => {
+  it("brings a download back on a browser with nothing in it", () => {
+    localStorage.setItem("qc:section:01-foundations", "1");
+    localStorage.setItem("qc:challenge:bell", "1");
+    localStorage.setItem("qc:card:bell", card(today - 1));
+    localStorage.setItem("qc:card-content:bell", JSON.stringify({ prompt: "Make a Bell pair", answer: "H 0, CNOT 0 1", kind: "challenge", source: "x" }));
+    localStorage.setItem("qc:measure:bell", '{"gates":2}');
+    localStorage.setItem("qc:circuit:c1", JSON.stringify({ v: 1, name: "mine", src: "H 0", updatedAt: Date.now() - 5000 }));
+    localStorage.setItem(`qc:log:day:${today - 1}`, "1");
+    localStorage.setItem("ql-read:01-foundations", "0,1");
+    localStorage.setItem("ql-total:01-foundations", "12");
+    localStorage.setItem("ql-last", "01-foundations");
+    localStorage.setItem("ql-pos:01-foundations", '{"open":[2],"chapter":2,"block":3,"offset":10}');
+    localStorage.setItem("ql-peeked:anon", '{"bell":20000}');
+    const before = stored();
+    const text = JSON.stringify(buildBackup());
+
+    localStorage.clear();
+    expect(restore(text)).toBe(Object.keys(before).length);
+    expect(stored()).toEqual(before);
+    // A second restore of the same file finds nothing to do.
+    expect(restore(text)).toBe(0);
+    expect(stored()).toEqual(before);
+  });
+
+  it("merges by the sync rules: the more recently reviewed card and the better record win", () => {
+    localStorage.setItem("qc:card:newer-here", card(today - 1));
+    localStorage.setItem("qc:card:newer-in-file", card(today - 9));
+    localStorage.setItem("qc:measure:bell", '{"gates":2}');
+    localStorage.setItem("qc:section:00-prereqs", "1");
+    restore(
+      file({
+        "qc:card:newer-here": card(today - 9),
+        "qc:card:newer-in-file": card(today - 1),
+        "qc:measure:bell": '{"gates":5}',
+        "qc:section:01-foundations": "1",
+      }),
+    );
+    expect(localStorage.getItem("qc:card:newer-here")).toBe(card(today - 1));
+    expect(localStorage.getItem("qc:card:newer-in-file")).toBe(card(today - 1));
+    expect(localStorage.getItem("qc:measure:bell")).toBe('{"gates":2}');
+    expect(localStorage.getItem("qc:section:00-prereqs")).toBe("1");
+    expect(localStorage.getItem("qc:section:01-foundations")).toBe("1");
+  });
+
+  it("joins the chapters read, and lets this browser's own bookmarks stand", () => {
+    localStorage.setItem("ql-read:01-foundations", "0,3");
+    localStorage.setItem("ql-pos:01-foundations", '{"open":[3],"chapter":3,"block":0,"offset":0}');
+    localStorage.setItem("ql-last", "01-foundations");
+    restore(
+      file({}, {
+        "ql-read:01-foundations": "1,3,7",
+        "ql-pos:01-foundations": '{"open":[1],"chapter":1,"block":0,"offset":0}',
+        "ql-pos:02-braket-basics": '{"open":[4],"chapter":4,"block":2,"offset":9}',
+        "ql-last": "02-braket-basics",
+      }),
+    );
+    expect(localStorage.getItem("ql-read:01-foundations")).toBe("0,1,3,7");
+    expect(localStorage.getItem("ql-pos:01-foundations")).toBe('{"open":[3],"chapter":3,"block":0,"offset":0}');
+    expect(localStorage.getItem("ql-pos:02-braket-basics")).toBe('{"open":[4],"chapter":4,"block":2,"offset":9}');
+    expect(localStorage.getItem("ql-last")).toBe("01-foundations");
+  });
+
+  it("never switches the language this browser was set to", () => {
+    localStorage.setItem("qc:locale", "en");
+    restore(file({ "qc:locale": "es" }));
+    expect(localStorage.getItem("qc:locale")).toBe("en");
+    localStorage.clear();
+    restore(file({ "qc:locale": "es" }));
+    expect(localStorage.getItem("qc:locale")).toBe("es");
+  });
+
+  it("refuses a card dated in the future, which would never come due", () => {
+    restore(file({ "qc:card:skewed": card(today + 400) }));
+    expect(localStorage.getItem("qc:card:skewed")).toBeNull();
+  });
+});
+
+describe("parseBackup, against a malformed or hostile file", () => {
+  it.each([
+    ["an empty file", ""],
+    ["text that is not JSON", "not json {"],
+    ["a JSON array", "[]"],
+    ["a JSON string", '"quantum-learner-progress"'],
+    ["another app's JSON", '{"name":"package","version":1}'],
+    ["a future version", JSON.stringify({ format: BACKUP_FORMAT, version: 2, progress: {}, browser: {} })],
+    ["a missing group", JSON.stringify({ format: BACKUP_FORMAT, version: 1, progress: {} })],
+    ["a group that is a list", JSON.stringify({ format: BACKUP_FORMAT, version: 1, progress: [], browser: {} })],
+    ["a group that is a string", JSON.stringify({ format: BACKUP_FORMAT, version: 1, progress: "qc:section:x", browser: {} })],
+  ])("refuses %s and changes nothing", (_name, text) => {
+    localStorage.setItem("qc:section:00-prereqs", "1");
+    expect(parseBackup(text)).toEqual({ ok: false, reason: "not-a-backup" });
+    expect(stored()).toEqual({ "qc:section:00-prereqs": "1" });
+  });
+
+  it("refuses a file too large to be a backup without parsing it", () => {
+    const parse = jest.spyOn(JSON, "parse");
+    expect(parseBackup(" ".repeat(MAX_BACKUP_BYTES + 1))).toEqual({ ok: false, reason: "too-large" });
+    expect(parse).not.toHaveBeenCalled();
+    parse.mockRestore();
+  });
+
+  it("leaves out every entry that is not one this site could have written", () => {
+    const hostile = {
+      // Other storage this site keeps, and other accounts' buckets.
+      "qc:o:victim-sub:card:bell": card(today),
+      "qc:o:victim-sub:section:01-foundations": "1",
+      "qc-sync:meta": '{"sub":"attacker"}',
+      "qc-owner:active": "attacker",
+      "qc:oauth:next": "https://evil.example/",
+      "qc:unknown-family:x": "1",
+      theme: "dark",
+      __proto__: "polluted",
+      constructor: "polluted",
+      // Known families with values they cannot hold.
+      "qc:section:01-foundations": "<script>alert(1)</script>",
+      "qc:section:": "1",
+      "qc:challenge:bell": "true",
+      "qc:card:nan": '{"reps":null,"lapses":0}',
+      "qc:card:negative": JSON.stringify({ reps: -1, lapses: 0, stability: 4, difficulty: 5, dueEpochDay: 5, lastEpochDay: 1 }),
+      "qc:card:text": "<img src=x onerror=alert(1)>",
+      "qc:card-content:no-answer": '{"prompt":"p"}',
+      "qc:card-content:bad-kind": '{"prompt":"p","answer":"a","kind":"__proto__"}',
+      "qc:card-content:list": "[]",
+      "qc:measure:zero": '{"gates":0}',
+      "qc:measure:text": '{"gates":"1"}',
+      "qc:circuit:v2": '{"v":2,"name":"n","src":"s","updatedAt":1}',
+      "qc:circuit:no-src": '{"v":1,"name":"n","updatedAt":1}',
+      "qc:log:day:tomorrow": "1",
+      "qc:locale": "fr",
+      "qc:card:long": "x".repeat(30_000),
+      "qc:section:not-a-string": 1,
+      "qc:section:nested": { toString: "1" },
+      "qc:section:line\nbreak": "1",
+      [`qc:section:${"k".repeat(400)}`]: "1",
+    };
+    const hostileBrowser = {
+      "ql-read:01-foundations": "0,1;DROP",
+      "ql-read:../../etc": "0",
+      "ql-total:01-foundations": "0",
+      "ql-pos:01-foundations": '{"open":[0],"chapter":"2"}',
+      "ql-last": "javascript:alert(1)",
+      "ql-peeked": '{"bell":"<b>"}',
+      "ql-peeked:victim-sub": '{"bell":1}',
+      "ql-unknown": "1",
+    };
+    const text = `{"format":"${BACKUP_FORMAT}","version":1,"progress":${JSON.stringify(hostile).replace(
+      "{",
+      '{"__proto__":"polluted",',
+    )},"browser":${JSON.stringify(hostileBrowser)}}`;
+
+    const parsed = parseBackup(text);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(Object.keys(parsed.progress)).toEqual([]);
+    expect(Object.keys(parsed.browser)).toEqual([]);
+    expect(parsed.skipped).toBeGreaterThanOrEqual(Object.keys(hostile).length + Object.keys(hostileBrowser).length);
+    expect(restoreBackup(parsed)).toBe(0);
+    expect(stored()).toEqual({});
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(Object.prototype, "qc:section:x")).toBe(false);
+  });
+
+  it("keeps the good entries of a file that also holds bad ones, and says how many it left out", () => {
+    const parsed = parseBackup(
+      file({ "qc:section:01-foundations": "1", "qc:section:02-braket-basics": "yes", "qc:o:x:section:a": "1" }, { "ql-read:01-foundations": "0" }),
+    );
+    expect(parsed).toEqual({
+      ok: true,
+      progress: { "qc:section:01-foundations": "1" },
+      browser: { "ql-read:01-foundations": "0" },
+      skipped: 2,
+    });
+  });
+
+  it("stores a restored value as text: markup in a card stays a string", () => {
+    const content = JSON.stringify({ prompt: "<script>alert(1)</script>", answer: "<img onerror=x>" });
+    restore(file({ "qc:card-content:x": content }));
+    expect(localStorage.getItem("qc:card-content:x")).toBe(content);
+    expect(document.querySelector("script, img")).toBeNull();
+  });
+});

@@ -101,6 +101,11 @@ export function lastLessonSnapshot(): string {
   return getRaw(LAST_KEY);
 }
 
+/** Tell every reader of the `ql-*` bookmarks that they changed (a restore from file writes them directly). */
+export function notifyReadChange(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT));
+}
+
 export function subscribeRead(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const onStorage = (e: StorageEvent) => {

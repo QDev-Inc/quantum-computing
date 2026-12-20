@@ -239,7 +239,7 @@ export const es: TranslationDict = {
     accountHeadingLocal:
       "Tu progreso se queda en este navegador",
     accountBodyLocal:
-      "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Pronto llegará una cuenta gratuita que los lleve entre dispositivos.",
+      "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Borrar los datos de este sitio los elimina, y algunos navegadores los borran por su cuenta tras un tiempo sin visitas, así que descarga una copia desde el Runbook. Pronto llegará una cuenta gratuita que los lleve entre dispositivos.",
     accountReassurance:
       "Correo o Google. Sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
     accountReassuranceNoAccount:
@@ -372,6 +372,7 @@ export const es: TranslationDict = {
     finishChapter: "Marcar como leído",
     expandAll: "Abrir todos",
     collapseAll: "Cerrar todos",
+    resume: "Continuar: {{n}} {{title}}",
     notebooks: "Cuadernos",
     markComplete: "Marcar como completa",
     onThisPage: "En esta página",
@@ -629,6 +630,30 @@ export const es: TranslationDict = {
       "Califica tu primer ejercicio en una lección y aparecerá aquí. Cada día que practicas marca el gráfico; cada habilidad que mantienes afilada sube el conteo de arriba.",
     startLesson: "Empezar una lección",
     goToReview: "Ir a repasar",
+    backupHeading: "Copia de seguridad",
+    backupLocalOnly: "Tu progreso se guarda en este navegador y en ningún otro lugar.",
+    backupBody: "Descarga una copia para conservarlo o para llevarlo a otro navegador.",
+    backupDownload: "Descargar mi progreso",
+    backupRestore: "Restaurar desde un archivo",
+    backupRestoreNote:
+      "Restaurar combina el archivo con lo que ya hay aquí. No se elimina nada y se conserva el progreso más reciente.",
+    backupSavedLabel: "Descargado",
+    backupNothingLabel: "Nada que descargar",
+    backupNothingToSave: "Este navegador aún no tiene progreso.",
+    backupRestoredLabel: "Restaurado",
+    backupRestored: {
+      one: "{{count}} elemento añadido o actualizado.",
+      other: "{{count}} elementos añadidos o actualizados.",
+    },
+    backupNothingNew: "Todo lo que contiene ese archivo ya estaba aquí.",
+    backupSkipped: {
+      one: "{{count}} entrada no era válida y se omitió.",
+      other: "{{count}} entradas no eran válidas y se omitieron.",
+    },
+    backupRefusedLabel: "No restaurado",
+    backupInvalid: "Ese archivo no es una copia de seguridad del progreso. No se cambió nada.",
+    backupTooLarge: "Ese archivo es demasiado grande para ser una copia de seguridad del progreso. No se cambió nada.",
+    backupUnreadable: "No se pudo leer ese archivo. No se cambió nada.",
   },
   credentialsUi: {
     title: "Credenciales",

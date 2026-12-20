@@ -8,6 +8,7 @@ import { completedCount } from "@/lib/progress-store";
 import { getSections } from "@/lib/sections";
 import { epochDay } from "@/lib/review-schedule";
 import { useLocale } from "@/i18n";
+import { ProgressBackup } from "@/components/progress-backup";
 import {
   streak,
   masteryCount,
@@ -131,6 +132,7 @@ export function RunbookDashboard() {
       </header>
 
       {hasData ? <Ledger data={ledger!} /> : <EmptyShell />}
+      <ProgressBackup />
     </div>
   );
 }

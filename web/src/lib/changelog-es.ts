@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-keep-your-place": {
+    title: "Las lecciones recuerdan dónde ibas, y puedes guardar una copia de tu progreso",
+    body: "Recarga una lección o vuelve a ella con el botón de atrás y se reabren los capítulos que tenías abiertos, en la línea que estabas leyendo. En una visita posterior, un enlace Continuar sobre los capítulos te lleva a donde lo dejaste. Cerrar un capítulo largo desde su encabezado fijo ahora te deja en la fila de ese capítulo. El Runbook tiene dos controles nuevos, Descargar mi progreso y Restaurar desde un archivo, para conservar una copia de tu progreso o llevarlo a otro navegador.",
+  },
   "2026-12-20-lih-depth-check": {
     title: "El barrido de profundidad de LiH comprueba lo que muestra el barrido",
     body: "El ejercicio 2 del notebook de LiH comparaba tus tres brechas con valores de referencia exactos, y el mismo código correcto puede dar valores algo distintos en otra máquina. La comprobación ahora pide lo que enseña el ejercicio: cada profundidad queda por encima de la energía exacta, ninguna alcanza la precisión química en 60 pasos y cada par de capas adicional cierra más la brecha. Si tus números no encajan, los muestra junto a una ejecución de referencia.",

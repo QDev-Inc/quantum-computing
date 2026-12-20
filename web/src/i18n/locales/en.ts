@@ -238,7 +238,7 @@ export const en: TranslationDict = {
     accountHeadingLocal:
       "Your progress stays in this browser",
     accountBodyLocal:
-      "Lesson progress, review cards and saved circuits are kept on this device. A free account that carries them across devices is on the way.",
+      "Lesson progress, review cards and saved circuits are kept on this device. Clearing this site's data erases them, and some browsers clear it themselves after a stretch without visits, so download a copy from the Runbook. A free account that carries them across devices is on the way.",
     accountReassurance:
       "Email or Google. No credit card — the entire curriculum and simulator are free.",
     accountReassuranceNoAccount:
@@ -374,6 +374,7 @@ export const en: TranslationDict = {
     finishChapter: "Mark read",
     expandAll: "Open all",
     collapseAll: "Close all",
+    resume: "Resume: {{n}} {{title}}",
     notebooks: "Notebooks",
     markComplete: "Mark as complete",
     onThisPage: "On this page",
@@ -642,6 +643,30 @@ export const en: TranslationDict = {
       "Grade your first Rep on a lesson and it lands here. Every day you practice marks the graph; every skill you keep sharp raises the count above it.",
     startLesson: "Start a lesson",
     goToReview: "Go to review",
+    backupHeading: "Backup",
+    backupLocalOnly: "Your progress is stored in this browser and nowhere else.",
+    backupBody: "Download a copy to keep it safe, or to move it to another browser.",
+    backupDownload: "Download my progress",
+    backupRestore: "Restore from file",
+    backupRestoreNote:
+      "Restoring merges the file with what is already here. Nothing is removed, and newer progress is kept.",
+    backupSavedLabel: "Downloaded",
+    backupNothingLabel: "Nothing to download",
+    backupNothingToSave: "This browser has no progress yet.",
+    backupRestoredLabel: "Restored",
+    backupRestored: {
+      one: "{{count}} item added or updated.",
+      other: "{{count}} items added or updated.",
+    },
+    backupNothingNew: "Everything in that file was already here.",
+    backupSkipped: {
+      one: "{{count}} entry was not valid and was left out.",
+      other: "{{count}} entries were not valid and were left out.",
+    },
+    backupRefusedLabel: "Not restored",
+    backupInvalid: "That file is not a progress backup. Nothing was changed.",
+    backupTooLarge: "That file is too large to be a progress backup. Nothing was changed.",
+    backupUnreadable: "That file could not be read. Nothing was changed.",
   },
   credentialsUi: {
     title: "Credentials",
