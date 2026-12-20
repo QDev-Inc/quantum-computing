@@ -52,6 +52,15 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-start-and-practice",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "A clear way in, and notebooks you can open from the lesson",
+    body: "The home page now has a button that starts the first lesson. The Setup chapter of Linear Algebra and Prerequisites says there is nothing to install and links to the first notebook, with the local install folded away for anyone who wants it. Each lesson's notebook list opens the notebooks it describes, and the cards at the end show each notebook's full title and say whether it runs in your browser or needs your own machine. On a phone, a notebook opens full width.",
+    href: "/learn/00-prereqs",
+    section: "00-prereqs",
+  },
+  {
     id: "2026-12-19-hybrid-instance-prices",
     shipped: "2026-12-19",
     kind: "fixed",

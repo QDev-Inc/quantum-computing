@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-start-and-practice": {
+    title: "Una entrada clara, y cuadernos que se abren desde la lección",
+    body: "La página de inicio tiene ahora un botón que empieza la primera lección. El capítulo de Configuración de Álgebra lineal y Prerrequisitos dice que no hay nada que instalar y enlaza al primer cuaderno, con la instalación local plegada para quien la quiera. La lista de cuadernos de cada lección abre los cuadernos que describe, y las tarjetas del final muestran el título completo de cada cuaderno y dicen si se ejecuta en tu navegador o necesita tu propia máquina. En un teléfono, un cuaderno se abre a todo el ancho.",
+  },
   "2026-12-19-hybrid-instance-prices": {
     title: "Un solo conjunto de precios de instancia en Hybrid Jobs",
     body: "Todos los notebooks de Hybrid Jobs toman ahora los precios de instancia clásica de la lección. Dos notebooks más enlazan a ella en lugar de dar su propio rango, y el estimador de costes del notebook de producción indica que su tarifa por hora es el precio que la lección da para esa instancia.",

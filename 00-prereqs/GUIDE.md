@@ -6,8 +6,8 @@ of this module you will have the math, code, and intuition you need to start
 
 If you already feel comfortable with complex numbers, vectors, matrices, NumPy, basic
 probability, and the idea of a qubit as a unit vector in C^2, you can skip to
-[01-foundations](../01-foundations/GUIDE.md). The placement quiz at the bottom of this
-GUIDE will tell you for sure.
+[01-foundations](../01-foundations/GUIDE.md). The [placement quiz](#placement-quiz) at the
+end of this lesson will tell you for sure.
 
 Going the other way: this module moves quickly through matrices, and by notebook 02 it
 assumes you can already multiply two of them by hand and say why `A @ B` and `B @ A`
@@ -30,10 +30,11 @@ After completing this section, you will be able to:
 
 - High-school algebra
 - Comfort running Python (you do not need to be an expert)
-- A laptop that can run `pip install numpy matplotlib jupyterlab`
+- A web browser. To work on your own machine instead, a laptop that can run
+  `pip install numpy matplotlib jupyterlab`
 
 **You do NOT need:** AWS credentials, an AWS account, Docker, or any quantum SDK to
-complete this module. Everything runs locally in NumPy.
+complete this module. Everything runs in NumPy, in your browser or on your own machine.
 
 ## How this module is different from the rest of the curriculum
 
@@ -52,11 +53,20 @@ every one ends with the same self-check:
 
 ---
 
-## Setup (90 seconds, no AWS)
+## Setup (nothing to install)
 
-From the repo root:
+Nothing to install: each notebook opens in your browser. Start with
+[Python & NumPy Warm-Up](notebooks/01-python-numpy-warmup.ipynb), the first notebook. The
+list at the end of this lesson opens the rest, and the exercise checks run in the same tab.
+
+<details>
+<summary>Prefer your own machine?</summary>
+
+Clone the course and set up a virtual environment from its root:
 
 ```bash
+git clone https://github.com/QDev-Inc/quantum-computing.git
+cd quantum-computing
 python -m venv .venv
 source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install numpy matplotlib jupyterlab ipywidgets
@@ -64,10 +74,11 @@ pip install -e . --no-deps   # puts the course's own lib/ on the path; installs 
 jupyter lab 00-prereqs/notebooks
 ```
 
-That is the whole setup. The third line makes the repo's own `lib/` importable: the
-exercise checks live there, and without it every check cell stops on
-`No module named 'lib'`. No `make setup`, no AWS credentials, no IAM roles. Those come
-later in `02-hardware`.
+The `pip install -e .` line makes the repo's own `lib/` importable: the exercise checks
+live there, and without it every check cell stops on `No module named 'lib'`. No
+`make setup`, no AWS credentials, no IAM roles. Those come later in `02-hardware`.
+
+</details>
 
 ---
 

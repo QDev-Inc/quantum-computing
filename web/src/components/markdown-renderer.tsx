@@ -6,6 +6,8 @@ import rehypeHighlight from "rehype-highlight";
 import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { makeComponents } from "./markdown-components";
 import { rehypeChapters } from "@/lib/rehype-chapters";
+import { rehypeNotebookLinks } from "@/lib/rehype-notebook-links";
+import { remarkDetails } from "@/lib/remark-details";
 import { buildLineSlugMap } from "@/lib/extract-headings";
 import { KATEX_OPTIONS } from "@/lib/katex-macros";
 // KaTeX styles ship only with the routes that render math (here and the
@@ -22,6 +24,11 @@ interface MarkdownRendererProps {
    * GUIDE. Falls back to recomputing when a caller renders the renderer standalone.
    */
   lineSlugs?: Map<number, string>;
+  /**
+   * The section's directory, so a mention of one of its notebooks
+   * (`notebooks/03-qft.ipynb`) can become a link to it.
+   */
+  sectionDir?: string;
 }
 
 // The ```q* fence tokens are routed to interactive widgets by makeComponents, so
@@ -48,7 +55,11 @@ const HIGHLIGHT_OPTIONS = { plainText: [...WIDGET_LANGS] };
  * markdown-renderer-is-server.test.ts enforces this, because a comment saying
  * it is what was already there when both callers broke it.
  */
-export function MarkdownRenderer({ content, lineSlugs: propLineSlugs }: MarkdownRendererProps) {
+export function MarkdownRenderer({
+  content,
+  lineSlugs: propLineSlugs,
+  sectionDir,
+}: MarkdownRendererProps) {
   // Computed once per render (Server Component): the renderer assigns heading ids
   // from the same slug source the table of contents reads, so anchors line up.
   const lineSlugs = propLineSlugs ?? buildLineSlugMap(content);
@@ -57,8 +68,9 @@ export function MarkdownRenderer({ content, lineSlugs: propLineSlugs }: Markdown
   return (
     <article className="prose max-w-none prose-headings:scroll-mt-20">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkDetails]}
         rehypePlugins={[
+          [rehypeNotebookLinks, { dirName: sectionDir }],
           // KATEX_OPTIONS is shared with the glossary's InlineMarkdown; it carries
           // the build-safety note (a malformed expression renders as a red
           // .katex-error span rather than aborting the export, and CI greps the

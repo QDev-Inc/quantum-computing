@@ -19,6 +19,15 @@ bump cannot silently revert them.
    config, stage the site's own favicon beside them, and rewrite the pre-boot
    ``<title>`` in the emitted app HTML.
 
+   That covers the single-document Notebook app (``notebooks/``) too, which a
+   phone opens instead of the lab (web/src/lib/notebook-launch.ts). Its stock
+   title is "Jupyter Notebook - Notebooks", not "JupyterLite", so the title
+   pattern takes any stock Jupyter title. Its top bar also carries the
+   JupyterLite wordmark as ``#jp-NotebookLogo``; a small stylesheet injected
+   into each Notebook-style app hides the wordmark and draws the site's own
+   mark (``brand-mark.svg``, copied from web/src/app/icon.svg) and name in its
+   place. CSS only: the logo's link and its place in the bar are unchanged.
+
    The site is light by default (the Quantum Design System's website theme),
    so the lab is too. JupyterLite's stock pre-boot ground is already white,
    which is what JupyterLab Light settles on, so it is left as emitted and
@@ -57,12 +66,20 @@ THEMES_PLUGIN = "@jupyterlab/apputils-extension:themes"
 DEFAULT_OUT = Path("../public/lab")
 SITE_TS = Path("../src/lib/site.ts")
 SITE_FAVICON = Path("../src/app/favicon.ico")
+SITE_MARK = Path("../src/app/icon.svg")
 
 #: Staged beside the emitted configs. An ABSOLUTE url is required: config-utils.js
 #: resolves a "./"-prefixed *Url against the config's OWN directory, and the per-app
 #: configs (edit/, consoles/, notebooks/) live at different depths.
 BRAND_FAVICON_NAME = "brand-favicon.ico"
 BRAND_FAVICON_URL = "/lab/brand-favicon.ico"
+BRAND_MARK_NAME = "brand-mark.svg"
+BRAND_MARK_URL = "/lab/brand-mark.svg"
+
+#: The Notebook-style apps (single document, file tree, editor, console) share
+#: the Notebook shell and its #jp-NotebookLogo. The lab has its own logo slot.
+NOTEBOOK_STYLE_APPS = ("notebooks", "tree", "edit", "consoles")
+BRAND_STYLE_ID = "ql-brand-logo"
 
 #: Must match overrides.json. JupyterLab Light is the built-in theme; the site's
 #: ground is light by default (web/src/app/layout.tsx ThemeProvider defaultTheme).
@@ -72,7 +89,10 @@ EXPECTED_THEME = "JupyterLab Light"
 #: runs: white, which is what JupyterLab Light settles on. It is left alone and
 #: asserted, so a jupyterlite bump that changed it would fail the build.
 _LIGHT_BODY_RE = re.compile(r"body\s*\{\s*background-color:\s*#fff;\s*color:\s*#000;\s*\}")
-_TITLE_RE = re.compile(r"<title>JupyterLite</title>")
+#: Every stock title jupyterlite emits: "JupyterLite" (lab) and
+#: "Jupyter Notebook - <App>" (notebooks, tree, edit, consoles). REPLite is a
+#: separate embeddable console and keeps its name.
+_TITLE_RE = re.compile(r"<title>(?:JupyterLite|Jupyter Notebook - [^<]*)</title>")
 _DARK_BODY_TAG_RE = re.compile(r"<body[^>]*\bjp-mod-dark\b")
 
 #: JupyterLite's loading spinner is bright yellow. The site has one ink, so the
@@ -141,6 +161,39 @@ def stage_brand_favicon(out: Path, source: Path = SITE_FAVICON) -> Path:
     return dest
 
 
+def stage_brand_mark(out: Path, source: Path = SITE_MARK) -> Path:
+    """Copy the site's mark into the lab output, for the Notebook app's top bar."""
+    if not source.exists():
+        raise SystemExit(f"  ERROR: site mark missing at {source}")
+    dest = out / BRAND_MARK_NAME
+    shutil.copyfile(source, dest)
+    return dest
+
+
+def brand_logo_style(app_name: str) -> str:
+    """The stylesheet that puts the site's mark and name where the wordmark was.
+
+    The name is drawn as generated content in uppercase with the lockup's
+    +0.05em tracking. The lab loads none of the site's fonts, so it uses the
+    system sans; nothing moves (no transition), as the design system asks.
+    Below 480px only the mark shows, so the notebook's own title keeps the bar.
+    """
+    name = app_name.replace("\\", "\\\\").replace('"', '\\"')
+    return (
+        f'<style id="{BRAND_STYLE_ID}">'
+        "#jp-NotebookLogo{display:flex;align-items:center;gap:8px;"
+        "text-decoration:none;color:var(--jp-ui-font-color0,#0F1013)}"
+        "#jp-NotebookLogo>*{display:none!important}"
+        "#jp-NotebookLogo::before{content:\"\";flex:none;width:20px;height:20px;"
+        f"background:url({BRAND_MARK_URL}) center/contain no-repeat}}"
+        f'#jp-NotebookLogo::after{{content:"{name}";white-space:nowrap;'
+        "font:500 12px/1 system-ui,-apple-system,'Segoe UI',sans-serif;"
+        "text-transform:uppercase;letter-spacing:.05em}"
+        "@media (max-width:479.98px){#jp-NotebookLogo::after{content:none}}"
+        "</style>"
+    )
+
+
 def brand_app_html(out: Path, title: str) -> int:
     """Rewrite the pre-boot title and spinner colour in every emitted app index.html.
 
@@ -154,6 +207,8 @@ def brand_app_html(out: Path, title: str) -> int:
         # The dark rule first, by its selector; whatever is left is the light one.
         patched = _SPINNER_RULE_RE.sub(rf"\g<1>{SPINNER_DARK}", patched)
         patched = patched.replace(STOCK_SPINNER, SPINNER_LIGHT)
+        if html_path.parent.name in NOTEBOOK_STYLE_APPS and BRAND_STYLE_ID not in patched:
+            patched = patched.replace("</head>", f"{brand_logo_style(title)}\n  </head>", 1)
         if patched != original:
             html_path.write_text(patched, encoding="utf-8")
             changed += 1
@@ -194,6 +249,18 @@ def assert_branding(out: Path, app_name: str, title: str) -> None:
     if STOCK_SPINNER in lab_html:
         raise SystemExit("  ERROR: lab/index.html still draws the stock yellow spinner")
 
+    # The single-document app a phone opens. Its title and logo are what a
+    # learner on a phone sees in place of the lab's.
+    if not (out / BRAND_MARK_NAME).is_file():
+        raise SystemExit(f"  ERROR: {BRAND_MARK_NAME} was not staged into {out}")
+    notebook_html = (out / "notebooks" / "index.html").read_text(encoding="utf-8")
+    if f"<title>{title}</title>" not in notebook_html:
+        raise SystemExit("  ERROR: notebooks/index.html still carries the stock <title>")
+    if f'id="{BRAND_STYLE_ID}"' not in notebook_html:
+        raise SystemExit("  ERROR: notebooks/index.html does not replace the JupyterLite logo")
+    if STOCK_SPINNER in notebook_html:
+        raise SystemExit("  ERROR: notebooks/index.html still draws the stock yellow spinner")
+
 
 def main(argv: list[str]) -> int:
     out = Path(argv[0]) if argv else DEFAULT_OUT
@@ -208,6 +275,7 @@ def main(argv: list[str]) -> int:
     print(f"  locked {kernel_configs} lab config(s) to same-origin")
 
     stage_brand_favicon(out)
+    stage_brand_mark(out)
     changed = brand_app_html(out, app_name)
     print(f"  branded as {app_name!r} ({changed} app page(s), favicon, {EXPECTED_THEME})")
 

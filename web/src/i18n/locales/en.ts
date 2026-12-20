@@ -172,6 +172,7 @@ export const en: TranslationDict = {
     signUpFree: "Sign up free",
     signIn: "Sign in",
     signUpSoon: "Sign-up coming soon",
+    startFirstLesson: "Start the first lesson",
     exploreCurriculum: "Explore the curriculum",
     sceneFridgeAlt:
       "A dilution refrigerator, the cooling stage of a superconducting quantum computer: five stacked plates joined by posts, with coils and cables between them",
@@ -370,14 +371,16 @@ export const en: TranslationDict = {
     completionSaved:
       "Completion is saved on this device and counts toward your path progress.",
     runInBrowser: "Run in browser",
-    runAria: "Run {{label}} in browser",
+    // Starts with the visible label, so a voice-control user who says "Run in
+    // browser" reaches it (WCAG 2.5.3), and goes on to name the notebook.
+    runAria: "Run in browser: {{label}}",
     viewOnGithub: "View {{label}} on GitHub",
     copyNotebookPath: "Copy notebook path",
-    unavailableTitle:
-      "Not available in the browser runtime — run this one locally with the full Python environment",
-    unavailableSr:
-      " — unavailable in the browser runtime; run it locally with the full Python environment",
-    pyodide: "Pyodide",
+    runsInBrowser: "Runs in your browser",
+    runsLocally: "This one needs the full Python setup, so it runs on your own machine.",
+    openOnGithub: "Open on GitHub",
+    openOnGithubAria: "Open on GitHub: {{label}}",
+    notebooksLargerScreen: "Notebooks are easiest on a larger screen.",
   },
   gate: {
     sectionPreview: "Section preview",

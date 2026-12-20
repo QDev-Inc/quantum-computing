@@ -95,12 +95,21 @@ export function LessonBody({
               </h2>
               <div className="flex-1 h-px bg-(--border-default)" />
             </div>
+            {/* Only on a phone, and only where something opens in the browser:
+                the notebook app is usable at 390px, but code cells and plots
+                read better with room. Said once here rather than on every card. */}
+            {notebooks.some((nb) => nb.browserRunnable) && (
+              <p className="-mt-3 mb-5 text-sm text-(--text-secondary) md:hidden">
+                {t("lesson.notebooksLargerScreen")}
+              </p>
+            )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {notebooks.map((nb) => (
                 <NotebookLink
                   key={nb.filename}
                   filename={nb.filename}
                   sectionDir={sectionDir}
+                  title={nb.title}
                   browserRunnable={nb.browserRunnable}
                 />
               ))}

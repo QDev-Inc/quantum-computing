@@ -1,7 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { isUnresolvedRepoLink, lessonHref } from "@/lib/lesson-links";
-import { getManifestSections } from "@/lib/manifest";
+import { extractHeadings } from "@/lib/extract-headings";
+import { getManifestSections, notebookPathFilename, notebookTitle } from "@/lib/manifest";
 
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 
@@ -31,6 +32,14 @@ describe("every link in every lesson guide resolves on the site", () => {
       .map((name) => path.join(REPO_ROOT, s.dirName, name))
       .filter((file) => fs.existsSync(file)),
   );
+  // A link to one of the section's own notebooks (`notebooks/01-x.ipynb`) is
+  // pointed at the notebook by rehype-notebook-links, so it resolves too, but
+  // only for a notebook the section really ships.
+  const shipsNotebook = (file: string, href: string) => {
+    const dirName = path.basename(path.dirname(file));
+    const filename = notebookPathFilename(href, dirName);
+    return filename !== null && notebookTitle(dirName, filename) !== undefined;
+  };
 
   it("finds the guides", () => {
     expect(guides.length).toBeGreaterThanOrEqual(getManifestSections().length);
@@ -39,7 +48,34 @@ describe("every link in every lesson guide resolves on the site", () => {
   it.each(guides.map((g) => [path.relative(REPO_ROOT, g), g]))("%s", (_name, file) => {
     const text = fs.readFileSync(file, "utf8").replace(/```[\s\S]*?```/g, "");
     const hrefs = [...text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => m[1]);
-    const dead = hrefs.filter((h) => isUnresolvedRepoLink(lessonHref(h)!));
+    const dead = hrefs.filter((h) => isUnresolvedRepoLink(lessonHref(h)!) && !shipsNotebook(file, h));
     expect(dead).toEqual([]);
+  });
+});
+
+describe("every in-page link in every lesson guide lands on a heading", () => {
+  // An in-page link (`#placement-quiz`) opens the chapter that holds its
+  // target (lesson-chapters.tsx). The renderer's ids come from the site's own
+  // slugger, which drops accented letters, so a Spanish guide must link to
+  // "#cuestionario-de-ubicacin", not GitHub's "#cuestionario-de-ubicación".
+  const guides = getManifestSections().flatMap((s) =>
+    ["GUIDE.md", "GUIDE.es.md"]
+      .map((name) => path.join(REPO_ROOT, s.dirName, name))
+      .filter((file) => fs.existsSync(file)),
+  );
+
+  it.each(guides.map((g) => [path.relative(REPO_ROOT, g), g]))("%s", (_name, file) => {
+    const source = fs.readFileSync(file, "utf8");
+    const ids = new Set(extractHeadings(source).map((h) => h.slug));
+    const text = source.replace(/```[\s\S]*?```/g, "");
+    const anchors = [...text.matchAll(/\]\(#([^)\s]+)\)/g)].map((m) => m[1]);
+    expect(anchors.filter((a) => !ids.has(a))).toEqual([]);
+  });
+
+  it("links the prerequisites' placement quiz from its introduction", () => {
+    const en = fs.readFileSync(path.join(REPO_ROOT, "00-prereqs/GUIDE.md"), "utf8");
+    const es = fs.readFileSync(path.join(REPO_ROOT, "00-prereqs/GUIDE.es.md"), "utf8");
+    expect(en).toMatch(/\[placement quiz\]\(#placement-quiz\) at the\s+end of this lesson/);
+    expect(es).toMatch(/\[cuestionario de ubicación\]\(#cuestionario-de-ubicacin\) al final de esta lección/);
   });
 });

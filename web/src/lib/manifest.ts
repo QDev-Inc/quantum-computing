@@ -11,6 +11,8 @@ import manifest from "./content-manifest.json";
 
 export interface ManifestNotebook {
   filename: string;
+  /** The notebook's own H1, read at manifest generation. */
+  title: string;
   runnable: boolean;
 }
 
@@ -54,6 +56,33 @@ export function getRepoUrl(): string {
 export const LAB_INDEX_HREF = "/lab/lab/index.html";
 
 /**
+ * JupyterLite's single-document Notebook app (web/public/lab/notebooks/), the
+ * same build as the lab with no file browser or side panels around the page.
+ *
+ * On a phone the full lab gives its file browser about 250 of 390px and wraps
+ * the notebook one letter per line. The Notebook app gives the notebook the
+ * whole width. Desktop keeps the lab, because learners use its file browser to
+ * move between notebooks, so the choice is made at click time from the
+ * viewport (see notebook-launch.ts), never at build.
+ */
+export const NOTEBOOK_APP_HREF = "/lab/notebooks/index.html";
+
+/** Below Tailwind's md breakpoint (768px) a notebook opens in the Notebook app. */
+export const SINGLE_DOCUMENT_QUERY = "(max-width: 767.98px)";
+
+/**
+ * The same notebook link, pointed at the lab or at the single-document app.
+ * Only a link into one of the two apps changes; anything else (a GitHub URL)
+ * comes back as it was, so a handler can call this on any anchor.
+ */
+export function notebookAppHref(href: string, singleDocument: boolean): string {
+  const [from, to] = singleDocument
+    ? [LAB_INDEX_HREF, NOTEBOOK_APP_HREF]
+    : [NOTEBOOK_APP_HREF, LAB_INDEX_HREF];
+  return href.startsWith(`${from}?`) || href === from ? to + href.slice(from.length) : href;
+}
+
+/**
  * Humanise a notebook filename into its zero-padded index and display label:
  * "03-multi-qubit-gates.ipynb" -> { index: "03", label: "multi qubit gates" },
  * "03b-complex-numbers.ipynb" -> { index: "03b", label: "complex numbers" }.
@@ -73,9 +102,43 @@ export function humanizeNotebook(filename: string): { index: string; label: stri
   return { index, label };
 }
 
+/** The notebook's own H1 from the manifest, or undefined for an unknown notebook. */
+export function notebookTitle(dirName: string, filename: string): string | undefined {
+  return manifest.sections
+    .find((s) => s.dirName === dirName)
+    ?.notebooks.find((n) => n.filename === filename)?.title;
+}
+
+/**
+ * The relative path a lesson's prose names a notebook by: `notebooks/01-qft.ipynb`,
+ * optionally led by `./` or the section's own directory. Returns the filename,
+ * or null when the text is not a notebook path. Lesson guides list their
+ * notebooks this way, as code, and the renderer turns each one into a link.
+ */
+const NOTEBOOK_PATH = /^(?:\.\/)?(?:([A-Za-z0-9-]+)\/)?notebooks\/(\d+[a-z]?-[A-Za-z0-9-]+\.ipynb)$/;
+export function notebookPathFilename(text: string, dirName: string): string | null {
+  const match = NOTEBOOK_PATH.exec(text.trim());
+  if (!match) return null;
+  if (match[1] && match[1] !== dirName) return null;
+  return match[2];
+}
+
 /** Deep link that opens one notebook in the in-browser lab. */
 export function notebookHref(dirName: string, filename: string): string {
   return `${LAB_INDEX_HREF}?path=${encodeURIComponent(`${dirName}/notebooks/${filename}`)}`;
+}
+
+/**
+ * Where a link to a notebook goes: the lab for one that runs in the browser,
+ * its page on GitHub for one that does not. The lesson's notebook card and the
+ * lesson's own mention of the notebook both use this, so the two agree.
+ * NEXT_PUBLIC_GITHUB_REPO (inlined at build) can point a fork or preview at
+ * its own repository.
+ */
+export function notebookLinkHref(dirName: string, filename: string, browserRunnable: boolean): string {
+  if (browserRunnable) return notebookHref(dirName, filename);
+  const repoUrl = process.env.NEXT_PUBLIC_GITHUB_REPO || getRepoUrl();
+  return `${repoUrl}/blob/main/${dirName}/notebooks/${filename}`;
 }
 
 /**

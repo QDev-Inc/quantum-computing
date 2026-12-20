@@ -47,6 +47,38 @@ def test_section_notebook_counts_match_disk():
         assert len(section["notebooks"]) == real
 
 
+def test_notebook_titles_are_the_notebook_h1():
+    """A lesson's notebook card is titled with the notebook's own H1.
+
+    Filename labels ("qft", "qpe", "grovers search") were all the cards had, and
+    CSS truncation cut them to two letters in Spanish. The heading the author
+    wrote is the title, so it is read from the notebook rather than kept here.
+    """
+    manifest = vr.build_content_manifest()
+    for section in manifest["sections"]:
+        for nb in section["notebooks"]:
+            path = REPO_ROOT / section["dirName"] / "notebooks" / nb["filename"]
+            data = json.loads(path.read_text(encoding="utf-8"))
+            h1 = next(
+                line[2:].strip()
+                for cell in data["cells"]
+                if cell["cell_type"] == "markdown"
+                for line in "".join(cell["source"]).splitlines()
+                if line.startswith("# ")
+            )
+            assert nb["title"] == h1, path
+            assert nb["title"].strip(), path
+
+
+def test_notebook_title_falls_back_to_the_filename_stem(tmp_path):
+    untitled = tmp_path / "09-untitled.ipynb"
+    untitled.write_text(
+        json.dumps({"cells": [{"cell_type": "markdown", "source": ["No heading here"]}]}),
+        encoding="utf-8",
+    )
+    assert vr._notebook_title(untitled) == "09-untitled"
+
+
 def test_runnable_flags_match_the_static_contract():
     """A notebook is runnable in the manifest iff it passes the AST contract."""
     manifest = vr.build_content_manifest()
