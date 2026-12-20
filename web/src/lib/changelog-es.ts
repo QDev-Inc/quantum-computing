@@ -19,7 +19,7 @@ export interface ChangeEntryEs {
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
   "2026-12-20-notebooks-marked-english": {
     title: "En español, las lecciones avisan de que los cuadernos están en inglés",
-    body: "Los cuadernos están escritos en inglés. Con el sitio en español, la lista de cuadernos al final de una lección ahora lo dice en una línea, y la tarjeta de cada cuaderno lleva una marca EN, para que lo sepas antes de abrir uno. La pestaña del navegador muestra el título de la lección en español, y el espacio de trabajo nombra cada módulo en español: en la lista del currículo, en el laboratorio y en el botón Continuar. Con el sitio en inglés no cambia nada.",
+    body: "Los cuadernos están escritos en inglés. Con el sitio en español, la lista de cuadernos al final de una lección ahora lo dice en una línea, y todo lo que abre un cuaderno lleva una marca EN: los enlaces en el texto de la lección, las tarjetas de cuadernos y la lista de cuadernos del espacio de trabajo. La pestaña del navegador muestra el título de la lección en español, y el espacio de trabajo nombra cada módulo en español: en la lista del currículo, en el laboratorio y en el botón Continuar. Con el sitio en inglés no cambia nada.",
   },
   "2026-12-20-exercise-results-on-the-lesson": {
     title: "Los resultados de los ejercicios se ven en las tarjetas de cuadernos de la lección",

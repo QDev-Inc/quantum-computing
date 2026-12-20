@@ -33,7 +33,9 @@ export function CurriculumMap({
           <li key={s.slug}>
             <Link
               href={`/learn/${s.slug}`}
-              aria-label={`${s.title} — ${s.done ? "done" : "open"}`}
+              // The status in the name is the word the row shows, in the
+              // reader's language, so the name contains the visible text.
+              aria-label={`${s.title} — ${t(s.done ? "sidebar.completed" : "common.open")}`}
               className="relative flex items-center gap-3 border-t border-(--bd) py-2.5 pl-3.5 interactive focus-ring rounded-control [li:first-child_&]:border-t-0"
             >
               {/* A rule at the row's edge: ink once the module is done. The

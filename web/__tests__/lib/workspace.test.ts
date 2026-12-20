@@ -162,7 +162,8 @@ describe("readWorkspace — module names follow the reader's language", () => {
     const m = readWorkspace(0);
     expect(m.valve.kind).toBe("continue");
     expect(m.valve.href).toBe(`/learn/${third.slug}`);
-    expect(m.valve.cta).toBe("Continuar Fundamentos de computación cuántica");
+    // "Continuar con": a bare "Continuar <noun phrase>" is not Spanish.
+    expect(m.valve.cta).toBe("Continuar con Fundamentos de computación cuántica");
     expect(m.valve.cta).not.toContain(third.title);
   });
 

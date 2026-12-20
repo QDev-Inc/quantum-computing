@@ -5,6 +5,7 @@ import { openNotebookForViewport } from "@/lib/notebook-launch";
 import { CopyButton } from "./copy-button";
 import { useLocale } from "@/i18n";
 import type { NotebookStatus } from "@/lib/lab-saves";
+import { NOTEBOOK_LANGUAGE, NotebookLanguageBadge } from "./notebook-language-badge";
 
 interface NotebookLinkProps {
   filename: string;
@@ -19,8 +20,7 @@ interface NotebookLinkProps {
   status?: NotebookStatus;
 }
 
-/** The language every notebook is written in. */
-export const NOTEBOOK_LANGUAGE = "en";
+export { NOTEBOOK_LANGUAGE };
 
 /**
  * One square per exercise, in order: filled once its check has passed, hollow
@@ -106,17 +106,7 @@ export function NotebookLink({
               Spanish screen reader pronounce it as English. */}
           <p className="text-sm font-medium text-(--ink) text-pretty break-words">
             <span lang={otherLanguage ? NOTEBOOK_LANGUAGE : undefined}>{name}</span>
-            {otherLanguage && (
-              // Text, not colour: the letters are the badge. A screen reader
-              // gets the phrase instead of two spelled-out letters.
-              <span
-                data-notebook-language={NOTEBOOK_LANGUAGE}
-                className="ml-2 inline-block rounded-chip border border-(--bd) px-1 align-[0.1em] font-mono text-[10px] font-normal leading-4 text-(--text-secondary)"
-              >
-                <span aria-hidden="true">{t("lesson.notebookLanguageBadge")}</span>
-                <span className="sr-only">{t("lesson.notebookLanguageName")}</span>
-              </span>
-            )}
+            <NotebookLanguageBadge className="ml-2 align-middle" />
           </p>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
             <p className="max-w-full text-[11px] text-caption truncate font-mono">

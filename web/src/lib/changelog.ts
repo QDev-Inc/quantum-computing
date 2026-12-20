@@ -56,7 +56,7 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     shipped: "2026-12-20",
     kind: "improved",
     title: "In Spanish, lessons say that the notebooks are in English",
-    body: "The notebooks are written in English. With the site in Spanish, the notebook list at the foot of a lesson now says so in one line, and each notebook card carries an EN mark, so you know before you open one. The browser tab shows the lesson's Spanish title, and the workspace names every module in Spanish, in the curriculum list, the lab and the Continue button. Nothing changes with the site in English.",
+    body: "The notebooks are written in English. With the site in Spanish, the notebook list at the foot of a lesson now says so in one line, and everything that opens a notebook carries an EN mark: the links in the lesson text, the notebook cards and the workspace's notebook list. The browser tab shows the lesson's Spanish title, and the workspace names every module in Spanish, in the curriculum list, the lab and the Continue button. Nothing changes with the site in English.",
   },
   {
     id: "2026-12-20-exercise-results-on-the-lesson",

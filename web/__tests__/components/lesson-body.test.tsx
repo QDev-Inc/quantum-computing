@@ -275,6 +275,8 @@ describe("LessonBody under a language the notebooks are not written in", () => {
   it("marks every card EN, runnable or not, with a name a screen reader can say", () => {
     const { container } = renderBody([runnable, local], "es");
     const badges = container.querySelectorAll("[data-notebook-language]");
+    // The design system's badge, not a second recipe.
+    badges.forEach((b) => expect(b).toHaveClass("badge"));
     expect(badges).toHaveLength(2);
     for (const badge of badges) {
       expect(badge).toHaveAttribute("data-notebook-language", "en");

@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { act, renderHook } from "@testing-library/react";
-import { useDocumentTitle } from "@/hooks/use-document-title";
+import { RETAKE_LIMIT, useDocumentTitle } from "@/hooks/use-document-title";
 
 describe("useDocumentTitle", () => {
   beforeEach(() => {
@@ -68,5 +68,45 @@ describe("useDocumentTitle", () => {
     document.title = "Quantum Machine Learning — Quantum Learner";
     rerender({ title: "Aprendizaje automático cuántico — Quantum Learner" });
     expect(document.title).toBe("Aprendizaje automático cuántico — Quantum Learner");
+  });
+
+  it("gives way to a second writer that keeps its own title in place", async () => {
+    // A tab-renaming extension, or a second caller: it answers every change
+    // of title with its own. Two writers that never yield never let the page
+    // reach its next task, so the hook yields after a few takes.
+    const OTHER = "(3) pinned by an extension";
+    const CAP = 500;
+    let otherWrites = 0;
+    const other = new MutationObserver(() => {
+      if (document.title === OTHER || otherWrites >= CAP) return;
+      otherWrites += 1;
+      document.title = OTHER;
+    });
+    other.observe(document.head, { subtree: true, childList: true, characterData: true });
+    try {
+      const { unmount } = renderHook(() => useDocumentTitle("Algoritmos cuánticos — Quantum Learner"));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      // The other writer answered the first write and each retake, no more.
+      expect(otherWrites).toBeLessThanOrEqual(RETAKE_LIMIT + 1);
+      expect(otherWrites).toBeLessThan(CAP);
+      expect(document.title).toBe(OTHER);
+      // Leaving does not write over a title that is not the hook's own.
+      unmount();
+      expect(document.title).toBe(OTHER);
+    } finally {
+      other.disconnect();
+    }
+  });
+
+  it("still takes the tab back from one-off rewrites up to the limit", async () => {
+    renderHook(() => useDocumentTitle("Algoritmos cuánticos — Quantum Learner"));
+    for (let i = 0; i < RETAKE_LIMIT; i++) {
+      await act(async () => {
+        document.title = "Quantum Algorithms — Quantum Learner";
+      });
+      expect(document.title).toBe("Algoritmos cuánticos — Quantum Learner");
+    }
   });
 });

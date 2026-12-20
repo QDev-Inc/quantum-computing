@@ -312,41 +312,49 @@ export const en: TranslationDict = {
   sections: {
     "00-linear-algebra": {
       title: "Linear Algebra: The Math Behind Quantum Computing",
+      short: "Linear Algebra",
       summary:
         "The language quantum computing is written in, built from high-school algebra. Linear equations, matrix arithmetic, multiplication and the transpose — pure NumPy, no quantum mechanics anywhere in it.",
     },
     "00-prereqs": {
       title: "Prerequisites: From Zero to Ready-for-Quantum",
+      short: "Prerequisites",
       summary:
         "This is the on-ramp module. If you have no quantum background, start here. By the end of this module you will have the math, code, and intuition to read the rest of the curriculum.",
     },
     "01-foundations": {
       title: "Quantum Computing Foundations",
+      short: "Computing Foundations",
       summary:
         "Qubits, superposition, entanglement, and measurement — taught by running circuits, not by staring at equations alone.",
     },
     "02-hardware": {
       title: "Quantum Hardware on Amazon Braket",
+      short: "Hardware on Amazon Braket",
       summary:
         "What a qubit physically is, how each machine trades speed against fidelity, and what QPU time actually costs before you spend a cent.",
     },
     "03-algorithms": {
       title: "Quantum Algorithms",
+      short: "Algorithms",
       summary:
         "The canon, hands-on: Deutsch-Jozsa, Grover, the quantum Fourier transform, and phase estimation — built gate by gate.",
     },
     "04-quantum-ml": {
       title: "Quantum Machine Learning",
+      short: "Machine Learning",
       summary:
         "Variational circuits as models: encode data, train parameterized gates, and judge when a quantum model earns its keep.",
     },
     "05-quantum-chemistry": {
       title: "Quantum Chemistry & Biochemistry",
+      short: "Chemistry & Biochemistry",
       summary:
         "Map molecular Hamiltonians onto qubits, run VQE for ground-state energies, and simulate real molecules with OpenFermion.",
     },
     "06-hybrid-jobs": {
       title: "Production Hybrid Quantum-Classical Jobs",
+      short: "Production Hybrid Quantum-Classical Jobs",
       summary:
         "From notebook to production: Braket Hybrid Jobs with priority QPU access, checkpointing, and cost controls.",
     },

@@ -15,18 +15,38 @@ import { useEffect } from "react";
  * and a title written by anyone else is remembered as the one to give back,
  * then replaced. On the way out that remembered title returns, which after a
  * move to another page is that page's own.
+ *
+ * Taking the tab back is bounded. Something else may also hold a title in
+ * place (a second caller, a browser extension that renames tabs), and two
+ * writers that each answer the other never let the page reach its next task.
+ * After RETAKE_LIMIT takes inside RETAKE_WINDOW_MS the hook stops watching and
+ * the other writer's title stays.
  */
+export const RETAKE_LIMIT = 4;
+export const RETAKE_WINDOW_MS = 2000;
+
 export function useDocumentTitle(title: string | null): void {
   useEffect(() => {
     if (title === null) return;
     let before = document.title;
-    const apply = () => {
+    document.title = title;
+    let retakes = 0;
+    let windowStart = 0;
+    const observer = new MutationObserver(() => {
       if (document.title === title) return;
       before = document.title;
+      const now = Date.now();
+      if (now - windowStart > RETAKE_WINDOW_MS) {
+        windowStart = now;
+        retakes = 0;
+      }
+      if (retakes >= RETAKE_LIMIT) {
+        observer.disconnect();
+        return;
+      }
+      retakes += 1;
       document.title = title;
-    };
-    apply();
-    const observer = new MutationObserver(apply);
+    });
     observer.observe(document.head, { subtree: true, childList: true, characterData: true });
     return () => {
       observer.disconnect();
