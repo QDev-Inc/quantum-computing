@@ -10,7 +10,7 @@ import {
   MAX_QUBITS,
   type Program,
 } from "@/components/quantum/qsim-dsl";
-import type { ChallengeSpec } from "./challenge-schema";
+import { firstHint, type ChallengeSpec } from "./challenge-schema";
 
 export type GradeStatus = "solved" | "wrong" | "error";
 
@@ -22,8 +22,16 @@ export interface GradeResult {
   /**
    * Set on the one "error" a widget words for itself, so its copy can follow
    * the reader's language. "empty": the editor holds no gate at all.
+   * "unchanged": see `states`.
    */
-  reason?: "empty";
+  reason?: "empty" | "unchanged";
+  /**
+   * On a miss, the state the learner's circuit made and the state it was
+   * graded against, at one width, so the widget can draw them side by side.
+   * "unchanged" marks a qdebug miss whose state is still the broken one: it
+   * gets its own message, and no hint is spent on it.
+   */
+  states?: { learner: Complex[]; target: Complex[]; n: number };
 }
 
 /**
@@ -147,8 +155,9 @@ export function gradeTs(learnerSource: string, spec: ChallengeSpec): GradeResult
   }
   return {
     status: "wrong",
-    message: spec.hint
-      ? spec.hint
-      : "Not quite — the resulting state doesn't match the target yet.",
+    // The first tier only. The widget adds the recipe when the learner asks
+    // for it or misses again.
+    message: firstHint(spec) ?? "Not quite — the resulting state doesn't match the target yet.",
+    states: { learner: learnerState, target: targetState, n },
   };
 }

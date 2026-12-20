@@ -12,8 +12,61 @@ export interface ChallengeSpec {
   target: { program: string };
   starter: string;
   allowedGates?: string[];
+  /** One hint, shown on the first miss. The single recipe tier. */
   hint?: string;
+  /**
+   * Two tiers, [nudge, recipe]. The nudge says where to look and is shown on
+   * the first miss; the recipe says what to do and waits for the second miss
+   * or for "Show the next step". One entry is the same as `hint`.
+   */
+  hints?: string[];
   tier: "ts" | "py";
+}
+
+/**
+ * Read the optional `hint` / `hints` pair off a qchallenge or qdebug fence.
+ * `hints` is one or two non-empty strings; `hint` stays valid by itself. A
+ * fence carrying both is refused, because nothing says which one wins.
+ */
+export function parseHints(
+  data: Record<string, unknown>,
+  noun: string
+): { hint?: string; hints?: string[]; error?: string } {
+  const hint = typeof data.hint === "string" ? data.hint : undefined;
+  if (data.hints === undefined) return { hint };
+  if (hint !== undefined) {
+    return { error: `${noun} takes "hint" or "hints", not both` };
+  }
+  const raw = data.hints;
+  if (
+    !Array.isArray(raw) ||
+    raw.length < 1 ||
+    raw.length > 2 ||
+    !raw.every((h) => typeof h === "string" && h.trim())
+  ) {
+    return { error: `${noun} "hints" must be one or two non-empty strings: [nudge, recipe]` };
+  }
+  return { hints: raw as string[] };
+}
+
+/**
+ * The two hint tiers a miss can show. A single hint, however it was written,
+ * is the recipe: it appears on the first miss, as it always has.
+ */
+export function hintTiers(spec: { hint?: string; hints?: string[] }): {
+  nudge?: string;
+  recipe?: string;
+} {
+  if (spec.hints && spec.hints.length === 2) {
+    return { nudge: spec.hints[0], recipe: spec.hints[1] };
+  }
+  return { recipe: spec.hints?.[0] ?? spec.hint };
+}
+
+/** What a miss says first: the nudge where there is one, else the single hint. */
+export function firstHint(spec: { hint?: string; hints?: string[] }): string | undefined {
+  const { nudge, recipe } = hintTiers(spec);
+  return nudge ?? recipe;
 }
 
 export interface ParsedChallenge {
@@ -76,6 +129,9 @@ export function parseChallenge(source: string): ParsedChallenge {
     };
   }
 
+  const hints = parseHints(data, "challenge");
+  if (hints.error) return { error: hints.error };
+
   const spec: ChallengeSpec = {
     id: data.id,
     prompt: data.prompt,
@@ -83,7 +139,8 @@ export function parseChallenge(source: string): ParsedChallenge {
     target: { program: target.program },
     starter: typeof data.starter === "string" ? data.starter : "",
     allowedGates,
-    hint: typeof data.hint === "string" ? data.hint : undefined,
+    hint: hints.hint,
+    hints: hints.hints,
     tier,
   };
   return { spec };

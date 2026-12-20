@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { basisLabel, type Complex } from "./math";
+import { basisLabel, cAbs2, type Complex } from "./math";
 import type { ParsedGate } from "./qsim-dsl";
 import { diracString, toPythonState } from "./state-readout";
 import { formatFixed, formatPercent } from "./format";
@@ -242,6 +242,82 @@ export function StateReadout({ state, n }: { state: Complex[]; n: number }) {
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * What a missed qchallenge or qdebug shows under its verdict: the state the
+ * learner's circuit made beside the state it was graded against. A miss used
+ * to return words only, so "H 0 / CNOT 1 0" and "X 0 / CNOT 0 1" read the same
+ * and the learner never saw what their own gates had done.
+ *
+ * The two panels differ by FORM, as every state here does: the learner's is
+ * the dashed outline a wrong pick wears, the target's the solid one.
+ *
+ * Mount it OUTSIDE the outcome live region: StateReadout's copy buttons each
+ * carry their own role="status", and a nested live region is not reliably
+ * announced.
+ */
+export function StateCompare({
+  learner,
+  target,
+  n,
+}: {
+  learner: Complex[];
+  target: Complex[];
+  n: number;
+}) {
+  const { t } = useLocale();
+  const panel = "min-w-0 rounded-control border px-3 py-3";
+  return (
+    <div
+      role="group"
+      aria-label={t("reps.compareLabel")}
+      data-state-compare
+      className="mt-3 grid gap-3 sm:grid-cols-2"
+    >
+      <div data-state="learner" className={`${panel} border-dashed border-(--border-strong)`}>
+        <EyebrowLabel strong className="mb-2 block">
+          {t("reps.yourCircuit")}
+        </EyebrowLabel>
+        <ProbBars probs={learner.map(cAbs2)} n={n} />
+        <StateReadout state={learner} n={n} />
+      </div>
+      <div data-state="target" className={`${panel} border-(--border-accent)`}>
+        <EyebrowLabel strong className="mb-2 block">
+          {t("reps.targetState")}
+        </EyebrowLabel>
+        <ProbBars probs={target.map(cAbs2)} n={n} />
+        <StateReadout state={target} n={n} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The second hint tier, inside the verdict panel. The first tier (the nudge)
+ * is the panel's own message; this is the recipe under it, headed by its
+ * label so the two never read as one paragraph.
+ */
+export function NextStep({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
+  return (
+    <div data-hint-recipe className="mt-3 border-t border-(--bd) pt-3">
+      <EyebrowLabel strong className="mb-1 block">
+        {t("reps.nextStep")}
+      </EyebrowLabel>
+      {children}
+    </div>
+  );
+}
+
+/** Asks for the recipe before the second miss would show it. */
+export function ShowNextStep({ onClick }: { onClick: () => void }) {
+  const { t } = useLocale();
+  return (
+    <button type="button" onClick={onClick} className="mt-2 text-action text-sm focus-ring">
+      {t("reps.showNextStep")}
+    </button>
   );
 }
 

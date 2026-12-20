@@ -36,7 +36,29 @@ const contentKey = (id: string) => toLocalKey(`${CONTENT_PREFIX}${id}`);
 /** The graded-Rep kinds /review can re-mount as LIVE widgets (see review-dashboard). */
 export type CardKind = "challenge" | "predict" | "bloch" | "cost" | "debug" | "expect";
 
-export interface CardContent {
+/** The lesson chapter a card was met in (see lib/chapter-location). */
+export interface CardLocation {
+  /** A same-site lesson path with the chapter's fragment: "/learn/<section>#<chapter>". */
+  href?: string;
+  /** The chapter's title as the learner saw it, for the link's text. */
+  chapter?: string;
+}
+
+/**
+ * A stored href is an unchecked value out of localStorage (and the sync
+ * backend), and /review turns it into a link. Only a path under /learn/ on
+ * this site passes: no scheme, no host, no backslash.
+ */
+export function lessonHref(href: unknown): string | null {
+  return typeof href === "string" &&
+    href.length <= 512 &&
+    /^\/learn\/[^/\\]/.test(href) &&
+    !href.includes("\\")
+    ? href
+    : null;
+}
+
+export interface CardContent extends CardLocation {
   prompt: string;
   answer: string;
   /**
@@ -61,10 +83,26 @@ export interface CardContent {
  * record. review-dashboard therefore resolves content BEFORE deriving its
  * roster, so a content-less due card falls out cleanly instead of rendering an
  * empty list item that still occupies a numbered slot.
+ *
+ * The location (`href`, `chapter`) is written once and then kept. Every widget
+ * calls this on every mount, /review included, where there is no chapter to
+ * name; and the copy a learner met first is the one that taught the card. So a
+ * stored location is never replaced, and a write without one does not erase it.
  */
 export function setCardContent(id: string, content: CardContent): void {
   try {
-    localStorage.setItem(contentKey(id), JSON.stringify(content));
+    const next: CardContent = { ...content };
+    const kept = getCardContent(id);
+    const keptHref = lessonHref(kept?.href);
+    if (keptHref) {
+      next.href = keptHref;
+      if (typeof kept?.chapter === "string") next.chapter = kept.chapter;
+      else delete next.chapter;
+    } else if (!lessonHref(next.href)) {
+      delete next.href;
+      delete next.chapter;
+    }
+    localStorage.setItem(contentKey(id), JSON.stringify(next));
   } catch {
     /* storage unavailable — the card simply won't appear on /review this session */
   }

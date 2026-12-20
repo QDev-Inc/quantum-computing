@@ -376,7 +376,10 @@ controlar un volteo:
   "target": { "program": "H 0\nCNOT 0 1" },
   "starter": "H 0",
   "allowedGates": ["H", "X", "CNOT"],
-  "hint": "Pon el cúbit 0 en superposición con H, luego déjalo controlar un volteo del cúbit 1 con CNOT."
+  "hints": [
+    "Compara las barras. El objetivo solo tiene peso en |00⟩ y |11⟩, así que los dos cúbits siempre coinciden. ¿Qué resultados permite tu circuito que el objetivo no, y qué cúbit debe seguir al otro?",
+    "Pon el cúbit 0 en superposición con H, luego déjalo controlar un volteo del cúbit 1 con CNOT."
+  ]
 }
 ```
 
@@ -393,7 +396,10 @@ sin entrelazar. Encuentra el error y arréglalo:
   "broken": { "program": "H 0\nCNOT 1 0" },
   "target": { "program": "H 0\nCNOT 0 1" },
   "allowedGates": ["H", "X", "CNOT"],
-  "hint": "Síguelo: H pone el cúbit 0 en superposición — pero ¿qué cúbit usa este CNOT como control? Un control que siempre es |0⟩ nunca se dispara."
+  "hints": [
+    "Síguelo puerta por puerta. Tras la primera puerta, ¿qué cúbit está en superposición? Luego revisa qué cúbit lee la segunda puerta y cuál cambia.",
+    "El CNOT usa el cúbit 1 como control, y el cúbit 1 siempre es |0⟩, así que nunca se dispara. Intercambia sus cúbits para que el cúbit 0 controle al cúbit 1: CNOT 0 1."
+  ]
 }
 ```
 
@@ -410,7 +416,10 @@ conoces: rompe la simetría primero, luego entrelaza:
   "target": { "program": "X 1\nH 0\nCNOT 0 1" },
   "starter": "H 0",
   "allowedGates": ["H", "X", "CNOT"],
-  "hint": "Voltea el cúbit 1 con X para que el par empiece en |01⟩, luego corre la receta de Bell: H en el cúbit 0, CNOT(0,1). El CNOT ahora ata el cúbit 0 a un objetivo que empezó opuesto, así que el peso cae en |01⟩ y |10⟩. Añadir la X después del CNOT funciona igual de bien."
+  "hints": [
+    "El peso del objetivo está en |01⟩ y |10⟩: los cúbits siempre discrepan. Parte del par de Bell que ya conoces, donde siempre coinciden, y pregúntate qué único cambio convierte la coincidencia en discrepancia.",
+    "Voltea el cúbit 1 con X para que el par empiece en |01⟩, luego corre la receta de Bell: H en el cúbit 0, CNOT(0,1). El CNOT ahora ata el cúbit 0 a un objetivo que empezó opuesto, así que el peso cae en |01⟩ y |10⟩. Añadir la X después del CNOT funciona igual de bien."
+  ]
 }
 ```
 
@@ -427,7 +436,10 @@ nada. Diagnostica este por su síntoma:
   "broken": { "program": "H 0\nCNOT 1 2\nCNOT 0 1" },
   "target": { "program": "H 0\nCNOT 0 1\nCNOT 1 2" },
   "allowedGates": ["H", "CNOT"],
-  "hint": "Lee las puertas en orden temporal: cuando corre CNOT(1,2), el cúbit 1 sigue en |0⟩ — un control que siempre es 0 nunca se dispara, así que nada llega al cúbit 2. Entrelaza primero el cúbit 1, luego deja que pase el volteo; la cadena debe bajar la línea en orden."
+  "hints": [
+    "Lee las puertas en orden temporal y anota el estado de cada cúbit justo antes de cada puerta. Encuentra la puerta cuyo control todavía es |0⟩ cuando se dispara.",
+    "Lee las puertas en orden temporal: cuando corre CNOT(1,2), el cúbit 1 sigue en |0⟩ — un control que siempre es 0 nunca se dispara, así que nada llega al cúbit 2. Entrelaza primero el cúbit 1, luego deja que pase el volteo; la cadena debe bajar la línea en orden."
+  ]
 }
 ```
 
@@ -442,7 +454,10 @@ circuito como lo harías en un notebook y asígnalo a `circuit`.
   "qubits": 3,
   "target": { "program": "H 0\nCNOT 0 1\nCNOT 1 2" },
   "starter": "from braket.circuits import Circuit\ncircuit = Circuit()",
-  "hint": "Abre con un Hadamard en el cúbit 0 para la superposición, luego encadena el entrelazamiento línea abajo: un CNOT del cúbit 0 al 1, luego uno del cúbit 1 al 2. El orden importa — cada control debe estar vivo antes de dispararse.",
+  "hints": [
+    "En el objetivo solo |000⟩ y |111⟩ tienen peso, así que los tres cúbits deben coincidir. Comprueba que cada cúbit esté atado al anterior y que el primero empiece en superposición.",
+    "Abre con un Hadamard en el cúbit 0 para la superposición, luego encadena el entrelazamiento línea abajo: un CNOT del cúbit 0 al 1, luego uno del cúbit 1 al 2. El orden importa — cada control debe estar vivo antes de dispararse."
+  ],
   "tier": "py"
 }
 ```

@@ -337,3 +337,103 @@ describe("Challenge", () => {
     expect(screen.queryByText(/added to your review/i)).not.toBeInTheDocument();
   });
 });
+
+const tiered = JSON.stringify({
+  id: "bell-tiers-1",
+  prompt: "Prepare the Bell state Φ+ on 2 qubits.",
+  qubits: 2,
+  target: { program: "H 0\nCNOT 0 1" },
+  starter: "H 0",
+  allowedGates: ["H", "X", "CNOT"],
+  hints: ["Compare the bars: which qubit follows the other?", "H on qubit 0, then CNOT 0 1."],
+});
+
+describe("Challenge: what a miss shows", () => {
+  beforeEach(() => localStorage.clear());
+
+  const check = (code: string) => {
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+  };
+  const compare = () => document.querySelector("[data-state-compare]");
+
+  it("draws the learner's state beside the target", () => {
+    render(<Challenge source={tiered} />);
+    expect(compare()).toBeNull();
+    check("H 0\nCNOT 1 0");
+    const group = screen.getByRole("group", { name: /your state and the target/i });
+    expect(group.querySelector('[data-state="learner"]')).toHaveTextContent("Your circuit");
+    expect(group.querySelector('[data-state="target"]')).toHaveTextContent("Target");
+    // H 0 / CNOT 1 0 leaves qubit 1 at 0: an even split with no |11⟩.
+    expect(group.querySelector('[data-state="learner"]')).toHaveTextContent("0.71|00⟩ + 0.71|10⟩");
+    expect(group.querySelector('[data-state="target"]')).toHaveTextContent("0.71|00⟩ + 0.71|11⟩");
+  });
+
+  it("two different misses show two different states", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    const first = compare()!.querySelector('[data-state="learner"]')!.textContent;
+    check("X 0\nCNOT 0 1");
+    expect(compare()!.querySelector('[data-state="learner"]')!.textContent).not.toBe(first);
+  });
+
+  it("the comparison goes when the code changes, and never shows on a solve or an ungraded Check", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    expect(compare()).not.toBeNull();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0" } });
+    expect(compare()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    expect(compare()).toBeNull(); // a parse error is not a state
+    check("H 0\nCNOT 0 1");
+    expect(compare()).toBeNull();
+  });
+
+  it("gives the nudge on the first miss and the recipe on the second", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    expect(screen.getByText(/which qubit follows the other/i)).toBeInTheDocument();
+    expect(screen.queryByText(/then CNOT 0 1/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show the next step" })).toBeInTheDocument();
+
+    check("X 0\nCNOT 0 1");
+    expect(screen.getByText(/which qubit follows the other/i)).toBeInTheDocument();
+    expect(screen.getByText(/then CNOT 0 1/)).toBeInTheDocument();
+    expect(screen.getByText("Next step")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show the next step" })).not.toBeInTheDocument();
+  });
+
+  it('"Show the next step" gives the recipe after one miss', () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    expect(screen.getByText(/then CNOT 0 1/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show the next step" })).not.toBeInTheDocument();
+  });
+
+  it("an ungraded Check does not count toward the recipe", () => {
+    render(<Challenge source={tiered} />);
+    check("");
+    check("nope 0");
+    check("H 0\nCNOT 1 0");
+    expect(screen.queryByText(/then CNOT 0 1/)).not.toBeInTheDocument();
+  });
+
+  it("a solve starts the tiers over", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    check("X 0");
+    expect(screen.getByText(/then CNOT 0 1/)).toBeInTheDocument();
+    check("H 0\nCNOT 0 1");
+    check("X 0");
+    expect(screen.queryByText(/then CNOT 0 1/)).not.toBeInTheDocument();
+  });
+
+  it("a single hint still shows on the first miss, with no second step to ask for", () => {
+    render(<Challenge source={bell} />);
+    check("H 0\nCNOT 1 0");
+    expect(screen.getByText(/entangle after a hadamard/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show the next step" })).not.toBeInTheDocument();
+    expect(compare()).not.toBeNull();
+  });
+});

@@ -189,7 +189,10 @@ Reading someone else's flip is one thing; writing it is another. This is your fi
   "qubits": 1,
   "target": { "program": "X 0" },
   "allowedGates": ["X"],
-  "hint": "You only have the flip. A single X turns the amplitudes (1, 0) into (0, 1), which is exactly |1⟩ — one line is enough."
+  "hints": [
+    "Look at your circuit's bars: is the weight on |1⟩? An even number of flips puts the coin back where it began, and the only qubit here is qubit 0.",
+    "You only have the flip. A single X turns the amplitudes (1, 0) into (0, 1), which is exactly |1⟩ — one line is enough."
+  ]
 }
 ```
 
@@ -350,7 +353,10 @@ plain way and lands on `|+>` — your job is to work the minus sign in:
   "target": { "program": "X 0\nH 0" },
   "starter": "H 0",
   "allowedGates": ["X", "H"],
-  "hint": "Order matters: adding X after H gets you nowhere, because X leaves |+⟩ unchanged. Flip first, then spin — H applied to |1⟩ puts the minus sign on the |1⟩ amplitude: (|0⟩ − |1⟩)/√2."
+  "hints": [
+    "Your bars may already match the target: |+⟩ and |−⟩ measure the same. Compare the signs in the two state lines, and ask which state the spin has to start from to produce a minus sign.",
+    "Order matters: adding X after H gets you nowhere, because X leaves |+⟩ unchanged. Flip first, then spin — H applied to |1⟩ puts the minus sign on the |1⟩ amplitude: (|0⟩ − |1⟩)/√2."
+  ]
 }
 ```
 

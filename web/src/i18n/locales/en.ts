@@ -64,6 +64,11 @@ export const en: TranslationDict = {
       "One gate per line, qubits numbered from 0: H 0 · X 1 · RY 0 1.57 · CNOT 0 1 (control, then target)",
     dslPlaceholder: "Type a gate, for example H 0",
     emptyProgram: "Write at least one gate, one per line, as in H 0.",
+    yourCircuit: "Your circuit",
+    targetState: "Target",
+    compareLabel: "Your state and the target",
+    nextStep: "Next step",
+    showNextStep: "Show the next step",
   },
   review: {
     eyebrow: "Spaced repetition",
@@ -80,6 +85,15 @@ export const en: TranslationDict = {
     },
     sessionCompleteTitle: "Session complete — every due card reviewed.",
     sessionCompleteSub: "New reviews will appear here as their schedules come due.",
+    sessionRevisitTitle: {
+      one: "Session done, {{count}} to revisit",
+      other: "Session done, {{count}} to revisit",
+    },
+    sessionRevisitSub:
+      "Missed cards come back tomorrow. You can try them again below.",
+    reread: "Re-read: {{chapter}}",
+    rereadLesson: "Re-read the lesson",
+    tryAgain: "Try again (does not change the schedule)",
     emptyNoCards: "No cards yet",
     emptyUpToDate: "Nothing due — you're caught up",
     emptyNoCardsHint:
@@ -90,6 +104,8 @@ export const en: TranslationDict = {
     reviewedLabel: "Reviewed",
     itemSr: "Review item {{i}} of {{n}} — {{kind}}{{done}}",
     itemReviewedSuffix: ", reviewed",
+    itemRevisitSuffix: ", to revisit",
+    revisitLabel: "To revisit",
     recallKind: "Recall",
     stuckSummary: "Stuck? Show a correct answer",
     kindLabels: {

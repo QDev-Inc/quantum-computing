@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-miss-feedback": {
+    title: "Un circuito fallado muestra lo que produjo, y una tarjeta olvidada lleva de vuelta a su capítulo",
+    body: "Cuando fallas un reto de circuito o un ejercicio de corregir el circuito, ahora ves el estado que produjo tu circuito junto al objetivo, en barras y como línea de estado. En Prerrequisitos y Fundamentos el primer fallo da una pista sobre qué mirar, y los pasos completos esperan a un segundo fallo o a \"Mostrar el siguiente paso\". En Repasar, una sesión con una tarjeta olvidada ahora termina con \"Sesión terminada, 1 por repasar\". La tarjeta enlaza al capítulo del que salió si la viste en una lección después de este cambio, y al final se añade una copia para intentarla de nuevo. Intentarla de nuevo no cambia cuándo vuelve la tarjeta.",
+  },
   "2026-12-20-lih-depth-check": {
     title: "El barrido de profundidad de LiH comprueba lo que muestra el barrido",
     body: "El ejercicio 2 del notebook de LiH comparaba tus tres brechas con valores de referencia exactos, y el mismo código correcto puede dar valores algo distintos en otra máquina. La comprobación ahora pide lo que enseña el ejercicio: cada profundidad queda por encima de la energía exacta, ninguna alcanza la precisión química en 60 pasos y cada par de capas adicional cierra más la brecha. Si tus números no encajan, los muestra junto a una ejecución de referencia.",

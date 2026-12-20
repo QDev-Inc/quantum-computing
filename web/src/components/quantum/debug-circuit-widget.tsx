@@ -2,9 +2,11 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { parseDebugCircuit } from "@/lib/debug-circuit-schema";
+import { hintTiers } from "@/lib/challenge-schema";
 import { debugTruth, gradeDebug } from "@/lib/debug-circuit-grade";
 import type { GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
 import { cardIdFor, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
@@ -18,7 +20,10 @@ import {
   DslSyntaxNote,
   ErrorCard,
   EyebrowLabel,
+  NextStep,
   ScheduleNote,
+  ShowNextStep,
+  StateCompare,
   VERDICT_LABEL,
   VERDICT_STYLES,
   VerdictBadge,
@@ -47,6 +52,8 @@ export function DebugCircuitWidget({
   surface?: "lesson" | "review";
 }) {
   const { t } = useLocale();
+  // The chapter this card sits in, recorded with its content (never on /review).
+  const locate = useCardLocation(surface);
   const parsed = useMemo(() => parseDebugCircuit(source), [source]);
   const spec = parsed.spec;
   // Author-time validation + both reference states, computed once per spec.
@@ -77,6 +84,10 @@ export function DebugCircuitWidget({
       return 0;
     }
   };
+  // Misses that changed the state, since the last fix: they pick the hint
+  // tier. A Check of the unchanged bug gets its own message and spends none.
+  const [misses, setMisses] = useState(0);
+  const [recipeAsked, setRecipeAsked] = useState(false);
   const [scheduled, setScheduled] = useState<number | null>(null);
   // Whether that grade was made after the answer was shown (see review-peek).
   const [gradedAssisted, setGradedAssisted] = useState(false);
@@ -94,9 +105,10 @@ export function DebugCircuitWidget({
         answer: challengeReviewAnswer(spec.target.program),
         kind: "debug",
         source,
+        ...locate(),
       });
     }
-  }, [spec, truth, cardId, source]);
+  }, [spec, truth, cardId, source, locate]);
 
   if (!spec || !truth) {
     return (
@@ -113,6 +125,11 @@ export function DebugCircuitWidget({
     const r = gradeDebug(code, spec, truth);
     setResult(r);
     setResetNote(false);
+    if (r.status === "wrong" && r.reason !== "unchanged") setMisses((m) => m + 1);
+    if (r.status === "solved") {
+      setMisses(0);
+      setRecipeAsked(false);
+    }
     if (r.status === "wrong") {
       // Only a genuine wrong answer counts toward difficulty: an "error"
       // (parse or disallowed gate) is a malformed attempt, and a Check of the
@@ -161,6 +178,17 @@ export function DebugCircuitWidget({
 
   const showSolved =
     (surface !== "review" && solved) || sessionSolved || result?.status === "solved";
+
+  // As on a challenge: the nudge is the miss's message, the recipe follows on
+  // the second miss or on request.
+  const tiers = hintTiers(spec);
+  const missed = result?.status === "wrong";
+  const hasSecondTier =
+    missed &&
+    result.reason !== "unchanged" &&
+    tiers.nudge !== undefined &&
+    tiers.recipe !== undefined;
+  const recipeShown = hasSecondTier && (misses >= 2 || recipeAsked);
 
   return (
     <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
@@ -246,6 +274,7 @@ export function DebugCircuitWidget({
                 {VERDICT_LABEL[result.status]}
               </EyebrowLabel>
               {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
+              {recipeShown && <NextStep>{tiers.recipe}</NextStep>}
             </div>
           )}
           {!result && resetNote && (
@@ -254,6 +283,9 @@ export function DebugCircuitWidget({
             </p>
           )}
         </div>
+
+        {hasSecondTier && !recipeShown && <ShowNextStep onClick={() => setRecipeAsked(true)} />}
+        {missed && result.states && <StateCompare {...result.states} />}
 
         <div role="status">
           {scheduled !== null && (

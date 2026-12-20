@@ -11,6 +11,7 @@ import {
 } from "@/lib/bloch-target-grade";
 import { cardIdFor, ratingForSolve } from "@/lib/challenge-review";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { singleQubitState, blochVector, probabilities } from "./math";
@@ -102,6 +103,9 @@ export function BlochTargetWidget({
   const learnerState = useMemo(() => singleQubitState(theta, phi), [theta, phi]);
   const probs = useMemo(() => probabilities(learnerState), [learnerState]);
 
+  // The chapter this card sits in, recorded with its content (never on /review).
+  const locate = useCardLocation(surface);
+
   // Cache content — including the raw fence source — so /review can re-mount
   // this Rep as a LIVE re-attempt (fresh mount = fresh placement).
   useEffect(() => {
@@ -111,9 +115,10 @@ export function BlochTargetWidget({
         answer: blochTargetReviewAnswer(targetState),
         kind: "bloch",
         source,
+        ...locate(),
       });
     }
-  }, [spec, targetState, cardId, source]);
+  }, [spec, targetState, cardId, source, locate]);
 
   // Solving unmounts the focused Check button; move focus to the outcome so
   // keyboard users land on the announced result instead of falling to <body>.
