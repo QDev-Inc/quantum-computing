@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NotebookLink } from "@/components/notebook-link";
 
 describe("NotebookLink", () => {
@@ -51,10 +51,35 @@ describe("NotebookLink", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("should display a human-readable label from the filename", () => {
+  it("falls back to a label from the filename when no title is known", () => {
     render(<NotebookLink {...defaultProps} />);
     // "01-first-circuit.ipynb" -> strips .ipynb, strips leading digits and dash, replaces dashes with spaces
     expect(screen.getByText("first circuit")).toBeInTheDocument();
+  });
+
+  it("titles the card with the notebook's own H1, in full", () => {
+    render(
+      <NotebookLink
+        filename="03-probability-and-measurement.ipynb"
+        sectionDir="00-prereqs"
+        title="Probability and Measurement (No Quantum Yet)"
+        browserRunnable
+      />
+    );
+    const title = screen.getByText("Probability and Measurement (No Quantum Yet)");
+    // Wraps instead of truncating: the old card cut titles to "Grovers Se…",
+    // and to two letters in Spanish.
+    expect(title).not.toHaveClass("truncate");
+    expect(title.className).not.toMatch(/line-clamp|capitalize/);
+  });
+
+  it("puts the actions on their own row, apart from the title", () => {
+    render(<NotebookLink {...defaultProps} title="Your First Quantum Circuit" browserRunnable />);
+    const title = screen.getByText("Your First Quantum Circuit");
+    const run = screen.getByRole("link", { name: /run in browser/i });
+    // Neither contains the other, and they do not share a flex row.
+    expect(title.parentElement!.contains(run)).toBe(false);
+    expect(run.parentElement!.contains(title)).toBe(false);
   });
 
   it("should display the raw filename below the label", () => {
@@ -77,38 +102,81 @@ describe("NotebookLink", () => {
   });
 
   it("renders a real Run link for a browser-runnable notebook", () => {
-    render(<NotebookLink {...defaultProps} browserRunnable />);
-    const run = screen.getByRole("link", { name: /run first circuit in browser/i });
+    render(<NotebookLink {...defaultProps} title="Your First Quantum Circuit" browserRunnable />);
+    // The accessible name starts with the visible label (WCAG 2.5.3, label in
+    // name) and then names the notebook.
+    const run = screen.getByRole("link", { name: "Run in browser: Your First Quantum Circuit" });
+    expect(run).toHaveTextContent(/^Run in browser$/);
     expect(run).toHaveAttribute(
       "href",
       `/lab/lab/index.html?path=${encodeURIComponent("01-foundations/notebooks/01-first-circuit.ipynb")}`
     );
   });
 
-  it("explains the unavailable Run chip in text, without invalid ARIA", () => {
-    // aria-disabled is unsupported on a generic span (axe: aria-allowed-attr)
-    // and a title-only reason is invisible to touch and screen-reader users;
-    // the chip must carry the reason as (sr-only) text instead.
+  it("says in words that a runnable notebook runs in the browser (no PYODIDE chip)", () => {
+    render(<NotebookLink {...defaultProps} browserRunnable />);
+    expect(screen.getByText("Runs in your browser")).toBeVisible();
+    expect(screen.queryByText(/pyodide/i)).not.toBeInTheDocument();
+  });
+
+  describe("on a phone", () => {
+    const setNarrow = (narrow: boolean) => {
+      window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+        matches: narrow && query.includes("max-width: 767"),
+        media: query,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      })) as unknown as typeof window.matchMedia;
+    };
+    // jsdom does not navigate; keep the click from trying.
+    const click = (el: HTMLElement) => {
+      el.addEventListener("click", (e) => e.preventDefault(), { once: true });
+      fireEvent.click(el);
+    };
+    const nbPath = encodeURIComponent("01-foundations/notebooks/01-first-circuit.ipynb");
+
+    it("opens the single-document Notebook app below 768px", () => {
+      setNarrow(true);
+      render(<NotebookLink {...defaultProps} browserRunnable />);
+      const run = screen.getByRole("link", { name: /run in browser/i });
+      // The markup carries the lab URL until the click.
+      expect(run).toHaveAttribute("href", `/lab/lab/index.html?path=${nbPath}`);
+      click(run);
+      expect(run).toHaveAttribute("href", `/lab/notebooks/index.html?path=${nbPath}`);
+    });
+
+    it("keeps the full lab, with its file browser, on a wider screen", () => {
+      setNarrow(false);
+      render(<NotebookLink {...defaultProps} browserRunnable />);
+      const run = screen.getByRole("link", { name: /run in browser/i });
+      click(run);
+      expect(run).toHaveAttribute("href", `/lab/lab/index.html?path=${nbPath}`);
+    });
+  });
+
+  it("shows why a notebook cannot run here as visible text, with a real next step", () => {
     render(<NotebookLink {...defaultProps} />);
-    const chip = screen.getByText("Run in browser");
-    expect(chip).not.toHaveAttribute("aria-disabled");
-    expect(chip.tagName).toBe("SPAN");
-    expect(chip).toHaveTextContent(/unavailable in the browser runtime/);
+    // The reason used to live only in a hover title on a grey, inert
+    // "Run in browser" span, which touch and screen-reader users never get.
+    const reason = screen.getByText(/needs the full Python setup/i);
+    expect(reason).toBeVisible();
+    expect(reason).not.toHaveAttribute("title");
+    expect(screen.queryByText("Run in browser")).not.toBeInTheDocument();
+    const open = screen.getByRole("link", { name: /^open on github/i });
+    expect(open).toHaveTextContent("Open on GitHub");
   });
 
   it("gives a reason that is true for every non-runnable notebook", () => {
-    // 11 of the 13 non-runnable notebooks are blocked by AWS hardware imports,
-    // but 04-quantum-ml/04-pennylane-braket and 05-quantum-chemistry/04-vqe-lih
-    // touch no AWS at all — PennyLane simply cannot install under Pyodide. The
-    // chip has no per-notebook reason plumbed in, so its one sentence must not
-    // claim a cause it cannot know.
+    // Some non-runnable notebooks need AWS, but 04-quantum-ml/04-pennylane-braket
+    // and 05-quantum-chemistry/04-vqe-lih touch no AWS at all: PennyLane simply
+    // cannot install under Pyodide. The card has no per-notebook reason, so its
+    // one sentence must not claim a cause it cannot know.
     render(<NotebookLink filename="04-vqe-lih.ipynb" sectionDir="05-quantum-chemistry" />);
-    const chip = screen.getByText("Run in browser");
-    expect(chip).not.toHaveTextContent(/AWS/i);
-    expect(chip).not.toHaveTextContent(/Braket/i);
-    expect(chip).not.toHaveTextContent(/hardware/i);
-    expect(chip.getAttribute("title")).not.toMatch(/AWS|Braket|hardware/i);
+    const reason = screen.getByText(/needs the full Python setup/i);
+    expect(reason).not.toHaveTextContent(/AWS/i);
+    expect(reason).not.toHaveTextContent(/Braket/i);
+    expect(reason).not.toHaveTextContent(/hardware/i);
     // …and it must still SAY something actionable, not just go quiet.
-    expect(chip).toHaveTextContent(/run it locally/i);
+    expect(reason).toHaveTextContent(/your own machine/i);
   });
 });

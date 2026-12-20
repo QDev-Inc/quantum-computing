@@ -182,6 +182,7 @@ export const es: TranslationDict = {
     signUpFree: "Regístrate gratis",
     signIn: "Iniciar sesión",
     signUpSoon: "Registro próximamente",
+    startFirstLesson: "Empezar la primera lección",
     exploreCurriculum: "Explorar el currículo",
     sceneFridgeAlt:
       "Un refrigerador de dilución, la etapa de enfriamiento de una computadora cuántica superconductora: cinco placas apiladas unidas por postes, con bobinas y cables entre ellas",
@@ -377,14 +378,15 @@ export const es: TranslationDict = {
     completionSaved:
       "La finalización se guarda en este dispositivo y cuenta para el progreso de tu ruta.",
     runInBrowser: "Ejecutar en el navegador",
-    runAria: "Ejecutar {{label}} en el navegador",
+    runAria: "Ejecutar en el navegador: {{label}}",
     viewOnGithub: "Ver {{label}} en GitHub",
     copyNotebookPath: "Copiar ruta del cuaderno",
-    unavailableTitle:
-      "No disponible en el entorno del navegador — ejecútalo localmente con el entorno completo de Python",
-    unavailableSr:
-      " — no disponible en el entorno del navegador; ejecútalo localmente con el entorno completo de Python",
-    pyodide: "Pyodide",
+    runsInBrowser: "Se ejecuta en tu navegador",
+    runsLocally:
+      "Este necesita el entorno completo de Python, así que se ejecuta en tu propia máquina.",
+    openOnGithub: "Abrir en GitHub",
+    openOnGithubAria: "Abrir en GitHub: {{label}}",
+    notebooksLargerScreen: "Los cuadernos se usan mejor en una pantalla más grande.",
   },
   gate: {
     sectionPreview: "Vista previa de la sección",

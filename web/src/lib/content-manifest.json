@@ -12,18 +12,22 @@
       "notebooks": [
         {
           "filename": "01-linear-equations.ipynb",
+          "title": "Linear Equations",
           "runnable": true
         },
         {
           "filename": "02-matrices-add-subtract.ipynb",
+          "title": "Matrices: Adding and Subtracting",
           "runnable": true
         },
         {
           "filename": "03-matrix-multiplication.ipynb",
+          "title": "Matrix Multiplication",
           "runnable": true
         },
         {
           "filename": "04-transpose-submatrix-properties.ipynb",
+          "title": "Transpose, Submatrices, and Properties",
           "runnable": true
         }
       ]
@@ -37,30 +41,37 @@
       "notebooks": [
         {
           "filename": "01-python-numpy-warmup.ipynb",
+          "title": "Python & NumPy Warm-Up",
           "runnable": true
         },
         {
           "filename": "02-linear-algebra-for-quantum.ipynb",
+          "title": "Linear Algebra for Quantum",
           "runnable": true
         },
         {
           "filename": "03-probability-and-measurement.ipynb",
+          "title": "Probability and Measurement (No Quantum Yet)",
           "runnable": true
         },
         {
           "filename": "03b-complex-numbers.ipynb",
+          "title": "Complex Numbers and Euler's Formula",
           "runnable": true
         },
         {
           "filename": "04-what-is-a-qubit.ipynb",
+          "title": "What Is a Qubit, in Words",
           "runnable": true
         },
         {
           "filename": "05-dirac-notation-decoded.ipynb",
+          "title": "Dirac Notation, Decoded",
           "runnable": true
         },
         {
           "filename": "06-bloch-sphere-playground.ipynb",
+          "title": "Bloch-Sphere Playground",
           "runnable": true
         }
       ]
@@ -74,22 +85,27 @@
       "notebooks": [
         {
           "filename": "01-first-circuit.ipynb",
+          "title": "Your First Quantum Circuit",
           "runnable": true
         },
         {
           "filename": "02-single-qubit-gates.ipynb",
+          "title": "Single-Qubit Gates",
           "runnable": true
         },
         {
           "filename": "03-multi-qubit-gates.ipynb",
+          "title": "Multi-Qubit Gates & Entanglement",
           "runnable": true
         },
         {
           "filename": "04-measurement-statistics.ipynb",
+          "title": "Measurement & Statistics",
           "runnable": true
         },
         {
           "filename": "05-circuit-composition.ipynb",
+          "title": "Circuit Composition",
           "runnable": true
         }
       ]
@@ -103,26 +119,32 @@
       "notebooks": [
         {
           "filename": "01-device-discovery.ipynb",
+          "title": "Device Discovery",
           "runnable": false
         },
         {
           "filename": "02-ionq-exploration.ipynb",
+          "title": "IonQ Trapped-Ion Exploration",
           "runnable": true
         },
         {
           "filename": "03-iqm-exploration.ipynb",
+          "title": "IQM Superconducting Exploration",
           "runnable": true
         },
         {
           "filename": "04-quera-analog.ipynb",
+          "title": "QuEra Analog Hamiltonian Simulation",
           "runnable": false
         },
         {
           "filename": "05-simulator-comparison.ipynb",
+          "title": "Simulator Comparison",
           "runnable": true
         },
         {
           "filename": "06-noise-and-errors.ipynb",
+          "title": "Noise and Error Mitigation",
           "runnable": true
         }
       ]
@@ -136,26 +158,32 @@
       "notebooks": [
         {
           "filename": "01-deutsch-jozsa.ipynb",
+          "title": "Deutsch-Jozsa Algorithm",
           "runnable": true
         },
         {
           "filename": "02-grovers-search.ipynb",
+          "title": "Grover's Search Algorithm",
           "runnable": true
         },
         {
           "filename": "03-qft.ipynb",
+          "title": "Quantum Fourier Transform",
           "runnable": true
         },
         {
           "filename": "04-qpe.ipynb",
+          "title": "Quantum Phase Estimation",
           "runnable": true
         },
         {
           "filename": "05-qaoa-maxcut.ipynb",
+          "title": "QAOA for MaxCut",
           "runnable": true
         },
         {
           "filename": "06-amplitude-estimation.ipynb",
+          "title": "Amplitude Estimation",
           "runnable": true
         }
       ]
@@ -169,30 +197,37 @@
       "notebooks": [
         {
           "filename": "01-data-encoding.ipynb",
+          "title": "Quantum Data Encoding",
           "runnable": true
         },
         {
           "filename": "02-quantum-kernels.ipynb",
+          "title": "Quantum Kernel Methods",
           "runnable": true
         },
         {
           "filename": "03-variational-classifier.ipynb",
+          "title": "Variational Quantum Classifier",
           "runnable": true
         },
         {
           "filename": "04-pennylane-braket.ipynb",
+          "title": "PennyLane + Braket Integration",
           "runnable": false
         },
         {
           "filename": "05-qnn-architecture.ipynb",
+          "title": "Quantum Neural Network Architectures",
           "runnable": true
         },
         {
           "filename": "06-barren-plateaus.ipynb",
+          "title": "Barren Plateaus",
           "runnable": true
         },
         {
           "filename": "07-hybrid-ml-job.ipynb",
+          "title": "QML as a Hybrid Job",
           "runnable": false
         }
       ]
@@ -206,34 +241,42 @@
       "notebooks": [
         {
           "filename": "01-molecular-hamiltonians.ipynb",
+          "title": "Molecular Hamiltonians",
           "runnable": true
         },
         {
           "filename": "02-fermion-qubit-mapping.ipynb",
+          "title": "Fermion-to-Qubit Mappings",
           "runnable": true
         },
         {
           "filename": "03-vqe-h2.ipynb",
+          "title": "VQE for Hydrogen (H2)",
           "runnable": true
         },
         {
           "filename": "04-vqe-lih.ipynb",
+          "title": "VQE for Lithium Hydride (LiH)",
           "runnable": false
         },
         {
           "filename": "05-ansatz-design.ipynb",
+          "title": "Ansatz Design Comparison",
           "runnable": true
         },
         {
           "filename": "06-active-space.ipynb",
+          "title": "Active Space & Symmetry Reduction",
           "runnable": true
         },
         {
           "filename": "07-excited-states.ipynb",
+          "title": "Excited States with SSVQE",
           "runnable": true
         },
         {
           "filename": "08-hybrid-chemistry-job.ipynb",
+          "title": "Production VQE Hybrid Job",
           "runnable": false
         }
       ]
@@ -247,30 +290,37 @@
       "notebooks": [
         {
           "filename": "01-first-hybrid-job.ipynb",
+          "title": "Your First Hybrid Job",
           "runnable": true
         },
         {
           "filename": "02-parametric-compilation.ipynb",
+          "title": "Parametric Compilation",
           "runnable": true
         },
         {
           "filename": "03-monitoring-metrics.ipynb",
+          "title": "Real-Time Monitoring",
           "runnable": true
         },
         {
           "filename": "04-checkpointing.ipynb",
+          "title": "Checkpointing & Recovery",
           "runnable": true
         },
         {
           "filename": "05-custom-containers.ipynb",
+          "title": "Custom Containers",
           "runnable": false
         },
         {
           "filename": "06-pennylane-jobs.ipynb",
+          "title": "PennyLane Hybrid Jobs",
           "runnable": false
         },
         {
           "filename": "07-production-patterns.ipynb",
+          "title": "Production Patterns",
           "runnable": true
         }
       ]

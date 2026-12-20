@@ -127,12 +127,31 @@ describe("HomePage (welcome page)", () => {
     expect(
       screen.getByRole("heading", { name: /create a free account, keep everything in sync/i })
     ).toBeInTheDocument();
+    // With accounts on, sign-up is the primary; the start link and the
+    // coming-soon line are for builds without accounts.
+    expect(screen.queryByRole("link", { name: /start the first lesson/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/sign-up coming soon/i)).not.toBeInTheDocument();
   });
 
-  it("falls back to a coming-soon teaser with no signup link when auth is not configured", async () => {
+  it("leads with the first lesson, not a sign-up badge, when auth is not configured", async () => {
     setAuthEnv(false);
     await renderHome();
-    expect(screen.getAllByText(/sign-up coming soon/i)).toHaveLength(2);
+    // A first visit needs a way in above the fold. The primary slot in the
+    // head and in the account band opens the on-ramp whose placement quiz
+    // routes a learner on.
+    const starts = screen.getAllByRole("link", { name: /^start the first lesson$/i });
+    expect(starts).toHaveLength(2);
+    for (const link of starts) {
+      expect(link).toHaveAttribute("href", "/learn/00-prereqs");
+      expect(link).toHaveClass("surface-accent");
+    }
+    // "Sign-up coming soon" stays, as small print and not as a control.
+    const soon = screen.getAllByText(/sign-up coming soon/i);
+    expect(soon).toHaveLength(2);
+    for (const el of soon) {
+      expect(el.tagName).toBe("P");
+      expect(el).not.toHaveClass("badge");
+    }
     expect(screen.queryByRole("link", { name: /sign up free/i })).not.toBeInTheDocument();
     // With no accounts there is nothing to sync, so the band says where
     // progress really lives instead of promising sync.

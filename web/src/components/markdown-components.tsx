@@ -7,6 +7,7 @@ import { CodeBlock } from "./code-block";
 import { MarkdownTable } from "./markdown-table";
 import { lessonHref } from "@/lib/lesson-links";
 import { LessonChapter } from "./lesson-chapters";
+import { NotebookAnchor } from "./notebook-anchor";
 
 /**
  * The hast-to-React override map for the lesson renderer, and the two pure hast
@@ -58,11 +59,40 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
   return {
     // A guide's link to another guide's file becomes a link to that lesson.
     a({ node, href, children, ...rest }) {
-      void node;
+      // A mention of one of the lesson's notebooks (rehype-notebook-links)
+      // opens it, in the app that fits the reader's screen.
+      if (node?.properties?.dataNotebookLink === "run") {
+        return (
+          <NotebookAnchor href={href} {...rest}>
+            {children}
+          </NotebookAnchor>
+        );
+      }
       return (
         <a href={lessonHref(href)} {...rest}>
           {children}
         </a>
+      );
+    },
+    // A folded passage (remark-details). Native <details>: keyboard-operable,
+    // announced as expanded or collapsed, and nothing slides when it opens.
+    details({ node, children, ...rest }) {
+      void node;
+      return (
+        <details className="my-6 rounded-card border border-(--bd) px-4 py-3" {...rest}>
+          {children}
+        </details>
+      );
+    },
+    summary({ node, children, ...rest }) {
+      void node;
+      return (
+        <summary
+          className="cursor-pointer font-medium text-(--text-primary) focus-ring rounded-control"
+          {...rest}
+        >
+          {children}
+        </summary>
       );
     },
     // `rehypeChapters` wraps each `##` heading and what follows it. The

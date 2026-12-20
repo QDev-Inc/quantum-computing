@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Panel } from "./panel";
 import { getRepoUrl } from "@/lib/manifest";
+import { openNotebookForViewport } from "@/lib/notebook-launch";
 import type { WorkspaceSection } from "@/lib/workspace";
 import { useLocale } from "@/i18n";
 
@@ -121,8 +122,12 @@ export function Lab({
                 <span className="min-w-0 flex-1 truncate capitalize text-(--text-body)">
                   {nb.label}
                 </span>
+                {/* The same click-time choice as the lesson's notebook card: the
+                    single-document Notebook app on a phone, the full lab on a
+                    wider screen (notebook-launch.ts). */}
                 <a
                   href={nb.href}
+                  onClick={openNotebookForViewport}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 text-xs font-semibold text-accent-dark interactive focus-ring rounded-control"

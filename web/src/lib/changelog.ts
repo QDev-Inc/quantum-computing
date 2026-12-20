@@ -60,6 +60,22 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     section: "05-quantum-chemistry",
   },
   {
+    id: "2026-12-20-start-and-practice",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "A clear way in, and notebooks you can open from the lesson",
+    body: "The home page now has a button that starts the first lesson. The Setup chapter of Linear Algebra and Prerequisites says there is nothing to install and links to the first notebook, with the local install folded away for anyone who wants it. Each lesson's notebook list opens the notebooks it describes, and the cards at the end show each notebook's full title and say whether it runs in your browser or needs your own machine. On a phone, a notebook opens full width.",
+    href: "/learn/00-prereqs",
+    section: "00-prereqs",
+  },
+  {
+    id: "2026-12-20-lab-notebooks-set-themselves-up",
+    shipped: "2026-12-20",
+    kind: "fixed",
+    title: "Notebooks in the lab set themselves up and link back to the lesson",
+    body: "Each notebook in the lab now opens with a link back to its lesson and a short note on how to run it, and its first code cell installs the course simulator itself. After a kernel restart, an exercise check loads what it needs and tells you to run the notebook from the top, where it used to stop with an error. Opening a notebook no longer saves a copy in your browser that hides later corrections, and if you have an older saved copy, close the notebook, then delete it in the lab's file browser to bring back the current version.",
+  },
+  {
     id: "2026-12-20-run-output-line-breaks",
     shipped: "2026-12-20",
     kind: "fixed",

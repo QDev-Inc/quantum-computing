@@ -21,6 +21,14 @@ export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
     title: "El barrido de profundidad de LiH comprueba lo que muestra el barrido",
     body: "El ejercicio 2 del notebook de LiH comparaba tus tres brechas con valores de referencia exactos, y el mismo código correcto puede dar valores algo distintos en otra máquina. La comprobación ahora pide lo que enseña el ejercicio: cada profundidad queda por encima de la energía exacta, ninguna alcanza la precisión química en 60 pasos y cada par de capas adicional cierra más la brecha. Si tus números no encajan, los muestra junto a una ejecución de referencia.",
   },
+  "2026-12-20-start-and-practice": {
+    title: "Una entrada clara, y cuadernos que se abren desde la lección",
+    body: "La página de inicio tiene ahora un botón que empieza la primera lección. El capítulo de Configuración de Álgebra lineal y Prerrequisitos dice que no hay nada que instalar y enlaza al primer cuaderno, con la instalación local plegada para quien la quiera. La lista de cuadernos de cada lección abre los cuadernos que describe, y las tarjetas del final muestran el título completo de cada cuaderno y dicen si se ejecuta en tu navegador o necesita tu propia máquina. En un teléfono, un cuaderno se abre a todo el ancho.",
+  },
+  "2026-12-20-lab-notebooks-set-themselves-up": {
+    title: "Los notebooks del laboratorio se preparan solos y enlazan a la lección",
+    body: "Cada notebook del laboratorio se abre ahora con un enlace a su lección y una nota breve sobre cómo ejecutarlo, y su primera celda de código instala por sí misma el simulador del curso. Tras reiniciar el kernel, una comprobación de ejercicio carga lo que necesita y te pide ejecutar el notebook desde el principio, donde antes se detenía con un error. Abrir un notebook ya no guarda en tu navegador una copia que oculta las correcciones posteriores, y si tienes una copia guardada antigua, cierra el notebook y bórrala en el explorador de archivos del laboratorio para recuperar la versión actual.",
+  },
   "2026-12-20-run-output-line-breaks": {
     title: "La salida de Python conserva sus saltos de línea",
     body: "Cuando pulsas Run en un bloque de código de una lección, cada print() aparece ahora en su propia línea, y un mensaje de error empieza en una línea nueva después de la salida. Antes, todo lo que imprimía un bloque salía junto en una sola línea, y el primer ejemplo de Álgebra lineal costaba leerlo.",

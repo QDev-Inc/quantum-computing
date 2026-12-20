@@ -24,6 +24,13 @@ export interface HomePageContentProps {
   notebookTotal: number;
 }
 
+/**
+ * The first lesson a newcomer is sent to. Prerequisites ends with a placement
+ * quiz that routes a learner on (to Foundations if they are ready, back to
+ * Linear Algebra if matrices are new), so it is the safest single door.
+ */
+const FIRST_LESSON_HREF = "/learn/00-prereqs";
+
 function AuthCtas({
   align = "start",
   t,
@@ -33,27 +40,39 @@ function AuthCtas({
 }) {
   const configured = isAuthConfigured();
   const justify = align === "center" ? "justify-center" : "";
+  // The system's primary: the ink fill at 44px with gate-box corners.
+  const primary =
+    "surface-accent inline-flex h-11 items-center rounded-xs px-5 text-sm leading-none font-medium interactive focus-ring";
   return (
-    <div className={`flex flex-wrap items-center gap-x-8 gap-y-4 ${justify}`}>
-      {configured ? (
-        <>
-          {/* The system's primary: the ink fill at 44px with gate-box corners. */}
-          <Link
-            href="/login?mode=signup"
-            className="surface-accent inline-flex h-11 items-center rounded-xs px-5 text-sm leading-none font-medium interactive focus-ring"
-          >
-            {t("home.signUpFree")}
+    <div>
+      <div className={`flex flex-wrap items-center gap-x-8 gap-y-4 ${justify}`}>
+        {configured ? (
+          <>
+            <Link href="/login?mode=signup" className={primary}>
+              {t("home.signUpFree")}
+            </Link>
+            <Link href="/login" className="text-action focus-ring rounded-xs">
+              {t("home.signIn")}
+            </Link>
+          </>
+        ) : (
+          // With no accounts there is nothing to sign up for, and nothing is
+          // needed: every lesson opens as it is. The primary slot used to hold
+          // an inert "Sign-up coming soon" badge, which left a first visit
+          // with no way in above the fold.
+          <Link href={FIRST_LESSON_HREF} className={primary}>
+            {t("home.startFirstLesson")}
           </Link>
-          <Link href="/login" className="text-action focus-ring rounded-xs">
-            {t("home.signIn")}
-          </Link>
-        </>
-      ) : (
-        <span className="badge">{t("home.signUpSoon")}</span>
+        )}
+        <a href="#curriculum" className="text-action focus-ring rounded-xs">
+          {t("home.exploreCurriculum")}
+        </a>
+      </div>
+      {!configured && (
+        <p className={`mt-4 text-xs text-(--text-secondary) ${align === "center" ? "text-center" : ""}`}>
+          {t("home.signUpSoon")}
+        </p>
       )}
-      <a href="#curriculum" className="text-action focus-ring rounded-xs">
-        {t("home.exploreCurriculum")}
-      </a>
     </div>
   );
 }
