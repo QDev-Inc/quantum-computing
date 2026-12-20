@@ -139,13 +139,13 @@ spaced review:
 ```
 
 Not every rotation is a clean half-turn — stop partway and you *bias* the coin instead of
-flipping it. $R_y(2.2143)$ drags the arrow past the equator, most but not all of the way to
-$\ket{1}$. Commit to a prediction before the simulator answers:
+flipping it. $R_y(2.2143)$ turns the arrow about 127° away from $\ket{0}$, short of the full
+180° that reaches $\ket{1}$. Commit to a prediction before the simulator answers:
 
 ```qpredict
 {
   "id": "found-ry-bias-1",
-  "prompt": "RY(2.2143) tips the arrow past the equator. Which single measurement outcome is most likely for this state? Commit your prediction, then reveal.",
+  "prompt": "RY(2.2143) turns the arrow about 127° away from |0⟩. Which single measurement outcome is most likely for this state? Commit your prediction, then reveal.",
   "program": "RY 0 2.2143",
   "mode": "top-outcome",
   "hint": "P(1) = sin²(θ/2), and here θ ≈ 2.2143 > π/2 — the arrow has crossed the equator, so sin²(θ/2) = 0.8 and the amplitude majority sits on |1⟩. The trap is thinking anything short of a full half-turn still favors |0⟩; the equator is the tipping point, not the pole."
@@ -280,7 +280,12 @@ The workhorse is **CNOT** (controlled-NOT): it flips the target qubit if and onl
 control is $\ket{1}$.
 
 $$
-\text{CNOT}\ket{00}=\ket{00},\quad \text{CNOT}\ket{01}=\ket{01},\quad \text{CNOT}\ket{10}=\ket{11},\quad \text{CNOT}\ket{11}=\ket{10}
+\begin{aligned}
+\text{CNOT}\ket{00} &= \ket{00} \\
+\text{CNOT}\ket{01} &= \ket{01} \\
+\text{CNOT}\ket{10} &= \ket{11} \\
+\text{CNOT}\ket{11} &= \ket{10}
+\end{aligned}
 $$
 
 CNOT together with the single-qubit gates is **universal** — that pair can approximate any
@@ -376,7 +381,10 @@ control a flip:
   "target": { "program": "H 0\nCNOT 0 1" },
   "starter": "H 0",
   "allowedGates": ["H", "X", "CNOT"],
-  "hint": "Put qubit 0 into superposition with H, then let it control a flip of qubit 1 with CNOT."
+  "hints": [
+    "Compare the bars. The target has weight only on |00⟩ and |11⟩, so the two qubits always agree. Which outcomes does your circuit allow that the target does not, and which qubit needs to follow the other?",
+    "Put qubit 0 into superposition with H, then let it control a flip of qubit 1 with CNOT."
+  ]
 }
 ```
 
@@ -393,7 +401,10 @@ unentangled. Find the bug and fix it:
   "broken": { "program": "H 0\nCNOT 1 0" },
   "target": { "program": "H 0\nCNOT 0 1" },
   "allowedGates": ["H", "X", "CNOT"],
-  "hint": "Trace it: H puts qubit 0 into superposition — but which qubit does this CNOT use as the control? A control that is always |0⟩ never fires."
+  "hints": [
+    "Trace it one gate at a time. After the first gate, which qubit is in superposition? Then check which qubit the second gate reads and which one it changes.",
+    "The CNOT uses qubit 1 as its control, and qubit 1 is always |0⟩, so it never fires. Swap its two qubits so qubit 0 is the control and qubit 1 the target."
+  ]
 }
 ```
 
@@ -410,7 +421,10 @@ know: break the symmetry first, then entangle:
   "target": { "program": "X 1\nH 0\nCNOT 0 1" },
   "starter": "H 0",
   "allowedGates": ["H", "X", "CNOT"],
-  "hint": "Flip qubit 1 with X so the pair starts at |01⟩, then run the Bell recipe: H on qubit 0, CNOT(0,1). The CNOT now ties qubit 0 to a target that began opposite, so the weight lands on |01⟩ and |10⟩. Appending the X after the CNOT works just as well."
+  "hints": [
+    "The target's weight sits on |01⟩ and |10⟩: the qubits always disagree. Start from the Bell pair you already know, where they always agree, and ask what single change turns agreement into disagreement.",
+    "Flip qubit 1 with X so the pair starts at |01⟩, then run the Bell recipe: H on qubit 0, CNOT(0,1). The CNOT now ties qubit 0 to a target that began opposite, so the weight lands on |01⟩ and |10⟩. Appending the X after the CNOT works just as well."
+  ]
 }
 ```
 
@@ -427,7 +441,10 @@ nothing. Diagnose this one from its symptom:
   "broken": { "program": "H 0\nCNOT 1 2\nCNOT 0 1" },
   "target": { "program": "H 0\nCNOT 0 1\nCNOT 1 2" },
   "allowedGates": ["H", "CNOT"],
-  "hint": "Read the gates in time order: when CNOT(1,2) runs, qubit 1 is still |0⟩ — a control that is always 0 never fires, so nothing reaches qubit 2. Entangle qubit 1 first, then let it pass the flip along; the chain must run down the line in order."
+  "hints": [
+    "Read the gates in time order and note each qubit's state just before each gate runs. Find the gate whose control is still |0⟩ when it fires.",
+    "Read the gates in time order: when CNOT(1,2) runs, qubit 1 is still |0⟩ — a control that is always 0 never fires, so nothing reaches qubit 2. Entangle qubit 1 first, then let it pass the flip along; the chain must run down the line in order."
+  ]
 }
 ```
 
@@ -442,7 +459,10 @@ circuit the way you would in a notebook and assign it to `circuit`.
   "qubits": 3,
   "target": { "program": "H 0\nCNOT 0 1\nCNOT 1 2" },
   "starter": "from braket.circuits import Circuit\ncircuit = Circuit()",
-  "hint": "Open with a Hadamard on qubit 0 for the superposition, then chain the entanglement down the line: a CNOT from qubit 0 to 1, then one from qubit 1 to 2. Order matters — each control must be live before it fires.",
+  "hints": [
+    "Only |000⟩ and |111⟩ carry weight in the target, so all three qubits must agree. Check that every qubit is tied to the one before it, and that the first one starts in superposition.",
+    "Open with a Hadamard on qubit 0 for the superposition, then chain the entanglement down the line: a CNOT from qubit 0 to 1, then one from qubit 1 to 2. Order matters — each control must be live before it fires."
+  ],
   "tier": "py"
 }
 ```

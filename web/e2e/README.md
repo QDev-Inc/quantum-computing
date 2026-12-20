@@ -44,8 +44,11 @@ crawlers) and drives
 `Challenge → runPy → gradePy` on real Pyodide + the real qcsim wheel: a correct
 free-form Braket-Python solution must produce the grader's exact solved literal,
 a wrong-but-valid one must surface the spec's hint (not an error), and a
-submission that never binds `circuit` must error — proving `runSerialized`'s
-fresh-namespace guard, since the solved run's `circuit` would otherwise stand in.
+submission that never binds `circuit` must be told to assign one — proving
+`runSerialized`'s fresh-namespace guard, since the solved run's `circuit` would
+otherwise stand in. A fourth submission raises on its third line (Qiskit's `cx`)
+and must lead with "Line 3: AttributeError", name Braket's `cnot`, and keep the
+harness's frames inside the closed "Show full traceback" disclosure.
 Like the lab spec, it asserts the whole flow makes **zero third-party requests**
 (Pyodide from the self-hosted `/pyodide/`, the wheel from `/lab/files/wheels/`).
 
@@ -144,6 +147,22 @@ the card describes (close the notebook, right-click it in the lab's file
 browser, Delete) removes the copy and brings the card back to the course
 notebook. The spec ages the copy by editing the stored stamp itself; the site
 never writes to that storage.
+
+## `display-math.e2e.ts`
+
+Opens every lesson at 360px wide, in English and in Spanish, and fails if any
+display equation (`$$…$$`) is wider than its column. KaTeX never wraps a line,
+so a wide equation scrolls inside its own box with nothing on a phone to show
+that it does: the CNOT truth table in Foundations was one 654px line in a 350px
+box, cut off before the two cases where the target flips. Width depends on
+KaTeX's fonts and the real column, so this cannot be a jsdom test. It boots no
+kernel, so it is quick.
+
+The spec opens every chapter first (a closed chapter is `hidden="until-found"`,
+which skips layout) and asserts each equation was really laid out, so a
+zero-width box can never pass as "fits". When it fails, the message quotes the
+equation's TeX; break it into `\begin{aligned}` rows in `GUIDE.md` and
+`GUIDE.es.md`.
 
 ## Timeouts
 

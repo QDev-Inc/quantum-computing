@@ -7,6 +7,9 @@ import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { makeComponents } from "./markdown-components";
 import { rehypeChapters } from "@/lib/rehype-chapters";
 import { rehypeNotebookLinks } from "@/lib/rehype-notebook-links";
+import { rehypeLessonLinks } from "@/lib/rehype-lesson-links";
+import { rehypeMathDisplay } from "@/lib/rehype-math-display";
+import type { Locale } from "@/i18n/types";
 import { rehypeInPageAnchors } from "@/lib/rehype-in-page-anchors";
 import { remarkDetails } from "@/lib/remark-details";
 import { buildLineSlugMap } from "@/lib/extract-headings";
@@ -30,6 +33,11 @@ interface MarkdownRendererProps {
    * (`notebooks/03-qft.ipynb`) can become a link to it.
    */
   sectionDir?: string;
+  /**
+   * The language this GUIDE is written in. A reference to another section is
+   * given that section's name in it (rehype-lesson-links).
+   */
+  locale?: Locale;
 }
 
 // The ```q* fence tokens are routed to interactive widgets by makeComponents, so
@@ -60,6 +68,7 @@ export function MarkdownRenderer({
   content,
   lineSlugs: propLineSlugs,
   sectionDir,
+  locale = "en",
 }: MarkdownRendererProps) {
   // Computed once per render (Server Component): the renderer assigns heading ids
   // from the same slug source the table of contents reads, so anchors line up.
@@ -72,6 +81,9 @@ export function MarkdownRenderer({
         remarkPlugins={[remarkGfm, remarkMath, remarkDetails]}
         rehypePlugins={[
           [rehypeNotebookLinks, { dirName: sectionDir }],
+          // A reference to another section (`01-foundations`, or a link to
+          // its guide) is named, in this GUIDE's language, and linked.
+          [rehypeLessonLinks, { locale, dirName: sectionDir }],
           // A guide links to its own headings in GitHub's form; point each
           // such link at the id this site gave the heading.
           rehypeInPageAnchors,
@@ -80,6 +92,9 @@ export function MarkdownRenderer({
           // .katex-error span rather than aborting the export, and CI greps the
           // export to make sure one never ships).
           [rehypeKatex, KATEX_OPTIONS],
+          // Each display equation becomes a keyboard-reachable scroll region
+          // where it overflows (math-display.tsx).
+          rehypeMathDisplay,
           [rehypeHighlight, HIGHLIGHT_OPTIONS],
           // Last, so each chapter's reading estimate sees the rendered text.
           rehypeChapters,

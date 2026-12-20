@@ -121,6 +121,15 @@ describe("Sidebar", () => {
     expect(screen.getByText("Production Hybrid Quantum-Classical Jobs")).toBeInTheDocument();
   });
 
+  it("shows each title in full instead of cutting it to one line", () => {
+    // `truncate` left "Prerequisites: From Zero to…" and "Production Hybrid
+    // Quantum-Cl…": the words that tell two rows apart were the ones cut.
+    render(<Sidebar />);
+    const title = screen.getByText("Production Hybrid Quantum-Classical Jobs");
+    expect(title.className).not.toMatch(/\btruncate\b/);
+    expect(title.className).not.toMatch(/line-clamp/);
+  });
+
   it("should link each section to /learn/{slug}", () => {
     render(<Sidebar />);
     const links = screen.getAllByRole("link");

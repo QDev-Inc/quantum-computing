@@ -14,6 +14,7 @@
 import { simulate, statesApproxEqual, zeroState, type Complex } from "@/components/quantum/math";
 import { parseProgram, opsFor, MAX_QUBITS } from "@/components/quantum/qsim-dsl";
 import type { DebugCircuitSpec } from "./debug-circuit-schema";
+import { firstHint } from "./challenge-schema";
 // gateViolation lives in the challenge kernel this module already depends on:
 // both graders enforce one whitelist rule, so it has exactly one implementation.
 import { gateViolation, EMPTY_PROGRAM, type GradeResult } from "./challenge-grade";
@@ -122,6 +123,7 @@ export function gradeDebug(
       metrics: { gates: learner.gates.length, qubits: n },
     };
   }
+  const states = { learner: learnerState, target: targetState, n };
   if (statesApproxEqual(learnerState, brokenState)) {
     // The most common debug failure: edits that don't change the state (or no
     // edit at all). Name it precisely instead of burning the hint on it.
@@ -129,10 +131,13 @@ export function gradeDebug(
       status: "wrong",
       message:
         "You haven't changed the bug yet — the circuit still prepares the same wrong state it started with.",
+      reason: "unchanged",
+      states,
     };
   }
   return {
     status: "wrong",
-    message: spec.hint ?? "Your edit changed the state, but it doesn't match the target yet.",
+    message: firstHint(spec) ?? "Your edit changed the state, but it doesn't match the target yet.",
+    states,
   };
 }

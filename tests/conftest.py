@@ -115,6 +115,47 @@ def notebook_group(rel_path: str):
     return pytest.mark.xdist_group(name=rel_path)
 
 
+# What a kernel that lost the race for its ports says. Which of the two depends
+# on which port it lost: without its shell port the process exits ("died");
+# without its iopub port it stays up, answers heartbeats and never replies
+# ("didn't respond"). Both come from the client's wait for the first reply, so
+# in both no cell has run.
+_KERNEL_NEVER_STARTED = (
+    "Kernel died before replying to kernel_info",
+    "Kernel didn't respond in",
+)
+
+
+def execute_notebook(client, attempts: int = 3):
+    """``client.execute()``, starting the kernel again if it never came up.
+
+    jupyter_client picks a kernel's five ports by binding each to port 0,
+    reading the number and closing the socket; the kernel process binds them
+    again a moment later. Between the two, another xdist worker starting its own
+    kernel can be handed the same number. The loser's kernel exits with
+    ``ZMQError: Address already in use`` and the client reports
+    ``Kernel died before replying to kernel_info``, or, when the port it lost
+    was not the first it binds, ``Kernel didn't respond in 60 seconds``. Seen in
+    CI on 2026-12-20 on three runs within the hour, on three different
+    notebooks.
+
+    Retrying is sound for this failure and only this one: the kernel died
+    before it answered its first message, so no cell ran and the notebook is
+    untouched. Every other failure (a cell raising, a kernel dying mid-notebook,
+    a timeout) is raised on the first attempt, unchanged.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            return client.execute()
+        except RuntimeError as exc:
+            if not any(m in str(exc) for m in _KERNEL_NEVER_STARTED) or attempt == attempts:
+                raise
+            # A kernel manager keeps the ports it was given, so the next start
+            # must come from a new one or it would ask for the same numbers.
+            client.km = None
+            client.kc = None
+
+
 # openfermionpyscf writes its result to a path derived from the MOLECULE, and
 # only from the molecule: MolecularData names the file H2_sto-3g_singlet.hdf5
 # regardless of bond length, and MolecularData.save() then does os.remove(dest)

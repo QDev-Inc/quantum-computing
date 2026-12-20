@@ -6,8 +6,10 @@ import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { CodeBlock } from "./code-block";
 import { MarkdownTable } from "./markdown-table";
 import { lessonHref } from "@/lib/lesson-links";
-import { LessonChapter } from "./lesson-chapters";
+import { LessonChapter, LessonResume } from "./lesson-chapters";
 import { NotebookAnchor } from "./notebook-anchor";
+import { MathDisplay } from "./math-display";
+import { MATH_DISPLAY_TAG } from "@/lib/rehype-math-display";
 
 /**
  * The hast-to-React override map for the lesson renderer, and the two pure hast
@@ -116,6 +118,24 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
             {body}
           </LessonChapter>
         );
+      },
+    } as Components),
+    // A returning reader's "Resume" link sits under the lesson's title, the
+    // first thing on the page at any width. It renders nothing elsewhere.
+    h1({ node, children, ...rest }) {
+      void node;
+      return (
+        <>
+          <h1 {...rest}>{children}</h1>
+          <LessonResume />
+        </>
+      );
+    },
+    // A display equation (rehype-math-display): a scroll region a keyboard
+    // can reach when it is wider than the column.
+    ...({
+      [MATH_DISPLAY_TAG]({ children }: { children?: ReactNode }) {
+        return <MathDisplay>{children}</MathDisplay>;
       },
     } as Components),
     h2({ node, children, ...rest }) {

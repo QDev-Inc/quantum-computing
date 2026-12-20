@@ -10,6 +10,7 @@ import {
 } from "@/lib/cost-estimate-grade";
 import { cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
 import { gradeCardIfDue, getCardState, setCardContent } from "@/lib/review-store";
+import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { PRICING, costLabel } from "./cost";
@@ -96,6 +97,9 @@ export function CostEstimateWidget({
     if (committed) outcomeRef.current?.focus();
   }, [committed]);
 
+  // The chapter this card sits in, recorded with its content (never on /review).
+  const locate = useCardLocation(surface);
+
   // Cache content — including the raw fence source — so /review can re-mount
   // this Rep as a LIVE re-attempt (fresh mount = fresh estimate).
   useEffect(() => {
@@ -105,9 +109,10 @@ export function CostEstimateWidget({
         answer: costEstimateReviewAnswer(spec, truth),
         kind: "cost",
         source,
+        ...locate(),
       });
     }
-  }, [spec, truth, cardId, source]);
+  }, [spec, truth, cardId, source, locate]);
 
   if (!spec) return <ErrorCard label="cost-estimate" message={parsed.error} />;
   if (!truth) return <ErrorCard label="cost-estimate" message={truthResult.error} />;

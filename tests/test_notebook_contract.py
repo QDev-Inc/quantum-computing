@@ -33,7 +33,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import validate_runnable as vr  # noqa: E402
 
-from tests.conftest import notebook_group  # noqa: E402
+from tests.conftest import execute_notebook, notebook_group  # noqa: E402
 
 RUNNABLE = vr.find_runnable_notebooks()
 _IDS = [p.relative_to(REPO_ROOT).as_posix() for p in RUNNABLE]
@@ -130,7 +130,7 @@ def test_runnable_notebook_executes_under_qcsim(nb_path: Path, contract_kernel: 
         resources={"metadata": {"path": str(nb_path.parent)}},
     )
     try:
-        client.execute()
+        execute_notebook(client)
     except CellExecutionError as exc:
         pytest.fail(
             f"{nb_path.relative_to(REPO_ROOT).as_posix()} failed to execute under "

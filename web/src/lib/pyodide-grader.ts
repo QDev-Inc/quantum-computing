@@ -39,8 +39,9 @@ import {
   PythonRuntimeError,
   type Pyodide,
 } from "./pyodide-runtime";
-import type { ChallengeSpec } from "./challenge-schema";
+import { firstHint, type ChallengeSpec } from "./challenge-schema";
 import { resolveTarget, type GradeResult } from "./challenge-grade";
+import { parsePythonError } from "./python-error";
 
 // The grading harness, invariant to learner input. It imports json/numpy and
 // binds the readout callables as default-argument LOCALS (evaluated at def time,
@@ -68,7 +69,9 @@ const GRADER_HEAD =
   "    exec(__grader_src, __grader_ns)\n" +
   "    __grader_circuit = __grader_ns.get('circuit')\n" +
   "    if __grader_circuit is None:\n" +
-  "        raise NameError(\"name 'circuit' is not defined\")\n" +
+  // Not an exception: nothing in the learner's code failed, so there is no
+  // line to point at. A typed sentinel lets the widget say what to do.
+  "        return __grader_dumps({'__grader_error': 'no-circuit'})\n" +
   "    __grader_sv = __grader_circuit.state_vector()\n" +
   "    __grader_out = []\n" +
   "    for z in __grader_sv:\n" +
@@ -95,13 +98,20 @@ const UNREADABLE_STATE =
   "The grader couldn't read your circuit's state vector. Run it again — if it " +
   "keeps happening, reload the page to restart the Python environment.";
 
-/** The harness's typed sentinel for a state vector it refused to encode. */
-function isNonFiniteSentinel(v: unknown): boolean {
+/** The submission ran and left nothing named `circuit` to grade. */
+export const NO_CIRCUIT: GradeResult = {
+  status: "error",
+  message: "Assign your circuit to a variable named circuit.",
+  reason: "no-circuit",
+};
+
+/** One of the harness's typed sentinels, returned in place of a state vector. */
+function isSentinel(v: unknown, code: "non-finite" | "no-circuit"): boolean {
   return (
     typeof v === "object" &&
     v !== null &&
     !Array.isArray(v) &&
-    (v as { __grader_error?: unknown }).__grader_error === "non-finite"
+    (v as { __grader_error?: unknown }).__grader_error === code
   );
 }
 
@@ -156,7 +166,15 @@ export async function gradePy(
       // learner for an environment failure they cannot act on.
       return { status: "error", message: e.message };
     }
-    return { status: "error", message: `Your code raised: ${(e as Error).message}` };
+    const raised = (e as Error).message;
+    // The harness exec()s the submission, so the learner's frames are the
+    // "<string>" ones and every "<exec>" frame is the harness's own.
+    const python = parsePythonError(raised, "<string>");
+    return {
+      status: "error",
+      message: `Your code raised: ${raised}`,
+      ...(python ? { python } : {}),
+    };
   }
 
   let decoded: unknown;
@@ -165,7 +183,8 @@ export async function gradePy(
   } catch {
     return { status: "error", message: UNREADABLE_STATE };
   }
-  if (isNonFiniteSentinel(decoded)) {
+  if (isSentinel(decoded, "no-circuit")) return NO_CIRCUIT;
+  if (isSentinel(decoded, "non-finite")) {
     return { status: "error", message: NON_FINITE_STATE };
   }
   // Not reachable from the harness (it emits the sentinel above and dumps with
@@ -193,6 +212,12 @@ export async function gradePy(
   }
   return {
     status: "wrong",
-    message: spec.hint ?? "Your code ran, but its state doesn't match the target yet.",
+    message: firstHint(spec) ?? "Your code ran, but its state doesn't match the target yet.",
+    // Only when both vectors have one width: a circuit on fewer qubits than
+    // the target cannot be drawn against it row for row.
+    states:
+      learnerState.length === targetState.length
+        ? { learner: learnerState, target: targetState, n: resolved.n }
+        : undefined,
   };
 }
