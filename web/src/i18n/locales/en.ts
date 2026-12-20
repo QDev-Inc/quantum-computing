@@ -56,6 +56,15 @@ export const en: TranslationDict = {
       other: "in {{count}} days",
     },
   },
+  reps: {
+    scheduleAdded: "Added to your review — back {{phrase}}.",
+    scheduleReviewed: "Reviewed — next review {{phrase}}.",
+    scheduleAssisted: "You looked at the answer first, so this card comes back {{phrase}}.",
+    dslSyntax:
+      "One gate per line, qubits numbered from 0: H 0 · X 1 · RY 0 1.57 · CNOT 0 1 (control, then target)",
+    dslPlaceholder: "Type a gate, for example H 0",
+    emptyProgram: "Write at least one gate, one per line, as in H 0.",
+  },
   review: {
     eyebrow: "Spaced repetition",
     heading: "Review",

@@ -29,6 +29,16 @@ describe("runPython", () => {
     expect(result.error).toBeUndefined();
   });
 
+  it("keeps each streamed line's newline: print(1); print(2) is two lines", async () => {
+    // The worker streams Python's bytes as written (see
+    // pyodide-worker-output.test.ts); joining them must not add or drop anything.
+    mockRunSerialized.mockImplementation(async (_py, _code, onOutput) => {
+      onOutput("1\n");
+      onOutput("2\n");
+    });
+    expect(await runPython("print(1); print(2)")).toEqual({ output: "1\n2\n" });
+  });
+
   it("reports the raised error when the code throws", async () => {
     mockRunSerialized.mockRejectedValue(
       new Error("NameError: name 'x' is not defined")

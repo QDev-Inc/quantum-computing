@@ -12,6 +12,7 @@ import {
 } from "@/lib/expectation-grade";
 import { cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
 import { gradeCardIfDue, getCardState, setCardContent } from "@/lib/review-store";
+import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { usePersistentSolved } from "./use-persistent-solved";
 import {
@@ -80,6 +81,8 @@ export function ExpectationWidget({
   const [committed, setCommitted] = useState(false);
   const [correct, setCorrect] = useState(false);
   const [scheduled, setScheduled] = useState<number | null>(null);
+  // Whether that grade was made after the answer was shown (see review-peek).
+  const [gradedAssisted, setGradedAssisted] = useState(false);
   // One persistent live region announces the verdict: swapping text in a
   // mounted region is reliably announced, mounting a new region is not. Focus
   // moves here when the commit unmounts the focused Lock button.
@@ -117,8 +120,14 @@ export function ExpectationWidget({
     const isCorrect = gradeExpectation(selected, truth);
     setCorrect(isCorrect);
     setCommitted(true);
-    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect));
-    if (graded) setScheduled(nextIntervalDays(graded));
+    // Read before grading: grading moves the due window the mark belongs to.
+    const assisted = wasPeeked(cardId);
+    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted));
+    if (graded) {
+      setScheduled(nextIntervalDays(graded));
+      // A miss is "again" on its own merits; only blame the peek for a hit.
+      setGradedAssisted(assisted && isCorrect);
+    }
     if (isCorrect) markSolved();
   };
 
@@ -232,7 +241,7 @@ export function ExpectationWidget({
             </p>
           )}
           {committed && scheduled !== null && (
-            <ScheduleNote days={scheduled} surface={surface} />
+            <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
           )}
         </div>
       </div>

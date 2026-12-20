@@ -122,6 +122,13 @@ describe("gradeDebug", () => {
     expect(gradeDebug("H 0\nCNOT 0 1", bellSpec, truth)).toMatchObject({ status: "solved" });
   });
 
+  it("reads an author's whitelist that names CX as the CNOT the parser stores", () => {
+    const cxSpec = { ...bellSpec, allowedGates: ["H", "X", "CX"] };
+    const cxTruth = debugTruth(cxSpec);
+    expect(cxTruth.error).toBeUndefined();
+    expect(gradeDebug("H 0\nCX 0 1", cxSpec, cxTruth)).toMatchObject({ status: "solved" });
+  });
+
   it("solves a fix equal to the target up to global phase", () => {
     const spec: DebugCircuitSpec = {
       ...bellSpec,
@@ -150,6 +157,18 @@ describe("gradeDebug", () => {
     const r = gradeDebug("H 0\nX 1", bellSpec, truth);
     expect(r.status).toBe("wrong");
     expect(r.message).toBe(bellSpec.hint);
+  });
+
+  it("an emptied editor is an ungraded error, not a wrong answer that burns the hint", () => {
+    for (const src of ["", "   \n\n", "# nothing yet", "qubits 2"]) {
+      const r = gradeDebug(src, bellSpec, truth);
+      expect(r).toMatchObject({ status: "error", reason: "empty" });
+      expect(r.message).not.toBe(bellSpec.hint);
+    }
+  });
+
+  it("grades the q-prefixed and CX spellings like the plain ones", () => {
+    expect(gradeDebug("H q0\nCX q0 q1", bellSpec, truth)).toMatchObject({ status: "solved" });
   });
 
   it("errors (not wrong) on parse failures and disallowed gates", () => {

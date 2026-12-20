@@ -39,10 +39,16 @@ export function challengeCardId(challengeId: string): string {
  * Map an objective challenge solve to a spaced-repetition rating. The grader is
  * binary (solved/wrong), so difficulty is inferred from how many genuine wrong
  * attempts preceded the solve: a clean first solve is "good"; any struggle is
- * "hard". "easy" and "again" are reserved for the learner's explicit self-rating
- * on the /review page, where they mean something the grader can't observe.
+ * "hard". "easy" is reserved for the learner's explicit self-rating on the
+ * /review page, where it means something the grader can't observe.
+ *
+ * `assisted`: the learner opened /review's "Stuck? Show a correct answer"
+ * before solving. Copying a shown answer proves nothing about recall, so the
+ * attempt is the lapse it stands in for: "again", back tomorrow. Grading it
+ * "good" used to double the interval of a card the learner could not recall.
  */
-export function ratingForSolve(wrongAttempts: number): Rating {
+export function ratingForSolve(wrongAttempts: number, assisted = false): Rating {
+  if (assisted) return "again";
   return wrongAttempts <= 0 ? "good" : "hard";
 }
 
@@ -66,10 +72,12 @@ export function challengeReviewAnswer(program: string): string {
  * Map a predict-then-run commit to a rating. Unlike a challenge, a prediction is
  * one irreversible shot — once the outcome is revealed a retry is trivially
  * correct — so ratingForSolve's retry model does not apply: a correct prediction
- * is "good", and a genuine miss is exactly an FSRS lapse ("again").
+ * is "good", and a genuine miss is exactly an FSRS lapse ("again"). So is a
+ * correct commit with the answer shown (`assisted`, as in ratingForSolve).
  */
-export function ratingForPrediction(correct: boolean): Rating {
-  return correct ? "good" : "again";
+export function ratingForPrediction(correct: boolean, assisted = false): Rating {
+  // A correct commit made with the answer shown on /review is not a recall.
+  return correct && !assisted ? "good" : "again";
 }
 
 // Which rating adapter each remaining kind uses, recorded once instead of in

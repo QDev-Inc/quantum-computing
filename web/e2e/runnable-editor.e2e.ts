@@ -101,6 +101,10 @@ test("runnable fence: self-hosted Monaco boots, edits reach real Pyodide, fully 
   // Runs 2..N reuse the cached interpreter, so this one never boots.
   await expect(output).toContainText("42", { timeout: 60_000 });
   await expect(output).toContainText(BELL_AMPLITUDE);
+  // Each print() keeps its own line. toContainText collapses whitespace, so
+  // read the raw text: the worker once stripped every newline and the new line
+  // ran straight on from the amplitudes.
+  expect(await output.textContent()).toMatch(/\n42\n$/);
 
   // 4) Reset restores the fence source in the editor's model (and drops the edit).
   await page.getByRole("button", { name: "Reset" }).click();

@@ -52,6 +52,32 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-run-output-line-breaks",
+    shipped: "2026-12-20",
+    kind: "fixed",
+    title: "Python output keeps its line breaks",
+    body: "When you press Run on a code block in a lesson, each print() now shows on its own line, and an error message starts on a new line after the output. Before, everything a block printed ran together on one line, which made the first Linear Algebra example hard to read.",
+    href: "/learn/00-linear-algebra",
+    section: "00-linear-algebra",
+  },
+  {
+    id: "2026-12-20-circuit-editor-notation",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "Circuit exercises show how to write a gate",
+    body: "Every circuit exercise written as a list of gates now has a line under the editor with the notation: one gate per line, qubits numbered from 0, and CNOT written control first, then target. You can write a qubit as q0, the way the gate labels show it, and CX works as another name for CNOT. Pressing Check on an empty editor now asks for a gate instead of showing the hint and counting a miss against you.",
+    href: "/learn/00-prereqs",
+    section: "00-prereqs",
+  },
+  {
+    id: "2026-12-20-review-answer-shown",
+    shipped: "2026-12-20",
+    kind: "fixed",
+    title: "A Review card solved with the answer open comes back tomorrow",
+    body: "In Review, if you open \"Stuck? Show a correct answer\" and then solve the card, it now comes back tomorrow, and the card tells you why. That holds if you reload the page first, or solve the card in its lesson. Before, it counted as remembering, so the next review moved further away for a card you had needed the answer for.",
+    href: "/review",
+  },
+  {
     id: "2026-12-19-hybrid-instance-prices",
     shipped: "2026-12-19",
     kind: "fixed",
