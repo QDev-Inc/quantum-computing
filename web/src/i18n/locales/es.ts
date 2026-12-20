@@ -652,6 +652,7 @@ export const es: TranslationDict = {
     },
     backupRefusedLabel: "No restaurado",
     backupInvalid: "Ese archivo no es una copia de seguridad del progreso. No se cambió nada.",
+    backupEmptyFile: "Ese archivo no contenía ningún progreso. No se cambió nada.",
     backupTooLarge: "Ese archivo es demasiado grande para ser una copia de seguridad del progreso. No se cambió nada.",
     backupUnreadable: "No se pudo leer ese archivo. No se cambió nada.",
   },

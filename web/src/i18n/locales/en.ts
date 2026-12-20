@@ -665,6 +665,7 @@ export const en: TranslationDict = {
     },
     backupRefusedLabel: "Not restored",
     backupInvalid: "That file is not a progress backup. Nothing was changed.",
+    backupEmptyFile: "That file had no progress in it. Nothing was changed.",
     backupTooLarge: "That file is too large to be a progress backup. Nothing was changed.",
     backupUnreadable: "That file could not be read. Nothing was changed.",
   },

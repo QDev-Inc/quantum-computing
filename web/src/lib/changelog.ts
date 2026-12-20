@@ -56,7 +56,7 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     shipped: "2026-12-20",
     kind: "improved",
     title: "Lessons remember your place, and you can back up your progress",
-    body: "Reload a lesson or come back to it with the back button and it reopens the chapters you had open, at the line you were reading. On a later visit, a Resume link above the chapters takes you to where you stopped. Closing a long chapter from its pinned heading now leaves you at that chapter's row. The Runbook has two new controls, Download my progress and Restore from file, so you can keep a copy of your progress or move it to another browser.",
+    body: "Reload a lesson or come back to it with the back button and it reopens the chapters you had open, at the line you were reading. On a later visit, a Resume link under the lesson title takes you to where you stopped. Closing a long chapter from its pinned heading now leaves you at that chapter's row. The Runbook has two new controls, Download my progress and Restore from file, so you can keep a copy of your progress or move it to another browser.",
     href: "/runbook",
   },
   {

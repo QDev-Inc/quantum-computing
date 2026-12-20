@@ -6,6 +6,7 @@ import { isSyncConfigured } from "@/lib/live-features";
 import {
   MAX_BACKUP_BYTES,
   backupFileName,
+  backupHasProgress,
   backupIsEmpty,
   buildBackup,
   parseBackup,
@@ -21,7 +22,8 @@ import {
  * be done twice, or on a browser that already has progress, without loss.
  *
  * The outcome is said in words and by form: a solid rule for a restore that
- * went through, a dashed one for a file that was refused.
+ * went through, a dashed one for a file that was refused or held nothing
+ * this site could use.
  */
 
 type Outcome =
@@ -66,14 +68,18 @@ export function ProgressBackup() {
     if (!parsed.ok) {
       return refused(t(parsed.reason === "too-large" ? "runbookUi.backupTooLarge" : "runbookUi.backupInvalid"));
     }
+    const skipped = parsed.skipped > 0 ? t("runbookUi.backupSkipped", { count: parsed.skipped }, parsed.skipped) : "";
+    const sentences = (first: string) => [first, skipped].filter(Boolean).join(" ");
+    // Nothing usable in it: said as a refusal, never as "already here".
+    if (!backupHasProgress(parsed)) return refused(sentences(t("runbookUi.backupEmptyFile")));
     const changed = restoreBackup(parsed);
-    const detail = [
-      changed > 0 ? t("runbookUi.backupRestored", { count: changed }, changed) : t("runbookUi.backupNothingNew"),
-      parsed.skipped > 0 ? t("runbookUi.backupSkipped", { count: parsed.skipped }, parsed.skipped) : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    setOutcome({ tone: "done", label: t("runbookUi.backupRestoredLabel"), detail });
+    setOutcome({
+      tone: "done",
+      label: t("runbookUi.backupRestoredLabel"),
+      detail: sentences(
+        changed > 0 ? t("runbookUi.backupRestored", { count: changed }, changed) : t("runbookUi.backupNothingNew"),
+      ),
+    });
   };
 
   const button =

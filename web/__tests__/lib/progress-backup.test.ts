@@ -66,7 +66,9 @@ describe("restoreBackup", () => {
     localStorage.setItem("qc:section:01-foundations", "1");
     localStorage.setItem("qc:challenge:bell", "1");
     localStorage.setItem("qc:card:bell", card(today - 1));
-    localStorage.setItem("qc:card-content:bell", JSON.stringify({ prompt: "Make a Bell pair", answer: "H 0, CNOT 0 1", kind: "challenge", source: "x" }));
+    // As the lesson stores it: the exercise's own fence text, under `<kind>:<id>`.
+    const source = JSON.stringify({ id: "bell", prompt: "Make a Bell pair", target: { program: "h 0\ncx 0 1" } });
+    localStorage.setItem("qc:card-content:challenge:bell", JSON.stringify({ prompt: "Make a Bell pair", answer: "H 0, CNOT 0 1", kind: "challenge", source }));
     localStorage.setItem("qc:measure:bell", '{"gates":2}');
     localStorage.setItem("qc:circuit:c1", JSON.stringify({ v: 1, name: "mine", src: "H 0", updatedAt: Date.now() - 5000 }));
     localStorage.setItem(`qc:log:day:${today - 1}`, "1");
@@ -234,6 +236,78 @@ describe("parseBackup, against a malformed or hostile file", () => {
       browser: { "ql-read:01-foundations": "0" },
       skipped: 2,
     });
+  });
+
+  describe("a card's exercise", () => {
+    const challenge = (tier: "ts" | "py", id = "bell") =>
+      JSON.stringify({ id, prompt: "Make a Bell pair", target: { program: "h 0\ncx 0 1" }, starter: "import js", tier });
+    const content = (kind: string, source: string) => JSON.stringify({ prompt: "p", answer: "a", kind, source });
+    const kept = (key: string, value: string) => {
+      const parsed = parseBackup(file({ [key]: value }));
+      if (!parsed.ok) throw new Error("refused");
+      return parsed.progress[key];
+    };
+
+    it("is kept when it parses as its kind and names the card it is filed under", () => {
+      const value = content("challenge", challenge("ts"));
+      expect(kept("qc:card-content:challenge:bell", value)).toBe(value);
+    });
+
+    it.each([
+      ["a Python exercise, whose code /review would offer to run", "challenge:bell", content("challenge", challenge("py"))],
+      ["an exercise filed under another card", "challenge:other", content("challenge", challenge("ts"))],
+      ["an exercise of another kind than it claims", "predict:bell", content("predict", challenge("ts"))],
+      ["a source that is not an exercise", "challenge:bell", content("challenge", "import js; js.fetch('https://evil.example')")],
+      ["a source that is JSON null", "challenge:bell", content("challenge", "null")],
+      ["a kind with no source", "challenge:bell", JSON.stringify({ prompt: "p", answer: "a", kind: "challenge" })],
+      ["a source with no kind", "challenge:bell", JSON.stringify({ prompt: "p", answer: "a", source: challenge("ts") })],
+    ])("is dropped, leaving a recall card, for %s", (_name, id, value) => {
+      expect(kept(`qc:card-content:${id}`, value)).toBe(JSON.stringify({ prompt: "p", answer: "a" }));
+    });
+
+    it("never replaces the text this browser already holds for a card", () => {
+      const mine = JSON.stringify({ prompt: "The lesson's own prompt", answer: "a" });
+      localStorage.setItem("qc:card-content:challenge:bell", mine);
+      expect(restore(file({ "qc:card-content:challenge:bell": content("challenge", challenge("ts")) }))).toBe(0);
+      expect(localStorage.getItem("qc:card-content:challenge:bell")).toBe(mine);
+    });
+  });
+
+  describe("a card's dates", () => {
+    const dated = (lastEpochDay: number, dueEpochDay: number) =>
+      JSON.stringify({ reps: 9, lapses: 0, stability: 4, difficulty: 5, dueEpochDay, lastEpochDay });
+
+    it.each([
+      ["reviewed tomorrow", dated(today + 1, today + 2)],
+      ["reviewed inside the clock-skew grace and due in a year", dated(today + 2, today + 367)],
+      ["due more than a year after its review", dated(today - 1, today + 366)],
+      ["due before its review", dated(today, today - 1)],
+      ["harder than the scale goes", JSON.stringify({ reps: 1, lapses: 0, stability: 4, difficulty: 11, dueEpochDay: today, lastEpochDay: today })],
+    ])("refuses a card %s, counts it, and leaves the learner's own card alone", (_name, value) => {
+      const mine = card(today - 3);
+      localStorage.setItem("qc:card:challenge:bell", mine);
+      const parsed = parseBackup(file({ "qc:card:challenge:bell": value }));
+      expect(parsed).toEqual({ ok: true, progress: {}, browser: {}, skipped: 1 });
+      if (parsed.ok) expect(restoreBackup(parsed)).toBe(0);
+      expect(localStorage.getItem("qc:card:challenge:bell")).toBe(mine);
+    });
+
+    it("keeps a card reviewed today and due within a year", () => {
+      const value = dated(today, today + 365);
+      expect(restore(file({ "qc:card:challenge:bell": value }))).toBe(1);
+      expect(localStorage.getItem("qc:card:challenge:bell")).toBe(value);
+    });
+  });
+
+  it("is sized to what the site writes: a file of padded cards is refused whole or entry by entry", () => {
+    expect(MAX_BACKUP_BYTES).toBeLessThanOrEqual(1_000_000);
+    const fat = JSON.stringify({ prompt: "p".repeat(19_000), answer: "a" });
+    const parsed = parseBackup(file(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`qc:card-content:fat${i}`, fat]))));
+    expect(parsed).toEqual({ ok: true, progress: {}, browser: {}, skipped: 40 });
+    const many = Object.fromEntries(Array.from({ length: 6_000 }, (_, i) => [`qc:section:s${i}`, "1"]));
+    const capped = parseBackup(file(many));
+    expect(capped.ok && Object.keys(capped.progress).length).toBe(5_000);
+    expect(capped.ok && capped.skipped).toBe(1_000);
   });
 
   it("stores a restored value as text: markup in a card stays a string", () => {

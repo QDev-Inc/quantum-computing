@@ -16,24 +16,46 @@
  *
  * A file is untrusted input. It is read with JSON.parse only, every key must
  * belong to a known family, and every value must pass that family's check, or
- * the entry is left out. Nothing from a file is ever evaluated or rendered as
- * markup, and nothing outside the two groups can be written: not another
- * account's bucket (`qc:o:*`), not the sync or sign-in bookkeeping.
+ * the entry is left out. Nothing from a file is rendered as markup, and
+ * nothing outside the two groups can be written: not another account's bucket
+ * (`qc:o:*`), not the sync or sign-in bookkeeping.
+ *
+ * Three limits on what a file can do to the review queue:
+ *   - A card's exercise (`source`) is kept only when it parses as that kind of
+ *     exercise and names the card it is filed under. A Python exercise is
+ *     never taken from a file: /review would put the file's code in an editor
+ *     with a Check button that runs it. Such a card comes back as a recall
+ *     card, and the lesson stores the real exercise again when it is next read.
+ *   - A card's text that this browser already holds is not replaced.
+ *   - A card's dates must be ones the scheduler could have written today.
+ * What remains open: a file can still add a recall card with any wording, and
+ * a card reviewed today in the file beats an older one here, as it would from
+ * another device. Both need the learner to choose a file made to do that.
  */
 
 import { notifyReadChange, parseRead } from "./chapter-store";
 import { parsePosition } from "./lesson-position";
 import { applySnapshot, exportSnapshot, mergeSnapshots, type ProgressSnapshot } from "./progress-merge";
-import { parseCardState } from "./review-schedule";
+import { MAX_DIFFICULTY, MAX_INTERVAL, epochDay, parseCardState } from "./review-schedule";
 import { peekedStorageKey } from "./review-peek";
+import { parseBlochTarget } from "./bloch-target-schema";
+import { parseChallenge } from "./challenge-schema";
+import { parseCostEstimate } from "./cost-estimate-schema";
+import { parseDebugCircuit } from "./debug-circuit-schema";
+import { parseExpectation } from "./expectation-schema";
+import { parsePredict } from "./predict-schema";
 
 export const BACKUP_FORMAT = "quantum-learner-progress";
 export const BACKUP_VERSION = 1;
-/** Far above any real backup (sync caps a snapshot at 256 KB), far below what would stall a tab. */
-export const MAX_BACKUP_BYTES = 4_000_000;
-const MAX_ENTRIES = 20_000;
-const MAX_KEY_LENGTH = 300;
-const MAX_VALUE_LENGTH = 20_000;
+/**
+ * Sized to what the site can write. Sync caps a learner's whole snapshot at
+ * 256 KB; a file holds that once more escaped and indented, plus bookmarks.
+ * The longest exercise in the curriculum is under 5,000 characters.
+ */
+export const MAX_BACKUP_BYTES = 1_000_000;
+const MAX_ENTRIES = 5_000;
+const MAX_KEY_LENGTH = 200;
+const MAX_VALUE_LENGTH = 12_000;
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;
@@ -54,7 +76,19 @@ const FLAG_FAMILIES = [
   "qc:debug:",
   "qc:expect:",
 ] as const;
-const CARD_KINDS = new Set(["challenge", "predict", "bloch", "cost", "debug", "expect"]);
+/** Each live kind's own parser: the id of the exercise a source describes, or null. */
+const SOURCE_ID: Record<string, (source: string) => string | null> = {
+  // A Python challenge is not taken from a file (see the header).
+  challenge: (source) => {
+    const spec = parseChallenge(source).spec;
+    return spec && spec.tier === "ts" ? spec.id : null;
+  },
+  predict: (source) => parsePredict(source).spec?.id ?? null,
+  bloch: (source) => parseBlochTarget(source).spec?.id ?? null,
+  cost: (source) => parseCostEstimate(source).spec?.id ?? null,
+  debug: (source) => parseDebugCircuit(source).spec?.id ?? null,
+  expect: (source) => parseExpectation(source).spec?.id ?? null,
+};
 const LESSON = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const PEEKED_KEY = "ql-peeked";
 
@@ -71,24 +105,49 @@ function parseObject(raw: string): Record<string, unknown> | null {
 
 const isCount = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
 
-function validCard(raw: string): boolean {
+/**
+ * A card the scheduler could have written by today: reviewed no later than
+ * today, and due within one interval of that review. The merge would refuse a
+ * card outside this band anyway; refusing it here counts it as left out.
+ */
+function validCard(raw: string, today: number): boolean {
   const card = parseCardState(raw);
+  if (card === null) return false;
+  const interval = card.dueEpochDay - card.lastEpochDay;
   return (
-    card !== null &&
     isCount(card.reps) &&
     isCount(card.lapses) &&
     isCount(card.dueEpochDay) &&
     isCount(card.lastEpochDay) &&
+    card.lastEpochDay <= today &&
+    interval >= 0 &&
+    interval <= MAX_INTERVAL &&
     card.stability >= 0 &&
-    card.difficulty >= 0
+    card.difficulty >= 0 &&
+    card.difficulty <= MAX_DIFFICULTY
   );
 }
 
-function validCardContent(raw: string): boolean {
+/**
+ * A card's text as it may be stored, or null when it is not a card's text.
+ * The exercise is kept only when its own parser accepts it and it is the
+ * exercise this card is filed under (`<kind>:<id>`); otherwise the card is
+ * kept as a recall card, with its prompt and answer alone.
+ */
+function cleanCardContent(cardId: string, raw: string): string | null {
   const c = parseObject(raw);
-  if (!c || typeof c.prompt !== "string" || typeof c.answer !== "string") return false;
-  if (c.kind !== undefined && !(typeof c.kind === "string" && CARD_KINDS.has(c.kind))) return false;
-  return c.source === undefined || typeof c.source === "string";
+  if (!c || typeof c.prompt !== "string" || typeof c.answer !== "string") return null;
+  if (c.kind !== undefined && !(typeof c.kind === "string" && Object.hasOwn(SOURCE_ID, c.kind))) return null;
+  if (c.source !== undefined && typeof c.source !== "string") return null;
+  if (c.kind === undefined && c.source === undefined) return raw;
+  let sourceId: string | null = null;
+  try {
+    if (typeof c.kind === "string" && typeof c.source === "string") sourceId = SOURCE_ID[c.kind](c.source);
+  } catch {
+    sourceId = null;
+  }
+  if (sourceId !== null && cardId === `${c.kind}:${sourceId}`) return raw;
+  return JSON.stringify({ prompt: c.prompt, answer: c.answer });
 }
 
 function validMeasurement(raw: string): boolean {
@@ -104,19 +163,29 @@ function validCircuit(raw: string): boolean {
   return c.theta === undefined || (typeof c.theta === "number" && Number.isFinite(c.theta));
 }
 
-/** Whether a canonical `qc:*` entry is one this site writes, with a value it could have written. */
-function validProgressEntry(key: string, value: string): boolean {
-  if (key === "qc:locale") return value === "en" || value === "es";
-  if (key.startsWith("qc:card-content:")) return validCardContent(value);
-  if (key.startsWith("qc:card:")) return validCard(value);
-  if (key.startsWith("qc:measure:")) return validMeasurement(value);
-  if (key.startsWith("qc:circuit:")) return validCircuit(value);
-  if (key.startsWith("qc:log:day:")) return value === "1" && /^\d{1,6}$/.test(key.slice("qc:log:day:".length));
-  if (FLAG_FAMILIES.some((family) => key.startsWith(family) && key.length > family.length)) return value === "1";
-  // Everything else under qc:* is refused, which covers qc:o:<account>:… (another
-  // account's bucket) and any family this build does not know how to check.
-  return false;
-}
+/** The value to keep for an entry, or null to leave it out. */
+type Check = (key: string, value: string) => string | null;
+const keepIf = (ok: boolean, value: string) => (ok ? value : null);
+
+/** A canonical `qc:*` entry this site writes, with a value it could have written. */
+const progressEntry =
+  (today: number): Check =>
+  (key, value) => {
+    if (key === "qc:locale") return keepIf(value === "en" || value === "es", value);
+    if (key.startsWith("qc:card-content:")) return cleanCardContent(key.slice("qc:card-content:".length), value);
+    if (key.startsWith("qc:card:")) return keepIf(validCard(value, today), value);
+    if (key.startsWith("qc:measure:")) return keepIf(validMeasurement(value), value);
+    if (key.startsWith("qc:circuit:")) return keepIf(validCircuit(value), value);
+    if (key.startsWith("qc:log:day:")) {
+      return keepIf(value === "1" && /^\d{1,6}$/.test(key.slice("qc:log:day:".length)), value);
+    }
+    if (FLAG_FAMILIES.some((family) => key.startsWith(family) && key.length > family.length)) {
+      return keepIf(value === "1", value);
+    }
+    // Everything else under qc:* is refused, which covers qc:o:<account>:… (another
+    // account's bucket) and any family this build does not know how to check.
+    return null;
+  };
 
 function validPeeked(raw: string): boolean {
   const marks = parseObject(raw);
@@ -126,20 +195,20 @@ function validPeeked(raw: string): boolean {
   );
 }
 
-function validBrowserEntry(key: string, value: string): boolean {
-  if (key === "ql-last") return LESSON.test(value);
-  if (key === PEEKED_KEY) return validPeeked(value);
+const browserEntry: Check = (key, value) => {
+  if (key === "ql-last") return keepIf(LESSON.test(value), value);
+  if (key === PEEKED_KEY) return keepIf(validPeeked(value), value);
   if (key.startsWith("ql-read:")) {
-    return LESSON.test(key.slice("ql-read:".length)) && /^\d{1,3}(,\d{1,3})*$/.test(value);
+    return keepIf(LESSON.test(key.slice("ql-read:".length)) && /^\d{1,3}(,\d{1,3})*$/.test(value), value);
   }
   if (key.startsWith("ql-total:")) {
-    return LESSON.test(key.slice("ql-total:".length)) && /^[1-9]\d{0,2}$/.test(value);
+    return keepIf(LESSON.test(key.slice("ql-total:".length)) && /^[1-9]\d{0,2}$/.test(value), value);
   }
   if (key.startsWith("ql-pos:")) {
-    return LESSON.test(key.slice("ql-pos:".length)) && parsePosition(value) !== null;
+    return keepIf(LESSON.test(key.slice("ql-pos:".length)) && parsePosition(value) !== null, value);
   }
-  return false;
-}
+  return null;
+};
 
 /** No control characters: a key is an identifier, never text. */
 function plainKey(key: string): boolean {
@@ -196,7 +265,7 @@ export type ParsedBackup =
 /** Keep the entries of one group that pass its check; count the rest. */
 function sift(
   group: unknown,
-  valid: (key: string, value: string) => boolean,
+  check: Check,
   budget: { left: number },
 ): { kept: Record<string, string>; skipped: number } | null {
   if (typeof group !== "object" || group === null || Array.isArray(group)) return null;
@@ -204,32 +273,30 @@ function sift(
   const kept: Record<string, string> = Object.create(null);
   let skipped = 0;
   for (const [key, value] of Object.entries(group)) {
-    if (
-      budget.left > 0 &&
-      plainKey(key) &&
-      typeof value === "string" &&
-      value.length <= MAX_VALUE_LENGTH &&
-      valid(key, value)
-    ) {
-      kept[key] = value;
-      budget.left--;
-    } else {
+    const keep =
+      budget.left > 0 && plainKey(key) && typeof value === "string" && value.length <= MAX_VALUE_LENGTH
+        ? check(key, value)
+        : null;
+    if (keep === null) {
       skipped++;
+    } else {
+      kept[key] = keep;
+      budget.left--;
     }
   }
   return { kept, skipped };
 }
 
 /** Read a backup file's text. Never throws; never returns an entry that failed its check. */
-export function parseBackup(text: string): ParsedBackup {
+export function parseBackup(text: string, nowMs: number = Date.now()): ParsedBackup {
   if (text.length > MAX_BACKUP_BYTES) return { ok: false, reason: "too-large" };
   const file = parseObject(text);
   if (!file || file.format !== BACKUP_FORMAT || file.version !== BACKUP_VERSION) {
     return { ok: false, reason: "not-a-backup" };
   }
   const budget = { left: MAX_ENTRIES };
-  const progress = sift(file.progress, validProgressEntry, budget);
-  const browser = sift(file.browser, validBrowserEntry, budget);
+  const progress = sift(file.progress, progressEntry(epochDay(nowMs)), budget);
+  const browser = sift(file.browser, browserEntry, budget);
   if (!progress || !browser) return { ok: false, reason: "not-a-backup" };
   return {
     ok: true,
@@ -267,6 +334,13 @@ function mergeBrowserValue(key: string, local: string | null, incoming: string):
   return local;
 }
 
+/** Whether a parsed file holds anything to restore. A language choice alone is not progress. */
+export function backupHasProgress(parsed: Extract<ParsedBackup, { ok: true }>): boolean {
+  return (
+    Object.keys(parsed.progress).some((key) => key !== "qc:locale") || Object.keys(parsed.browser).length > 0
+  );
+}
+
 /**
  * Merge a parsed backup into this browser. Additive: nothing is removed, and
  * what is here is never replaced by something older. Returns how many stored
@@ -275,8 +349,13 @@ function mergeBrowserValue(key: string, local: string | null, incoming: string):
 export function restoreBackup(parsed: Extract<ParsedBackup, { ok: true }>): number {
   const local = exportSnapshot();
   const incoming: ProgressSnapshot = { ...parsed.progress };
-  // The language is this browser's own choice: a file must not switch it.
-  if (local["qc:locale"] !== undefined) delete incoming["qc:locale"];
+  for (const key of Object.keys(incoming)) {
+    // The language is this browser's own choice, and a card's text here came
+    // from the lesson itself: a file must not replace either.
+    if ((key === "qc:locale" || key.startsWith("qc:card-content:")) && local[key] !== undefined) {
+      delete incoming[key];
+    }
+  }
   let changed = applySnapshot(mergeSnapshots(local, incoming));
 
   let bookmarks = 0;

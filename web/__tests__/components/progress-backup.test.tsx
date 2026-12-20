@@ -102,6 +102,37 @@ describe("ProgressBackup", () => {
     expect(localStorage.getItem("qc:o:someone:section:x")).toBeNull();
   });
 
+  it.each([
+    ["only entries that are not valid", backup({ "qc:o:someone:section:x": "1", "qc:section:x": "yes" }), " 2 entries were not valid and were left out."],
+    ["no entries at all", backup({}), ""],
+    ["only a language choice", backup({ "qc:locale": "es" }), ""],
+    [
+      "only a card dated in the future",
+      backup({
+        "qc:card:challenge:later": JSON.stringify({ reps: 1, lapses: 0, stability: 4, difficulty: 5, dueEpochDay: 99_000, lastEpochDay: 98_990 }),
+      }),
+      " 1 entry was not valid and was left out.",
+    ],
+  ])("does not say Restored for a file with %s", async (_name, text, left) => {
+    localStorage.setItem("qc:section:00-prereqs", "1");
+    render(<ProgressBackup />);
+    choose(chosen(text));
+    await waitFor(() =>
+      expect(outcome()).toHaveTextContent(`Not restored. That file had no progress in it. Nothing was changed.${left}`),
+    );
+    expect(outcome()).toHaveAttribute("data-backup-outcome", "refused");
+    expect(outcome()!.className).toContain("border-dashed");
+    expect(Object.keys(localStorage)).toEqual(["qc:section:00-prereqs"]);
+  });
+
+  it("says already here only for a file whose progress this browser holds", async () => {
+    localStorage.setItem("qc:section:00-prereqs", "1");
+    render(<ProgressBackup />);
+    choose(chosen(backup({ "qc:section:00-prereqs": "1" })));
+    await waitFor(() => expect(outcome()).toHaveTextContent("Restored. Everything in that file was already here."));
+    expect(outcome()).toHaveAttribute("data-backup-outcome", "done");
+  });
+
   it("refuses an oversized file without reading it", async () => {
     render(<ProgressBackup />);
     const big = new File(["{}"], "big.json", { type: "application/json" });

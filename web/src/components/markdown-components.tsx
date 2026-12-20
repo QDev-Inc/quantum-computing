@@ -6,7 +6,7 @@ import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { CodeBlock } from "./code-block";
 import { MarkdownTable } from "./markdown-table";
 import { lessonHref } from "@/lib/lesson-links";
-import { LessonChapter } from "./lesson-chapters";
+import { LessonChapter, LessonResume } from "./lesson-chapters";
 import { NotebookAnchor } from "./notebook-anchor";
 
 /**
@@ -118,6 +118,17 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
         );
       },
     } as Components),
+    // A returning reader's "Resume" link sits under the lesson's title, the
+    // first thing on the page at any width. It renders nothing elsewhere.
+    h1({ node, children, ...rest }) {
+      void node;
+      return (
+        <>
+          <h1 {...rest}>{children}</h1>
+          <LessonResume />
+        </>
+      );
+    },
     h2({ node, children, ...rest }) {
       return (
         <h2 id={headingId(node, lineSlugs)} {...rest}>
