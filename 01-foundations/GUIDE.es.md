@@ -398,7 +398,7 @@ sin entrelazar. Encuentra el error y arréglalo:
   "allowedGates": ["H", "X", "CNOT"],
   "hints": [
     "Síguelo puerta por puerta. Tras la primera puerta, ¿qué cúbit está en superposición? Luego revisa qué cúbit lee la segunda puerta y cuál cambia.",
-    "El CNOT usa el cúbit 1 como control, y el cúbit 1 siempre es |0⟩, así que nunca se dispara. Intercambia sus cúbits para que el cúbit 0 controle al cúbit 1: CNOT 0 1."
+    "El CNOT usa el cúbit 1 como control, y el cúbit 1 siempre es |0⟩, así que nunca se dispara. Intercambia sus dos cúbits para que el cúbit 0 sea el control y el cúbit 1 el objetivo."
   ]
 }
 ```

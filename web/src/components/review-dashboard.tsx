@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore, type ComponentType } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -163,6 +169,18 @@ export function ReviewDashboard() {
   // pattern (not an effect) so a just-graded card never flashes out before
   // paint. Runs once per snapshot change; `entries` renders this same pass.
   const [roster, setRoster] = useState<RosterState>({ key: "|0", entries: [] });
+  // Forgotten cards whose answered original the learner has opened again
+  // (see `collapsed` below).
+  const [reopened, setReopened] = useState<ReadonlySet<string>>(new Set());
+  // An original folds away as the session ends, which can be the moment its
+  // own button was pressed. Focus must not fall to <body> with it: it moves to
+  // the control that opens the card again, in the same list item.
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    const folded = active?.closest?.("[data-answered-body][hidden]");
+    if (!folded) return;
+    folded.parentElement?.querySelector<HTMLElement>("[data-answered-toggle]")?.focus();
+  });
   let entries = roster.entries;
   if (roster.key !== snap) {
     const dueSet = new Set(dueIds);
@@ -290,6 +308,15 @@ export function ReviewDashboard() {
               : t("review.recallKind");
             const done = !dueSet.has(id);
             const entryKey = `${id}:${gen}`;
+            // Once the practice copies are on the page, a forgotten card's
+            // original folds to its header, chip and Re-read link. It still
+            // shows the answer (a revealed prediction, a solved circuit), and
+            // a copy answered by reading the card above it would report a
+            // recall that did not happen. It stays mounted, so opening it
+            // again shows the card exactly as it was left.
+            const foldable = sessionComplete && lapsed;
+            const collapsed = foldable && !reopened.has(id);
+            const bodyId = `answered-${i}`;
             return (
               <li key={entryKey} className="mt-10 first:mt-0">
                 <span className="sr-only">
@@ -336,7 +363,28 @@ export function ReviewDashboard() {
                     floor in both themes (and invisibly to the class-scanning
                     contrast guards). The "Reviewed" badge above already carries
                     the done-ness signal unambiguously. */}
-                <div className="[&>*]:my-0">{renderCard(id, content)}</div>
+                {foldable && (
+                  <button
+                    type="button"
+                    data-answered-toggle
+                    aria-expanded={!collapsed}
+                    aria-controls={bodyId}
+                    onClick={() =>
+                      setReopened((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(id)) next.delete(id);
+                        else next.add(id);
+                        return next;
+                      })
+                    }
+                    className="mb-2 rounded-control px-1 py-1 text-sm text-action focus-ring"
+                  >
+                    {collapsed ? t("review.showAnswered") : t("review.hideAnswered")}
+                  </button>
+                )}
+                <div id={bodyId} data-answered-body hidden={collapsed} className="[&>*]:my-0">
+                  {renderCard(id, content)}
+                </div>
                 {/* A forgotten card points back to the chapter that taught it,
                     where one was recorded (content cached before locations
                     existed has none). The href is checked: it is stored data. */}

@@ -51,6 +51,31 @@ describe.each(fences.map((f) => [`${f.guide} ${JSON.parse(f.body).id}`, f] as co
       expect(tokens.includes(gate) ? `nudge names ${gate}` : "").toBe("");
     }
   });
+
+  it("its nudge does not name a gate in the lesson's own words", () => {
+    // Prerequisites calls X "the flip" (el volteo) and H "the spin" (el giro),
+    // and the recipes use those words. A nudge that says "an even number of
+    // flips" on a challenge whose only gate is X has given the answer away.
+    // Stems, so every form is caught: flips, flipped, spun, voltea, girar.
+    const { nudge } = hintTiers(parsed.spec!);
+    const words = nudge!.toLowerCase().split(/[^a-záéíóúñ]+/);
+    for (const stem of ["flip", "spin", "spun", "volte", "gir"]) {
+      const hit = words.find((w) => w.startsWith(stem));
+      expect(hit ? `nudge says "${hit}"` : "").toBe("");
+    }
+  });
+});
+
+it("the recipe of a fix-the-circuit card stops short of the corrected line", () => {
+  // A recipe says what to change. The line to type is the exercise.
+  for (const f of fences.filter((x) => x.token === "qdebug")) {
+    const spec = parseDebugCircuit(f.body).spec!;
+    const { recipe } = hintTiers(spec);
+    for (const line of spec.target.program.split("\n").map((l) => l.trim()).filter(Boolean)) {
+      if (spec.broken.program.split("\n").map((l) => l.trim()).includes(line)) continue;
+      expect(recipe!.includes(line) ? `${f.guide}: recipe contains "${line}"` : "").toBe("");
+    }
+  }
 });
 
 it("the Spanish guide carries the same challenges as the English one", () => {

@@ -1,4 +1,5 @@
 import { basisLabel, type Complex } from "./math";
+import { formatFixed, formatPercent } from "./format";
 
 // Shared formatting for the Dirac-notation state string, used by both the
 // inline CircuitLab and the WavefunctionScrubber so the two never disagree on
@@ -54,4 +55,54 @@ export function toPythonState(state: Complex[]): string {
     return `(${fmt(r)}${i >= 0 ? "+" : "-"}${fmt(Math.abs(i))}j)`;
   });
   return `np.array([${parts.join(", ")}])`;
+}
+
+/**
+ * true when two states print alike at the precision the widgets show: one
+ * decimal of a percent per bar and two decimals per amplitude. Grading is far
+ * finer than that, so a near-miss angle can be wrong and still draw two
+ * identical panels.
+ */
+export function statesReadAlike(a: Complex[], b: Complex[], n: number): boolean {
+  if (a.length !== b.length) return false;
+  if (diracString(a, n) !== diracString(b, n)) return false;
+  const pct = (c: Complex) => formatPercent((c[0] * c[0] + c[1] * c[1]) * 100);
+  return a.every((amp, i) => pct(amp) === pct(b[i]));
+}
+
+/** The most decimals `closerLook` will print: past this the gap is float noise. */
+const CLOSER_MAX_DIGITS = 10;
+
+/**
+ * For two states that read alike: the basis state where they differ most, with
+ * both amplitudes at the fewest decimals that tell them apart. null when no
+ * amplitude differs within CLOSER_MAX_DIGITS decimals.
+ */
+export function closerLook(
+  learner: Complex[],
+  target: Complex[],
+  n: number,
+): { basis: string; learner: string; target: string } | null {
+  let at = -1;
+  let gap = 0;
+  for (let i = 0; i < learner.length && i < target.length; i += 1) {
+    const d = Math.hypot(learner[i][0] - target[i][0], learner[i][1] - target[i][1]);
+    if (d > gap) {
+      gap = d;
+      at = i;
+    }
+  }
+  if (at < 0) return null;
+  const print = ([re, im]: Complex, digits: number): string => {
+    const r = formatFixed(re, digits);
+    const i = formatFixed(Math.abs(im), digits);
+    if (Number(i) === 0) return r;
+    return `${r} ${im < 0 ? "-" : "+"} ${i}i`;
+  };
+  for (let digits = 3; digits <= CLOSER_MAX_DIGITS; digits += 1) {
+    const l = print(learner[at], digits);
+    const t = print(target[at], digits);
+    if (l !== t) return { basis: `|${basisLabel(at, n)}⟩`, learner: l, target: t };
+  }
+  return null;
 }

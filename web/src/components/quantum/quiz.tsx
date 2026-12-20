@@ -9,7 +9,6 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL } from "./error-card";
 import { parseQuiz, quizCardId } from "@/lib/quiz-schema";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
-import { useCardLocation } from "@/lib/chapter-location";
 import {
   nextIntervalDays,
   reviewDayPhrase,
@@ -115,7 +114,6 @@ type GradeOutcome =
 
 export function Quiz({ source }: { source: string }) {
   const { t } = useLocale();
-  const locate = useCardLocation();
   const quiz = useMemo(() => parseQuiz(source), [source]);
   const [openHints, setOpenHints] = useState<ReadonlySet<number>>(new Set());
   const [openAnswers, setOpenAnswers] = useState<ReadonlySet<number>>(new Set());
@@ -136,10 +134,12 @@ export function Quiz({ source }: { source: string }) {
       setCardContent(quizCardId(item.id), {
         prompt: item.q,
         answer: item.a,
-        ...locate(),
+        // No lesson location: a quiz sits in the end-of-lesson question list,
+        // so "Re-read" would lead back to the same question and not to the
+        // chapter that teaches it.
       });
     }
-  }, [quiz, locate]);
+  }, [quiz]);
 
   const toggle = (
     setter: React.Dispatch<React.SetStateAction<ReadonlySet<number>>>,

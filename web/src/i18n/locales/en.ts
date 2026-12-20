@@ -69,6 +69,9 @@ export const en: TranslationDict = {
     compareLabel: "Your state and the target",
     nextStep: "Next step",
     showNextStep: "Show the next step",
+    compareCloseLabel: "Close",
+    compareClose: "The difference is smaller than the figures shown.",
+    compareCloser: "At {{basis}}: yours {{learner}}, target {{target}}.",
   },
   review: {
     eyebrow: "Spaced repetition",
@@ -94,6 +97,8 @@ export const en: TranslationDict = {
     reread: "Re-read: {{chapter}}",
     rereadLesson: "Re-read the lesson",
     tryAgain: "Try again (does not change the schedule)",
+    showAnswered: "Show the card as you left it",
+    hideAnswered: "Hide the card as you left it",
     emptyNoCards: "No cards yet",
     emptyUpToDate: "Nothing due — you're caught up",
     emptyNoCardsHint:

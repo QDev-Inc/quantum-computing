@@ -6,6 +6,7 @@ import { render } from "@testing-library/react";
 import { LessonChapter } from "@/components/lesson-chapters";
 import { ReviewCard } from "@/components/quantum/review-card";
 import { Challenge } from "@/components/quantum/challenge";
+import { Quiz } from "@/components/quantum/quiz";
 import { getCardContent, lessonHref, setCardContent } from "@/lib/review-store";
 
 /**
@@ -76,9 +77,30 @@ describe("where a card was met", () => {
     render(<Chapter><Challenge source={challenge} surface="review" /></Chapter>);
     expect(getCardContent("challenge:loc-ch")!.href).toBeUndefined();
   });
+
+  it("is not recorded by a quiz item, which sits in the question list and not in its chapter", () => {
+    const quiz = JSON.stringify({
+      questions: [{ id: "loc-quiz", q: "What is a qubit?", a: "A two-level system." }],
+    });
+    render(<Chapter slug="check-yourself" title="Check yourself"><Quiz source={quiz} /></Chapter>);
+    const stored = getCardContent("quiz:loc-quiz")!;
+    expect(stored.prompt).toBe("What is a qubit?");
+    expect(stored.href).toBeUndefined();
+    expect(stored.chapter).toBeUndefined();
+  });
+
+  it("follows the lesson when it is opened again in another language", () => {
+    const first = render(<Chapter slug="entanglement" title="Entanglement"><ReviewCard source={card} /></Chapter>);
+    first.unmount();
+    render(<Chapter slug="entrelazamiento" title="Entrelazamiento"><ReviewCard source={card} /></Chapter>);
+    expect(getCardContent("loc-1")).toMatchObject({
+      href: "/learn/01-foundations#entrelazamiento",
+      chapter: "Entrelazamiento",
+    });
+  });
 });
 
-describe("setCardContent keeps a location once it has one", () => {
+describe("setCardContent and the location", () => {
   const first = { prompt: "p", answer: "a", href: "/learn/01-foundations#the-qubit", chapter: "The qubit" };
 
   it("a later write without a location keeps the stored one (the /review re-cache)", () => {
@@ -94,9 +116,26 @@ describe("setCardContent keeps a location once it has one", () => {
     });
   });
 
-  it("a later write with another location does not replace it", () => {
+  // Changed on purpose: the first location used to be kept for good, which
+  // left a card with an English title under the Spanish interface and a link
+  // to a heading the Spanish lesson does not have.
+  it("a later write with another valid location replaces it", () => {
     setCardContent("k-1", first);
     setCardContent("k-1", { prompt: "p", answer: "a", href: "/learn/03-algorithms#grover", chapter: "Grover" });
+    expect(getCardContent("k-1")).toMatchObject({ href: "/learn/03-algorithms#grover", chapter: "Grover" });
+  });
+
+  it("a replacing write without a title drops the old title with the old address", () => {
+    setCardContent("k-1", first);
+    setCardContent("k-1", { prompt: "p", answer: "a", href: "/learn/03-algorithms#grover" });
+    const stored = getCardContent("k-1")!;
+    expect(stored.href).toBe("/learn/03-algorithms#grover");
+    expect(stored.chapter).toBeUndefined();
+  });
+
+  it("a later write with an address that is not a lesson path keeps the stored one", () => {
+    setCardContent("k-1", first);
+    setCardContent("k-1", { prompt: "p", answer: "a", href: "/pricing", chapter: "Pricing" });
     expect(getCardContent("k-1")).toMatchObject({ href: first.href, chapter: first.chapter });
   });
 
@@ -119,6 +158,24 @@ describe("setCardContent keeps a location once it has one", () => {
     expect(lessonHref("/learn/01-foundations#x")).toBe("/learn/01-foundations#x");
     expect(lessonHref("/learn/01-foundations/")).toBe("/learn/01-foundations/");
     for (const bad of ["/learn/", "/learn//evil.example", "/learn/\\evil", "/learnx/a", "learn/a", "//learn/a", "https://a/learn/b", "javascript:1", "", null, undefined, 3, {}]) {
+      expect(lessonHref(bad)).toBeNull();
+    }
+  });
+
+  it("lessonHref refuses an address a browser would resolve out of /learn/", () => {
+    for (const bad of [
+      "/learn/x/../../../pricing",
+      "/learn/../pricing",
+      "/learn/..//example.com/x",
+      "/learn/./x",
+      "/learn/x/..",
+      "/learn/x/%2e%2e/%2E%2E/pricing",
+      "/learn/x/.%2e/y",
+      "/learn/\t/example.com",
+      "/learn/x\n/y",
+      "/learn/x y",
+      "/learn/x\u0000",
+    ]) {
       expect(lessonHref(bad)).toBeNull();
     }
   });

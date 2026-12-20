@@ -235,3 +235,85 @@ describe("the practice copy cannot change the schedule", () => {
     expect(stored.chapter).toBe("Entanglement");
   });
 });
+
+describe("the answered original folds away when the practice copies mount", () => {
+  const body = (li: HTMLElement) => li.querySelector<HTMLElement>("[data-answered-body]")!;
+  const toggle = (li: HTMLElement) => li.querySelector<HTMLElement>("[data-answered-toggle]");
+
+  it("hides a lapsed card's answer, keeps its chip and link, and leaves a passed card open", async () => {
+    seedDueCard("c-1", located);
+    seedDueCard("c-2", { prompt: "What is a qubit?", answer: "A two-level system." });
+    render(<ReviewDashboard />);
+    await screen.findByText("What does CNOT do?");
+    const [first, second] = screen.getAllByRole("listitem");
+    rate(first, "Again");
+    // Mid-session the card stays readable: nothing folds until the copies are there.
+    expect(body(first)).not.toHaveAttribute("hidden");
+    expect(toggle(first)).toBeNull();
+    rate(second, "Good");
+
+    expect(body(first)).toHaveAttribute("hidden");
+    expect(within(body(first)).getByText("What does CNOT do?")).not.toBeVisible();
+    expect(first).toHaveTextContent("To revisit");
+    expect(within(first).getByRole("link", { name: "Re-read: Entanglement" })).toBeInTheDocument();
+    expect(body(second)).not.toHaveAttribute("hidden");
+    expect(toggle(second)).toBeNull();
+    // The copy below starts unanswered.
+    expect(within(practice("c-1")!).getByRole("button", { name: "Show answer" })).toBeInTheDocument();
+  });
+
+  it("opens again on request, as it was left, and closes again", async () => {
+    seedDueCard("c-1", recall);
+    render(<ReviewDashboard />);
+    await screen.findByText("What does CNOT do?");
+    const first = firstItem();
+    rate(first, "Again");
+    const button = toggle(first)!;
+    expect(button).toHaveTextContent("Show the card as you left it");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveAttribute("aria-controls", body(first).id);
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveTextContent("Hide the card as you left it");
+    expect(body(first)).not.toHaveAttribute("hidden");
+    // The same mount: it still says what the rating did.
+    expect(within(body(first)).getByText("Next review tomorrow.")).toBeVisible();
+
+    fireEvent.click(button);
+    expect(body(first)).toHaveAttribute("hidden");
+  });
+
+  it("moves focus from the button that ended the session to the control that reopens the card", async () => {
+    seedDueCard("challenge:lapse-live", challenge);
+    render(<ReviewDashboard />);
+    const summary = await screen.findByText(/stuck\? show a correct answer/i);
+    fireEvent.click(summary);
+    await waitFor(() => expect(summary.closest("details")).toHaveAttribute("open"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0" } });
+    const checkButton = screen.getByRole("button", { name: /^check$/i });
+    checkButton.focus();
+    fireEvent.click(checkButton);
+    const first = firstItem();
+    expect(body(first)).toHaveAttribute("hidden");
+    // Check is inside the folded card now. Focus is on the control beside it.
+    expect(document.activeElement).toBe(toggle(first));
+  });
+
+  it("a live card's solved editor is folded away too, above an empty copy", async () => {
+    seedDueCard("challenge:lapse-live", challenge);
+    render(<ReviewDashboard />);
+    const summary = await screen.findByText(/stuck\? show a correct answer/i);
+    fireEvent.click(summary);
+    await waitFor(() => expect(summary.closest("details")).toHaveAttribute("open"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+
+    const first = firstItem();
+    expect(body(first)).toHaveAttribute("hidden");
+    expect(body(first).querySelector("textarea")).toHaveValue("H 0"); // kept, not shown
+    await waitFor(() => expect(screen.getAllByRole("textbox")).toHaveLength(1));
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+});
+

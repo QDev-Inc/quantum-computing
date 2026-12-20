@@ -161,6 +161,43 @@ describe("gradePy — verdicts", () => {
   });
 });
 
+describe("gradePy: the states a miss hands the widget", () => {
+  const ghzSpec: ChallengeSpec = {
+    id: "ghz",
+    prompt: "Prepare the GHZ state.",
+    target: { program: "H 0\nCNOT 0 1\nCNOT 1 2" },
+    starter: "",
+    tier: "py",
+  };
+  const zeros = (len: number) =>
+    JSON.stringify(Array.from({ length: len }, (_, i) => (i === 0 ? [1, 0] : [0, 0])));
+
+  it("a wrong circuit on the target's own width comes back with both vectors", async () => {
+    mockRunSerialized.mockResolvedValue(zeros(8));
+    const r = await gradePy("circuit = ...", ghzSpec);
+    expect(r.status).toBe("wrong");
+    expect(r.states).toBeDefined();
+    expect(r.states!.n).toBe(3);
+    expect(r.states!.learner).toHaveLength(8);
+    expect(r.states!.target).toHaveLength(8);
+    expect(r.states!.learner[0]).toEqual([1, 0]);
+    expect(r.states!.target[0][0]).toBeCloseTo(S);
+    expect(r.states!.target[7][0]).toBeCloseTo(S);
+  });
+
+  it("a wrong circuit on fewer qubits than the target comes back with none", async () => {
+    mockRunSerialized.mockResolvedValue(zeros(4));
+    const r = await gradePy("circuit = ...", ghzSpec);
+    expect(r.status).toBe("wrong");
+    expect(r.states).toBeUndefined();
+  });
+
+  it("a solve carries none", async () => {
+    mockRunSerialized.mockResolvedValue(BELL);
+    expect((await gradePy("circuit = ...", bellSpec)).states).toBeUndefined();
+  });
+});
+
 // Reference-target validation used to be a byte-identical copy in each grader,
 // and both prior fixes to it (the hasTheta guard, the MAX_QUBITS cap) had to be
 // applied twice. Each tier asserted its own copy in its own suite, so neither

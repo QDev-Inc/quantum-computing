@@ -436,4 +436,120 @@ describe("Challenge: what a miss shows", () => {
     expect(screen.queryByRole("button", { name: "Show the next step" })).not.toBeInTheDocument();
     expect(compare()).not.toBeNull();
   });
+
+  it('"Show the next step" moves focus to the recipe, never to <body>', () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    const ask = screen.getByRole("button", { name: "Show the next step" });
+    ask.focus();
+    fireEvent.click(ask);
+    const recipe = document.querySelector<HTMLElement>("[data-hint-recipe]")!;
+    expect(recipe).toHaveAttribute("tabindex", "-1");
+    expect(document.activeElement).toBe(recipe);
+  });
+
+  it("a recipe shown by a second miss leaves focus on Check", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    const button = screen.getByRole("button", { name: /^check$/i });
+    button.focus();
+    check("X 0\nCNOT 0 1");
+    expect(document.querySelector("[data-hint-recipe]")).not.toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("a recipe asked for earlier does not take focus again on a later miss", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    const button = screen.getByRole("button", { name: /^check$/i });
+    button.focus();
+    check("nope 0"); // an ungraded Check takes the recipe away
+    expect(document.querySelector("[data-hint-recipe]")).toBeNull();
+    check("X 0\nCNOT 0 1"); // and the next miss brings it back
+    expect(document.querySelector("[data-hint-recipe]")).not.toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("names each panel as a group, so the two pairs of copy buttons can be told apart", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    const mine = screen.getByRole("group", { name: "Your circuit" });
+    const target = screen.getByRole("group", { name: "Target" });
+    expect(mine).toHaveAttribute("data-state", "learner");
+    expect(target).toHaveAttribute("data-state", "target");
+    for (const panel of [mine, target]) {
+      expect(panel.querySelectorAll("button")).toHaveLength(2);
+    }
+  });
+
+  it("says so when the two states print alike, and shows where they part", () => {
+    const rotation = JSON.stringify({
+      id: "ry-close-1",
+      prompt: "Encode the point.",
+      qubits: 2,
+      target: { program: "RY 0 2.0944\nCNOT 0 1" },
+      starter: "",
+    });
+    render(<Challenge source={rotation} />);
+    check("RY 0 2.094\nCNOT 0 1");
+    expect(screen.getByText("Not quite")).toBeInTheDocument();
+    const mine = compare()!.querySelector('[data-state="learner"]')!;
+    const target = compare()!.querySelector('[data-state="target"]')!;
+    // The case this line exists for: both panels read exactly the same.
+    expect(mine.textContent!.replace("Your circuit", "")).toBe(target.textContent!.replace("Target", ""));
+    const close = compare()!.querySelector("[data-compare-close]")!;
+    expect(close).toHaveTextContent("Close");
+    expect(close).toHaveTextContent("The difference is smaller than the figures shown.");
+    expect(close).toHaveTextContent(/At \|(00|11)⟩: yours -?\d\.\d+, target -?\d\.\d+\./);
+  });
+
+  it("adds no such line when the panels already differ", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    expect(compare()!.querySelector("[data-compare-close]")).toBeNull();
+  });
+});
+
+describe("Challenge: the recipe on /review is a shown answer", () => {
+  beforeEach(() => localStorage.clear());
+
+  const check = (code: string) => {
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+  };
+  const stored = () => JSON.parse(localStorage.getItem("qc:card:challenge:bell-tiers-1")!);
+
+  it("a solve after asking for the recipe is graded 'again'", () => {
+    render(<Challenge source={tiered} surface="review" />);
+    check("H 0\nCNOT 1 0");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("so is a solve after the second miss showed it", () => {
+    render(<Challenge source={tiered} surface="review" />);
+    check("H 0\nCNOT 1 0");
+    check("X 0\nCNOT 0 1");
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ reps: 0, lapses: 1 });
+  });
+
+  it("a solve after the nudge alone is graded 'hard', as a miss always was", () => {
+    render(<Challenge source={tiered} surface="review" />);
+    check("H 0\nCNOT 1 0");
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ reps: 1, lapses: 0 });
+  });
+
+  it("in a lesson the recipe is teaching: the solve after it is graded 'hard'", () => {
+    render(<Challenge source={tiered} />);
+    check("H 0\nCNOT 1 0");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ reps: 1, lapses: 0 });
+    expect(screen.queryByText(/you looked at the answer first/i)).not.toBeInTheDocument();
+  });
 });

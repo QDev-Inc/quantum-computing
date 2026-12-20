@@ -5,7 +5,7 @@ import { hintTiers, parseChallenge } from "@/lib/challenge-schema";
 import { gradeTs, type GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
-import { wasPeeked } from "@/lib/review-peek";
+import { markPeeked, wasPeeked } from "@/lib/review-peek";
 import { challengeCardId, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
@@ -90,6 +90,9 @@ export function Challenge({
   const [misses, setMisses] = useState(0);
   // "Show the next step" was pressed: the recipe shows before the second miss.
   const [recipeAsked, setRecipeAsked] = useState(false);
+  // The recipe was asked for since the last Check: it takes focus as it
+  // appears, because the button that asked leaves the page.
+  const [recipeFocus, setRecipeFocus] = useState(false);
   const [scheduled, setScheduled] = useState<number | null>(null);
   // Whether that grade was made after the answer was shown (see review-peek).
   const [gradedAssisted, setGradedAssisted] = useState(false);
@@ -119,6 +122,7 @@ export function Challenge({
 
   const apply = (r: GradeResult) => {
     setResult(r);
+    setRecipeFocus(false);
     if (r.status !== "solved") {
       // Retire the previous solve's banners. Both render on a bare non-null
       // check, so without this a follow-up miss printed "Not quite …" directly
@@ -305,7 +309,16 @@ export function Challenge({
                 {VERDICT_LABEL[result.status]}
               </EyebrowLabel>
               {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
-              {recipeShown && <NextStep>{tiers.recipe}</NextStep>}
+              {recipeShown && (
+                <NextStep
+                  takeFocus={recipeFocus}
+                  // On /review the recipe is a shown answer, like "Stuck? Show
+                  // a correct answer": the solve after it is graded "again".
+                  onShow={surface === "review" && persist ? () => markPeeked(cardId) : undefined}
+                >
+                  {tiers.recipe}
+                </NextStep>
+              )}
             </div>
           )}
 
@@ -326,7 +339,14 @@ export function Challenge({
           )}
         </div>
 
-        {hasSecondTier && !recipeShown && <ShowNextStep onClick={() => setRecipeAsked(true)} />}
+        {hasSecondTier && !recipeShown && (
+          <ShowNextStep
+            onClick={() => {
+              setRecipeAsked(true);
+              setRecipeFocus(true);
+            }}
+          />
+        )}
         {missed && result.states && <StateCompare {...result.states} />}
       </div>
     </div>

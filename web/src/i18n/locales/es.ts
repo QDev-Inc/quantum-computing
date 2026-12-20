@@ -69,6 +69,9 @@ export const es: TranslationDict = {
     compareLabel: "Tu estado y el objetivo",
     nextStep: "Siguiente paso",
     showNextStep: "Mostrar el siguiente paso",
+    compareCloseLabel: "Cerca",
+    compareClose: "La diferencia es menor que las cifras mostradas.",
+    compareCloser: "En {{basis}}: el tuyo {{learner}}, el objetivo {{target}}.",
   },
   review: {
     eyebrow: "Repetición espaciada",
@@ -94,7 +97,9 @@ export const es: TranslationDict = {
       "Las tarjetas falladas vuelven mañana. Puedes intentarlas de nuevo abajo.",
     reread: "Releer: {{chapter}}",
     rereadLesson: "Releer la lección",
-    tryAgain: "Intentar de nuevo (no cambia el calendario)",
+    tryAgain: "Intentar de nuevo (no cambia el horario)",
+    showAnswered: "Mostrar la tarjeta como la dejaste",
+    hideAnswered: "Ocultar la tarjeta como la dejaste",
     emptyNoCards: "Sin tarjetas aún",
     emptyUpToDate: "Nada pendiente — estás al día",
     emptyNoCardsHint:

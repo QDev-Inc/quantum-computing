@@ -272,4 +272,58 @@ describe("DebugCircuitWidget: what a miss shows", () => {
     expect(screen.getByText(/which end of the cnot/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Show the next step" })).not.toBeInTheDocument();
   });
+
+  it('"Show the next step" moves focus to the recipe, never to <body>', () => {
+    render(<DebugCircuitWidget source={tiered} />);
+    check("X 0\nCNOT 0 1");
+    const ask = screen.getByRole("button", { name: "Show the next step" });
+    ask.focus();
+    fireEvent.click(ask);
+    expect(document.activeElement).toBe(document.querySelector("[data-hint-recipe]"));
+  });
+});
+
+describe("DebugCircuitWidget: the recipe on /review is a shown answer", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  const check = (code: string) => {
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+  };
+  const stored = () => JSON.parse(localStorage.getItem("qc:card:debug:t-debug-tiers")!);
+
+  it("a fix after asking for the recipe is graded 'again' and says why", () => {
+    render(<DebugCircuitWidget source={tiered} surface="review" />);
+    check("X 0\nCNOT 0 1");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("so is a fix after the second changed miss showed it", () => {
+    render(<DebugCircuitWidget source={tiered} surface="review" />);
+    check("X 0\nCNOT 0 1");
+    check("X 1\nCNOT 0 1");
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ reps: 0, lapses: 1 });
+  });
+
+  it("a fix after the nudge alone is not", () => {
+    render(<DebugCircuitWidget source={tiered} surface="review" />);
+    check("X 0\nCNOT 0 1");
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ lapses: 0 });
+  });
+
+  it("in a lesson the recipe is teaching: the fix after it is not a lapse", () => {
+    render(<DebugCircuitWidget source={tiered} />);
+    check("X 0\nCNOT 0 1");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ lapses: 0 });
+  });
 });

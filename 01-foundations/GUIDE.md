@@ -398,7 +398,7 @@ unentangled. Find the bug and fix it:
   "allowedGates": ["H", "X", "CNOT"],
   "hints": [
     "Trace it one gate at a time. After the first gate, which qubit is in superposition? Then check which qubit the second gate reads and which one it changes.",
-    "The CNOT uses qubit 1 as its control, and qubit 1 is always |0⟩, so it never fires. Swap its qubits so qubit 0 controls qubit 1: CNOT 0 1."
+    "The CNOT uses qubit 1 as its control, and qubit 1 is always |0⟩, so it never fires. Swap its two qubits so qubit 0 is the control and qubit 1 the target."
   ]
 }
 ```

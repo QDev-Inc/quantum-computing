@@ -155,7 +155,7 @@ Leer el volteo de alguien más es una cosa; escribirlo es otra. Este es tu prime
   "target": { "program": "X 0" },
   "allowedGates": ["X"],
   "hints": [
-    "Mira las barras de tu circuito: ¿está el peso en |1⟩? Un número par de volteos deja la moneda donde empezó, y el único cúbit aquí es el cúbit 0.",
+    "Mira las barras de tu circuito: ¿dónde está el peso y dónde debería estar? El único cúbit aquí es el cúbit 0.",
     "Solo tienes el volteo. Una sola X convierte las amplitudes (1, 0) en (0, 1), que es exactamente |1⟩ — una línea basta."
   ]
 }
@@ -297,7 +297,7 @@ Un cierre capstone antes de irte. El Cuestionario de ubicación de abajo pregunt
   "starter": "H 0",
   "allowedGates": ["X", "H"],
   "hints": [
-    "Tus barras quizá ya coinciden con el objetivo: |+⟩ y |−⟩ dan las mismas probabilidades. Compara los signos en las dos líneas de estado y pregúntate desde qué estado debe partir el giro para producir un signo menos.",
+    "Tus barras quizá ya coinciden con el objetivo: |+⟩ y |−⟩ dan las mismas probabilidades. Compara los signos en las dos líneas de estado y pregúntate qué estado inicial produciría un signo menos.",
     "El orden importa: agregar X después de H no te lleva a ninguna parte, porque X deja |+⟩ sin cambio. Voltea primero, luego gira — H aplicada a |1⟩ pone el signo menos en la amplitud |1⟩: (|0⟩ − |1⟩)/√2."
   ]
 }

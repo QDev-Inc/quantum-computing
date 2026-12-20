@@ -7,7 +7,7 @@ import { debugTruth, gradeDebug } from "@/lib/debug-circuit-grade";
 import type { GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
-import { wasPeeked } from "@/lib/review-peek";
+import { markPeeked, wasPeeked } from "@/lib/review-peek";
 import { cardIdFor, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
@@ -88,6 +88,9 @@ export function DebugCircuitWidget({
   // tier. A Check of the unchanged bug gets its own message and spends none.
   const [misses, setMisses] = useState(0);
   const [recipeAsked, setRecipeAsked] = useState(false);
+  // The recipe was asked for since the last Check: it takes focus as it
+  // appears, because the button that asked leaves the page.
+  const [recipeFocus, setRecipeFocus] = useState(false);
   const [scheduled, setScheduled] = useState<number | null>(null);
   // Whether that grade was made after the answer was shown (see review-peek).
   const [gradedAssisted, setGradedAssisted] = useState(false);
@@ -124,6 +127,7 @@ export function DebugCircuitWidget({
   const onCheck = () => {
     const r = gradeDebug(code, spec, truth);
     setResult(r);
+    setRecipeFocus(false);
     setResetNote(false);
     if (r.status === "wrong" && r.reason !== "unchanged") setMisses((m) => m + 1);
     if (r.status === "solved") {
@@ -274,7 +278,16 @@ export function DebugCircuitWidget({
                 {VERDICT_LABEL[result.status]}
               </EyebrowLabel>
               {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
-              {recipeShown && <NextStep>{tiers.recipe}</NextStep>}
+              {recipeShown && (
+                <NextStep
+                  takeFocus={recipeFocus}
+                  // On /review the recipe is a shown answer, like "Stuck? Show
+                  // a correct answer": the solve after it is graded "again".
+                  onShow={surface === "review" ? () => markPeeked(cardId) : undefined}
+                >
+                  {tiers.recipe}
+                </NextStep>
+              )}
             </div>
           )}
           {!result && resetNote && (
@@ -284,7 +297,14 @@ export function DebugCircuitWidget({
           )}
         </div>
 
-        {hasSecondTier && !recipeShown && <ShowNextStep onClick={() => setRecipeAsked(true)} />}
+        {hasSecondTier && !recipeShown && (
+          <ShowNextStep
+            onClick={() => {
+              setRecipeAsked(true);
+              setRecipeFocus(true);
+            }}
+          />
+        )}
         {missed && result.states && <StateCompare {...result.states} />}
 
         <div role="status">

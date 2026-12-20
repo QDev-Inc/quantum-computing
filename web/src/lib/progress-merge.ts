@@ -41,6 +41,7 @@
 // tombstoned so the next sync doesn't silently re-add them under the click.
 
 import { PROGRESS_EVENT_NAME } from "./progress-event";
+import { lessonHref } from "./lesson-href";
 import { epochDay, MAX_INTERVAL, parseCardState, type CardState } from "./review-schedule";
 import {
   DEVICE_GLOBAL_SYNCED,
@@ -247,6 +248,21 @@ function mergeCircuit(a: string, b: string, todayEpochDay: number): string {
   return lexMax(a, b);
 }
 
+/**
+ * The lesson location a content copy carries, if it is a valid one. The same
+ * check /review applies before it links (lessonHref).
+ */
+function locationOf(raw: string): { href: string; chapter?: string } | null {
+  try {
+    const c = JSON.parse(raw) as { href?: unknown; chapter?: unknown } | null;
+    const href = lessonHref(c?.href);
+    if (!href) return null;
+    return typeof c?.chapter === "string" ? { href, chapter: c.chapter } : { href };
+  } catch {
+    return null;
+  }
+}
+
 function mergeContent(a: string, b: string): string {
   const liveReady = (raw: string): boolean => {
     try {
@@ -257,8 +273,25 @@ function mergeContent(a: string, b: string): string {
     }
   };
   const la = liveReady(a);
-  if (la !== liveReady(b)) return la ? a : b;
-  return lexMax(a, b);
+  const winner = la !== liveReady(b) ? (la ? a : b) : lexMax(a, b);
+  // The winner is chosen on other grounds, and a copy with no location sorts
+  // above one that has it. The location must survive that: cards cached
+  // before locations existed have none, and merging with one would otherwise
+  // erase the chapter on every sync. When both copies carry one, the pick is
+  // by string order so both devices agree.
+  if (locationOf(winner)) return winner;
+  const loser = winner === a ? b : a;
+  const kept = locationOf(loser);
+  if (!kept) return winner;
+  try {
+    const parsed: unknown = JSON.parse(winner);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return winner;
+    const merged: Record<string, unknown> = { ...(parsed as Record<string, unknown>) };
+    delete merged.chapter;
+    return JSON.stringify({ ...merged, ...kept });
+  } catch {
+    return winner;
+  }
 }
 
 /**

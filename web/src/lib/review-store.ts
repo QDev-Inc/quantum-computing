@@ -22,6 +22,9 @@ import {
 import { PROGRESS_EVENT_NAME, subscribe } from "./progress-store";
 import { recordActivity } from "./activity-log";
 import { ownedLocalKeys, toCanonicalKey, toLocalKey } from "./progress-owner";
+import { lessonHref } from "./lesson-href";
+
+export { lessonHref };
 
 // Canonical (server-side) prefixes. Every localStorage access goes through
 // toLocalKey, which scopes them to the signed-in owner's bucket — see
@@ -42,20 +45,6 @@ export interface CardLocation {
   href?: string;
   /** The chapter's title as the learner saw it, for the link's text. */
   chapter?: string;
-}
-
-/**
- * A stored href is an unchecked value out of localStorage (and the sync
- * backend), and /review turns it into a link. Only a path under /learn/ on
- * this site passes: no scheme, no host, no backslash.
- */
-export function lessonHref(href: unknown): string | null {
-  return typeof href === "string" &&
-    href.length <= 512 &&
-    /^\/learn\/[^/\\]/.test(href) &&
-    !href.includes("\\")
-    ? href
-    : null;
 }
 
 export interface CardContent extends CardLocation {
@@ -84,23 +73,25 @@ export interface CardContent extends CardLocation {
  * roster, so a content-less due card falls out cleanly instead of rendering an
  * empty list item that still occupies a numbered slot.
  *
- * The location (`href`, `chapter`) is written once and then kept. Every widget
- * calls this on every mount, /review included, where there is no chapter to
- * name; and the copy a learner met first is the one that taught the card. So a
- * stored location is never replaced, and a write without one does not erase it.
+ * The location (`href`, `chapter`) is replaced by any write that carries a
+ * valid one and kept by any write that carries none. Every widget calls this
+ * on every mount. On a lesson page the write names the chapter as the page
+ * shows it now, so a card follows the reader's language and a renamed heading.
+ * On /review there is no chapter to name (useCardLocation returns nothing
+ * there), and that write must not erase what the lesson recorded.
  */
 export function setCardContent(id: string, content: CardContent): void {
   try {
     const next: CardContent = { ...content };
-    const kept = getCardContent(id);
-    const keptHref = lessonHref(kept?.href);
-    if (keptHref) {
-      next.href = keptHref;
-      if (typeof kept?.chapter === "string") next.chapter = kept.chapter;
-      else delete next.chapter;
-    } else if (!lessonHref(next.href)) {
+    if (!lessonHref(next.href)) {
       delete next.href;
       delete next.chapter;
+      const kept = getCardContent(id);
+      const keptHref = lessonHref(kept?.href);
+      if (keptHref) {
+        next.href = keptHref;
+        if (typeof kept?.chapter === "string") next.chapter = kept.chapter;
+      }
     }
     localStorage.setItem(contentKey(id), JSON.stringify(next));
   } catch {
