@@ -60,6 +60,23 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     href: "/runbook",
   },
   {
+    id: "2026-12-20-miss-feedback",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "A missed circuit shows what it made, and a forgotten card leads back to its chapter",
+    body: "When a circuit challenge or a fix-the-circuit exercise misses, you now see the state your circuit made beside the target, as bars and as a state line. In Prerequisites and Foundations the first miss gives a pointer to what to look at, and the full steps wait for a second miss or for \"Show the next step\". In Review, the full steps count as looking at the answer, so the card comes back tomorrow. In Review, a session with a forgotten card now ends with \"Session done, 1 to revisit\". The card links back to the chapter it came from when you met it in a lesson after this change, and a copy to try again is added at the end, with the card you answered folded away above it. Trying again does not change when the card comes back.",
+    href: "/review",
+  },
+  {
+    id: "2026-12-20-readable-errors-named-sections",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "Python errors you can read, explanations after every prediction, and lessons called by name",
+    body: "A Python error in a lesson now starts with your own line and the error, as in \"Line 2: NameError\", with the full traceback one click below it. If you type a Qiskit gate name such as cx, the error gives Braket's name for it. After you lock in a prediction you always see the explanation, and a prediction with four options or fewer asks whether you are sure or guessing. A right answer you marked as a guess stays on shorter review intervals than one you were sure of. Lessons now refer to each other by name, with a link, where they used folder numbers that did not match the sidebar, and the sidebar shows each title in full. On a phone, the CNOT table in Foundations is four short rows, and a wide equation can be scrolled from the keyboard.",
+    href: "/learn/01-foundations",
+    section: "01-foundations",
+  },
+  {
     id: "2026-12-20-lih-depth-check",
     shipped: "2026-12-20",
     kind: "fixed",

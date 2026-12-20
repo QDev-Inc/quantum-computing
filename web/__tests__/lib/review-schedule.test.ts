@@ -64,6 +64,61 @@ describe("review-schedule", () => {
     expect(failed.lapses).toBe(beforeLapses + 1);
   });
 
+  describe("a guess", () => {
+    // "hard" and "good" both mean one day on a card's first review, so a
+    // guess graded "hard" was on the same schedule as a sure answer from
+    // then on: tomorrow, then six days.
+    it("on a new card is due tomorrow like a sure answer, and stays a new card", () => {
+      const sure = schedule(newCard(T0), "good", T0);
+      const guess = schedule(newCard(T0), "guess", T0);
+      expect(sure.dueEpochDay).toBe(T0 + 1);
+      expect(guess.dueEpochDay).toBe(T0 + 1);
+      expect(sure.reps).toBe(1);
+      expect(guess.reps).toBe(0);
+      expect(guess.lapses).toBe(0);
+      expect(guess.difficulty).toBeGreaterThan(sure.difficulty);
+    });
+
+    it("on a new card puts the next correct review a day out, where a sure answer earns six", () => {
+      const afterSure = schedule(schedule(newCard(T0), "good", T0), "good", T0 + 1);
+      const afterGuess = schedule(schedule(newCard(T0), "guess", T0), "good", T0 + 1);
+      expect(afterSure.dueEpochDay).toBe(T0 + 7);
+      expect(afterGuess.dueEpochDay).toBe(T0 + 2);
+      expect(afterGuess.dueEpochDay).toBeLessThan(afterSure.dueEpochDay);
+    });
+
+    it("guessing again and again never graduates a new card", () => {
+      let c = newCard(T0);
+      for (let day = 0; day < 5; day++) {
+        c = schedule(c, "guess", T0 + day);
+        expect(c.reps).toBe(0);
+        expect(nextIntervalDays(c)).toBe(1);
+      }
+    });
+
+    it("on a card at reps 1 is due sooner than a sure answer", () => {
+      const learned = schedule(newCard(T0), "good", T0);
+      const sure = schedule(learned, "good", T0 + 1);
+      const guess = schedule(learned, "guess", T0 + 1);
+      expect(sure.dueEpochDay).toBe(T0 + 7);
+      expect(guess.dueEpochDay).toBe(T0 + 4);
+      expect(guess.reps).toBe(2);
+    });
+
+    it("past the learning step is exactly a hard review", () => {
+      let c = newCard(T0);
+      for (const day of [0, 1, 7]) c = schedule(c, "good", T0 + day);
+      for (const state of [schedule(newCard(T0), "good", T0), c]) {
+        expect(schedule(state, "guess", state.dueEpochDay)).toEqual(schedule(state, "hard", state.dueEpochDay));
+      }
+    });
+
+    it("leaves the four ratings as they were on a new card", () => {
+      expect(schedule(newCard(T0), "hard", T0).reps).toBe(1);
+      expect(nextIntervalDays(schedule(newCard(T0), "hard", T0))).toBe(1);
+    });
+  });
+
   it("Easy graduates faster than Good, which is faster than Hard", () => {
     const fresh = (): CardState => newCard(T0);
     const hard = schedule(fresh(), "hard", T0);

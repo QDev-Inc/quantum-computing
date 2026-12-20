@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLocale } from "@/i18n";
+import { ChapterLocationContext } from "@/lib/chapter-location";
 import { setSectionComplete } from "@/lib/progress-store";
 import {
   arrivedByHistory,
@@ -409,6 +410,9 @@ export function LessonChapter({ level = 2, index, total, minutes, widgets, slug,
   const { t } = useLocale();
   const chapters = useChapters();
   const body = useRef<HTMLDivElement>(null);
+  // What a review card inside this chapter records as the place it was met.
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const location = useMemo(() => ({ slug, title: titleRef }), [slug]);
   // Outside a provider (a test, a preview) a chapter is simply open.
   const isOpen = chapters ? chapters.open.has(index) : true;
   const isRead = chapters ? chapters.read.has(index) : false;
@@ -480,7 +484,11 @@ export function LessonChapter({ level = 2, index, total, minutes, widgets, slug,
             <span aria-hidden="true" className="mono-label tabular-nums">
               {String(index + 1).padStart(2, "0")}
             </span>
-            <span data-chapter-title className="font-display text-xl font-medium text-(--text-primary) text-balance">
+            <span
+              ref={titleRef}
+              data-chapter-title
+              className="font-display text-xl font-medium text-(--text-primary) text-balance"
+            >
               {title}
             </span>
             <span className="flex items-center gap-3 self-center">
@@ -503,7 +511,7 @@ export function LessonChapter({ level = 2, index, total, minutes, widgets, slug,
         {/* The spacing lives on an inner box: a body hidden "until-found" keeps
             its own padding, which left a gap under every closed chapter. */}
         <div className="pt-2 pb-10">
-        {children}
+        <ChapterLocationContext.Provider value={location}>{children}</ChapterLocationContext.Provider>
         {chapters && (
           <div className="not-prose mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
             <button

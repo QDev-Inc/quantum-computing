@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parsePredict } from "@/lib/predict-schema";
 import { predictionTruth, gradePrediction, predictReviewAnswer } from "@/lib/predict-grade";
-import { cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
+import { asksConfidence, cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { basisLabel } from "./math";
@@ -12,6 +13,8 @@ import { parseProgram } from "./qsim-dsl";
 import { usePersistentSolved } from "./use-persistent-solved";
 import {
   CheckIcon,
+  ConfidenceToggle,
+  PredictionExplanation,
   cardShell,
   ErrorCard,
   EyebrowLabel,
@@ -74,6 +77,9 @@ export function PredictWidget({
   const [scheduled, setScheduled] = useState<number | null>(null);
   // Whether that grade was made after the answer was shown (see review-peek).
   const [gradedAssisted, setGradedAssisted] = useState(false);
+  // "Sure" or "Guessing", asked only where a blind pick is often right.
+  const [guessing, setGuessing] = useState(false);
+  const [gradedGuess, setGradedGuess] = useState(false);
   // Persistent live region + focus target for the commit outcome — mounting a
   // new role=status with its text announces inconsistently, and the commit
   // unmounts the focused Lock button (same pattern as bloch-target).
@@ -82,6 +88,9 @@ export function PredictWidget({
   useEffect(() => {
     if (committed) outcomeRef.current?.focus();
   }, [committed]);
+
+  // The chapter this card sits in, recorded with its content (never on /review).
+  const locate = useCardLocation(surface);
 
   // Cache content — including the raw fence source — so /review can re-mount
   // this Rep as a LIVE re-attempt (fresh mount = fresh prediction).
@@ -92,9 +101,10 @@ export function PredictWidget({
         answer: predictReviewAnswer(truth, spec.mode),
         kind: "predict",
         source,
+        ...locate(),
       });
     }
-  }, [spec, truth, cardId, source]);
+  }, [spec, truth, cardId, source, locate]);
 
   if (!spec) {
     return (
@@ -119,6 +129,8 @@ export function PredictWidget({
   const single = spec.mode === "top-outcome";
   const options = Array.from({ length: 1 << n }, (_, i) => i);
   const truthSet = new Set(single ? truth.topIndices : truth.nonzeroIndices);
+  // One or two qubits: two or four basis states to pick from.
+  const confidence = asksConfidence(options.length);
 
   const toggle = (i: number) => {
     if (committed) return;
@@ -139,11 +151,14 @@ export function PredictWidget({
     setCommitted(true);
     // Read before grading: grading moves the due window the mark belongs to.
     const assisted = wasPeeked(cardId);
-    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted));
+    const guessed = confidence && guessing;
+    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted, guessed));
     if (graded) {
       setScheduled(nextIntervalDays(graded));
       // A miss is "again" on its own merits; only blame the peek for a hit.
       setGradedAssisted(assisted && isCorrect);
+      // Likewise the guess: it only changed the grade of a correct commit.
+      setGradedGuess(guessed && isCorrect && !assisted);
     }
     if (isCorrect) markSolved();
   };
@@ -201,6 +216,10 @@ export function PredictWidget({
           </div>
         </fieldset>
 
+        {confidence && (
+          <ConfidenceToggle guessing={guessing} onChange={setGuessing} disabled={committed} />
+        )}
+
         {!committed ? (
           <button
             type="button"
@@ -225,9 +244,9 @@ export function PredictWidget({
               <StateReadout state={truth.state} n={n} />
             </div>
 
-            {spec.hint && !correct && (
-              <p className="mt-3 text-sm leading-relaxed text-warm-dark">{spec.hint}</p>
-            )}
+            {/* After every commit, right or wrong: a correct pick deserves
+                its reason as much as a miss does. */}
+            {spec.hint && <PredictionExplanation correct={correct}>{spec.hint}</PredictionExplanation>}
           </>
         )}
 
@@ -248,7 +267,12 @@ export function PredictWidget({
             </p>
           )}
           {committed && scheduled !== null && (
-            <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
+            <ScheduleNote
+              days={scheduled}
+              surface={surface}
+              assisted={gradedAssisted}
+              guessed={gradedGuess}
+            />
           )}
         </div>
       </div>

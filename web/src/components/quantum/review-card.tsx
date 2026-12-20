@@ -7,6 +7,7 @@ import {
   setCardContent,
   PROGRESS_EVENT_NAME,
 } from "@/lib/review-store";
+import { useCardLocation } from "@/lib/chapter-location";
 import {
   nextIntervalDays,
   parseCardState,
@@ -110,6 +111,9 @@ const RATING_ORDER: Rating[] = ["again", "hard", "good", "easy"];
 
 export function ReviewCard({ source }: { source: string }) {
   const { t } = useLocale();
+  // Inside a lesson chapter this is where the card was met. /review mounts
+  // this card with no chapter around it, so nothing is recorded there.
+  const locate = useCardLocation();
   const parsed = useMemo(() => parseCard(source), [source]);
   const spec = parsed.spec;
   const state = useCardState(spec?.id ?? "");
@@ -126,8 +130,8 @@ export function ReviewCard({ source }: { source: string }) {
   // Cache the card's content so the /review page can re-render it from the
   // schedule (which is keyed by id only). Runs client-side after mount.
   useEffect(() => {
-    if (spec) setCardContent(spec.id, { prompt: spec.prompt, answer: spec.answer });
-  }, [spec]);
+    if (spec) setCardContent(spec.id, { prompt: spec.prompt, answer: spec.answer, ...locate() });
+  }, [spec, locate]);
 
   if (!spec) {
     return <ErrorCard label="card" message={parsed.error} className="my-8" />;

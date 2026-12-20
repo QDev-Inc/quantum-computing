@@ -35,11 +35,12 @@ export default defineConfig({
   // only as insurance against CPU-contention timeouts on shared runners, not flaky
   // CDN fetches; the browser specs also assert zero third-party requests.
   retries: process.env.CI ? 1 : 0,
-  // Two files at a time in CI. The suite is now six specs — two JupyterLite
+  // Two files at a time in CI. The suite is now seven specs — two JupyterLite
   // kernel boots (the second pulling the whole matplotlib wheel closure), three
   // more Pyodide boots for the grader/watchdog/py-Reps specs, plus Monaco — so
   // strict serialization made the wall clock the sum of every heavy boot,
-  // including the two specs that need no kernel at all.
+  // including the three specs that need no kernel at all (the seventh,
+  // display-math, only loads lesson pages).
   //
   // The parallelism unit is the FILE and no spec shares state: each drives its
   // own fixture page and its own request log, so the per-page boot-count

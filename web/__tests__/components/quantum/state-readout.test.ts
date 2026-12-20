@@ -1,4 +1,9 @@
-import { diracString, formatAmplitude } from "@/components/quantum/state-readout";
+import {
+  closerLook,
+  diracString,
+  formatAmplitude,
+  statesReadAlike,
+} from "@/components/quantum/state-readout";
 import { simulate, type Complex } from "@/components/quantum/math";
 
 describe("formatAmplitude", () => {
@@ -87,5 +92,50 @@ describe("diracString sign-aware assembly", () => {
       [-0.5, 0],
     ];
     expect(diracString(state, 2)).not.toMatch(/\+\s+-/);
+  });
+});
+
+describe("two states that print alike", () => {
+  const ry = (theta: number): Complex[] => [
+    [Math.cos(theta / 2), 0],
+    [0, 0],
+    [0, 0],
+    [Math.sin(theta / 2), 0],
+  ];
+
+  it("statesReadAlike is true for a near-miss angle and false for a visible one", () => {
+    expect(statesReadAlike(ry(2.094), ry(2.0944), 2)).toBe(true);
+    expect(statesReadAlike(ry(2.0), ry(2.0944), 2)).toBe(false);
+    expect(statesReadAlike(ry(2.094), ry(2.094).slice(0, 2), 2)).toBe(false);
+  });
+
+  it("is false when only a sign differs, which the state line shows", () => {
+    const plus: Complex[] = [[Math.SQRT1_2, 0], [Math.SQRT1_2, 0]];
+    const minus: Complex[] = [[Math.SQRT1_2, 0], [-Math.SQRT1_2, 0]];
+    expect(statesReadAlike(plus, minus, 1)).toBe(false);
+  });
+
+  it("closerLook names the basis state that differs most, at the fewest decimals that differ", () => {
+    const look = closerLook(ry(2.094), ry(2.0944), 2)!;
+    expect(look.basis).toBe("|00⟩");
+    expect(look.learner).not.toBe(look.target);
+    expect(look.learner).toMatch(/^0\.500\d$/);
+    expect(look.target).toMatch(/^0\.\d{4}$/);
+    // One decimal fewer and the two would read the same.
+    expect(look.learner.slice(0, -1)).toBe(look.target.slice(0, -1));
+  });
+
+  it("closerLook prints an imaginary part when there is one", () => {
+    const a: Complex[] = [[1, 0], [0, 0.0001]];
+    const b: Complex[] = [[1, 0], [0, 0.0003]];
+    expect(closerLook(a, b, 1)).toEqual({
+      basis: "|1⟩",
+      learner: "0.0000 + 0.0001i",
+      target: "0.0000 + 0.0003i",
+    });
+  });
+
+  it("closerLook is null for identical states", () => {
+    expect(closerLook(ry(1), ry(1), 2)).toBeNull();
   });
 });

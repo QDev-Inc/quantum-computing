@@ -1,6 +1,6 @@
 # Production Hybrid Quantum-Classical Jobs
 
-Everything in this curriculum so far has run from a notebook on your laptop: build a circuit, submit it, wait, read the result. That is exactly how you should learn — and exactly how you should not run a real variational algorithm. A VQE that scans a molecule's bond lengths submits thousands of circuits, each waiting in a shared device queue, each iteration blocking on the last. Run that from a notebook and you will spend a weekend babysitting it. This final module is about handing that loop to AWS: packaging the VQE you built in module 05 as a managed **Hybrid Job** that gets priority access to the hardware, compiles once, checkpoints itself, streams its own metrics, and tears itself down when it is done.
+Everything in this curriculum so far has run from a notebook on your laptop: build a circuit, submit it, wait, read the result. That is exactly how you should learn — and exactly how you should not run a real variational algorithm. A VQE that scans a molecule's bond lengths submits thousands of circuits, each waiting in a shared device queue, each iteration blocking on the last. Run that from a notebook and you will spend a weekend babysitting it. This final module is about handing that loop to AWS: packaging the VQE you built in the Quantum Chemistry lesson as a managed **Hybrid Job** that gets priority access to the hardware, compiles once, checkpoints itself, streams its own metrics, and tears itself down when it is done.
 
 ## Learning Objectives
 
@@ -14,7 +14,7 @@ After completing this section, you will be able to:
 
 ## Prerequisites
 
-- Completed: 00 through 05 (all previous sections)
+- Completed: every earlier section
 - AWS credentials with Braket and IAM permissions (run `make deploy-infra`), only to submit a real job: five of the seven notebooks need no AWS account
 - Understanding of variational algorithms (VQE, QAOA, QML training loops)
 
@@ -122,7 +122,7 @@ Now freeze that loop at a single optimizer step. The compiled program never sees
 
 A job moves through a fixed lifecycle: you **create** it, it **queues** for the device, the container spins up and **runs** your algorithm with priority quantum access, your script **logs metrics** as it goes, optionally **checkpoints** its state, and on **completion** writes results to S3 for **retrieval**. Three channels carry information in and out. *Hyperparameters* are key-value knobs (learning rate, layer count, shot count) passed into your script. *Input data* — training sets, molecular geometries, graphs — is staged from S3 into the container at startup. *Output artifacts and metrics* flow back out: files to S3, and numeric metrics streamed live to CloudWatch via `log_metric`.
 
-That metrics stream is what turns a job from a black box into something you can watch. Logging the energy each VQE iteration gives you a live convergence curve — the same descent you drove by hand in module 05, now reporting itself from inside a running job. This is exactly what you would see in CloudWatch as the optimization homes in on the ground state; the dashed line is a target energy your algorithm script can check each iteration so the loop returns early once it gets there. (A target is one way to stop early; notebook 03 uses the other, a `tol` on how much the energy still changes between iterations.)
+That metrics stream is what turns a job from a black box into something you can watch. Logging the energy each VQE iteration gives you a live convergence curve — the same descent you drove by hand in [Quantum Chemistry](../05-quantum-chemistry/GUIDE.md), now reporting itself from inside a running job. This is exactly what you would see in CloudWatch as the optimization homes in on the ground state; the dashed line is a target energy your algorithm script can check each iteration so the loop returns early once it gets there. (A target is one way to stop early; notebook 03 uses the other, a `tol` on how much the energy still changes between iterations.)
 
 ```qmetrics
 { "R": 0.74, "threshold": -1.13 }
@@ -160,7 +160,7 @@ Restarting is not just about money — it is about correctness. The checkpoint s
 
 ## Bringing Your Own Environment
 
-The default Braket container ships the SDK and common packages, but real workloads have real dependencies — the chemistry stack from module 05 (OpenFermion, PySCF), a heavy ML framework, a pinned library version. For those you build a **custom container**: start from the Braket base image, add your dependencies, build and push to Amazon ECR, and pass the image URI to `AwsQuantumJob.create(image_uri=...)`. The `containers/` directory here has a working `Dockerfile` and a `build_and_push.sh` to do exactly that; run it from that directory as `QL_AWS_PROFILE=<your profile> ./build_and_push.sh`. It never follows your shell's `AWS_PROFILE`, so the image lands in the account you named rather than whichever one your shell happens to point at. Tasks submitted from inside your container still carry the job token, so they keep priority access, and are billed at the usual per-task and per-shot rates.
+The default Braket container ships the SDK and common packages, but real workloads have real dependencies — the chemistry stack from Quantum Chemistry (OpenFermion, PySCF), a heavy ML framework, a pinned library version. For those you build a **custom container**: start from the Braket base image, add your dependencies, build and push to Amazon ECR, and pass the image URI to `AwsQuantumJob.create(image_uri=...)`. The `containers/` directory here has a working `Dockerfile` and a `build_and_push.sh` to do exactly that; run it from that directory as `QL_AWS_PROFILE=<your profile> ./build_and_push.sh`. It never follows your shell's `AWS_PROFILE`, so the image lands in the account you named rather than whichever one your shell happens to point at. Tasks submitted from inside your container still carry the job token, so they keep priority access, and are billed at the usual per-task and per-shot rates.
 
 ## Keeping the Bill in Check
 

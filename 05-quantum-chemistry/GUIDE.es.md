@@ -14,7 +14,7 @@ Al completar esta sección, serás capaz de:
 
 ## Prerrequisitos
 
-- Completado: 01-foundations, 02-hardware, 03-algorithms (especialmente las secciones de QPE y variacionales)
+- Completado: `01-foundations`, `02-hardware`, `03-algorithms` (especialmente las secciones de QPE y variacionales)
 - Química básica: orbitales atómicos, enlaces moleculares, configuración electrónica
 - Álgebra lineal: problemas de autovalores, operadores hermitianos
 

@@ -133,7 +133,7 @@ La mayoría de las introducciones saltan directo a `|psi> = alpha|0> + beta|1>` 
 
 Eso es todo. El resto del módulo construye la maquinaria matemática para hacer esto preciso. La intuición se mantiene igual hasta el final del currículo.
 
-Un movimiento está disponible antes de cualquier giro, y la intuición clásica ya lo cubre: la puerta `X` voltea la moneda sin girarla — cara hacia arriba se vuelve cruz hacia arriba, `|0>` se vuelve `|1>`. Predice qué lee detener la moneda:
+Un movimiento está disponible antes de cualquier giro, y la intuición clásica ya lo cubre: la puerta `X` voltea la moneda sin girarla. La moneda empieza con la cara hacia arriba, `|0>`. Predice qué lee detenerla:
 
 ```qpredict
 {
@@ -154,18 +154,14 @@ Leer el volteo de alguien más es una cosa; escribirlo es otra. Este es tu prime
   "qubits": 1,
   "target": { "program": "X 0" },
   "allowedGates": ["X"],
-  "hint": "Solo tienes el volteo. Una sola X convierte las amplitudes (1, 0) en (0, 1), que es exactamente |1⟩ — una línea basta."
+  "hints": [
+    "Mira las barras de tu circuito: ¿dónde está el peso y dónde debería estar? El único cúbit aquí es el cúbit 0.",
+    "Solo tienes el volteo. Una sola X convierte las amplitudes (1, 0) en (0, 1), que es exactamente |1⟩ — una línea basta."
+  ]
 }
 ```
 
-Observa el giro en acción. Abajo, el cúbit 0 empieza como la moneda que yace plana — `|0>`, cara hacia arriba con certeza. Aplica un Hadamard (`H`) y se convierte en el giro perfectamente equilibrado `|+>`: deténlo ahora y las barras dicen cara o cruz con las mismas probabilidades. Esta es toda la historia de la sección 4 en una sola puerta — lee las probabilidades tú mismo.
-
-```qsim
-qubits 1
-H 0
-```
-
-El simulador acaba de entregarte las barras. Ahora haz tuya la afirmación — comprométete con una predicción calificada de en qué caras puede aterrizar realmente una moneda girada:
+Antes de observar un giro, comprométete con una predicción calificada de en qué caras puede aterrizar una moneda girada:
 
 ```qpredict
 {
@@ -175,6 +171,13 @@ El simulador acaba de entregarte las barras. Ahora haz tuya la afirmación — c
   "mode": "nonzero-states",
   "hint": "H convierte las amplitudes (1, 0) en (1/√2, 1/√2). Ambas amplitudes son distintas de cero, así que ambos resultados pueden ocurrir — cada uno con probabilidad |1/√2|² = 1/2. Una moneda girada puede aterrizar de cualquier lado."
 }
+```
+
+Ahora observa el giro en acción. Abajo, el cúbit 0 empieza como la moneda que yace plana — `|0>`, cara hacia arriba con certeza. Aplica un Hadamard (`H`) y se convierte en el giro perfectamente equilibrado `|+>`. Esta es toda la historia de la sección 4 en una sola puerta — lee las probabilidades tú mismo.
+
+```qsim
+qubits 1
+H 0
 ```
 
 ### 5. Notación de Dirac, decodificada
@@ -209,7 +212,7 @@ Un sándwich construido a partir de esa tabla merece mención especial: `<psi|Z|
 
 Al final de este notebook leerás `<0|H|+>` y de inmediato irás por `zero.conj() @ H @ plus` sin pensarlo.
 
-Esa expresión merece una predicción propia. `<0|H|+> = 1` dice que aplicar `H` a `|+>` aterriza exactamente en `|0>` — solapamiento uno, certeza. Ejecuta la secuencia de dos puertas en tu cabeza y luego comprométete:
+Esa expresión merece una predicción propia. Léela de derecha a izquierda: empieza en `|+>`, aplica `H` y pregunta cuánto del resultado es `|0>`. `|+>` es a su vez `H` aplicada a `|0>`, así que la pregunta es qué hacen dos Hadamard seguidos. Ejecuta la secuencia en tu cabeza y luego comprométete:
 
 ```qpredict
 {
@@ -293,7 +296,10 @@ Un cierre capstone antes de irte. El Cuestionario de ubicación de abajo pregunt
   "target": { "program": "X 0\nH 0" },
   "starter": "H 0",
   "allowedGates": ["X", "H"],
-  "hint": "El orden importa: agregar X después de H no te lleva a ninguna parte, porque X deja |+⟩ sin cambio. Voltea primero, luego gira — H aplicada a |1⟩ pone el signo menos en la amplitud |1⟩: (|0⟩ − |1⟩)/√2."
+  "hints": [
+    "Tus barras quizá ya coinciden con el objetivo: |+⟩ y |−⟩ dan las mismas probabilidades. Compara los signos en las dos líneas de estado y pregúntate qué estado inicial produciría un signo menos.",
+    "El orden importa: agregar X después de H no te lleva a ninguna parte, porque X deja |+⟩ sin cambio. Voltea primero, luego gira — H aplicada a |1⟩ pone el signo menos en la amplitud |1⟩: (|0⟩ − |1⟩)/√2."
+  ]
 }
 ```
 

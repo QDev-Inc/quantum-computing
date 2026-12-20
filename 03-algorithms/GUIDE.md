@@ -304,7 +304,7 @@ off its edge term:
 
 Common optimizers for that outer loop: **COBYLA** and **Nelder–Mead** (gradient-free, robust to
 noise), **SPSA** (two evaluations per step), and **Adam** (gradient-based via the parameter-shift
-rule, taught in section 04).
+rule, taught in [Quantum Machine Learning](../04-quantum-ml/GUIDE.md)).
 
 ## Amplitude estimation, and a check
 
