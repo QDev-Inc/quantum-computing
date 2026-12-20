@@ -4,6 +4,7 @@ import { humanizeNotebook, notebookHref, notebookLinkHref } from "@/lib/manifest
 import { openNotebookForViewport } from "@/lib/notebook-launch";
 import { CopyButton } from "./copy-button";
 import { useLocale } from "@/i18n";
+import type { NotebookStatus } from "@/lib/lab-saves";
 
 interface NotebookLinkProps {
   filename: string;
@@ -11,6 +12,31 @@ interface NotebookLinkProps {
   /** The notebook's own H1, from the content manifest. */
   title?: string;
   browserRunnable?: boolean;
+  /**
+   * What the lab has saved for this notebook in this browser (useLabNotebooks).
+   * Absent until it has been read, and on a site built without the lab.
+   */
+  status?: NotebookStatus;
+}
+
+/**
+ * One square per exercise, in order: filled once its check has passed, hollow
+ * until then. The same two forms a read and an unread chapter use.
+ */
+function ExerciseMarks({ passed }: { passed: boolean[] }) {
+  return (
+    <span aria-hidden="true" className="flex flex-wrap items-center gap-1">
+      {passed.map((done, i) => (
+        <span
+          key={i}
+          data-passed={done}
+          className={`inline-block size-2 shrink-0 border border-(--text-primary) ${
+            done ? "bg-(--text-primary)" : "bg-transparent"
+          }`}
+        />
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -21,12 +47,18 @@ interface NotebookLinkProps {
  * the notebook runs on, then the actions. The old single row gave the title
  * whatever the buttons left over and cut it with an ellipsis; in Spanish that
  * was two letters ("Fi…", "Si…").
+ *
+ * A notebook that runs in the browser also shows what the lab has saved for it
+ * here: its exercises as squares, or, when the saved copy was made from an
+ * earlier version of the notebook, a dashed outline and how to get the current
+ * one. An older copy's results are not shown, since its exercises may differ.
  */
 export function NotebookLink({
   filename,
   sectionDir,
   title,
   browserRunnable = false,
+  status,
 }: NotebookLinkProps) {
   const { t, locale } = useLocale();
   const githubHref = notebookLinkHref(sectionDir, filename, false);
@@ -34,9 +66,17 @@ export function NotebookLink({
   // manifest-derived link helpers.
   const runHref = notebookHref(sectionDir, filename);
   const name = title || humanizeNotebook(filename).label;
+  const saved = browserRunnable ? status : undefined;
+  const older = saved?.copy === "older";
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-card glass">
+    <div
+      data-saved-copy={saved?.copy}
+      className={`flex flex-col gap-3 p-4 rounded-card glass ${
+        // Caution is a dashed outline, as on a warn chip.
+        older ? "border-dashed border-(--border-strong)" : ""
+      }`}
+    >
       <div className="flex items-start gap-3">
         <div className="shrink-0 w-9 h-9 rounded-lg bg-(--surface-accent-subtle) flex items-center justify-center">
           <svg
@@ -92,6 +132,39 @@ export function NotebookLink({
       <p className="text-xs text-(--text-secondary)">
         {browserRunnable ? t("lesson.runsInBrowser") : t("lesson.runsLocally")}
       </p>
+
+      {older && (
+        <div className="flex flex-col gap-1 border-l border-dashed border-(--border-strong) pl-3">
+          <p className="text-xs font-medium text-(--text-primary)">{t("lesson.olderCopy")}</p>
+          <p className="text-xs text-(--text-secondary) text-pretty">{t("lesson.olderCopyReset")}</p>
+          {/* Always the full lab, never the single-document app a phone gets
+              from "Run in browser": only the lab has the file browser, and it
+              opens on this notebook's folder. */}
+          <a
+            href={runHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-start text-xs text-(--text-primary) underline underline-offset-2 interactive focus-ring"
+            // Named for its notebook, like the card's other controls: a lesson
+            // can show several older copies, and each link opens a different one.
+            aria-label={t("lesson.olderCopyOpenLabAria", { label: name })}
+          >
+            {t("lesson.olderCopyOpenLab")}
+          </a>
+        </div>
+      )}
+
+      {saved && !older && saved.exercises > 0 && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--text-secondary)">
+          <ExerciseMarks passed={saved.passed} />
+          <span>
+            {t("lesson.exercisesPassed", {
+              passed: saved.passed.filter(Boolean).length,
+              total: saved.exercises,
+            })}
+          </span>
+        </p>
+      )}
 
       <div className="flex items-center gap-2">
         {browserRunnable ? (

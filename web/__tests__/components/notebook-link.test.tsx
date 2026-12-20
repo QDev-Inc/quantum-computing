@@ -179,4 +179,103 @@ describe("NotebookLink", () => {
     // …and it must still SAY something actionable, not just go quiet.
     expect(reason).toHaveTextContent(/your own machine/i);
   });
+
+  describe("what the lab has saved", () => {
+    const runnable = { ...defaultProps, title: "Your First Quantum Circuit", browserRunnable: true };
+    const marks = (container: HTMLElement) =>
+      [...container.querySelectorAll("[data-passed]")].map((el) => el.getAttribute("data-passed"));
+
+    it("shows nothing about saved work until it has been read", () => {
+      const { container } = render(<NotebookLink {...runnable} />);
+      expect(container.querySelector("[data-saved-copy]")).toBeNull();
+      expect(screen.queryByText(/passed/)).not.toBeInTheDocument();
+    });
+
+    it("draws one square per exercise, filled for each that passed, with the count in words", () => {
+      const { container } = render(
+        <NotebookLink
+          {...runnable}
+          status={{ exercises: 3, copy: "current", passed: [true, false, true] }}
+        />,
+      );
+      expect(screen.getByText("Exercises 2 of 3 passed")).toBeVisible();
+      expect(marks(container)).toEqual(["true", "false", "true"]);
+      const [filled, hollow] = container.querySelectorAll("[data-passed]");
+      // Form, not hue: the same ink, filled or hollow.
+      expect(filled.className).toContain("bg-(--text-primary)");
+      expect(hollow.className).toContain("bg-transparent");
+      expect(hollow.className).toContain("border-(--text-primary)");
+      // The squares are decoration; the sentence carries the meaning.
+      expect(filled.parentElement).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("shows hollow squares for a notebook with nothing saved yet", () => {
+      const { container } = render(
+        <NotebookLink {...runnable} status={{ exercises: 2, copy: "none", passed: [false, false] }} />,
+      );
+      expect(screen.getByText("Exercises 0 of 2 passed")).toBeVisible();
+      expect(marks(container)).toEqual(["false", "false"]);
+      expect(container.firstElementChild).not.toHaveClass("border-dashed");
+    });
+
+    it("marks an older saved copy with a dashed outline, a label and the reset steps", () => {
+      const { container } = render(
+        <NotebookLink {...runnable} status={{ exercises: 2, copy: "older", passed: [false, false] }} />,
+      );
+      const card = container.firstElementChild!;
+      expect(card).toHaveAttribute("data-saved-copy", "older");
+      expect(card).toHaveClass("border-dashed");
+      expect(screen.getByText("You have an older saved copy")).toBeVisible();
+      expect(
+        screen.getByText(/right-click the file in the lab's file browser and choose Delete/),
+      ).toBeVisible();
+      // A touch screen has no right-click.
+      expect(screen.getByText(/On a touch screen, press and hold the file instead/)).toBeVisible();
+      // Its results are not shown: the exercises may have changed since.
+      expect(marks(container)).toEqual([]);
+      expect(screen.queryByText(/passed/)).not.toBeInTheDocument();
+    });
+
+    it("links an older copy to the full lab, where the file browser is, on any screen", () => {
+      window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+        matches: query.includes("max-width: 767"),
+        media: query,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      })) as unknown as typeof window.matchMedia;
+      render(
+        <NotebookLink {...runnable} status={{ exercises: 2, copy: "older", passed: [false, false] }} />,
+      );
+      // Named for its notebook: a lesson can show several older copies.
+      const open = screen.getByRole("link", {
+        name: "Open the lab's file browser: Your First Quantum Circuit",
+      });
+      expect(open).toHaveTextContent("Open the lab's file browser");
+      open.addEventListener("click", (e) => e.preventDefault(), { once: true });
+      fireEvent.click(open);
+      expect(open).toHaveAttribute(
+        "href",
+        `/lab/lab/index.html?path=${encodeURIComponent("01-foundations/notebooks/01-first-circuit.ipynb")}`,
+      );
+    });
+
+    it("says nothing for a notebook with no exercises", () => {
+      const { container } = render(
+        <NotebookLink {...runnable} status={{ exercises: 0, copy: "current", passed: [] }} />,
+      );
+      expect(screen.queryByText(/passed/)).not.toBeInTheDocument();
+      expect(marks(container)).toEqual([]);
+    });
+
+    it("ignores a status on a notebook that does not run in the browser", () => {
+      const { container } = render(
+        <NotebookLink
+          {...defaultProps}
+          status={{ exercises: 2, copy: "older", passed: [false, false] }}
+        />,
+      );
+      expect(container.querySelector("[data-saved-copy]")).toBeNull();
+      expect(screen.queryByText("You have an older saved copy")).not.toBeInTheDocument();
+    });
+  });
 });

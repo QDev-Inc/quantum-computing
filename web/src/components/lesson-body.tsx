@@ -9,6 +9,7 @@ import type { Heading } from "@/lib/extract-headings";
 import type { NotebookEntry } from "@/lib/content";
 import { useLocale } from "@/i18n";
 import { ChaptersProvider } from "@/components/lesson-chapters";
+import { useLabNotebooks } from "@/hooks/use-lab-notebooks";
 
 interface LessonBodyProps {
   slug: string;
@@ -78,6 +79,13 @@ export function LessonBody({
   const spanish = locale === "es";
   const body = spanish ? bodyEs : bodyEn;
   const headings = spanish ? headingsEs : headingsEn;
+  // Read-only: the copies the lab has saved in this browser, for the cards below.
+  const saved = useLabNotebooks(
+    sectionDir,
+    notebooks.filter((nb) => nb.browserRunnable).map((nb) => nb.filename),
+  );
+  const tracksExercises =
+    saved !== null && Object.values(saved).some((status) => status.exercises > 0);
 
   return (
     // One provider for the lesson and its outline, so the rail can show which
@@ -103,6 +111,13 @@ export function LessonBody({
                 {t("lesson.notebooksLargerScreen")}
               </p>
             )}
+            {/* The squares on the cards are read from what the lab has saved,
+                so they trail the lab. Said once, and only where squares show. */}
+            {tracksExercises && (
+              <p className="-mt-3 mb-5 text-sm text-(--text-secondary) text-pretty">
+                {t("lesson.exerciseResultsLag")}
+              </p>
+            )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {notebooks.map((nb) => (
                 <NotebookLink
@@ -111,6 +126,7 @@ export function LessonBody({
                   sectionDir={sectionDir}
                   title={nb.title}
                   browserRunnable={nb.browserRunnable}
+                  status={saved?.[nb.filename]}
                 />
               ))}
             </div>

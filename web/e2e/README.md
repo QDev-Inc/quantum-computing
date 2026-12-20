@@ -128,6 +128,26 @@ header's runnable-notebook count is the honest total.
 Deliberately **Pyodide-free and fast** — the heavy kernel path is
 `lab-pyodide.e2e.ts`'s job.
 
+## `lab-results.e2e.ts`
+
+The lesson's notebook cards read what the lab saved (`src/lib/lab-saves.ts`):
+which exercises passed, and whether a saved copy is older than the notebook the
+lab serves today. That data lives in the lab's own IndexedDB storage
+(`JupyterLite Storage - /lab/` > `files`), a format this repo does not own, so
+this spec pins it against the **real lab**: it types exercise 1's solution into
+`01-first-circuit`, runs all cells, saves with Ctrl+S, and asserts the lesson
+card shows "Exercises 1 of 2 passed" with the first square filled. The lesson
+tab is given no focus or visibility event after the save: the card has to pick
+the result up by reading again on its own while it is in view.
+
+It also holds the rest of the contract: a lesson visit **never creates the lab's
+database** (asserted before the lab has run), a saved copy with a different
+version stamp gets the dashed outline, the label and no results, and the reset
+the card describes (close the notebook, right-click it in the lab's file
+browser, Delete) removes the copy and brings the card back to the course
+notebook. The spec ages the copy by editing the stored stamp itself; the site
+never writes to that storage.
+
 ## `display-math.e2e.ts`
 
 Opens every lesson at 360px wide, in English and in Spanish, and fails if any

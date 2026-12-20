@@ -727,3 +727,275 @@ def test_the_parametric_compilation_check_after_a_restart_says_not_attempted(
     assert prep.RESTART_HINT in out
     assert "[check] Exercise 3: not attempted yet" in out
     assert "correct." not in out
+
+
+# --------------------------------------------------------------- version stamps and the index
+
+
+def test_a_prepared_notebook_carries_the_hash_of_its_own_cells(staged):
+    nb = prepared(staged)
+    stamp = nb.metadata["ql"]["version"]
+    assert re.fullmatch(r"[0-9a-f]{16}", stamp)
+    assert stamp == prep.content_version(nb)
+
+
+def test_the_version_follows_the_cells_and_nothing_else(staged):
+    nb = prepared(staged)
+    before = prep.content_version(nb)
+    # Running a notebook adds outputs and counts. The version must not move, or
+    # a copy a learner saved after running a cell would never match.
+    cell = code_cells(nb)[0]
+    cell.execution_count = 7
+    cell.outputs = [nbformat.v4.new_output("stream", name="stdout", text="hello\n")]
+    nb.metadata["widgets"] = {"anything": 1}
+    assert prep.content_version(nb) == before
+    # A correction to any cell the course ships does move it.
+    nb.cells[-1].source += "\n# corrected"
+    assert prep.content_version(nb) != before
+
+
+def test_the_same_source_always_gets_the_same_version(tmp_path, staged):
+    files, nb_path, cur = staged
+    twin_root = tmp_path / "twin" / "files"
+    shutil.copytree(files, twin_root)
+    twin = twin_root / nb_path.relative_to(files)
+    prep.prepare_notebook(nb_path, files, cur)
+    prep.prepare_notebook(twin, twin_root, cur)
+    first = nbformat.read(nb_path, as_version=4).metadata["ql"]["version"]
+    assert nbformat.read(twin, as_version=4).metadata["ql"]["version"] == first
+
+
+def _stamp_of(tmp_path, name, cur, cells=None):
+    """Stage a fresh copy of the fixture notebook under ``cur`` and return its stamp."""
+    files = tmp_path / name / "files"
+    path = write_nb(
+        files / "01-intro" / "notebooks" / "02-second.ipynb",
+        cells
+        or [
+            ("markdown", "# The Second Notebook\n\nAn intro paragraph."),
+            ("code", SETUP_SOURCE),
+            ("code", "answer = None  # Exercise 1: your answer\n"),
+            ("code", CHECK_SOURCE),
+        ],
+    )
+    assert prep.prepare_notebook(path, files, cur) is True
+    nb = nbformat.read(path, as_version=4)
+    assert nb.metadata["ql"]["version"] == prep.content_version(nb)
+    return nb.metadata["ql"]["version"]
+
+
+def _curriculum(notebooks, title="Title of 01-intro"):
+    manifest = make_manifest({"01-intro": notebooks})
+    manifest["sections"][0]["title"] = title
+    return prep.Curriculum(manifest, ORIGIN)
+
+
+def test_the_version_does_not_move_when_the_section_around_the_notebook_changes(tmp_path):
+    """The orientation cell names the section's title and its notebook count.
+
+    Neither is the notebook. A stamp that followed them would mark every saved
+    copy in a section as older, and hide its passed exercises, the day the
+    section gained a notebook.
+    """
+    two = [("02-second.ipynb", True), ("03-third.ipynb", True)]
+    base = _stamp_of(tmp_path, "base", _curriculum(two))
+    grown = _stamp_of(tmp_path, "grown", _curriculum([*two, ("04-fourth.ipynb", True)]))
+    renamed = _stamp_of(tmp_path, "renamed", _curriculum(two, title="A reworded title"))
+    moved = _stamp_of(tmp_path, "moved", _curriculum([("01-new-first.ipynb", True), *two]))
+    local = _stamp_of(
+        tmp_path, "local", _curriculum([("02-second.ipynb", False), ("03-third.ipynb", True)])
+    )
+    # Not listed at all: no orientation cell, and the H1 is not split off.
+    unlisted = _stamp_of(tmp_path, "unlisted", _curriculum([("03-third.ipynb", True)]))
+    assert grown == renamed == moved == local == unlisted == base
+
+
+def test_the_version_does_not_move_when_the_injected_wording_changes(tmp_path, monkeypatch):
+    cur = _curriculum([("02-second.ipynb", True)])
+    base = _stamp_of(tmp_path, "base", cur)
+
+    monkeypatch.setattr(
+        prep, "orientation_source", lambda title, url, n, m, runnable: f"Reworded. {title} {n}/{m}"
+    )
+    assert _stamp_of(tmp_path, "orientation", cur) == base
+
+    monkeypatch.setattr(
+        prep, "BOOTSTRAP_SOURCE", prep.BOOTSTRAP_SOURCE + "\n# one more line of setup"
+    )
+    assert _stamp_of(tmp_path, "bootstrap", cur) == base
+
+    monkeypatch.setattr(prep, "CHECK_GUARD_SOURCE", "# a reworded guard\npass")
+    assert _stamp_of(tmp_path, "guard", cur) == base
+
+
+def test_the_version_is_the_same_before_and_after_staging(tmp_path):
+    """Only the notebook's own cells are hashed, so what staging adds does not count.
+
+    (Staging also rewrites links and "Requires:" comments inside the course's
+    own cells. Those are part of the cell a learner is given, and are hashed.)
+    """
+    files = tmp_path / "files"
+    path = write_nb(
+        files / "01-intro" / "notebooks" / "02-second.ipynb",
+        [
+            ("markdown", "# The Second Notebook\n\nAn intro paragraph."),
+            ("code", "# Setup: Run this cell first\nfrom braket.circuits import Circuit\n"),
+            ("code", CHECK_SOURCE),
+        ],
+    )
+    before = prep.content_version(nbformat.read(path, as_version=4))
+    prep.prepare_notebook(path, files, _curriculum([("02-second.ipynb", True)]))
+    after = nbformat.read(path, as_version=4)
+    assert {c.get("id") for c in after.cells} >= {"ql-title", "ql-orientation"}
+    assert prep.CHECK_GUARD_SOURCE in after.cells[-1].source
+    assert after.metadata["ql"]["version"] == before
+
+
+def test_the_version_still_follows_every_cell_the_course_wrote(tmp_path):
+    cur = _curriculum([("02-second.ipynb", True)])
+    cells = [
+        ("markdown", "# The Second Notebook\n\nAn intro paragraph."),
+        ("code", SETUP_SOURCE),
+        ("code", "answer = None  # Exercise 1: your answer\n"),
+        ("code", CHECK_SOURCE),
+    ]
+    base = _stamp_of(tmp_path, "base", cur, cells)
+    seen = {base}
+    edits = [
+        (0, "# The Second Notebook, retitled\n\nAn intro paragraph."),
+        (0, "# The Second Notebook\n\nA corrected intro paragraph."),
+        (1, SETUP_SOURCE + "import numpy as np\n"),
+        (2, "answer = None  # Exercise 1: a clearer scaffold\n"),
+        (3, CHECK_SOURCE.replace("== 42", "== 43")),
+    ]
+    for n, (at, source) in enumerate(edits):
+        changed = list(cells)
+        changed[at] = (cells[at][0], source)
+        seen.add(_stamp_of(tmp_path, f"edit{n}", cur, changed))
+    assert len(seen) == len(edits) + 1
+
+
+def test_raising_the_epoch_moves_every_version(tmp_path, monkeypatch):
+    """The one deliberate way to tell saved copies that the injected text changed."""
+    cur = _curriculum([("02-second.ipynb", True)])
+    base = _stamp_of(tmp_path, "base", cur)
+    monkeypatch.setattr(prep, "VERSION_EPOCH", prep.VERSION_EPOCH + 1)
+    assert _stamp_of(tmp_path, "bumped", cur) != base
+
+
+@pytest.mark.parametrize(
+    ("numbers", "listed"),
+    [([1, 3], "1, 3"), ([2, 1], "2, 1"), ([1, 1], "1, 1"), ([2], "2")],
+)
+def test_check_cells_not_numbered_one_to_m_in_order_fail_the_index(tmp_path, numbers, listed):
+    """The lesson page fills square i for exercise i; a gap would drop a pass."""
+    files = tmp_path / "files"
+    path = write_nb(
+        files / "01-intro" / "notebooks" / "02-second.ipynb",
+        [("markdown", "# Second"), ("code", SETUP_SOURCE)]
+        + [("code", CHECK_SOURCE.replace("Exercise 1", f"Exercise {n}")) for n in numbers],
+    )
+    prep.prepare_notebook(path, files, _curriculum([("02-second.ipynb", True)]))
+    with pytest.raises(SystemExit, match=rf"numbered {listed}; they must run 1 to {len(numbers)}"):
+        prep.notebook_index(files)
+
+
+def test_the_index_lists_every_notebook_with_its_version_and_exercise_count(staged, tmp_path):
+    files, nb_path, cur = staged
+    for path in sorted(files.rglob("*.ipynb")):
+        prep.prepare_notebook(path, files, cur)
+    out = tmp_path / "ql-notebooks.json"
+    assert prep.main(["--index", str(files), str(out)]) == 0
+    index = json.loads(out.read_text(encoding="utf-8"))
+    second = nbformat.read(nb_path, as_version=4)
+    # The shape web/src/lib/lab-saves.ts reads. Change the two together.
+    assert index == {
+        "format": 1,
+        "notebooks": {
+            "01-intro/notebooks/02-second.ipynb": {
+                "version": second.metadata["ql"]["version"],
+                "exercises": 1,
+            },
+            "01-intro/notebooks/03-third.ipynb": {
+                "version": nbformat.read(
+                    files / "01-intro" / "notebooks" / "03-third.ipynb", as_version=4
+                ).metadata["ql"]["version"],
+                "exercises": 0,
+            },
+        },
+    }
+
+
+def test_an_unstamped_notebook_fails_the_index(staged):
+    files, nb_path, cur = staged
+    prep.prepare_notebook(nb_path, files, cur)  # 03-third.ipynb is left as copied
+    with pytest.raises(SystemExit, match=r"03-third\.ipynb: no metadata\.ql\.version"):
+        prep.notebook_index(files)
+
+
+def test_a_stamp_that_is_not_the_hash_of_its_cells_fails_the_index(staged):
+    files, nb_path, cur = staged
+    for path in sorted(files.rglob("*.ipynb")):
+        prep.prepare_notebook(path, files, cur)
+    nb = nbformat.read(nb_path, as_version=4)
+    nb.cells[-1].source += "\n# edited after staging"
+    nbformat.write(nb, nb_path)
+    with pytest.raises(SystemExit, match="not the hash of its cells"):
+        prep.notebook_index(files)
+
+
+def test_build_sh_publishes_the_index_from_the_built_lab():
+    build_sh = (BUILD_DIR / "build.sh").read_text(encoding="utf-8")
+    publish = (
+        "python prepare_notebooks.py --index ../public/lab/files ../public/lab/ql-notebooks.json"
+    )
+    assert publish in build_sh
+    # After the lab is built (it reads the served files) and never before.
+    assert build_sh.index("\njupyter lite build\n") < build_sh.index(publish)
+
+
+def test_every_curriculum_notebook_is_stamped_and_indexed(staged_curriculum):
+    index = prep.notebook_index(staged_curriculum)
+    listed = {
+        f"{s['dirName']}/notebooks/{n['filename']}"
+        for s in MANIFEST["sections"]
+        for n in s["notebooks"]
+    }
+    assert set(index["notebooks"]) == listed
+    # Every notebook has exercises, and the count is the number of check cells.
+    for rel, entry in index["notebooks"].items():
+        nb = nbformat.read(staged_curriculum / rel, as_version=4)
+        checks = [c for c in code_cells(nb) if prep.CHECK_CELL_RE.match(c.source)]
+        assert entry["exercises"] == len(checks) > 0, rel
+
+
+# --------------------------------------------------------------- what the lesson page counts
+
+
+def test_the_pass_marker_is_the_text_the_lesson_page_counts(monkeypatch):
+    """lib.grading prints it, the lab saves it, web/src/lib/lab-saves.ts counts it."""
+    from lib.grading import check
+
+    reader = (REPO_ROOT / "web" / "src" / "lib" / "lab-saves.ts").read_text(encoding="utf-8")
+    pattern = re.search(r"PASS_LINE = (/.+/m);", reader)
+    assert pattern, "lab-saves.ts no longer declares PASS_LINE"
+    assert pattern.group(1) == r"/^\[check\] Exercise (\d+): correct\.\s*$/m"
+    python_pattern = re.compile(r"^\[check\] Exercise (\d+): correct\.\s*$", re.M)
+
+    for strict in ("0", "1"):
+        # Strict mode (the solutions harness) changes what a failure does. A
+        # pass prints the same line either way.
+        monkeypatch.setenv("QL_GRADING_STRICT", strict)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), check("Exercise 12"):
+            assert True
+        assert out.getvalue() == "[check] Exercise 12: correct.\n"
+        assert python_pattern.search(out.getvalue()).group(1) == "12"
+
+    monkeypatch.setenv("QL_GRADING_STRICT", "0")
+    for wrong in (AssertionError("no"), NameError("answer"), ValueError("bad")):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), check("Exercise 1"):
+            raise wrong
+        assert out.getvalue().startswith("[check] Exercise 1: ")
+        assert not python_pattern.search(out.getvalue())

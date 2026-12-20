@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-exercise-results-on-the-lesson": {
+    title: "Los resultados de los ejercicios se ven en las tarjetas de cuadernos de la lección",
+    body: "Al final de una lección, la tarjeta de cada cuaderno que se ejecuta en el navegador muestra ahora los ejercicios del cuaderno como cuadrados, rellenos por cada comprobación superada en el laboratorio en este navegador. La lección lee la copia que guarda el laboratorio, así que un resultado aparece cuando el laboratorio guarda: cada dos minutos, o al instante con el botón de guardar del laboratorio o Ctrl+S. Si tu copia guardada se hizo a partir de una versión anterior de un cuaderno, la tarjeta lo dice y te explica cómo obtener la actual.",
+  },
   "2026-12-20-keep-your-place": {
     title: "Las lecciones recuerdan dónde ibas, y puedes guardar una copia de tu progreso",
     body: "Recarga una lección o vuelve a ella con el botón de atrás y se reabren los capítulos que tenías abiertos, en la línea que estabas leyendo. En una visita posterior, un enlace Continuar bajo el título de la lección te lleva a donde lo dejaste. Cerrar un capítulo largo desde su encabezado fijo ahora te deja en la fila de ese capítulo. El Runbook tiene dos controles nuevos, Descargar mi progreso y Restaurar desde un archivo, para conservar una copia de tu progreso o llevarlo a otro navegador.",
