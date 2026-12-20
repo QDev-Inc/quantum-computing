@@ -20,6 +20,7 @@ import {
 // into its chunk. See error-card.tsx's module doc.
 import { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL } from "./error-card";
 import { useLocale } from "@/i18n";
+import { AttemptCompare, AttemptField } from "./attempt-field";
 
 /**
  * A spaced-repetition review prompt rendered from a ```qcard fenced block in a
@@ -125,6 +126,9 @@ export function ReviewCard({ source }: { source: string }) {
   const [outcome, setOutcome] = useState<
     { kind: "graded"; state: CardState } | { kind: "noop" } | null
   >(null);
+  // What the learner wrote before revealing. Held here and nowhere else (see
+  // AttemptField): not stored, not sent, cleared by a rating.
+  const [attempt, setAttempt] = useState("");
   const answerId = useId();
 
   // Cache the card's content so the /review page can re-render it from the
@@ -144,6 +148,7 @@ export function ReviewCard({ source }: { source: string }) {
     const next = gradeCardIfDue(spec.id, rating);
     setOutcome(next ? { kind: "graded", state: next } : { kind: "noop" });
     setRevealed(false);
+    setAttempt("");
   };
 
   // `reps` is the CONSECUTIVE-success streak (review-schedule.ts:21 — reset to
@@ -168,32 +173,44 @@ export function ReviewCard({ source }: { source: string }) {
       </div>
 
       <div className="px-4 py-4 sm:px-5">
-        <p className="text-[0.95rem] leading-relaxed text-(--ink)">
+        <p id={`${answerId}-prompt`} className="text-[0.95rem] leading-relaxed text-(--ink)">
           {renderInline(spec.prompt)}
         </p>
 
         {!revealed ? (
-          <button
-            type="button"
-            onClick={() => setRevealed(true)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-3 py-1.5 text-sm font-medium text-accent-dark interactive focus-ring hover:bg-accent/10"
-          >
-            {t("reviewCard.showAnswer")}
-          </button>
+          <>
+            <AttemptField
+              id={`${answerId}-attempt`}
+              promptId={`${answerId}-prompt`}
+              value={attempt}
+              onChange={setAttempt}
+            />
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-3 py-1.5 text-sm font-medium text-accent-dark interactive focus-ring hover:bg-accent/10"
+            >
+              {t("reviewCard.showAnswer")}
+            </button>
+          </>
         ) : (
           <>
-            <div
-              id={answerId}
-              role="region"
-              aria-label={t("reviewCard.answerLabel")}
-              className={`mt-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
-            >
-              <EyebrowLabel strong className="block mb-1">
-                {t("reviewCard.answerLabel")}
-              </EyebrowLabel>
-              <p className="text-sm leading-relaxed text-(--mut)">
-                {renderInline(spec.answer)}
-              </p>
+            <div className="mt-3">
+              <AttemptCompare attempt={attempt}>
+                <div
+                  id={answerId}
+                  role="region"
+                  aria-label={t("reviewCard.answerLabel")}
+                  className={`rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
+                >
+                  <EyebrowLabel strong className="block mb-1">
+                    {t("reviewCard.answerLabel")}
+                  </EyebrowLabel>
+                  <p className="text-sm leading-relaxed text-(--mut)">
+                    {renderInline(spec.answer)}
+                  </p>
+                </div>
+              </AttemptCompare>
             </div>
 
             <div className="mt-3">
@@ -212,6 +229,7 @@ export function ReviewCard({ source }: { source: string }) {
                   </button>
                 ))}
               </div>
+              <p className="mt-1.5 text-[11px] text-caption">{t("attempt.rateNote")}</p>
             </div>
           </>
         )}

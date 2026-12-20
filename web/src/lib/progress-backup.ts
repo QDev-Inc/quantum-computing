@@ -241,6 +241,9 @@ export function buildBackup(nowMs: number = Date.now()): BackupFile {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key || !key.startsWith("ql-")) continue;
+      // Kept answers and editor text (kept-work) are a scratch copy for this
+      // browser. They can hold a learner's code, and no restore reads them.
+      if (key.startsWith("ql-keep:")) continue;
       const value = localStorage.getItem(key);
       if (value === null) continue;
       // Marks are stored per account; the file carries only this learner's, unnamed.

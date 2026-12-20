@@ -79,6 +79,27 @@ export const en: TranslationDict = {
     compareClose: "The difference is smaller than the figures shown.",
     compareCloser: "At {{basis}}: yours {{learner}}, target {{target}}.",
   },
+  keep: {
+    yourAnswerRight: "Your answer: {{answer}}. Correct.",
+    yourAnswerWrong: "Your answer: {{answer}}. Not quite.",
+    tryAgain: "Try again",
+    dueBlank:
+      "You answered this before. It is due for review, so it starts blank. If you look at your last answer first, this card comes back tomorrow.",
+    showAnswer: "Show my last answer",
+    restoredSource: "Your last version, kept in this browser.",
+    solvedDue:
+      "You solved this before. It is due for review, so the editor starts from the starter. If you look at your last version first, this card comes back tomorrow.",
+    showVersion: "Show my last version",
+    resetStarter: "Reset to starter",
+    resetDone: "Editor restored to the starter.",
+  },
+  attempt: {
+    label: "Your answer (optional)",
+    labelQuestion: ", question {{n}}",
+    note: "What you write in Your answer stays on this page. It is not saved or sent.",
+    yours: "Your answer",
+    rateNote: "Rate only what you tried first.",
+  },
   python: {
     outputHeading: "Output",
     errorHeading: "Error",

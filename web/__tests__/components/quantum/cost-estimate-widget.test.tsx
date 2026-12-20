@@ -74,6 +74,8 @@ describe("CostEstimateWidget", () => {
     first.unmount();
 
     render(<CostEstimateWidget source={ionq2000} />);
+    // The remount opens on the kept miss (kept-work); a new attempt starts here.
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     fireEvent.click(screen.getByRole("button", { name: "$160.30" }));
     fireEvent.click(screen.getByRole("button", { name: /lock in estimate/i }));
     expect(localStorage.getItem("qc:cost:t-cost")).toBe("1");

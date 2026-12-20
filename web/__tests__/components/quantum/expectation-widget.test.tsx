@@ -123,6 +123,8 @@ describe("ExpectationWidget", () => {
     first.unmount();
 
     render(<ExpectationWidget source={zOnPlus} />);
+    // The remount opens on the kept miss (kept-work); a new attempt starts here.
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     fireEvent.click(screen.getByRole("button", { name: "0.00" }));
     fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
     expect(localStorage.getItem("qc:expect:t-expect")).toBe("1");

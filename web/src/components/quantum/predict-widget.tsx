@@ -11,6 +11,8 @@ import { nextIntervalDays } from "@/lib/review-schedule";
 import { basisLabel } from "./math";
 import { parseProgram } from "./qsim-dsl";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { fitHash } from "@/lib/kept-work";
+import { useKeptPick } from "./use-kept-work";
 import {
   CheckIcon,
   ConfidenceToggle,
@@ -19,12 +21,15 @@ import {
   ErrorCard,
   EyebrowLabel,
   GateChips,
+  KeptAnswer,
+  KeptDueNote,
   OPTION_BASE,
   OPTION_TONE,
   ProbBars,
   REVEAL_PANEL,
   ScheduleNote,
   StateReadout,
+  TryAgainButton,
   VerdictBadge,
 } from "./widget-ui";
 
@@ -34,7 +39,11 @@ import {
  * simulation is revealed, then the result is shown and the prediction graded —
  * feeding the FSRS scheduler through the shared adapter (predictCardId +
  * ratingForPrediction). A correct prediction schedules the card as "good"; a miss
- * is an "again" lapse. Commit is one irreversible shot, so the controls lock.
+ * is an "again" lapse. A commit locks the controls.
+ *
+ * In a lesson the last pick and its verdict are kept in this browser
+ * (kept-work) and shown again on a later visit, with "Try again". On /review
+ * nothing is kept or shown: a review is one blank, graded commit.
  *
  * Data shape (JSON inside the fence):
  *   { "id": "...", "prompt": "...", "program": "H 0\nCNOT 0 1",
@@ -84,10 +93,25 @@ export function PredictWidget({
   // new role=status with its text announces inconsistently, and the commit
   // unmounts the focused Lock button (same pattern as bloch-target).
   const outcomeRef = useRef<HTMLDivElement>(null);
+  const optionsRef = useRef<HTMLFieldSetElement>(null);
 
   useEffect(() => {
     if (committed) outcomeRef.current?.focus();
   }, [committed]);
+
+  // The last pick made here, kept in this browser. Lesson only.
+  const kept = useKeptPick({
+    kind: "predict",
+    id: spec?.id ?? "",
+    fit: fitHash(spec?.program, spec?.mode),
+    optionCount: truth ? 1 << truth.n : 0,
+    cardId,
+    enabled: surface === "lesson" && !!spec,
+  });
+  // "Try again" leaves the page as it is pressed: focus goes to the options.
+  useEffect(() => {
+    if (kept.retries > 0) optionsRef.current?.querySelector("button")?.focus();
+  }, [kept.retries]);
 
   // The chapter this card sits in, recorded with its content (never on /review).
   const locate = useCardLocation(surface);
@@ -132,8 +156,15 @@ export function PredictWidget({
   // One or two qubits: two or four basis states to pick from.
   const confidence = asksConfidence(options.length);
 
+  // What is on screen: this visit's commit, or the kept answer from an
+  // earlier one. A kept answer is shown as it was; nothing is graded again.
+  const restored = committed ? null : kept.restored;
+  const locked = committed || restored !== null;
+  const picks = restored ? new Set(restored.pick) : selected;
+  const verdict = restored ? restored.correct : correct;
+
   const toggle = (i: number) => {
-    if (committed) return;
+    if (locked) return;
     setSelected((prev) => {
       if (single) return new Set([i]);
       const next = new Set(prev);
@@ -144,13 +175,14 @@ export function PredictWidget({
   };
 
   const commit = () => {
-    if (committed || selected.size === 0) return;
+    if (locked || selected.size === 0) return;
     const pick: number | number[] = single ? [...selected][0] : [...selected];
     const isCorrect = gradePrediction(pick, truth, spec.mode);
     setCorrect(isCorrect);
     setCommitted(true);
     // Read before grading: grading moves the due window the mark belongs to.
-    const assisted = wasPeeked(cardId);
+    // So is trying again: the answer was on screen a moment ago.
+    const assisted = wasPeeked(cardId) || kept.answerSeen;
     const guessed = confidence && guessing;
     const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted, guessed));
     if (graded) {
@@ -161,12 +193,24 @@ export function PredictWidget({
       setGradedGuess(guessed && isCorrect && !assisted);
     }
     if (isCorrect) markSolved();
+    kept.keep([...selected], isCorrect);
+  };
+
+  const tryAgain = () => {
+    kept.retry();
+    setSelected(new Set());
+    setCommitted(false);
+    setCorrect(false);
+    setScheduled(null);
+    setGradedAssisted(false);
+    setGuessing(false);
+    setGradedGuess(false);
   };
 
   const optionTone = (i: number): string => {
-    if (!committed) return selected.has(i) ? OPTION_TONE.selected : OPTION_TONE.neutral;
+    if (!locked) return selected.has(i) ? OPTION_TONE.selected : OPTION_TONE.neutral;
     if (truthSet.has(i)) return OPTION_TONE.correct; // reveal the truth
-    if (selected.has(i)) return OPTION_TONE.wrong; // a wrong pick the learner made
+    if (picks.has(i)) return OPTION_TONE.wrong; // a wrong pick the learner made
     return OPTION_TONE.neutral;
   };
 
@@ -176,9 +220,9 @@ export function PredictWidget({
         <EyebrowLabel strong>
           Predict
         </EyebrowLabel>
-        {committed && (
-          <VerdictBadge tone={correct ? "accent" : "warm"}>
-            {correct ? "Correct" : "Not quite"}
+        {locked && (
+          <VerdictBadge tone={verdict ? "accent" : "warm"}>
+            {verdict ? "Correct" : "Not quite"}
           </VerdictBadge>
         )}
       </div>
@@ -190,7 +234,7 @@ export function PredictWidget({
           <GateChips gates={program.gates} />
         </div>
 
-        <fieldset className="mt-4 border-0 p-0 m-0" disabled={committed}>
+        <fieldset ref={optionsRef} className="mt-4 border-0 p-0 m-0" disabled={locked}>
           <legend className="text-[11px] text-caption mb-1.5">
             {single ? "Which single outcome is most likely?" : "Which basis states are reachable?"}
           </legend>
@@ -204,10 +248,10 @@ export function PredictWidget({
                 key={i}
                 type="button"
                 role={single ? undefined : "checkbox"}
-                aria-checked={single ? undefined : selected.has(i)}
-                aria-pressed={single ? selected.has(i) : undefined}
+                aria-checked={single ? undefined : picks.has(i)}
+                aria-pressed={single ? picks.has(i) : undefined}
                 onClick={() => toggle(i)}
-                disabled={committed}
+                disabled={locked}
                 className={`${OPTION_BASE} ${OPTION_SIZE} ${optionTone(i)}`}
               >
                 |{basisLabel(i, n)}⟩
@@ -216,11 +260,12 @@ export function PredictWidget({
           </div>
         </fieldset>
 
-        {confidence && (
-          <ConfidenceToggle guessing={guessing} onChange={setGuessing} disabled={committed} />
+        {/* Not part of a kept answer: how sure they were is not recorded. */}
+        {confidence && !restored && (
+          <ConfidenceToggle guessing={guessing} onChange={setGuessing} disabled={locked} />
         )}
 
-        {!committed ? (
+        {!locked ? (
           <button
             type="button"
             onClick={commit}
@@ -246,7 +291,7 @@ export function PredictWidget({
 
             {/* After every commit, right or wrong: a correct pick deserves
                 its reason as much as a miss does. */}
-            {spec.hint && <PredictionExplanation correct={correct}>{spec.hint}</PredictionExplanation>}
+            {spec.hint && <PredictionExplanation correct={verdict}>{spec.hint}</PredictionExplanation>}
           </>
         )}
 
@@ -274,7 +319,15 @@ export function PredictWidget({
               guessed={gradedGuess}
             />
           )}
+          {restored && (
+            <KeptAnswer
+              answer={restored.pick.map((i) => `|${basisLabel(i, n)}⟩`).join(", ")}
+              correct={restored.correct}
+            />
+          )}
         </div>
+        {!locked && kept.due && !kept.answerSeen && <KeptDueNote onShow={kept.showKept} />}
+        {locked && surface === "lesson" && <TryAgainButton onClick={tryAgain} />}
       </div>
     </div>
   );

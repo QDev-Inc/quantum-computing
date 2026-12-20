@@ -44,6 +44,8 @@ describe("buildBackup", () => {
     localStorage.setItem("ql-peeked:someone-else", '{"x":1}');
     localStorage.setItem("ql-tried:anon", '["challenge:bell"]');
     localStorage.setItem("ql-tried:someone-else", '["challenge:x"]');
+    // Kept answers and editor text stay in this browser (kept-work).
+    localStorage.setItem("ql-keep:anon:challenge:bell", '{"v":1,"t":1,"h":"0","code":"H 0","solved":false}');
     localStorage.setItem("qc:o:someone-else:card:bell", card(today));
     localStorage.setItem("qc-sync:meta", '{"sub":"x"}');
     localStorage.setItem("theme", "dark");
