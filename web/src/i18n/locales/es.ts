@@ -70,6 +70,14 @@ export const es: TranslationDict = {
       "Una puerta por línea, cúbits numerados desde 0: H 0 · X 1 · RY 0 1.57 · CNOT 0 1 (control, luego objetivo)",
     dslPlaceholder: "Escribe una puerta, por ejemplo H 0",
     emptyProgram: "Escribe al menos una puerta, una por línea, como H 0.",
+    yourCircuit: "Tu circuito",
+    targetState: "Objetivo",
+    compareLabel: "Tu estado y el objetivo",
+    nextStep: "Siguiente paso",
+    showNextStep: "Mostrar el siguiente paso",
+    compareCloseLabel: "Cerca",
+    compareClose: "La diferencia es menor que las cifras mostradas.",
+    compareCloser: "En {{basis}}: el tuyo {{learner}}, el objetivo {{target}}.",
   },
   python: {
     outputHeading: "Salida",
@@ -100,6 +108,17 @@ export const es: TranslationDict = {
     sessionCompleteTitle: "Sesión completa — todas las tarjetas pendientes repasadas.",
     sessionCompleteSub:
       "Las nuevas reseñas aparecerán aquí a medida que sus horarios venzan.",
+    sessionRevisitTitle: {
+      one: "Sesión terminada, {{count}} por repasar",
+      other: "Sesión terminada, {{count}} por repasar",
+    },
+    sessionRevisitSub:
+      "Las tarjetas falladas vuelven mañana. Puedes intentarlas de nuevo abajo.",
+    reread: "Releer: {{chapter}}",
+    rereadLesson: "Releer la lección",
+    tryAgain: "Intentar de nuevo (no cambia el horario)",
+    showAnswered: "Mostrar la tarjeta como la dejaste",
+    hideAnswered: "Ocultar la tarjeta como la dejaste",
     emptyNoCards: "Sin tarjetas aún",
     emptyUpToDate: "Nada pendiente — estás al día",
     emptyNoCardsHint:
@@ -110,6 +129,8 @@ export const es: TranslationDict = {
     reviewedLabel: "Repasado",
     itemSr: "Elemento de repaso {{i}} de {{n}} — {{kind}}{{done}}",
     itemReviewedSuffix: ", repasado",
+    itemRevisitSuffix: ", por repasar",
+    revisitLabel: "Por repasar",
     recallKind: "Recordar",
     stuckSummary: "¿Atascado? Muestra una respuesta correcta",
     kindLabels: {

@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-miss-feedback": {
+    title: "Un circuito fallado muestra lo que produjo, y una tarjeta olvidada lleva de vuelta a su capítulo",
+    body: "Cuando fallas un reto de circuito o un ejercicio de corregir el circuito, ahora ves el estado que produjo tu circuito junto al objetivo, en barras y como línea de estado. En Prerrequisitos y Fundamentos el primer fallo da una pista sobre qué mirar, y los pasos completos esperan a un segundo fallo o a \"Mostrar el siguiente paso\". En Repasar, los pasos completos cuentan como mirar la respuesta, así que la tarjeta vuelve mañana. En Repasar, una sesión con una tarjeta olvidada ahora termina con \"Sesión terminada, 1 por repasar\". La tarjeta enlaza al capítulo del que salió si la viste en una lección después de este cambio, y al final se añade una copia para intentarla de nuevo, con la tarjeta que respondiste plegada encima. Intentarla de nuevo no cambia cuándo vuelve la tarjeta.",
+  },
   "2026-12-20-readable-errors-named-sections": {
     title: "Errores de Python que se pueden leer, explicaciones tras cada predicción y lecciones llamadas por su nombre",
     body: "Un error de Python en una lección empieza ahora con tu propia línea y el error, como en \"Línea 2: NameError\", con el traceback completo a un clic debajo. Si escribes el nombre de una puerta de Qiskit, como cx, el error da el nombre que usa Braket. Después de fijar una predicción siempre ves la explicación, y una predicción con cuatro opciones o menos pregunta si estás seguro o adivinando. Un acierto que marcaste como suposición sigue con intervalos de repaso más cortos que uno del que estabas seguro. Las lecciones se refieren ahora unas a otras por su nombre, con un enlace, donde antes usaban números de carpeta que no coincidían con la barra lateral, y la barra lateral muestra cada título completo. En un teléfono, la tabla de CNOT en Fundamentos son cuatro filas cortas, y una ecuación ancha se puede desplazar con el teclado.",

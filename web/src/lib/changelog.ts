@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-miss-feedback",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "A missed circuit shows what it made, and a forgotten card leads back to its chapter",
+    body: "When a circuit challenge or a fix-the-circuit exercise misses, you now see the state your circuit made beside the target, as bars and as a state line. In Prerequisites and Foundations the first miss gives a pointer to what to look at, and the full steps wait for a second miss or for \"Show the next step\". In Review, the full steps count as looking at the answer, so the card comes back tomorrow. In Review, a session with a forgotten card now ends with \"Session done, 1 to revisit\". The card links back to the chapter it came from when you met it in a lesson after this change, and a copy to try again is added at the end, with the card you answered folded away above it. Trying again does not change when the card comes back.",
+    href: "/review",
+  },
+  {
     id: "2026-12-20-readable-errors-named-sections",
     shipped: "2026-12-20",
     kind: "improved",

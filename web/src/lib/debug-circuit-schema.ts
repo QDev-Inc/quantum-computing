@@ -8,6 +8,8 @@
 // is no auto-hash fallback, because hashing the prompt would silently mint a
 // new FSRS card whenever the prompt copy is edited.
 
+import { parseHints } from "./challenge-schema";
+
 export interface DebugCircuitSpec {
   id: string;
   prompt: string;
@@ -16,6 +18,8 @@ export interface DebugCircuitSpec {
   target: { program: string };
   allowedGates?: string[];
   hint?: string;
+  /** [nudge, recipe], as on a challenge (see challenge-schema's parseHints). */
+  hints?: string[];
 }
 
 export interface ParsedDebugCircuit {
@@ -49,6 +53,9 @@ export function parseDebugCircuit(source: string): ParsedDebugCircuit {
     ? (data.allowedGates as unknown[]).filter((g): g is string => typeof g === "string")
     : undefined;
 
+  const hints = parseHints(data, "debug");
+  if (hints.error) return { error: hints.error };
+
   const spec: DebugCircuitSpec = {
     id: data.id,
     prompt: data.prompt,
@@ -56,7 +63,8 @@ export function parseDebugCircuit(source: string): ParsedDebugCircuit {
     broken: { program: broken.program },
     target: { program: target.program },
     allowedGates,
-    hint: typeof data.hint === "string" ? data.hint : undefined,
+    hint: hints.hint,
+    hints: hints.hints,
   };
   return { spec };
 }

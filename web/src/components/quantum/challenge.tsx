@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { parseChallenge } from "@/lib/challenge-schema";
+import { hintTiers, parseChallenge } from "@/lib/challenge-schema";
 import { gradeTs, type GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
-import { wasPeeked } from "@/lib/review-peek";
+import { useCardLocation } from "@/lib/chapter-location";
+import { markPeeked, wasPeeked } from "@/lib/review-peek";
 import { challengeCardId, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
@@ -18,7 +19,10 @@ import {
   DslSyntaxNote,
   ErrorCard,
   EyebrowLabel,
+  NextStep,
   ScheduleNote,
+  ShowNextStep,
+  StateCompare,
   VERDICT_LABEL,
   VERDICT_STYLES,
   VerdictBadge,
@@ -56,6 +60,8 @@ export function Challenge({
   persist?: boolean;
 }) {
   const { t } = useLocale();
+  // The chapter this card sits in, recorded with its content (never on /review).
+  const locate = useCardLocation(surface);
   const parsed = useMemo(() => parseChallenge(source), [source]);
   const spec = parsed.spec;
 
@@ -80,6 +86,14 @@ export function Challenge({
 
   const cardId = challengeCardId(spec?.id ?? "invalid");
   const wrongAttempts = useRef(0);
+  // Misses since the last solve, as state: it decides which hint tier shows.
+  // (wrongAttempts is the same count as a ref, read at grading time.)
+  const [misses, setMisses] = useState(0);
+  // "Show the next step" was pressed: the recipe shows before the second miss.
+  const [recipeAsked, setRecipeAsked] = useState(false);
+  // The recipe was asked for since the last Check: it takes focus as it
+  // appears, because the button that asked leaves the page.
+  const [recipeFocus, setRecipeFocus] = useState(false);
   const [scheduled, setScheduled] = useState<number | null>(null);
   // Whether that grade was made after the answer was shown (see review-peek).
   const [gradedAssisted, setGradedAssisted] = useState(false);
@@ -98,9 +112,10 @@ export function Challenge({
         answer: challengeReviewAnswer(spec.target.program),
         kind: "challenge",
         source,
+        ...locate(),
       });
     }
-  }, [spec, cardId, source, persist]);
+  }, [spec, cardId, source, persist, locate]);
 
   if (!spec) {
     return <ErrorCard label="challenge" message={parsed.error} className="my-8" />;
@@ -108,6 +123,7 @@ export function Challenge({
 
   const apply = (r: GradeResult) => {
     setResult(r);
+    setRecipeFocus(false);
     if (r.status !== "solved") {
       // Retire the previous solve's banners. Both render on a bare non-null
       // check, so without this a follow-up miss printed "Not quite …" directly
@@ -123,6 +139,7 @@ export function Challenge({
       // disallowed gate, or an empty editor) is a malformed attempt, not a
       // wrong answer.
       wrongAttempts.current += 1;
+      setMisses((m) => m + 1);
     } else if (r.status === "solved") {
       if (persist) {
         // Read before grading: grading moves the due window the mark belongs to.
@@ -140,6 +157,8 @@ export function Challenge({
         }
       }
       wrongAttempts.current = 0;
+      setMisses(0);
+      setRecipeAsked(false);
     }
   };
 
@@ -172,6 +191,13 @@ export function Challenge({
   };
 
   const showSolved = (surface !== "review" && solved) || result?.status === "solved";
+
+  // Two tiers: the nudge is the miss's own message, and the recipe follows on
+  // the second miss or on request. A fence with one hint has no second tier.
+  const tiers = hintTiers(spec);
+  const missed = result?.status === "wrong";
+  const hasSecondTier = missed && tiers.nudge !== undefined && tiers.recipe !== undefined;
+  const recipeShown = hasSecondTier && (misses >= 2 || recipeAsked);
 
   // Only describe what is actually rendered — a dangling aria-describedby id is
   // ignored by some AT and reads as an empty description in others.
@@ -295,6 +321,16 @@ export function Challenge({
                 // plain prose they ran together into one paragraph.
                 <span className="whitespace-pre-wrap">{result.message}</span>
               )}
+              {recipeShown && (
+                <NextStep
+                  takeFocus={recipeFocus}
+                  // On /review the recipe is a shown answer, like "Stuck? Show
+                  // a correct answer": the solve after it is graded "again".
+                  onShow={surface === "review" && persist ? () => markPeeked(cardId) : undefined}
+                >
+                  {tiers.recipe}
+                </NextStep>
+              )}
             </div>
           )}
 
@@ -318,6 +354,15 @@ export function Challenge({
         {/* A sibling of the status region, not a child: opening it must not
             be announced as a change to the verdict (see PythonTraceback). */}
         {result?.python && <PythonTraceback info={result.python} className="mt-2 px-3.5" />}
+        {hasSecondTier && !recipeShown && (
+          <ShowNextStep
+            onClick={() => {
+              setRecipeAsked(true);
+              setRecipeFocus(true);
+            }}
+          />
+        )}
+        {missed && result.states && <StateCompare {...result.states} />}
       </div>
     </div>
   );

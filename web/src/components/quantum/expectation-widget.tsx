@@ -12,6 +12,7 @@ import {
 } from "@/lib/expectation-grade";
 import { asksConfidence, cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
 import { gradeCardIfDue, getCardState, setCardContent } from "@/lib/review-store";
+import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { usePersistentSolved } from "./use-persistent-solved";
@@ -97,6 +98,9 @@ export function ExpectationWidget({
     if (committed) outcomeRef.current?.focus();
   }, [committed]);
 
+  // The chapter this card sits in, recorded with its content (never on /review).
+  const locate = useCardLocation(surface);
+
   // Cache content — including the raw fence source — so /review can re-mount
   // this Rep as a LIVE re-attempt (fresh mount = fresh commit).
   useEffect(() => {
@@ -106,9 +110,10 @@ export function ExpectationWidget({
         answer: expectationReviewAnswer(spec, truth),
         kind: "expect",
         source,
+        ...locate(),
       });
     }
-  }, [spec, truth, cardId, source]);
+  }, [spec, truth, cardId, source, locate]);
 
   if (!spec) return <ErrorCard label="expectation" message={parsed.error} />;
   if (!truth) return <ErrorCard label="expectation" message={truthResult.error} />;

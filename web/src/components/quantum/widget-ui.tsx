@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
-import { basisLabel, type Complex } from "./math";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { basisLabel, cAbs2, type Complex } from "./math";
 import type { ParsedGate } from "./qsim-dsl";
-import { diracString, toPythonState } from "./state-readout";
+import { closerLook, diracString, statesReadAlike, toPythonState } from "./state-readout";
 import { formatFixed, formatPercent } from "./format";
 import {
   cardShell,
@@ -242,6 +242,141 @@ export function StateReadout({ state, n }: { state: Complex[]; n: number }) {
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * What a missed qchallenge or qdebug shows under its verdict: the state the
+ * learner's circuit made beside the state it was graded against. A miss used
+ * to return words only, so "H 0 / CNOT 1 0" and "X 0 / CNOT 0 1" read the same
+ * and the learner never saw what their own gates had done.
+ *
+ * The two panels differ by FORM, as every state here does: the learner's is
+ * the dashed outline a wrong pick wears, the target's the solid one.
+ *
+ * Mount it OUTSIDE the outcome live region: StateReadout's copy buttons each
+ * carry their own role="status", and a nested live region is not reliably
+ * announced.
+ */
+export function StateCompare({
+  learner,
+  target,
+  n,
+}: {
+  learner: Complex[];
+  target: Complex[];
+  n: number;
+}) {
+  const { t } = useLocale();
+  const uid = useId();
+  const panel = "min-w-0 rounded-control border px-3 py-3";
+  // Grading is finer than the figures: a near-miss angle can be wrong and
+  // still print two identical panels. Say so, and show where they part.
+  const alike = statesReadAlike(learner, target, n);
+  const closer = alike ? closerLook(learner, target, n) : null;
+  return (
+    <div
+      role="group"
+      aria-label={t("reps.compareLabel")}
+      data-state-compare
+      className="mt-3 grid gap-3 sm:grid-cols-2"
+    >
+      {/* Each panel is a named group, so its two copy buttons (which carry the
+          same names in both panels) are heard as this state's. */}
+      <div
+        role="group"
+        aria-labelledby={`${uid}-learner`}
+        data-state="learner"
+        className={`${panel} border-dashed border-(--border-strong)`}
+      >
+        <EyebrowLabel strong className="mb-2 block">
+          <span id={`${uid}-learner`}>{t("reps.yourCircuit")}</span>
+        </EyebrowLabel>
+        <ProbBars probs={learner.map(cAbs2)} n={n} />
+        <StateReadout state={learner} n={n} />
+      </div>
+      <div
+        role="group"
+        aria-labelledby={`${uid}-target`}
+        data-state="target"
+        className={`${panel} border-(--border-accent)`}
+      >
+        <EyebrowLabel strong className="mb-2 block">
+          <span id={`${uid}-target`}>{t("reps.targetState")}</span>
+        </EyebrowLabel>
+        <ProbBars probs={target.map(cAbs2)} n={n} />
+        <StateReadout state={target} n={n} />
+      </div>
+      {alike && (
+        <p data-compare-close className="text-sm text-(--text-secondary) sm:col-span-2">
+          <EyebrowLabel strong className="mb-1 block">
+            {t("reps.compareCloseLabel")}
+          </EyebrowLabel>
+          {t("reps.compareClose")}
+          {closer && (
+            <>
+              {" "}
+              <span className="font-mono text-(--ink)">
+                {t("reps.compareCloser", closer)}
+              </span>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The second hint tier, inside the verdict panel. The first tier (the nudge)
+ * is the panel's own message; this is the recipe under it, headed by its
+ * label so the two never read as one paragraph.
+ */
+export function NextStep({
+  children,
+  takeFocus = false,
+  onShow,
+}: {
+  children: ReactNode;
+  /**
+   * true when the learner asked for it with "Show the next step". That button
+   * leaves the page as this appears, and focus must not fall to <body> with
+   * it, so focus moves here. A recipe shown by a second miss leaves focus on
+   * Check, where it was. Read once, as this mounts.
+   */
+  takeFocus?: boolean;
+  /** Called once as the recipe appears (on /review it counts as a shown answer). */
+  onShow?: () => void;
+}) {
+  const { t } = useLocale();
+  const ref = useRef<HTMLDivElement>(null);
+  const first = useRef({ takeFocus, onShow });
+  useEffect(() => {
+    first.current.onShow?.();
+    if (first.current.takeFocus) ref.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      data-hint-recipe
+      className="mt-3 border-t border-(--bd) pt-3 focus-ring"
+    >
+      <EyebrowLabel strong className="mb-1 block">
+        {t("reps.nextStep")}
+      </EyebrowLabel>
+      {children}
+    </div>
+  );
+}
+
+/** Asks for the recipe before the second miss would show it. */
+export function ShowNextStep({ onClick }: { onClick: () => void }) {
+  const { t } = useLocale();
+  return (
+    <button type="button" onClick={onClick} className="mt-2 text-action text-sm focus-ring">
+      {t("reps.showNextStep")}
+    </button>
   );
 }
 

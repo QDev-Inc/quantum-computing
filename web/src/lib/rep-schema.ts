@@ -61,11 +61,11 @@ export const FENCE_TOKENS: Record<RepKind, string> = {
  * gates and cannot drift.
  */
 export const ALLOWED_KEYS: Record<RepKind, readonly string[]> = {
-  challenge: ["kind", "id", "prompt", "qubits", "target", "starter", "allowedGates", "hint", "tier"],
+  challenge: ["kind", "id", "prompt", "qubits", "target", "starter", "allowedGates", "hint", "hints", "tier"],
   predict: ["kind", "id", "prompt", "program", "mode", "hint"],
   blochtarget: ["kind", "id", "prompt", "target", "toleranceDeg", "blind", "hint"],
   costestimate: ["kind", "id", "prompt", "provider", "shots", "tasks", "hint"],
-  debug: ["kind", "id", "prompt", "qubits", "broken", "target", "allowedGates", "hint"],
+  debug: ["kind", "id", "prompt", "qubits", "broken", "target", "allowedGates", "hint", "hints"],
   expect: ["kind", "id", "prompt", "program", "observable", "qubits", "hint"],
 };
 

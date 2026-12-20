@@ -134,6 +134,9 @@ export function Quiz({ source }: { source: string }) {
       setCardContent(quizCardId(item.id), {
         prompt: item.q,
         answer: item.a,
+        // No lesson location: a quiz sits in the end-of-lesson question list,
+        // so "Re-read" would lead back to the same question and not to the
+        // chapter that teaches it.
       });
     }
   }, [quiz]);

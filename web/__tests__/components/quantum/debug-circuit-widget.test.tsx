@@ -214,3 +214,116 @@ describe("DebugCircuitWidget", () => {
     expect(screen.queryByText("Fixed")).not.toBeInTheDocument();
   });
 });
+
+const tiered = JSON.stringify({
+  id: "t-debug-tiers",
+  prompt: "The Bell prep below never entangles the qubits. Fix it.",
+  qubits: 2,
+  broken: { program: "H 0\nCNOT 1 0" },
+  target: { program: "H 0\nCNOT 0 1" },
+  allowedGates: ["H", "X", "CNOT"],
+  hints: ["Which qubit does the second gate read?", "Swap the CNOT's qubits: CNOT 0 1."],
+});
+
+describe("DebugCircuitWidget: what a miss shows", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  const check = (code?: string) => {
+    if (code !== undefined) fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+  };
+  const compare = () => document.querySelector("[data-state-compare]");
+
+  it("a Check of the unchanged bug shows its state beside the target and spends no hint", () => {
+    render(<DebugCircuitWidget source={tiered} />);
+    check();
+    expect(screen.getByText(/haven't changed the bug yet/i)).toBeInTheDocument();
+    expect(compare()!.querySelector('[data-state="learner"]')).toHaveTextContent("0.71|00⟩ + 0.71|10⟩");
+    expect(compare()!.querySelector('[data-state="target"]')).toHaveTextContent("0.71|00⟩ + 0.71|11⟩");
+    expect(screen.queryByText(/second gate read/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show the next step" })).not.toBeInTheDocument();
+  });
+
+  it("gives the nudge on the first changed miss and the recipe on the second", () => {
+    render(<DebugCircuitWidget source={tiered} />);
+    check(); // unchanged: not counted
+    check("X 0\nCNOT 0 1");
+    expect(screen.getByText(/second gate read/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Swap the CNOT's qubits/)).not.toBeInTheDocument();
+    check("X 1\nCNOT 0 1");
+    expect(screen.getByText(/Swap the CNOT's qubits/)).toBeInTheDocument();
+  });
+
+  it('"Show the next step" gives the recipe after one miss, and Reset clears the comparison', () => {
+    render(<DebugCircuitWidget source={tiered} />);
+    check("X 0\nCNOT 0 1");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    expect(screen.getByText(/Swap the CNOT's qubits/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
+    expect(compare()).toBeNull();
+  });
+
+  it("a single hint still shows on the first changed miss", () => {
+    render(<DebugCircuitWidget source={bell} />);
+    check("X 0\nCNOT 0 1");
+    expect(screen.getByText(/which end of the cnot/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show the next step" })).not.toBeInTheDocument();
+  });
+
+  it('"Show the next step" moves focus to the recipe, never to <body>', () => {
+    render(<DebugCircuitWidget source={tiered} />);
+    check("X 0\nCNOT 0 1");
+    const ask = screen.getByRole("button", { name: "Show the next step" });
+    ask.focus();
+    fireEvent.click(ask);
+    expect(document.activeElement).toBe(document.querySelector("[data-hint-recipe]"));
+  });
+});
+
+describe("DebugCircuitWidget: the recipe on /review is a shown answer", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  const check = (code: string) => {
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+  };
+  const stored = () => JSON.parse(localStorage.getItem("qc:card:debug:t-debug-tiers")!);
+
+  it("a fix after asking for the recipe is graded 'again' and says why", () => {
+    render(<DebugCircuitWidget source={tiered} surface="review" />);
+    check("X 0\nCNOT 0 1");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("so is a fix after the second changed miss showed it", () => {
+    render(<DebugCircuitWidget source={tiered} surface="review" />);
+    check("X 0\nCNOT 0 1");
+    check("X 1\nCNOT 0 1");
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ reps: 0, lapses: 1 });
+  });
+
+  it("a fix after the nudge alone is not", () => {
+    render(<DebugCircuitWidget source={tiered} surface="review" />);
+    check("X 0\nCNOT 0 1");
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ lapses: 0 });
+  });
+
+  it("in a lesson the recipe is teaching: the fix after it is not a lapse", () => {
+    render(<DebugCircuitWidget source={tiered} />);
+    check("X 0\nCNOT 0 1");
+    fireEvent.click(screen.getByRole("button", { name: "Show the next step" }));
+    check("H 0\nCNOT 0 1");
+    expect(stored()).toMatchObject({ lapses: 0 });
+  });
+});

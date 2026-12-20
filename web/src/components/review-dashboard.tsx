@@ -1,11 +1,20 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore, type ComponentType } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import {
   dueCardIds,
   getAllCardIds,
   getCardContent,
+  getCardState,
+  lessonHref,
   subscribe,
   kindLabel as labelForKind,
   type CardKind,
@@ -14,7 +23,7 @@ import { markPeeked } from "@/lib/review-peek";
 import { ReviewCard } from "@/components/quantum/review-card";
 // The lean primitives module, not ./widget-ui — this route's own chunk has no
 // use for the math kernel, the Dirac readout or CopyButton.
-import { CheckIcon, VerdictBadge } from "@/components/quantum/error-card";
+import { CheckIcon, REVEAL_PANEL, VerdictBadge } from "@/components/quantum/error-card";
 import { useLocale } from "@/i18n";
 
 /**
@@ -39,6 +48,14 @@ import { useLocale } from "@/i18n";
  * again while still mounted (a tab left open past the UTC day boundary), its
  * generation bumps and the changed key remounts the widget fresh, so the new
  * due window gets a genuine re-attempt instead of a spent, locked widget.
+ *
+ * A card that LAPSED in this session (graded "again": a recall rated Again, a
+ * missed prediction, a solve after looking at the answer) is counted apart.
+ * The banner then says how many are left to revisit, on a dashed rule and
+ * without a check; the card links back to the chapter it came from where one
+ * was recorded; and a practice copy of it is appended to the end of the
+ * session. That copy is the same widget on a card that is no longer due, so
+ * its grade is a no-op (gradeCardIfDue): it cannot change the schedule.
  *
  * The snapshot is a single string ("dueIds|total") so it is a stable value-equal
  * value for React's snapshot check — returning an object would churn identity.
@@ -102,6 +119,25 @@ interface RosterEntry {
   id: string;
   /** Bumps when the card RE-enters the due list while rostered — the changed key remounts the widget fresh. */
   gen: number;
+  /**
+   * The card's lifetime lapse count when it joined the roster (or came due
+   * again). A higher count once it is no longer due means this session's
+   * grade was a lapse.
+   */
+  lapses: number;
+}
+
+const lapsesOf = (id: string): number => getCardState(id)?.lapses ?? 0;
+
+/** A hollow square: the mark of something not yet done (an unread chapter, a practice copy). */
+function HollowSquare() {
+  return (
+    <span
+      aria-hidden="true"
+      data-practice-mark
+      className="inline-block size-2 shrink-0 border border-(--text-primary) bg-transparent"
+    />
+  );
 }
 
 interface RosterState {
@@ -133,16 +169,32 @@ export function ReviewDashboard() {
   // pattern (not an effect) so a just-graded card never flashes out before
   // paint. Runs once per snapshot change; `entries` renders this same pass.
   const [roster, setRoster] = useState<RosterState>({ key: "|0", entries: [] });
+  // Forgotten cards whose answered original the learner has opened again
+  // (see `collapsed` below).
+  const [reopened, setReopened] = useState<ReadonlySet<string>>(new Set());
+  // An original folds away as the session ends, which can be the moment its
+  // own button was pressed. Focus must not fall to <body> with it: it moves to
+  // the control that opens the card again, in the same list item.
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    const folded = active?.closest?.("[data-answered-body][hidden]");
+    if (!folded) return;
+    folded.parentElement?.querySelector<HTMLElement>("[data-answered-toggle]")?.focus();
+  });
   let entries = roster.entries;
   if (roster.key !== snap) {
     const dueSet = new Set(dueIds);
     const prevDueSet = new Set(parseSnapshot(roster.key).dueIds);
     // A rostered card re-entering the due list gets a new generation (fresh mount).
     entries = roster.entries.map((e) =>
-      dueSet.has(e.id) && !prevDueSet.has(e.id) ? { id: e.id, gen: e.gen + 1 } : e,
+      dueSet.has(e.id) && !prevDueSet.has(e.id)
+        ? { id: e.id, gen: e.gen + 1, lapses: lapsesOf(e.id) }
+        : e,
     );
     const known = new Set(entries.map((e) => e.id));
-    const fresh = dueIds.filter((id) => !known.has(id)).map((id) => ({ id, gen: 0 }));
+    const fresh = dueIds
+      .filter((id) => !known.has(id))
+      .map((id) => ({ id, gen: 0, lapses: lapsesOf(id) }));
     if (fresh.length > 0) entries = [...entries, ...fresh];
     setRoster({ key: snap, entries });
   }
@@ -155,11 +207,27 @@ export function ReviewDashboard() {
   // and a roster of only such cards drew a blank page under a "3 due now"
   // header with no empty state at all, because that state gated on
   // entries.length. Dropping them here restores the honest "Nothing due" copy.
-  const items = entries.flatMap(({ id, gen }) => {
+  const items = entries.flatMap(({ id, gen, lapses }) => {
     const content = getCardContent(id);
-    return content ? [{ id, gen, content }] : [];
+    if (!content) return [];
+    // Lapsed in this session: graded (no longer due) and its lapse count rose.
+    const lapsed = !dueSet.has(id) && lapsesOf(id) > lapses;
+    return [{ id, gen, content, lapsed }];
   });
   const sessionComplete = items.length > 0 && dueIds.length === 0;
+  const lapsedItems = items.filter((item) => item.lapsed);
+
+  /** The card as /review mounts it: its live widget, or the recall card. */
+  const renderCard = (id: string, content: (typeof items)[number]["content"]) => {
+    // A corrupt/unknown stored kind falls back to the recall card — see
+    // liveWidgetFor for why the membership test is own-property only.
+    const Live = content.source ? liveWidgetFor(content.kind) : undefined;
+    return Live ? (
+      <Live source={content.source!} surface="review" />
+    ) : (
+      <ReviewCard source={JSON.stringify({ id, prompt: content.prompt, answer: content.answer })} />
+    );
+  };
 
   return (
     <div className="max-w-3xl px-5 md:px-8 py-16">
@@ -190,20 +258,35 @@ export function ReviewDashboard() {
         </div>
       </div>
 
-      {sessionComplete && (
-        <div
-          role="status"
-          className="mb-8 rounded-card border border-accent/30 bg-accent/5 px-4 py-3"
-        >
-          <p className="inline-flex items-center gap-2 text-sm font-medium text-accent-dark">
-            <CheckIcon size="h-3 w-3" />
-            {t("review.sessionCompleteTitle")}
-          </p>
-          <p className="mt-1 text-xs text-caption">
-            {t("review.sessionCompleteSub")}
-          </p>
-        </div>
-      )}
+      {sessionComplete &&
+        (lapsedItems.length > 0 ? (
+          // Something was forgotten: no check, and the dashed rule a miss
+          // wears everywhere else. The count is the cards to come back to.
+          <div
+            role="status"
+            data-session="revisit"
+            className={`mb-8 rounded-control px-4 py-3 ${REVEAL_PANEL.warm}`}
+          >
+            <p className="text-sm font-medium text-(--text-primary)">
+              {t("review.sessionRevisitTitle", { count: lapsedItems.length }, lapsedItems.length)}
+            </p>
+            <p className="mt-1 text-xs text-caption">{t("review.sessionRevisitSub")}</p>
+          </div>
+        ) : (
+          <div
+            role="status"
+            data-session="complete"
+            className="mb-8 rounded-card border border-accent/30 bg-accent/5 px-4 py-3"
+          >
+            <p className="inline-flex items-center gap-2 text-sm font-medium text-accent-dark">
+              <CheckIcon size="h-3 w-3" />
+              {t("review.sessionCompleteTitle")}
+            </p>
+            <p className="mt-1 text-xs text-caption">
+              {t("review.sessionCompleteSub")}
+            </p>
+          </div>
+        ))}
 
       {items.length === 0 ? (
         <div className="rounded-card glass px-6 py-12 text-center">
@@ -218,15 +301,22 @@ export function ReviewDashboard() {
         </div>
       ) : (
         <ul role="list" className="m-0 list-none p-0">
-          {items.map(({ id, gen, content }, i) => {
-            // A corrupt/unknown stored kind falls back to the recall card — see
-            // liveWidgetFor for why the membership test is own-property only.
+          {items.map(({ id, gen, content, lapsed }, i) => {
             const Live = content.source ? liveWidgetFor(content.kind) : undefined;
             const kindName = Live
               ? labelForKind(content.kind as CardKind, t)
               : t("review.recallKind");
             const done = !dueSet.has(id);
             const entryKey = `${id}:${gen}`;
+            // Once the practice copies are on the page, a forgotten card's
+            // original folds to its header, chip and Re-read link. It still
+            // shows the answer (a revealed prediction, a solved circuit), and
+            // a copy answered by reading the card above it would report a
+            // recall that did not happen. It stays mounted, so opening it
+            // again shows the card exactly as it was left.
+            const foldable = sessionComplete && lapsed;
+            const collapsed = foldable && !reopened.has(id);
+            const bodyId = `answered-${i}`;
             return (
               <li key={entryKey} className="mt-10 first:mt-0">
                 <span className="sr-only">
@@ -234,7 +324,11 @@ export function ReviewDashboard() {
                     i: i + 1,
                     n: items.length,
                     kind: kindName,
-                    done: done ? t("review.itemReviewedSuffix") : "",
+                    done: lapsed
+                      ? t("review.itemRevisitSuffix")
+                      : done
+                        ? t("review.itemReviewedSuffix")
+                        : "",
                   })}
                 </span>
                 <div
@@ -244,7 +338,12 @@ export function ReviewDashboard() {
                   <span className="text-caption tabular-nums">
                     {i + 1} / {items.length} · {kindName}
                   </span>
-                  {done ? (
+                  {lapsed ? (
+                    // Graded, and forgotten: the dashed chip a miss wears, no check.
+                    <VerdictBadge tone="warm" size="xs">
+                      {t("review.revisitLabel")}
+                    </VerdictBadge>
+                  ) : done ? (
                     <VerdictBadge tone="accent" size="xs">
                       {t("review.reviewedLabel")}
                     </VerdictBadge>
@@ -264,15 +363,44 @@ export function ReviewDashboard() {
                     floor in both themes (and invisibly to the class-scanning
                     contrast guards). The "Reviewed" badge above already carries
                     the done-ness signal unambiguously. */}
-                <div className="[&>*]:my-0">
-                  {Live ? (
-                    <Live source={content.source!} surface="review" />
-                  ) : (
-                    <ReviewCard
-                      source={JSON.stringify({ id, prompt: content.prompt, answer: content.answer })}
-                    />
-                  )}
+                {foldable && (
+                  <button
+                    type="button"
+                    data-answered-toggle
+                    aria-expanded={!collapsed}
+                    aria-controls={bodyId}
+                    onClick={() =>
+                      setReopened((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(id)) next.delete(id);
+                        else next.add(id);
+                        return next;
+                      })
+                    }
+                    className="mb-2 rounded-control px-1 py-1 text-sm text-action focus-ring"
+                  >
+                    {collapsed ? t("review.showAnswered") : t("review.hideAnswered")}
+                  </button>
+                )}
+                <div id={bodyId} data-answered-body hidden={collapsed} className="[&>*]:my-0">
+                  {renderCard(id, content)}
                 </div>
+                {/* A forgotten card points back to the chapter that taught it,
+                    where one was recorded (content cached before locations
+                    existed has none). The href is checked: it is stored data. */}
+                {lapsed && lessonHref(content.href) && (
+                  <p className="mt-2 px-1 text-sm">
+                    <Link
+                      href={lessonHref(content.href)!}
+                      data-reread
+                      className="text-action focus-ring"
+                    >
+                      {content.chapter
+                        ? t("review.reread", { chapter: content.chapter })
+                        : t("review.rereadLesson")}
+                    </Link>
+                  </p>
+                )}
                 {/* Failure remediation for live re-attempts: the recall answer is
                     already cached — a stuck learner should not be dead-ended.
                     Opening it marks the card for this due window (review-peek):
@@ -299,6 +427,19 @@ export function ReviewDashboard() {
               </li>
             );
           })}
+          {/* Practice copies, once every due card is reviewed. Each is the
+              same card mounted again under a new key. Its card is not due,
+              so nothing it grades reaches the schedule. */}
+          {sessionComplete &&
+            lapsedItems.map(({ id, gen, content }) => (
+              <li key={`${id}:${gen}:practice`} data-practice={id} className="mt-10">
+                <p className="eyebrow eyebrow-mut mb-2 flex items-center gap-2">
+                  <HollowSquare />
+                  <span className="text-caption">{t("review.tryAgain")}</span>
+                </p>
+                <div className="[&>*]:my-0">{renderCard(id, content)}</div>
+              </li>
+            ))}
         </ul>
       )}
     </div>

@@ -166,6 +166,55 @@ describe("mergeSnapshots", () => {
     ).toBe(live);
   });
 
+  describe("a card's lesson location survives the merge", () => {
+    const key = "qc:card-content:x";
+    const where = { href: "/learn/01-foundations#entanglement", chapter: "Entanglement" };
+    const both = (a: string, b: string) => [
+      mergeSnapshots({ [key]: a }, { [key]: b })[key],
+      mergeSnapshots({ [key]: b }, { [key]: a })[key],
+    ];
+
+    it("a located live copy merged with an unlocated one keeps the location, either way round", () => {
+      const bare = { prompt: "p", answer: "a", kind: "challenge", source: "{}" };
+      const [ab, ba] = both(JSON.stringify({ ...bare, ...where }), JSON.stringify(bare));
+      expect(ab).toBe(ba);
+      expect(JSON.parse(ab)).toEqual({ ...bare, ...where });
+    });
+
+    it("so does a recall card, which has no kind or source", () => {
+      const bare = { prompt: "p", answer: "a" };
+      const [ab, ba] = both(JSON.stringify({ ...bare, ...where }), JSON.stringify(bare));
+      expect(ab).toBe(ba);
+      expect(JSON.parse(ab)).toEqual({ ...bare, ...where });
+    });
+
+    it("a live copy with no location takes it from a located copy that cannot re-mount", () => {
+      const live = { prompt: "p", answer: "a", kind: "challenge", source: "{}" };
+      const [ab, ba] = both(JSON.stringify(live), JSON.stringify({ prompt: "p", answer: "a", ...where }));
+      expect(ab).toBe(ba);
+      expect(JSON.parse(ab)).toEqual({ ...live, ...where });
+    });
+
+    it("does not carry an address that is not a lesson path", () => {
+      const bare = { prompt: "p", answer: "a" };
+      const [ab, ba] = both(
+        JSON.stringify({ ...bare, href: "/learn/x/../../pricing", chapter: "Pricing" }),
+        JSON.stringify({ ...bare, href: "https://example.com/learn/x" }),
+      );
+      expect(ab).toBe(ba);
+      // Whichever copy wins, /review will not link from it, and nothing valid was invented.
+      expect(JSON.parse(ab).href).not.toMatch(/^\/learn\/[^.]*$/);
+    });
+
+    it("merging the result again with either device's copy changes nothing", () => {
+      const bare = JSON.stringify({ prompt: "p", answer: "a" });
+      const located = JSON.stringify({ prompt: "p", answer: "a", ...where });
+      const merged = mergeSnapshots({ [key]: located }, { [key]: bare })[key];
+      expect(mergeSnapshots({ [key]: merged }, { [key]: bare })[key]).toBe(merged);
+      expect(mergeSnapshots({ [key]: merged }, { [key]: located })[key]).toBe(merged);
+    });
+  });
+
   it("resolves unknown-family differences symmetrically (lexicographic)", () => {
     expect(mergeSnapshots({ "qc:future:x": "a" }, { "qc:future:x": "b" })["qc:future:x"]).toBe("b");
     expect(mergeSnapshots({ "qc:future:x": "b" }, { "qc:future:x": "a" })["qc:future:x"]).toBe("b");

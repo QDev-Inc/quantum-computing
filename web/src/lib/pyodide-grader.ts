@@ -39,7 +39,7 @@ import {
   PythonRuntimeError,
   type Pyodide,
 } from "./pyodide-runtime";
-import type { ChallengeSpec } from "./challenge-schema";
+import { firstHint, type ChallengeSpec } from "./challenge-schema";
 import { resolveTarget, type GradeResult } from "./challenge-grade";
 import { parsePythonError } from "./python-error";
 
@@ -212,6 +212,12 @@ export async function gradePy(
   }
   return {
     status: "wrong",
-    message: spec.hint ?? "Your code ran, but its state doesn't match the target yet.",
+    message: firstHint(spec) ?? "Your code ran, but its state doesn't match the target yet.",
+    // Only when both vectors have one width: a circuit on fewer qubits than
+    // the target cannot be drawn against it row for row.
+    states:
+      learnerState.length === targetState.length
+        ? { learner: learnerState, target: targetState, n: resolved.n }
+        : undefined,
   };
 }

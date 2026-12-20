@@ -36,29 +36,41 @@ interface Case {
   wrong: string;
   /** A distinctive substring of the Rep's hint (shown on a wrong verdict). */
   wrongText: string;
+  /**
+   * Whether `wrong` runs on as many qubits as the target. Only then can the
+   * miss draw the learner's state beside the target, row for row.
+   */
+  sameWidth: boolean;
 }
 
 const CASES: Record<(typeof PY_REP_E2E_IDS)[number], Case> = {
   "found-ghz-py-1": {
     solution: `${IMPORT}circuit = Circuit().h(0).cnot(0, 1).cnot(1, 2)`,
     wrong: `${IMPORT}circuit = Circuit().h(0).cnot(0, 1)`,
-    wrongText: "chain the entanglement down the line",
+    // This Rep has two hint tiers. A first miss shows the nudge; the recipe
+    // ("chain the entanglement down the line") waits for a second miss.
+    wrongText: "all three qubits must agree",
+    // Two qubits against a three-qubit target.
+    sameWidth: false,
   },
   "algo-oracle-input-py-1": {
     solution: `${IMPORT}circuit = Circuit().h(0).x(1).h(1)`,
     wrong: `${IMPORT}circuit = Circuit().h(0).h(1)`,
     wrongText: "the minus sign the oracle kicks its answer onto",
+    sameWidth: true,
   },
   "qml-angle-encode-py-1": {
     solution: `${IMPORT}circuit = Circuit().ry(0, 0.6).ry(1, 0.9)`,
     // Features swapped between the qubits — a valid 2-qubit state, but not x.
     wrong: `${IMPORT}circuit = Circuit().ry(0, 0.9).ry(1, 0.6)`,
     wrongText: "one RY per qubit",
+    sameWidth: true,
   },
   "chem-hf-ref-py-1": {
     solution: `${IMPORT}circuit = Circuit().x(0).x(1)`,
     wrong: `${IMPORT}circuit = Circuit().h(0).x(1)`,
     wrongText: "single occupation state",
+    sameWidth: true,
   },
 };
 
@@ -79,7 +91,7 @@ test("every shipped tier:py Rep grades solve/wrong for real, one boot, fully sam
   await page.goto(FIXTURE_PY_REPS);
 
   for (const id of PY_REP_E2E_IDS) {
-    const { solution, wrong, wrongText } = CASES[id];
+    const { solution, wrong, wrongText, sameWidth } = CASES[id];
     const scope = page.locator(`[data-testid="py-rep-${id}"]`);
     // The py-tier caption proves this Rep parsed as tier:"py" (would reroute to
     // gradeTs and "pass" without booting Pyodide otherwise).
@@ -100,6 +112,9 @@ test("every shipped tier:py Rep grades solve/wrong for real, one boot, fully sam
     await editor.fill(wrong);
     await check.click();
     await expect(verdict).toContainText(wrongText, { timeout: 60_000 });
+    // A miss on the target's own width shows both states; a narrower one
+    // shows none, since the two vectors have different lengths.
+    await expect(scope.locator("[data-state-compare]")).toHaveCount(sameWidth ? 1 : 0);
   }
 
   // One interpreter across every Rep — the getPyodide() singleton is shared.
