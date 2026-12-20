@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-lab-notebooks-set-themselves-up": {
+    title: "Los notebooks del laboratorio se preparan solos y enlazan a la lección",
+    body: "Cada notebook del laboratorio se abre ahora con un enlace a su lección y una nota breve sobre cómo ejecutarlo, y su primera celda de código instala por sí misma el simulador del curso. Tras reiniciar el kernel, una comprobación de ejercicio carga lo que necesita y te pide ejecutar el notebook desde el principio, donde antes se detenía con un error. Abrir un notebook ya no guarda en tu navegador una copia que oculta las correcciones posteriores, y si tienes una copia guardada antigua, cierra el notebook y bórrala en el explorador de archivos del laboratorio para recuperar la versión actual.",
+  },
   "2026-12-20-run-output-line-breaks": {
     title: "La salida de Python conserva sus saltos de línea",
     body: "Cuando pulsas Run en un bloque de código de una lección, cada print() aparece ahora en su propia línea, y un mensaje de error empieza en una línea nueva después de la salida. Antes, todo lo que imprimía un bloque salía junto en una sola línea, y el primer ejemplo de Álgebra lineal costaba leerlo.",
