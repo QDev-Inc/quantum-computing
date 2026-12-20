@@ -21,6 +21,8 @@ import {
 import { isDue, type CardState } from "./review-schedule";
 import { activeDays } from "./activity-log";
 import { isSectionComplete } from "./progress-store";
+import { checkCounts, type CheckCounts } from "./check-progress";
+import { sectionCheckIds } from "./check-map";
 import {
   getManifestSections,
   humanizeNotebook,
@@ -76,6 +78,8 @@ export interface WorkspaceSection {
   notebookCount: number;
   runnableCount: number;
   done: boolean;
+  /** The section's checks, tried and retained (lib/check-progress). */
+  checks: CheckCounts;
   runnable: WorkspaceNotebook[];
 }
 
@@ -269,6 +273,7 @@ export function readWorkspace(today: number): WorkspaceModel {
       notebookCount: s.notebookCount,
       runnableCount: runnable.length,
       done: isSectionComplete(s.slug),
+      checks: checkCounts(sectionCheckIds(s.slug)),
       runnable,
     };
   });

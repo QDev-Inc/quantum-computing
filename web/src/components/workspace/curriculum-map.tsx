@@ -33,7 +33,10 @@ export function CurriculumMap({
           <li key={s.slug}>
             <Link
               href={`/learn/${s.slug}`}
-              aria-label={`${s.title} — ${s.done ? "done" : "open"}`}
+              aria-label={
+                `${s.title} — ${s.done ? "done" : "open"}` +
+                (showChecks(s) ? `. ${t("sidebar.checksSr", s.checks)}` : "")
+              }
               className="relative flex items-center gap-3 border-t border-(--bd) py-2.5 pl-3.5 interactive focus-ring rounded-control [li:first-child_&]:border-t-0"
             >
               {/* A rule at the row's edge: ink once the module is done. The
@@ -47,11 +50,19 @@ export function CurriculumMap({
               <span className="min-w-[1.4rem] shrink-0 text-sm font-semibold tabular-nums text-caption">
                 {String(s.index).padStart(2, "0")}
               </span>
-              <span
-                title={s.title}
-                className="min-w-0 flex-1 truncate text-sm text-(--text-primary)"
-              >
-                {s.title}
+              <span className="min-w-0 flex-1">
+                <span title={s.title} className="block truncate text-sm text-(--text-primary)">
+                  {s.title}
+                </span>
+                {/* What was answered, beside the reading mark at the right:
+                    "done" means the chapters were read. */}
+                {showChecks(s) && (
+                  <span data-section-checks className="block" title={t("sidebar.checksHelp")}>
+                    <span aria-hidden="true" className="mono-label tabular-nums">
+                      {t("sidebar.checks", s.checks)}
+                    </span>
+                  </span>
+                )}
               </span>
               <span className="hidden shrink-0 text-xs tabular-nums text-caption sm:inline">
                 {s.notebookCount} nb · {s.runnableCount} run
@@ -63,6 +74,11 @@ export function CurriculumMap({
       </ul>
     </Panel>
   );
+}
+
+/** As in the sidebar: a section's checks are counted once it has been started. */
+function showChecks(s: WorkspaceSection): boolean {
+  return s.checks.total > 0 && (s.done || s.checks.tried > 0);
 }
 
 function Status({ done }: { done: boolean }) {

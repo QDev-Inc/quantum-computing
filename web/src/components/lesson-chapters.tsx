@@ -13,6 +13,8 @@ import {
 } from "react";
 import { useLocale } from "@/i18n";
 import { ChapterLocationContext } from "@/lib/chapter-location";
+import { checkAnchorId, type ChapterCheck } from "@/lib/lesson-checks";
+import { useCheckMarks } from "@/hooks/use-check-progress";
 import { setSectionComplete } from "@/lib/progress-store";
 import {
   arrivedByHistory,
@@ -383,6 +385,56 @@ export function LessonResume() {
   );
 }
 
+/**
+ * A chapter's checks at its foot: one square each, filled once the check has
+ * been tried, hollow until then, and the count in words. A hollow square is a
+ * link to its widget. "Tried" is the review store's word (lib/check-progress):
+ * an answer was graded. Reading the chapter, opening a hint or showing an
+ * answer fills nothing.
+ */
+function ChapterChecks({ checks, marks }: { checks: ChapterCheck[]; marks: string }) {
+  const { t } = useLocale();
+  const tried = checks.filter((_, i) => marks[i] === "t" || marks[i] === "r").length;
+  return (
+    <div data-chapter-checks className="not-prose mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <ul role="list" className="m-0 flex list-none flex-wrap p-0">
+        {checks.map((check, i) => {
+          const isTried = marks[i] === "t" || marks[i] === "r";
+          const square = (
+            <span
+              aria-hidden="true"
+              className={`inline-block size-2 border border-(--text-primary) ${
+                isTried ? "bg-(--text-primary)" : "bg-transparent"
+              }`}
+            />
+          );
+          return (
+            <li key={check.id} data-check={check.id} data-tried={isTried} className="m-0 p-0">
+              {isTried ? (
+                <span className="inline-flex size-6 items-center justify-center">
+                  {square}
+                  <span className="sr-only">{t("lesson.checkTried", { n: i + 1 })}</span>
+                </span>
+              ) : (
+                <a
+                  href={`#${checkAnchorId(check.anchor)}`}
+                  className="inline-flex size-6 items-center justify-center rounded-control hover:bg-(--surface-accent-subtle) interactive focus-ring"
+                >
+                  {square}
+                  <span className="sr-only">{t("lesson.checkUntried", { n: i + 1 })}</span>
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <span className="mono-label tabular-nums" data-checks-tried>
+        {t("lesson.checksTried", { tried, count: checks.length }, checks.length)}
+      </span>
+    </div>
+  );
+}
+
 function Chevron({ isOpen }: { isOpen: boolean }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 text-(--text-secondary)" fill="none" stroke="currentColor" strokeWidth="1.25">
@@ -398,6 +450,8 @@ export interface LessonChapterProps {
   total: number;
   minutes: number;
   widgets: number;
+  /** The chapter's checks (review cards), from `rehypeChapters`. */
+  checks?: ChapterCheck[];
   /** The heading's id, the one the table of contents links to. */
   slug: string;
   /** The heading's own rendered children. */
@@ -406,9 +460,25 @@ export interface LessonChapterProps {
   children: ReactNode;
 }
 
-export function LessonChapter({ level = 2, index, total, minutes, widgets, slug, title, children }: LessonChapterProps) {
+const NO_CHECKS: ChapterCheck[] = [];
+
+export function LessonChapter({
+  level = 2,
+  index,
+  total,
+  minutes,
+  widgets,
+  checks = NO_CHECKS,
+  slug,
+  title,
+  children,
+}: LessonChapterProps) {
   const { t } = useLocale();
   const chapters = useChapters();
+  const checkIds = useMemo(() => checks.map((c) => c.id), [checks]);
+  const marks = useCheckMarks(checkIds);
+  // Until storage can be read every check counts as untried.
+  const untried = checks.length - [...marks].filter((m) => m !== "-").length;
   const body = useRef<HTMLDivElement>(null);
   // What a review card inside this chapter records as the place it was met.
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -512,15 +582,22 @@ export function LessonChapter({ level = 2, index, total, minutes, widgets, slug,
             its own padding, which left a gap under every closed chapter. */}
         <div className="pt-2 pb-10">
         <ChapterLocationContext.Provider value={location}>{children}</ChapterLocationContext.Provider>
+        {chapters && checks.length > 0 && <ChapterChecks checks={checks} marks={marks} />}
         {chapters && (
-          <div className="not-prose mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div
+            className={`not-prose flex flex-wrap items-center gap-x-6 gap-y-3 ${
+              checks.length > 0 ? "mt-4" : "mt-10"
+            }`}
+          >
             <button
               type="button"
               data-chapter-continue
               onClick={() => chapters.continueFrom(index, total)}
               className="rounded-xs bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--text-on-accent) hover:bg-(--accent-hover) interactive focus-ring"
             >
-              {isLast ? t("lesson.finishChapter") : t("lesson.continueChapter")}
+              {/* With checks left untried the button says only what it does to
+                  the record: the chapter is marked read, and nothing more. */}
+              {isLast || untried > 0 ? t("lesson.finishChapter") : t("lesson.continueChapter")}
             </button>
             <span className="mono-label tabular-nums">
               {t("lesson.chapterOf", { n: index + 1, total })}

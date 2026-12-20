@@ -4,6 +4,7 @@
 import "@testing-library/jest-dom";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import { Sidebar } from "@/components/sidebar";
+import { sectionCheckIds } from "@/lib/check-map";
 import {
   DRAWER_INERT_REGION_IDS,
   SITE_HEADER_ID,
@@ -379,6 +380,61 @@ describe("Sidebar", () => {
       });
 
       expect(document.activeElement).toBe(lastLink);
+    });
+  });
+
+  describe("a section's checks", () => {
+    const ids = sectionCheckIds("03-algorithms");
+    const label = () =>
+      screen.getByText("Quantum Algorithms").closest("a")!.querySelector("[data-section-checks]");
+    /** A card graded once: tried. With `stability` at three weeks: retained. */
+    const store = (id: string, stability = 1) =>
+      localStorage.setItem(
+        `qc:card:${id}`,
+        JSON.stringify({ reps: 1, lapses: 0, stability, difficulty: 5, dueEpochDay: 99999, lastEpochDay: 1 }),
+      );
+
+    it("says nothing for a section that has not been started", () => {
+      render(<Sidebar />);
+      expect(label()).toBeNull();
+    });
+
+    it("counts tried and retained beside a section marked complete by reading alone", () => {
+      localStorage.setItem("qc:section:03-algorithms", "1");
+      render(<Sidebar />);
+      expect(label()).toHaveTextContent(`checks 0/${ids.length} · retained 0`);
+      // The reading mark is still there: "complete" has not changed meaning.
+      expect(screen.getByText("Quantum Algorithms").closest("a")).toHaveTextContent(/completed/i);
+    });
+
+    it("counts a tried check and a retained one, and only this section's", () => {
+      store(ids[0]);
+      store(ids[1], 21);
+      store(ids[2], 20);
+      store(sectionCheckIds("04-quantum-ml")[0], 30);
+      render(<Sidebar />);
+      expect(label()).toHaveTextContent(`checks 3/${ids.length} · retained 1`);
+      expect(label()).toHaveTextContent(`3 of ${ids.length} checks tried, 1 retained`);
+    });
+
+    it("updates when a check is graded", () => {
+      store(ids[0]);
+      render(<Sidebar />);
+      expect(label()).toHaveTextContent(`checks 1/${ids.length}`);
+      act(() => {
+        store(ids[1]);
+        window.dispatchEvent(new Event("qc-progress"));
+      });
+      expect(label()).toHaveTextContent(`checks 2/${ids.length}`);
+    });
+
+    it("explains the two words", () => {
+      store(ids[0]);
+      render(<Sidebar />);
+      expect(label()).toHaveAttribute(
+        "title",
+        "Tried: you answered it and it was graded. Retained: its review interval has reached three weeks.",
+      );
     });
   });
 });

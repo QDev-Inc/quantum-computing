@@ -7,6 +7,7 @@ import { getSections, type Section } from "@/lib/sections";
 import { useSectionComplete, useCompletedCount } from "@/hooks/use-progress";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useChapterProgress } from "@/hooks/use-chapter-progress";
+import { useSectionChecks } from "@/hooks/use-check-progress";
 import { DRAWER_INERT_REGION_IDS } from "@/lib/layout-regions";
 import { useLocale, sectionTitle } from "@/i18n";
 
@@ -39,6 +40,10 @@ function SidebarItem({
   const title = sectionTitle(t, section.slug, section.title);
   const chapters = useChapterProgress(section.slug);
   const partway = !complete && chapters !== null && chapters.read > 0;
+  // Reading marks a section complete. What was answered is a separate count,
+  // shown once the section has been started in either way.
+  const checks = useSectionChecks(section.slug);
+  const showChecks = checks !== null && checks.total > 0 && (complete || partway || checks.tried > 0);
 
   return (
     <TransitionLink
@@ -65,7 +70,17 @@ function SidebarItem({
       {/* The whole title, wrapped, not one line cut short: "Prerequisites:
           From Zero to…" and "Production Hybrid Quantum-Cl…" lost the words
           that tell two rows apart. The longest title here runs to three lines. */}
-      <span className="min-w-0 flex-1 leading-snug">{title}</span>
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className="block">{title}</span>
+        {showChecks && (
+          <span data-section-checks className="mt-1 block" title={t("sidebar.checksHelp")}>
+            <span aria-hidden="true" className="mono-label tabular-nums">
+              {t("sidebar.checks", checks)}
+            </span>
+            <span className="sr-only">{t("sidebar.checksSr", checks)}</span>
+          </span>
+        )}
+      </span>
       {complete && <span className="sr-only">{t("sidebar.completed")}</span>}
       {partway && (
         <span

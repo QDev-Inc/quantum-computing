@@ -527,6 +527,17 @@ lesson is paged, so keep one idea per `##`. Reading position is stored under
 `ql-read:<lesson>`, outside `qc:*` on purpose: it is a bookmark for this
 browser and does not sync.
 
+**A lesson's checks** are its review cards: each `qchallenge`, `qpredict`,
+`qblochtarget`, `qcostestimate`, `qdebug`, `qexpect` and `qcard` fence, and each
+question of a `quiz`. The foot of a chapter lists its checks as squares, and
+the sidebar and /workspace count them per section from
+`web/src/lib/check-map.json`. After adding, moving or removing one, run
+`npm run gen:check-map` in `web/`; a test fails until the map matches both
+`GUIDE.md` and `GUIDE.es.md`. Two words, both read from the card's schedule
+(`web/src/lib/check-progress.ts`): **tried** means an answer was graded, and
+**retained** means what it already meant on the Runbook, an interval of three
+weeks or more. A section is still "complete" when its chapters are read.
+
 **Still owed.** The signed-in nav (the account menu beside the links) has not
 been looked at with a real session. `.glass` is now simply the card recipe (a
 surface and a 1px outline) and keeps its old name.

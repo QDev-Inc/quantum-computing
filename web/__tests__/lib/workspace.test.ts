@@ -5,6 +5,7 @@ import { resolveValve, readWorkspace, LAB_HREF } from "@/lib/workspace";
 import { gradeCard, setCardContent } from "@/lib/review-store";
 import { setSectionComplete } from "@/lib/progress-store";
 import { getSections } from "@/lib/sections";
+import { sectionCheckIds } from "@/lib/check-map";
 
 // The Valve is the page's whole thesis, so its precedence must be provable as a pure
 // function of (due, tracked, daysUntilNext, firstIncomplete).
@@ -96,6 +97,29 @@ describe("readWorkspace — the single local read", () => {
     // The catalog is present and honest even with no account.
     expect(m.sections).toHaveLength(8);
     expect(m.runnableTotal).toBe(42);
+  });
+
+  it("counts each section's checks from the check map, tried and retained", () => {
+    const ids = sectionCheckIds("02-hardware");
+    const store = (id: string, stability: number) =>
+      localStorage.setItem(
+        `qc:card:${id}`,
+        JSON.stringify({ reps: 1, lapses: 0, stability, difficulty: 5, dueEpochDay: 999, lastEpochDay: 1 }),
+      );
+    store(ids[0], 1);
+    store(ids[1], 21);
+    const m = readWorkspace(100);
+    expect(m.sections.find((s) => s.slug === "02-hardware")!.checks).toEqual({
+      total: ids.length,
+      tried: 2,
+      retained: 1,
+    });
+    expect(m.sections.find((s) => s.slug === "01-foundations")!.checks.tried).toBe(0);
+    // Reading alone completes a section and tries nothing.
+    localStorage.setItem("qc:section:01-foundations", "1");
+    const read = readWorkspace(100).sections.find((s) => s.slug === "01-foundations")!;
+    expect(read.done).toBe(true);
+    expect(read.checks.tried).toBe(0);
   });
 
   it("builds a Lab launcher href that resolves to a real manifest notebook path", () => {

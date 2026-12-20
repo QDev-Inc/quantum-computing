@@ -7,6 +7,7 @@ import { completedCount } from "@/lib/progress-store";
 import { getAllMeasurements } from "@/lib/skill-measure";
 import { getSections } from "@/lib/sections";
 import { epochDay } from "@/lib/review-schedule";
+import { masteryCount } from "@/lib/runbook";
 import { readWorkspace, type WorkspaceModel } from "@/lib/workspace";
 
 /**
@@ -19,7 +20,7 @@ import { readWorkspace, type WorkspaceModel } from "@/lib/workspace";
 
 // Its leading "0" epoch-day marks "no data yet" — a real client snapshot always
 // carries today's non-zero epoch-day.
-export const SERVER_SNAPSHOT = "0|0|0|0|0|0|0|0";
+export const SERVER_SNAPSHOT = "0|0|0|0|0|0|0|0|0";
 
 function snapshot(): string {
   try {
@@ -27,6 +28,10 @@ function snapshot(): string {
     const states = getAllCardStates();
     let stabilitySum = 0;
     for (const s of states) stabilitySum += s.stability; // shifts on every grade
+    // The map's "retained" count turns on one card crossing the retention line,
+    // which a grade can do while leaving the sum above unchanged (one card up,
+    // another down by as much).
+    const retained = masteryCount(states);
     // `done` is load-bearing beyond stabilitySum/activeDays: completing a section on a
     // day already logged active changes NEITHER, yet must re-render Z4 and the Valve.
     const done = completedCount(getSections().map((s) => s.slug));
@@ -36,7 +41,7 @@ function snapshot(): string {
     const measurements = getAllMeasurements();
     let gatesSum = 0;
     for (const m of measurements) gatesSum += m.gates;
-    return `${today}|${activeDays().length}|${states.length}|${stabilitySum}|${dueCount()}|${done}|${measurements.length}|${gatesSum}`;
+    return `${today}|${activeDays().length}|${states.length}|${stabilitySum}|${dueCount()}|${done}|${measurements.length}|${gatesSum}|${retained}`;
   } catch {
     return SERVER_SNAPSHOT;
   }

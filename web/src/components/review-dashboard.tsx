@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ComponentType,
@@ -10,7 +12,6 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
-  dueCardIds,
   getAllCardIds,
   getCardContent,
   getCardState,
@@ -20,6 +21,8 @@ import {
   type CardKind,
 } from "@/lib/review-store";
 import { markPeeked } from "@/lib/review-peek";
+import { dueQueue } from "@/lib/review-queue";
+import { PAGE_SIZE, estimateMinutes, nextPage } from "@/lib/review-order";
 import { ReviewCard } from "@/components/quantum/review-card";
 // The lean primitives module, not ./widget-ui — this route's own chunk has no
 // use for the math kernel, the Dirac readout or CopyButton.
@@ -56,6 +59,13 @@ import { useLocale } from "@/i18n";
  * was recorded; and a practice copy of it is appended to the end of the
  * session. That copy is the same widget on a card that is no longer due, so
  * its grade is a no-op (gradeCardIfDue): it cannot change the schedule.
+ *
+ * A BACKLOG is served a page at a time (review-order.ts). The due cards are
+ * ordered by how overdue each is for its interval, with sections interleaved,
+ * and the page holds PAGE_SIZE of them. "Next" replaces the page with the
+ * cards not yet served; a card left unanswered comes back after those. The
+ * roster still holds every card served this session, so a lapse on an earlier
+ * page is counted, and practised, when the session ends.
  *
  * The snapshot is a single string ("dueIds|total") so it is a stable value-equal
  * value for React's snapshot check — returning an object would churn identity.
@@ -143,11 +153,15 @@ function HollowSquare() {
 interface RosterState {
   /** The snapshot string these entries were derived from (also encodes the previous due set). */
   key: string;
+  /** Every card served this session, in serving order. */
   entries: RosterEntry[];
+  /** Where the page on screen starts in `entries`. */
+  pageStart: number;
 }
 
+/** The due ids arrive already in serving order (review-queue). */
 function snapshot(): string {
-  return `${dueCardIds().join(",")}|${getAllCardIds().length}`;
+  return `${dueQueue().join(",")}|${getAllCardIds().length}`;
 }
 
 /** The decoder for `snapshot()`, kept adjacent to it so the pair reads as one. */
@@ -168,7 +182,21 @@ export function ReviewDashboard() {
   // Session-sticky roster, advanced with the guarded adjust-state-during-render
   // pattern (not an effect) so a just-graded card never flashes out before
   // paint. Runs once per snapshot change; `entries` renders this same pass.
-  const [roster, setRoster] = useState<RosterState>({ key: "|0", entries: [] });
+  const [roster, setRoster] = useState<RosterState>({ key: "|0", entries: [], pageStart: 0 });
+  // The cards that can be drawn, in serving order. A due card whose content
+  // is missing is never put on a page (see `items` below).
+  const queue = dueIds.filter((id) => getCardContent(id) !== null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const turned = useRef(false);
+  // A new page starts at its top: focus goes to the line that says what is
+  // on it, and the page follows. Nothing slides.
+  useEffect(() => {
+    if (!turned.current) return;
+    turned.current = false;
+    const line = statusRef.current;
+    line?.focus({ preventScroll: true });
+    line?.scrollIntoView?.({ block: "start" });
+  }, [roster.pageStart]);
   // Forgotten cards whose answered original the learner has opened again
   // (see `collapsed` below).
   const [reopened, setReopened] = useState<ReadonlySet<string>>(new Set());
@@ -191,12 +219,16 @@ export function ReviewDashboard() {
         ? { id: e.id, gen: e.gen + 1, lapses: lapsesOf(e.id) }
         : e,
     );
+    // The page fills up to its size and no further: a card that comes due
+    // while there is room joins it, and a backlog waits for "Next".
     const known = new Set(entries.map((e) => e.id));
-    const fresh = dueIds
+    const room = Math.max(0, PAGE_SIZE - (entries.length - roster.pageStart));
+    const fresh = queue
       .filter((id) => !known.has(id))
+      .slice(0, room)
       .map((id) => ({ id, gen: 0, lapses: lapsesOf(id) }));
     if (fresh.length > 0) entries = [...entries, ...fresh];
-    setRoster({ key: snap, entries });
+    setRoster({ key: snap, entries, pageStart: roster.pageStart });
   }
 
   const dueSet = new Set(dueIds);
@@ -207,15 +239,36 @@ export function ReviewDashboard() {
   // and a roster of only such cards drew a blank page under a "3 due now"
   // header with no empty state at all, because that state gated on
   // entries.length. Dropping them here restores the honest "Nothing due" copy.
-  const items = entries.flatMap(({ id, gen, lapses }) => {
+  const served = entries.flatMap(({ id, gen, lapses }, at) => {
     const content = getCardContent(id);
     if (!content) return [];
     // Lapsed in this session: graded (no longer due) and its lapse count rose.
     const lapsed = !dueSet.has(id) && lapsesOf(id) > lapses;
-    return [{ id, gen, content, lapsed }];
+    return [{ id, gen, content, lapsed, onPage: at >= roster.pageStart }];
   });
-  const sessionComplete = items.length > 0 && dueIds.length === 0;
-  const lapsedItems = items.filter((item) => item.lapsed);
+  // The page on screen. Lapses are counted across the whole session.
+  const items = served.filter((item) => item.onPage);
+  const sessionComplete = served.length > 0 && dueIds.length === 0;
+  const lapsedItems = served.filter((item) => item.lapsed);
+
+  const pageIds = new Set(items.map((item) => item.id));
+  const dueOnPage = items.filter((item) => dueSet.has(item.id));
+  const upcoming = nextPage(queue, new Set(entries.map((e) => e.id)), pageIds);
+  const minutes = estimateMinutes(
+    dueOnPage.map((item) => (item.content.source ? item.content.kind : undefined)),
+  );
+  const turnPage = () => {
+    // A card served before and left unanswered moves to the new page, as a
+    // fresh mount; it keeps the lapse count it was first served with.
+    const moving = new Set(upcoming);
+    const kept = entries.filter((e) => !moving.has(e.id));
+    const added = upcoming.map((id) => {
+      const before = entries.find((e) => e.id === id);
+      return before ? { ...before, gen: before.gen + 1 } : { id, gen: 0, lapses: lapsesOf(id) };
+    });
+    turned.current = true;
+    setRoster({ key: snap, entries: [...kept, ...added], pageStart: kept.length });
+  };
 
   /** The card as /review mounts it: its live widget, or the recall card. */
   const renderCard = (id: string, content: (typeof items)[number]["content"]) => {
@@ -256,6 +309,22 @@ export function ReviewDashboard() {
             {t("review.trackedCount", { count: total }, total)}
           </span>
         </div>
+        {/* What this page holds, and about how long it takes. With more due
+            than the page shows, it says so. */}
+        {(dueOnPage.length > 0 || upcoming.length > 0) && (
+          <p
+            ref={statusRef}
+            tabIndex={-1}
+            data-review-page
+            className="mt-2 scroll-mt-[calc(var(--site-nav-h)+1rem)] font-mono text-sm tabular-nums text-caption outline-none"
+          >
+            {upcoming.length === 0
+              ? t("review.aboutMinutes", { minutes })
+              : dueOnPage.length === 0
+                ? t("review.pageDone", { due: dueIds.length })
+                : t("review.pageStatus", { due: dueIds.length, shown: dueOnPage.length, minutes })}
+          </p>
+        )}
       </div>
 
       {sessionComplete &&
@@ -441,6 +510,22 @@ export function ReviewDashboard() {
               </li>
             ))}
         </ul>
+      )}
+
+      {upcoming.length > 0 && (
+        <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--border-hairline) pt-6">
+          <button
+            type="button"
+            data-next-page
+            onClick={turnPage}
+            className="rounded-xs bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--text-on-accent) hover:bg-(--accent-hover) interactive focus-ring"
+          >
+            {t("review.nextPage", { count: upcoming.length }, upcoming.length)}
+          </button>
+          {dueOnPage.length > 0 && (
+            <span className="text-sm text-caption">{t("review.nextPageNote")}</span>
+          )}
+        </div>
       )}
     </div>
   );
