@@ -25,8 +25,9 @@ class _Client:
         return "executed"
 
 
-def test_a_kernel_that_never_started_is_started_again_with_a_new_manager():
-    client = _Client([RuntimeError(NEVER_STARTED)])
+@pytest.mark.parametrize("message", [NEVER_STARTED, "Kernel didn't respond in 60 seconds"])
+def test_a_kernel_that_never_started_is_started_again_with_a_new_manager(message):
+    client = _Client([RuntimeError(message)])
     assert execute_notebook(client) == "executed"
     assert client.calls == 2
     assert client.km is None and client.kc is None
@@ -41,7 +42,12 @@ def test_it_gives_up_after_the_last_attempt():
 
 @pytest.mark.parametrize(
     "error",
-    [RuntimeError("Kernel died"), TimeoutError("cell timed out"), ValueError("a cell raised")],
+    [
+        RuntimeError("Kernel died"),
+        RuntimeError("Kernel didn't respond to heartbeats in 60 seconds and timed out"),
+        TimeoutError("cell timed out"),
+        ValueError("a cell raised"),
+    ],
 )
 def test_any_other_failure_is_raised_at_once(error):
     client = _Client([error])
