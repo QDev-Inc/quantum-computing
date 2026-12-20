@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-lih-depth-check": {
+    title: "El barrido de profundidad de LiH comprueba lo que muestra el barrido",
+    body: "El ejercicio 2 del notebook de LiH comparaba tus tres brechas con valores de referencia exactos, y el mismo código correcto puede dar valores algo distintos en otra máquina. La comprobación ahora pide lo que enseña el ejercicio: cada profundidad queda por encima de la energía exacta, ninguna alcanza la precisión química en 60 pasos y cada par de capas adicional cierra más la brecha. Si tus números no encajan, los muestra junto a una ejecución de referencia.",
+  },
   "2026-12-20-start-and-practice": {
     title: "Una entrada clara, y cuadernos que se abren desde la lección",
     body: "La página de inicio tiene ahora un botón que empieza la primera lección. El capítulo de Configuración de Álgebra lineal y Prerrequisitos dice que no hay nada que instalar y enlaza al primer cuaderno, con la instalación local plegada para quien la quiera. La lista de cuadernos de cada lección abre los cuadernos que describe, y las tarjetas del final muestran el título completo de cada cuaderno y dicen si se ejecuta en tu navegador o necesita tu propia máquina. En un teléfono, un cuaderno se abre a todo el ancho.",
