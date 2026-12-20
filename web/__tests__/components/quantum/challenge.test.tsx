@@ -4,6 +4,7 @@
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Challenge } from "@/components/quantum/challenge";
+import { markPeeked } from "@/lib/review-peek";
 
 const bell = JSON.stringify({
   id: "bell-widget-1",
@@ -126,8 +127,10 @@ describe("Challenge", () => {
     expect(screen.getByRole("textbox")).not.toHaveAttribute("placeholder");
   });
 
-  it("assisted (answer shown on /review): a clean solve is graded 'again' and says why", () => {
-    render(<Challenge source={bell} assisted />);
+  it("a clean solve after the answer was shown on /review is graded 'again' and says why", () => {
+    // The mark is stored, so it reaches the lesson surface too.
+    markPeeked("challenge:bell-widget-1");
+    render(<Challenge source={bell} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
     fireEvent.click(screen.getByRole("button", { name: /check/i }));
     const card = JSON.parse(localStorage.getItem("qc:card:challenge:bell-widget-1")!);

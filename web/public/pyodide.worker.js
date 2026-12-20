@@ -101,10 +101,12 @@ async function run(msg) {
   }
   const emit = (text) => self.postMessage({ type: "output", id, text });
   // `write` hands over the exact bytes Python wrote, newlines included. The
-  // `batched` handler this used to register strips the newline from every line,
-  // so three print() calls arrived as one run-on line and a traceback collapsed
-  // the same way. One streaming decoder per run keeps a multi-byte character
-  // that straddles two writes intact.
+  // `batched` handler this used to register strips the newline from every line
+  // written to stdout or stderr (print(), warnings), so three print() calls
+  // arrived as one run-on line and the last of them ran into the first line of
+  // a traceback. The traceback itself travels as the error outcome's message
+  // and always kept its newlines. One streaming decoder per run keeps a
+  // multi-byte character that straddles two writes intact.
   const decoder = new TextDecoder();
   const write = (buffer) => {
     const text = decoder.decode(buffer, { stream: true });

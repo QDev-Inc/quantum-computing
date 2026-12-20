@@ -4,6 +4,7 @@
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { DebugCircuitWidget } from "@/components/quantum/debug-circuit-widget";
+import { markPeeked } from "@/lib/review-peek";
 
 const bell = JSON.stringify({
   id: "t-debug-bell",
@@ -99,8 +100,9 @@ describe("DebugCircuitWidget", () => {
     expect(textbox).toHaveAttribute("autocapitalize", "off");
   });
 
-  it("assisted (answer shown on /review): a clean fix is graded 'again' and says why", () => {
-    render(<DebugCircuitWidget source={bell} assisted />);
+  it("a clean fix after the answer was shown on /review is graded 'again' and says why", () => {
+    markPeeked("debug:t-debug-bell");
+    render(<DebugCircuitWidget source={bell} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
     fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
     const card = JSON.parse(localStorage.getItem("qc:card:debug:t-debug-bell")!);

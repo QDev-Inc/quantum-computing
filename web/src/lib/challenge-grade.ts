@@ -3,7 +3,13 @@
 // vectors up to global phase. Zero network, zero backend — the moat.
 
 import { simulate, statesApproxEqual, type Complex } from "@/components/quantum/math";
-import { parseProgram, opsFor, MAX_QUBITS, type Program } from "@/components/quantum/qsim-dsl";
+import {
+  canonicalGateName,
+  parseProgram,
+  opsFor,
+  MAX_QUBITS,
+  type Program,
+} from "@/components/quantum/qsim-dsl";
 import type { ChallengeSpec } from "./challenge-schema";
 
 export type GradeStatus = "solved" | "wrong" | "error";
@@ -46,9 +52,11 @@ export function gateViolation(
   allowedGates: string[] | undefined
 ): string | null {
   if (!allowedGates || allowedGates.length === 0) return null;
-  const allowed = new Set(allowedGates.map((g) => g.toUpperCase()));
+  // Canonical names on both sides: the parser stores "CX 0 1" as CNOT, so an
+  // author's ["CX"] must admit it rather than refuse the gate it names.
+  const allowed = new Set(allowedGates.map(canonicalGateName));
   for (const g of parsed.gates) {
-    if (!allowed.has(g.gate.toUpperCase())) return g.gate;
+    if (!allowed.has(canonicalGateName(g.gate))) return g.gate;
   }
   return null;
 }

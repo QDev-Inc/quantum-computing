@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { parseChallenge } from "@/lib/challenge-schema";
 import { gradeTs, type GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { wasPeeked } from "@/lib/review-peek";
 import { challengeCardId, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
@@ -35,7 +36,6 @@ export function Challenge({
   source,
   surface = "lesson",
   persist = true,
-  assisted = false,
 }: {
   source: string;
   /**
@@ -53,12 +53,6 @@ export function Challenge({
    * sync then replicates to every device forever (there is no card deletion).
    */
   persist?: boolean;
-  /**
-   * true once the learner has opened /review's "Stuck? Show a correct answer"
-   * for this card. A solve after that is reading, not recall, so it is graded
-   * "again" (see ratingForSolve) and the schedule note says so.
-   */
-  assisted?: boolean;
 }) {
   const { t } = useLocale();
   const parsed = useMemo(() => parseChallenge(source), [source]);
@@ -86,6 +80,8 @@ export function Challenge({
   const cardId = challengeCardId(spec?.id ?? "invalid");
   const wrongAttempts = useRef(0);
   const [scheduled, setScheduled] = useState<number | null>(null);
+  // Whether that grade was made after the answer was shown (see review-peek).
+  const [gradedAssisted, setGradedAssisted] = useState(false);
   // The shortest-solution skill measurement: this solve's gate count + the
   // personal best (which this solve may have just lowered).
   const [solvedGates, setSolvedGates] = useState<number | null>(null);
@@ -128,11 +124,13 @@ export function Challenge({
       wrongAttempts.current += 1;
     } else if (r.status === "solved") {
       if (persist) {
-        const graded = gradeCardIfDue(
-          cardId,
-          ratingForSolve(wrongAttempts.current, assisted)
-        );
-        if (graded) setScheduled(nextIntervalDays(graded));
+        // Read before grading: grading moves the due window the mark belongs to.
+        const assisted = wasPeeked(cardId);
+        const graded = gradeCardIfDue(cardId, ratingForSolve(wrongAttempts.current, assisted));
+        if (graded) {
+          setScheduled(nextIntervalDays(graded));
+          setGradedAssisted(assisted);
+        }
         markSolved();
         if (r.metrics) {
           recordBest(cardId, { gates: r.metrics.gates });
@@ -297,7 +295,7 @@ export function Challenge({
           )}
 
           {scheduled !== null && (
-            <ScheduleNote days={scheduled} surface={surface} assisted={assisted} />
+            <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
           )}
 
           {solvedGates !== null && (

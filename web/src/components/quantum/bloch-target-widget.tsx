@@ -11,6 +11,7 @@ import {
 } from "@/lib/bloch-target-grade";
 import { cardIdFor, ratingForSolve } from "@/lib/challenge-review";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { singleQubitState, blochVector, probabilities } from "./math";
 import { diracString } from "./state-readout";
@@ -61,16 +62,10 @@ const SLIDER_LABEL = "w-4 shrink-0 font-mono text-sm text-caption";
 export function BlochTargetWidget({
   source,
   surface = "lesson",
-  assisted = false,
 }: {
   source: string;
   /** "review" when mounted on /review — the schedule note drops the "Added to your review" phrasing. */
   surface?: "lesson" | "review";
-  /**
-   * true once the learner has opened /review's "Stuck? Show a correct answer"
-   * for this card: an attempt made with the answer in view is graded "again".
-   */
-  assisted?: boolean;
 }) {
   const parsed = useMemo(() => parseBlochTarget(source), [source]);
   const spec = parsed.spec;
@@ -95,6 +90,8 @@ export function BlochTargetWidget({
   const [solvedDeg, setSolvedDeg] = useState(0);
   const [missDeg, setMissDeg] = useState<number | null>(null);
   const [scheduled, setScheduled] = useState<number | null>(null);
+  // Whether that grade was made after the answer was shown (see review-peek).
+  const [gradedAssisted, setGradedAssisted] = useState(false);
   const reduced = usePrefersReducedMotion();
   const webgl = useWebGL();
   // One persistent live region announces miss/solve outcomes: swapping text in
@@ -148,8 +145,13 @@ export function BlochTargetWidget({
       setSolved(true);
       setSolvedDeg(grade.angleDeg);
       setMissDeg(null);
+      // Read before grading: grading moves the due window the mark belongs to.
+      const assisted = wasPeeked(cardId);
       const graded = gradeCardIfDue(cardId, ratingForSolve(wrongAttempts, assisted));
-      if (graded) setScheduled(nextIntervalDays(graded));
+      if (graded) {
+        setScheduled(nextIntervalDays(graded));
+        setGradedAssisted(assisted);
+      }
       markSolved();
     } else {
       setWrongAttempts((w) => w + 1);
@@ -255,7 +257,7 @@ export function BlochTargetWidget({
                 On target — {fmtDeg(solvedDeg)} from {targetKet}.
               </p>
               {scheduled !== null && (
-                <ScheduleNote days={scheduled} surface={surface} assisted={assisted} />
+                <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
               )}
             </>
           )}

@@ -5,6 +5,7 @@ import { parseDebugCircuit } from "@/lib/debug-circuit-schema";
 import { debugTruth, gradeDebug } from "@/lib/debug-circuit-grade";
 import type { GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
+import { wasPeeked } from "@/lib/review-peek";
 import { cardIdFor, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
@@ -36,7 +37,6 @@ import {
 export function DebugCircuitWidget({
   source,
   surface = "lesson",
-  assisted = false,
 }: {
   source: string;
   /**
@@ -45,11 +45,6 @@ export function DebugCircuitWidget({
    * note reads "Reviewed" instead of "Added to your review".
    */
   surface?: "lesson" | "review";
-  /**
-   * true once the learner has opened /review's "Stuck? Show a correct answer"
-   * for this card: a fix made with the answer in view is graded "again".
-   */
-  assisted?: boolean;
 }) {
   const { t } = useLocale();
   const parsed = useMemo(() => parseDebugCircuit(source), [source]);
@@ -83,6 +78,8 @@ export function DebugCircuitWidget({
     }
   };
   const [scheduled, setScheduled] = useState<number | null>(null);
+  // Whether that grade was made after the answer was shown (see review-peek).
+  const [gradedAssisted, setGradedAssisted] = useState(false);
   const [solvedGates, setSolvedGates] = useState<number | null>(null);
   const [bestGates, setBestGates] = useState<number | null>(null);
 
@@ -129,8 +126,13 @@ export function DebugCircuitWidget({
         }
       }
     } else if (r.status === "solved") {
+      // Read before grading: grading moves the due window the mark belongs to.
+      const assisted = wasPeeked(cardId);
       const graded = gradeCardIfDue(cardId, ratingForSolve(readAttempts(), assisted));
-      if (graded) setScheduled(nextIntervalDays(graded));
+      if (graded) {
+        setScheduled(nextIntervalDays(graded));
+        setGradedAssisted(assisted);
+      }
       try {
         sessionStorage.removeItem(attemptsKey);
       } catch {
@@ -255,7 +257,7 @@ export function DebugCircuitWidget({
 
         <div role="status">
           {scheduled !== null && (
-            <ScheduleNote days={scheduled} surface={surface} assisted={assisted} />
+            <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />
           )}
           {solvedGates !== null && (
             <BestGatesNote verb="Fixed" gates={solvedGates} best={bestGates} />

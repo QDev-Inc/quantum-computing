@@ -10,6 +10,7 @@ import {
   kindLabel as labelForKind,
   type CardKind,
 } from "@/lib/review-store";
+import { markPeeked } from "@/lib/review-peek";
 import { ReviewCard } from "@/components/quantum/review-card";
 // The lean primitives module, not ./widget-ui — this route's own chunk has no
 // use for the math kernel, the Dirac readout or CopyButton.
@@ -63,8 +64,6 @@ function liveSkeleton() {
 type SourceWidget = ComponentType<{
   source: string;
   surface?: "lesson" | "review";
-  /** The learner opened "Stuck? Show a correct answer" for this card. */
-  assisted?: boolean;
 }>;
 
 /** widget-fence.tsx's lazyWidget, minus the skeleton-height parameter. */
@@ -147,15 +146,6 @@ export function ReviewDashboard() {
     if (fresh.length > 0) entries = [...entries, ...fresh];
     setRoster({ key: snap, entries });
   }
-
-  // Roster entries (`${id}:${gen}`) whose "Stuck? Show a correct answer" the
-  // learner has opened. A live widget solved after that is graded "again":
-  // the answer was on screen, so the attempt measured reading, not recall.
-  // Keyed by generation so a card that comes due again starts unpeeked.
-  // Session state only: closing the panel does not un-see the answer.
-  const [peeked, setPeeked] = useState<ReadonlySet<string>>(() => new Set());
-  const markPeeked = (key: string) =>
-    setPeeked((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
 
   const dueSet = new Set(dueIds);
   // Resolve content ONCE, here, so every downstream consumer agrees on what the
@@ -276,11 +266,7 @@ export function ReviewDashboard() {
                     the done-ness signal unambiguously. */}
                 <div className="[&>*]:my-0">
                   {Live ? (
-                    <Live
-                      source={content.source!}
-                      surface="review"
-                      assisted={peeked.has(entryKey)}
-                    />
+                    <Live source={content.source!} surface="review" />
                   ) : (
                     <ReviewCard
                       source={JSON.stringify({ id, prompt: content.prompt, answer: content.answer })}
@@ -288,12 +274,16 @@ export function ReviewDashboard() {
                   )}
                 </div>
                 {/* Failure remediation for live re-attempts: the recall answer is
-                    already cached — a stuck learner should not be dead-ended. */}
+                    already cached — a stuck learner should not be dead-ended.
+                    Opening it marks the card for this due window (review-peek):
+                    a later solve, here, after a reload or on the lesson page, is
+                    graded "again", since the answer was on screen. Closing the
+                    panel does not un-see it. */}
                 {Live && !done && (
                   <details
                     className="mt-2 text-xs"
                     onToggle={(e) => {
-                      if (e.currentTarget.open) markPeeked(entryKey);
+                      if (e.currentTarget.open) markPeeked(id);
                     }}
                   >
                     {/* py-1 (not the bare px-1 this had) clears WCAG 2.5.8's

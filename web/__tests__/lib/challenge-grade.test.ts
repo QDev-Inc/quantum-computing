@@ -63,6 +63,15 @@ describe("gradeTs", () => {
     expect(gradeTs("H 0\nCX 0 1", bell).status).toBe("solved");
   });
 
+  it("reads an author's whitelist that names CX the way the parser reads the program", () => {
+    // The parser stores "CX 0 1" as CNOT. A whitelist written ["CX"] used to
+    // refuse that CNOT and offer "try [H, CX]", so no two-qubit answer passed.
+    const cxWhitelist = { ...bell, allowedGates: ["H", "cx"] };
+    expect(gradeTs("H 0\nCX 0 1", cxWhitelist).status).toBe("solved");
+    expect(gradeTs("H 0\nCNOT 0 1", cxWhitelist).status).toBe("solved");
+    expect(gradeTs("X 0", cxWhitelist).status).toBe("error");
+  });
+
   it("rejects a disallowed gate by name", () => {
     const r = gradeTs("Y 0", bell);
     expect(r.status).toBe("error");

@@ -331,9 +331,11 @@ export function WidgetCard({
  * all six graded Reps, and the wrapper had already drifted on the top margin
  * (mt-2 vs mt-1).
  *
- * `assisted` is set when the learner opened /review's "Stuck? Show a correct
- * answer" before this attempt. The attempt was then graded "again", and the
- * note says why the card returns so soon instead of looking like a penalty.
+ * `assisted` is set for a CORRECT attempt made after the learner opened
+ * /review's "Stuck? Show a correct answer" in the card's current due window
+ * (review-peek). It was graded "again" for that reason alone, so the note says
+ * why the card returns so soon. A wrong attempt is "again" on its own merits
+ * and gets the ordinary note.
  *
  * Deliberately carries NO `role="status"`: five of the six call sites already
  * sit inside an outcome live region, and a nested live region is not reliably

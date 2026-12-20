@@ -4,6 +4,7 @@
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ReviewDashboard } from "@/components/review-dashboard";
+import { Challenge } from "@/components/quantum/challenge";
 import { epochDay } from "@/lib/review-schedule";
 import { getCardState } from "@/lib/review-store";
 
@@ -337,12 +338,14 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
 /**
  * Opening "Stuck? Show a correct answer" and then solving used to count as a
  * clean recall: ratingForSolve(0) is "good", so a card the learner could not
- * recall had its interval doubled. The peek now reaches the widget as
- * `assisted`, and the solve is graded the lapse it stands in for.
+ * recall had its interval doubled. Opening the panel now stores a mark for the
+ * card's due window (lib/review-peek), every live widget reads it when it
+ * grades, and a correct attempt is graded the lapse it stands in for.
  */
 describe("ReviewDashboard: a solve after peeking at the answer", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     mockMatchMedia();
   });
 
@@ -458,5 +461,126 @@ describe("ReviewDashboard: a solve after peeking at the answer", () => {
     fireEvent.change(boxes[1], { target: { value: "H 0" } });
     fireEvent.click(checks[1]);
     expect(getCardState("challenge:d2-live")!.reps).toBe(5);
+  });
+
+  it("a reload between the peek and the solve does not launder the peek", async () => {
+    seedMatureDueCard("challenge:d1-live", challengeContent);
+    const first = render(<ReviewDashboard />);
+    await peek();
+    first.unmount(); // "reload"
+    render(<ReviewDashboard />);
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "H 0" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    expect(getCardState("challenge:d1-live")).toMatchObject({ reps: 0, lapses: 1, stability: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("a peek on /review follows the card to its lesson page", async () => {
+    seedMatureDueCard("challenge:d1-live", challengeContent);
+    const review = render(<ReviewDashboard />);
+    await peek();
+    review.unmount(); // the learner opens the lesson instead
+    render(<Challenge source={challengeSource} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    expect(getCardState("challenge:d1-live")).toMatchObject({ reps: 0, lapses: 1, stability: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("the next due window starts unmarked", async () => {
+    seedMatureDueCard("challenge:d1-live", challengeContent);
+    const first = render(<ReviewDashboard />);
+    await peek();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    first.unmount();
+    // Tomorrow: the lapsed card is due again, and this time it is recalled.
+    const tomorrow = Date.now() + 86_400_000;
+    const nowSpy = jest.spyOn(Date, "now").mockReturnValue(tomorrow);
+    try {
+      render(<ReviewDashboard />);
+      fireEvent.change(await screen.findByRole("textbox"), { target: { value: "H 0" } });
+      fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+      expect(getCardState("challenge:d1-live")).toMatchObject({ reps: 1, lapses: 1 });
+      expect(screen.queryByText(/you looked at the answer first/i)).not.toBeInTheDocument();
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  // The other three live widgets on this path: each must read the mark and
+  // grade a correct attempt "again".
+  it.each([
+    {
+      kind: "bloch",
+      id: "bloch:d1-bloch",
+      source: { id: "d1-bloch", prompt: "Place |+>.", target: { program: "H 0" } },
+      answer: "Target state: |+>",
+      solve: () => {
+        fireEvent.change(screen.getByLabelText(/polar angle theta/i), {
+          target: { value: String(Math.PI / 2) },
+        });
+        fireEvent.click(screen.getByRole("button", { name: /check position/i }));
+      },
+    },
+    {
+      kind: "predict",
+      id: "predict:d1-predict",
+      source: {
+        id: "d1-predict",
+        prompt: "Which basis states can this Bell circuit produce?",
+        program: "H 0\nCNOT 0 1",
+        mode: "nonzero-states",
+      },
+      answer: "|00⟩ and |11⟩",
+      solve: () => {
+        fireEvent.click(screen.getByRole("checkbox", { name: "|00⟩" }));
+        fireEvent.click(screen.getByRole("checkbox", { name: "|11⟩" }));
+        fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
+      },
+    },
+    {
+      kind: "cost",
+      id: "cost:d1-cost",
+      source: { id: "d1-cost", prompt: "One task of 2,000 shots on IonQ?", provider: "IonQ", shots: 2000 },
+      answer: "$160.30",
+      solve: () => {
+        fireEvent.click(screen.getByRole("button", { name: "$160.30" }));
+        fireEvent.click(screen.getByRole("button", { name: /lock in estimate/i }));
+      },
+    },
+  ])("a $kind card solved after peeking lapses", async ({ kind, id, source, answer, solve }) => {
+    seedMatureDueCard(id, {
+      prompt: source.prompt,
+      answer,
+      kind,
+      source: JSON.stringify(source),
+    });
+    render(<ReviewDashboard />);
+    await peek();
+    solve();
+    expect(getCardState(id)).toMatchObject({ reps: 0, lapses: 1, stability: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("a wrong commit after peeking gets the ordinary note: the miss, not the peek, is why", async () => {
+    seedMatureDueCard("expect:d1-expect", {
+      prompt: "What is the expectation of Z on |+>?",
+      answer: "⟨Z₀⟩ = 0.00 for `H 0`",
+      kind: "expect",
+      source: JSON.stringify({
+        id: "d1-expect",
+        prompt: "What is the expectation of Z on |+>?",
+        program: "H 0",
+        observable: "Z 0",
+      }),
+    });
+    render(<ReviewDashboard />);
+    await peek();
+    fireEvent.click(screen.getByRole("button", { name: "1.00" }));
+    fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
+    expect(getCardState("expect:d1-expect")).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByText(/reviewed — next review/i)).toBeInTheDocument();
+    expect(screen.queryByText(/you looked at the answer first/i)).not.toBeInTheDocument();
   });
 });

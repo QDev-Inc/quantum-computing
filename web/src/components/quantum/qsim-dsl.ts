@@ -45,15 +45,6 @@ export const SINGLE = new Set(Object.keys(NAMED_GATES));
 export const ROT = new Set(["RX", "RY", "RZ"]);
 
 /**
- * Reject tokens past an instruction's arity. Without this the extra tokens are
- * dropped silently: `H 0 1` (a natural spelling of "H on both qubits") builds
- * a one-gate circuit, and `CNOT 0 1 2` (reaching for a Toffoli) builds a plain
- * CNOT — a wrong-but-silent circuit that the grader can only report as
- * "wrong", blaming the learner's physics for what was a syntax slip. This is
- * the same contract parseIndex/parseAngle already enforce one level down,
- * where trailing garbage INSIDE a token is refused for exactly this reason.
- */
-/**
  * A qubit operand: a bare index ("0") or the "q0" spelling the gate chips
  * under every circuit display (widget-ui's gateLabel). A learner copying what
  * the page shows was told "X needs a target qubit" for "X q0". Only qubit
@@ -66,9 +57,29 @@ function parseQubit(tok: string | undefined): ReturnType<typeof parseIndex> {
 /** Names accepted for another gate. CX is the textbook and Qiskit name for CNOT. */
 const ALIASES: Record<string, string> = { CX: "CNOT" };
 
+/**
+ * The name the parser stores for a gate typed as `name`: upper-cased, with an
+ * alias resolved ("cx" -> "CNOT"). Anything that compares gate names against a
+ * parsed Program (an author's allowedGates whitelist) goes through this, so a
+ * whitelist written ["CX"] admits the CNOT the parser stores for "CX 0 1".
+ */
+export function canonicalGateName(name: string): string {
+  const typed = name.toUpperCase();
+  return ALIASES[typed] ?? typed;
+}
+
 /** Every gate the parser knows, for the unknown-gate message. */
 const KNOWN_GATES = [...Object.keys(NAMED_GATES), ...["RX", "RY", "RZ"], "CNOT"].join(", ");
 
+/**
+ * Reject tokens past an instruction's arity. Without this the extra tokens are
+ * dropped silently: `H 0 1` (a natural spelling of "H on both qubits") builds
+ * a one-gate circuit, and `CNOT 0 1 2` (reaching for a Toffoli) builds a plain
+ * CNOT — a wrong-but-silent circuit that the grader can only report as
+ * "wrong", blaming the learner's physics for what was a syntax slip. This is
+ * the same contract parseIndex/parseAngle already enforce one level down,
+ * where trailing garbage INSIDE a token is refused for exactly this reason.
+ */
 function expectArity(parts: string[], arity: number, what: string): void {
   if (parts.length > arity) {
     throw new Error(
@@ -101,7 +112,7 @@ export function parseProgram(source: string): Program {
       }
 
       const typed = parts[0].toUpperCase();
-      const gate = ALIASES[typed] ?? typed;
+      const gate = canonicalGateName(typed);
 
       if (gate === "CNOT") {
         const c = parseQubit(parts[1]);

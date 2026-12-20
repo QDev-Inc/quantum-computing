@@ -1,4 +1,4 @@
-import { parseProgram, opsFor, MAX_QUBITS } from "@/components/quantum/qsim-dsl";
+import { parseProgram, opsFor, MAX_QUBITS, canonicalGateName } from "@/components/quantum/qsim-dsl";
 
 describe("parseProgram (shared qsim gate DSL)", () => {
   it("parses a single gate and infers one qubit", () => {
@@ -56,6 +56,12 @@ describe("parseProgram (shared qsim gate DSL)", () => {
     expect(parseProgram("RY 0 q1").error).toMatch(/bad angle "q1"/);
     expect(parseProgram("X q").error).toMatch(/target qubit/);
     expect(parseProgram("X q0x").error).toMatch(/target qubit/);
+  });
+
+  it("names gates canonically for whitelist comparison", () => {
+    expect(canonicalGateName("cx")).toBe("CNOT");
+    expect(canonicalGateName("CNOT")).toBe("CNOT");
+    expect(canonicalGateName("h")).toBe("H");
   });
 
   it("reads CX as CNOT", () => {
