@@ -17,6 +17,18 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-run-output-line-breaks": {
+    title: "La salida de Python conserva sus saltos de línea",
+    body: "Cuando pulsas Run en un bloque de código de una lección, cada print() aparece ahora en su propia línea, y lo mismo cada línea de un mensaje de error. Antes, todo lo que imprimía un bloque salía junto en una sola línea, y el primer ejemplo de Álgebra lineal costaba leerlo.",
+  },
+  "2026-12-20-circuit-editor-notation": {
+    title: "Los ejercicios de circuitos muestran cómo escribir una puerta",
+    body: "Cada ejercicio de circuitos tiene ahora una línea bajo el editor con la notación: una puerta por línea, cúbits numerados desde 0, y CNOT escrita primero el control y luego el objetivo. Puedes escribir un cúbit como q0, como lo muestran las etiquetas de las puertas, y CX sirve como otro nombre de CNOT. Pulsar Check con el editor vacío ahora te pide una puerta en lugar de mostrar la pista y contarte un fallo.",
+  },
+  "2026-12-20-review-answer-shown": {
+    title: "Una tarjeta de Repasar resuelta con la respuesta abierta vuelve mañana",
+    body: "En Repasar, si abres «¿Atascado? Muestra una respuesta correcta» y luego resuelves la tarjeta, ahora vuelve mañana, y la tarjeta te dice por qué. Antes contaba como recordarla, así que el siguiente repaso se alejaba para una tarjeta en la que habías necesitado la respuesta.",
+  },
   "2026-12-19-hybrid-instance-prices": {
     title: "Un solo conjunto de precios de instancia en Hybrid Jobs",
     body: "Todos los notebooks de Hybrid Jobs toman ahora los precios de instancia clásica de la lección. Dos notebooks más enlazan a ella en lugar de dar su propio rango, y el estimador de costes del notebook de producción indica que su tarifa por hora es el precio que la lección da para esa instancia.",

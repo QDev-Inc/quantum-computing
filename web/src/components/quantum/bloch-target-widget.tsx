@@ -61,10 +61,16 @@ const SLIDER_LABEL = "w-4 shrink-0 font-mono text-sm text-caption";
 export function BlochTargetWidget({
   source,
   surface = "lesson",
+  assisted = false,
 }: {
   source: string;
   /** "review" when mounted on /review — the schedule note drops the "Added to your review" phrasing. */
   surface?: "lesson" | "review";
+  /**
+   * true once the learner has opened /review's "Stuck? Show a correct answer"
+   * for this card: an attempt made with the answer in view is graded "again".
+   */
+  assisted?: boolean;
 }) {
   const parsed = useMemo(() => parseBlochTarget(source), [source]);
   const spec = parsed.spec;
@@ -142,7 +148,7 @@ export function BlochTargetWidget({
       setSolved(true);
       setSolvedDeg(grade.angleDeg);
       setMissDeg(null);
-      const graded = gradeCardIfDue(cardId, ratingForSolve(wrongAttempts));
+      const graded = gradeCardIfDue(cardId, ratingForSolve(wrongAttempts, assisted));
       if (graded) setScheduled(nextIntervalDays(graded));
       markSolved();
     } else {
@@ -249,7 +255,7 @@ export function BlochTargetWidget({
                 On target — {fmtDeg(solvedDeg)} from {targetKet}.
               </p>
               {scheduled !== null && (
-                <ScheduleNote days={scheduled} surface={surface} />
+                <ScheduleNote days={scheduled} surface={surface} assisted={assisted} />
               )}
             </>
           )}

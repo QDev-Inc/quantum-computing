@@ -58,6 +58,13 @@ describe("challenge-review adapter", () => {
     it("treats a degenerate negative count as good (defensive)", () => {
       expect(ratingForSolve(-1)).toBe("good");
     });
+
+    it("rates a solve made with the answer shown as an again lapse", () => {
+      // /review's "Stuck? Show a correct answer" was open before the solve.
+      expect(ratingForSolve(0, true)).toBe("again");
+      expect(ratingForSolve(3, true)).toBe("again");
+      expect(ratingForSolve(0, false)).toBe("good");
+    });
   });
 
   describe("challengeReviewAnswer", () => {
@@ -84,6 +91,11 @@ describe("challenge-review adapter", () => {
     it("maps a correct commit to good and a miss to an again lapse", () => {
       expect(ratingForPrediction(true)).toBe("good");
       expect(ratingForPrediction(false)).toBe("again");
+    });
+
+    it("maps a commit made with the answer shown to again, right or wrong", () => {
+      expect(ratingForPrediction(true, true)).toBe("again");
+      expect(ratingForPrediction(false, true)).toBe("again");
     });
   });
 

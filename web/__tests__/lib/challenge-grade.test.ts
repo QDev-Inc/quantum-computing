@@ -1,4 +1,4 @@
-import { gradeTs } from "@/lib/challenge-grade";
+import { gradeTs, starterAlreadySolves } from "@/lib/challenge-grade";
 import { parseChallenge } from "@/lib/challenge-schema";
 
 const bell = parseChallenge(
@@ -41,6 +41,26 @@ describe("gradeTs", () => {
     const r = gradeTs("H 0", bell);
     expect(r.status).toBe("wrong");
     expect(r.message).toMatch(/entangle/i); // surfaces the hint
+  });
+
+  // An empty Check used to come back "wrong" with the hint, which for a
+  // one-gate challenge IS the answer, and the miss made the real solve "hard".
+  it("returns an ungraded error for an empty program, without the hint", () => {
+    for (const src of ["", "  \n  ", "# my circuit\n", "qubits 2"]) {
+      const r = gradeTs(src, bell);
+      expect(r).toMatchObject({ status: "error", reason: "empty" });
+      expect(r.message).toMatch(/at least one gate/i);
+      expect(r.message).not.toMatch(/entangle/i);
+    }
+  });
+
+  it("accepts the gate-chip spelling (q0) and CX for CNOT", () => {
+    expect(gradeTs("H q0\nCX q0 q1", bell).status).toBe("solved");
+  });
+
+  it("checks CX against a whitelist that names CNOT", () => {
+    // allowedGates is ["H", "CNOT"]; CX is the same gate, so it must pass.
+    expect(gradeTs("H 0\nCX 0 1", bell).status).toBe("solved");
   });
 
   it("rejects a disallowed gate by name", () => {
@@ -89,5 +109,24 @@ describe("gradeTs", () => {
     const r = gradeTs("H 0", spec);
     expect(r.status).toBe("error");
     expect(r.message).toMatch(/qubit limit|beyond/i);
+  });
+});
+
+describe("starterAlreadySolves (the authoring guard's question)", () => {
+  const spec = (target: string, starter = "") =>
+    parseChallenge(
+      JSON.stringify({ id: "s-1", prompt: "p", qubits: 1, target: { program: target }, starter })
+    ).spec!;
+
+  it("is asked of the state, so an empty starter still flags an identity target", () => {
+    // gradeTs("") is now an ungraded error; the guard must not lose this case.
+    expect(gradeTs("", spec("Z 0")).status).toBe("error");
+    expect(starterAlreadySolves(spec("Z 0"))).toBe(true);
+  });
+
+  it("flags a starter equal to the solution and passes a real exercise", () => {
+    expect(starterAlreadySolves(spec("H 0", "H 0"))).toBe(true);
+    expect(starterAlreadySolves(spec("H 0"))).toBe(false);
+    expect(starterAlreadySolves(spec("X 0", "H 0"))).toBe(false);
   });
 });

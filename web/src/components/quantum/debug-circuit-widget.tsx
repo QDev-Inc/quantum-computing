@@ -9,10 +9,12 @@ import { cardIdFor, ratingForSolve, challengeReviewAnswer } from "@/lib/challeng
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { useLocale } from "@/i18n";
 import {
   BestGatesNote,
   CheckIcon,
   cardShell,
+  DslSyntaxNote,
   ErrorCard,
   EyebrowLabel,
   ScheduleNote,
@@ -34,6 +36,7 @@ import {
 export function DebugCircuitWidget({
   source,
   surface = "lesson",
+  assisted = false,
 }: {
   source: string;
   /**
@@ -42,7 +45,13 @@ export function DebugCircuitWidget({
    * note reads "Reviewed" instead of "Added to your review".
    */
   surface?: "lesson" | "review";
+  /**
+   * true once the learner has opened /review's "Stuck? Show a correct answer"
+   * for this card: a fix made with the answer in view is graded "again".
+   */
+  assisted?: boolean;
 }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseDebugCircuit(source), [source]);
   const spec = parsed.spec;
   // Author-time validation + both reference states, computed once per spec.
@@ -56,6 +65,7 @@ export function DebugCircuitWidget({
   const [sessionSolved, setSessionSolved] = useState(false);
   const [solved, markSolved] = usePersistentSolved("debug", spec?.id ?? "invalid");
   const editorId = useId();
+  const syntaxId = `${editorId}-syntax`;
 
   const cardId = cardIdFor("debug", spec?.id ?? "invalid");
   // Miss counter in SESSIONSTORAGE, not a ref and not localStorage: a ref
@@ -119,7 +129,7 @@ export function DebugCircuitWidget({
         }
       }
     } else if (r.status === "solved") {
-      const graded = gradeCardIfDue(cardId, ratingForSolve(readAttempts()));
+      const graded = gradeCardIfDue(cardId, ratingForSolve(readAttempts(), assisted));
       if (graded) setScheduled(nextIntervalDays(graded));
       try {
         sessionStorage.removeItem(attemptsKey);
@@ -182,6 +192,13 @@ export function DebugCircuitWidget({
           id={editorId}
           value={code}
           spellCheck={false}
+          // As in challenge.tsx: phone keyboards otherwise capitalize and
+          // autocorrect gate lines.
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          placeholder={t("reps.dslPlaceholder")}
+          aria-describedby={syntaxId}
           onChange={(e) => {
             setCode(e.target.value);
             // The verdict described the OLD code — especially "you haven't
@@ -192,8 +209,9 @@ export function DebugCircuitWidget({
             if (solvedGates !== null) setSolvedGates(null); // clear the stale "Fixed in N" caption
           }}
           rows={Math.max(3, code.split("\n").length + 1)}
-          className="mt-3 w-full rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 font-mono text-sm text-(--ink) focus-ring resize-y"
+          className="mt-3 w-full rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 font-mono text-sm text-(--ink) placeholder:text-(--text-tertiary) focus-ring resize-y"
         />
+        <DslSyntaxNote id={syntaxId} />
 
         <div className="mt-3 flex items-center gap-3">
           <button
@@ -225,7 +243,7 @@ export function DebugCircuitWidget({
               <EyebrowLabel strong className="mb-2 block">
                 {VERDICT_LABEL[result.status]}
               </EyebrowLabel>
-              {result.message}
+              {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
             </div>
           )}
           {!result && resetNote && (
@@ -236,7 +254,9 @@ export function DebugCircuitWidget({
         </div>
 
         <div role="status">
-          {scheduled !== null && <ScheduleNote days={scheduled} surface={surface} />}
+          {scheduled !== null && (
+            <ScheduleNote days={scheduled} surface={surface} assisted={assisted} />
+          )}
           {solvedGates !== null && (
             <BestGatesNote verb="Fixed" gates={solvedGates} best={bestGates} />
           )}

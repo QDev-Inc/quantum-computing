@@ -8,10 +8,12 @@ import { challengeCardId, ratingForSolve, challengeReviewAnswer } from "@/lib/ch
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
 import { usePersistentSolved } from "./use-persistent-solved";
+import { useLocale } from "@/i18n";
 import {
   BestGatesNote,
   CheckIcon,
   cardShell,
+  DslSyntaxNote,
   ErrorCard,
   EyebrowLabel,
   ScheduleNote,
@@ -33,6 +35,7 @@ export function Challenge({
   source,
   surface = "lesson",
   persist = true,
+  assisted = false,
 }: {
   source: string;
   /**
@@ -50,7 +53,14 @@ export function Challenge({
    * sync then replicates to every device forever (there is no card deletion).
    */
   persist?: boolean;
+  /**
+   * true once the learner has opened /review's "Stuck? Show a correct answer"
+   * for this card. A solve after that is reading, not recall, so it is graded
+   * "again" (see ratingForSolve) and the schedule note says so.
+   */
+  assisted?: boolean;
 }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseChallenge(source), [source]);
   const spec = parsed.spec;
 
@@ -71,6 +81,7 @@ export function Challenge({
   const promptId = `${editorId}-prompt`;
   const gatesId = `${editorId}-gates`;
   const tierNoteId = `${editorId}-tier`;
+  const syntaxId = `${editorId}-syntax`;
 
   const cardId = challengeCardId(spec?.id ?? "invalid");
   const wrongAttempts = useRef(0);
@@ -111,12 +122,16 @@ export function Challenge({
       setSolvedGates(null);
     }
     if (r.status === "wrong") {
-      // Only a genuine wrong answer counts toward difficulty; an "error" (parse
-      // or disallowed gate) is a malformed attempt, not a wrong answer.
+      // Only a genuine wrong answer counts toward difficulty; an "error" (parse,
+      // disallowed gate, or an empty editor) is a malformed attempt, not a
+      // wrong answer.
       wrongAttempts.current += 1;
     } else if (r.status === "solved") {
       if (persist) {
-        const graded = gradeCardIfDue(cardId, ratingForSolve(wrongAttempts.current));
+        const graded = gradeCardIfDue(
+          cardId,
+          ratingForSolve(wrongAttempts.current, assisted)
+        );
         if (graded) setScheduled(nextIntervalDays(graded));
         markSolved();
         if (r.metrics) {
@@ -162,8 +177,9 @@ export function Challenge({
   // Only describe what is actually rendered — a dangling aria-describedby id is
   // ignored by some AT and reads as an empty description in others.
   const hasAllowedGates = (spec.allowedGates?.length ?? 0) > 0;
+  const isPy = spec.tier === "py";
   const describedBy =
-    [promptId, hasAllowedGates ? gatesId : null, spec.tier === "py" ? tierNoteId : null]
+    [promptId, hasAllowedGates ? gatesId : null, isPy ? tierNoteId : syntaxId]
       .filter(Boolean)
       .join(" ");
 
@@ -208,6 +224,9 @@ export function Challenge({
           autoCapitalize="off"
           autoCorrect="off"
           autoComplete="off"
+          // The DSL tier names its notation in the empty box; the py tier
+          // ships a starter, so its placeholder never shows.
+          placeholder={isPy ? undefined : t("reps.dslPlaceholder")}
           // The prompt is the field's description; the gate whitelist is a HARD
           // submission constraint (gradeTs returns an error verdict, not a wrong
           // answer) and the py note is the only signal that this field wants
@@ -227,8 +246,9 @@ export function Challenge({
             if (scheduled !== null) setScheduled(null);
           }}
           rows={Math.max(3, code.split("\n").length + 1)}
-          className="mt-3 w-full rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 font-mono text-sm text-(--ink) focus-ring resize-y"
+          className="mt-3 w-full rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 font-mono text-sm text-(--ink) placeholder:text-(--text-tertiary) focus-ring resize-y"
         />
+        {!isPy && <DslSyntaxNote id={syntaxId} />}
 
         <div className="mt-3 flex items-center gap-3">
           <button
@@ -264,7 +284,7 @@ export function Challenge({
               <EyebrowLabel strong className="mb-2 block">
                 {VERDICT_LABEL[result.status]}
               </EyebrowLabel>
-              {result.message}
+              {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
             </div>
           )}
 
@@ -276,7 +296,9 @@ export function Challenge({
             </p>
           )}
 
-          {scheduled !== null && <ScheduleNote days={scheduled} surface={surface} />}
+          {scheduled !== null && (
+            <ScheduleNote days={scheduled} surface={surface} assisted={assisted} />
+          )}
 
           {solvedGates !== null && (
             <BestGatesNote verb="Solved" gates={solvedGates} best={bestGates} />

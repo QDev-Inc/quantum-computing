@@ -152,6 +152,18 @@ describe("gradeDebug", () => {
     expect(r.message).toBe(bellSpec.hint);
   });
 
+  it("an emptied editor is an ungraded error, not a wrong answer that burns the hint", () => {
+    for (const src of ["", "   \n\n", "# nothing yet", "qubits 2"]) {
+      const r = gradeDebug(src, bellSpec, truth);
+      expect(r).toMatchObject({ status: "error", reason: "empty" });
+      expect(r.message).not.toBe(bellSpec.hint);
+    }
+  });
+
+  it("grades the q-prefixed and CX spellings like the plain ones", () => {
+    expect(gradeDebug("H q0\nCX q0 q1", bellSpec, truth)).toMatchObject({ status: "solved" });
+  });
+
   it("errors (not wrong) on parse failures and disallowed gates", () => {
     expect(gradeDebug("FLIP 0", bellSpec, truth).status).toBe("error");
     expect(gradeDebug("Z 0", bellSpec, truth).status).toBe("error");

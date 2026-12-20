@@ -78,6 +78,65 @@ describe("Challenge", () => {
     expect(screen.getByText(/added to your review/i)).toBeInTheDocument();
   });
 
+  // The first "Your turn" in 00-prereqs opens on an empty editor. Pressing
+  // Check there is not an answer: it used to show the hint (for a one-gate
+  // challenge, the answer itself) and count a miss, so the first real solve
+  // was scheduled "hard".
+  it("an empty Check is ungraded: no hint, no miss, and the next solve is 'good'", () => {
+    const empty = JSON.stringify({
+      id: "flip-empty-1",
+      prompt: "Prepare |1⟩ starting from |0⟩.",
+      qubits: 1,
+      target: { program: "X 0" },
+      allowedGates: ["X"],
+      hint: "A single X turns (1, 0) into (0, 1).",
+    });
+    render(<Challenge source={empty} />);
+    fireEvent.click(screen.getByRole("button", { name: /check/i }));
+    expect(screen.getByText("Write at least one gate, one per line, as in H 0.")).toBeInTheDocument();
+    expect(screen.getByText("Could not check")).toBeInTheDocument();
+    expect(screen.queryByText(/single X turns/)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "X q0" } });
+    fireEvent.click(screen.getByRole("button", { name: /check/i }));
+    const card = JSON.parse(localStorage.getItem("qc:card:challenge:flip-empty-1")!);
+    expect(card.difficulty).toBe(5); // "good": the empty Check was not a miss
+  });
+
+  it("shows the DSL syntax under the editor, describes the editor with it, and sets a placeholder", () => {
+    render(<Challenge source={bell} />);
+    const textbox = screen.getByRole("textbox");
+    expect(textbox).toHaveAttribute("placeholder", "Type a gate, for example H 0");
+    const syntax = screen.getByText(/^One gate per line, qubits numbered from 0/);
+    expect(syntax).toHaveTextContent("CNOT 0 1 (control, then target)");
+    expect(textbox.getAttribute("aria-describedby")!.split(" ")).toContain(syntax.id);
+  });
+
+  it("the py tier shows no DSL syntax line or placeholder", () => {
+    const py = JSON.stringify({
+      id: "py-syntax-1",
+      prompt: "Build |+>.",
+      tier: "py",
+      qubits: 1,
+      target: { program: "H 0" },
+      starter: "from braket.circuits import Circuit\ncircuit = Circuit()",
+    });
+    render(<Challenge source={py} />);
+    expect(screen.queryByText(/One gate per line/)).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("placeholder");
+  });
+
+  it("assisted (answer shown on /review): a clean solve is graded 'again' and says why", () => {
+    render(<Challenge source={bell} assisted />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: /check/i }));
+    const card = JSON.parse(localStorage.getItem("qc:card:challenge:bell-widget-1")!);
+    expect(card).toMatchObject({ reps: 0, lapses: 1, stability: 1 });
+    expect(
+      screen.getByText("You looked at the answer first, so this card comes back tomorrow.")
+    ).toBeInTheDocument();
+  });
+
   it("a solve after a wrong attempt is graded 'hard'", () => {
     render(<Challenge source={bell} />);
     const textbox = screen.getByRole("textbox");

@@ -7,7 +7,8 @@
  * DSL (one instruction per line; a line starting with '#' is a comment):
  *   qubits 2      -- optional; inferred from the highest qubit index
  *   H 0
- *   CNOT 0 1
+ *   CNOT 0 1      -- control, then target; CX is the same gate
+ *   X q1          -- a qubit may carry the q prefix the gate chips display
  *   RY 0 theta    -- 'theta' binds the gate to the slider
  *   RX 0 1.5708   -- or a literal angle in radians
  *
@@ -52,6 +53,22 @@ export const ROT = new Set(["RX", "RY", "RZ"]);
  * the same contract parseIndex/parseAngle already enforce one level down,
  * where trailing garbage INSIDE a token is refused for exactly this reason.
  */
+/**
+ * A qubit operand: a bare index ("0") or the "q0" spelling the gate chips
+ * under every circuit display (widget-ui's gateLabel). A learner copying what
+ * the page shows was told "X needs a target qubit" for "X q0". Only qubit
+ * operands take the prefix; counts and angles stay plain numbers.
+ */
+function parseQubit(tok: string | undefined): ReturnType<typeof parseIndex> {
+  return parseIndex(tok !== undefined && /^[qQ]\d/.test(tok) ? tok.slice(1) : tok);
+}
+
+/** Names accepted for another gate. CX is the textbook and Qiskit name for CNOT. */
+const ALIASES: Record<string, string> = { CX: "CNOT" };
+
+/** Every gate the parser knows, for the unknown-gate message. */
+const KNOWN_GATES = [...Object.keys(NAMED_GATES), ...["RX", "RY", "RZ"], "CNOT"].join(", ");
+
 function expectArity(parts: string[], arity: number, what: string): void {
   if (parts.length > arity) {
     throw new Error(
@@ -83,12 +100,16 @@ export function parseProgram(source: string): Program {
         continue;
       }
 
-      const gate = parts[0].toUpperCase();
+      const typed = parts[0].toUpperCase();
+      const gate = ALIASES[typed] ?? typed;
 
       if (gate === "CNOT") {
-        const c = parseIndex(parts[1]);
-        const t = parseIndex(parts[2]);
-        if (!c.ok || !t.ok) throw new Error("CNOT needs a control and a target qubit");
+        const c = parseQubit(parts[1]);
+        const t = parseQubit(parts[2]);
+        if (!c.ok || !t.ok)
+          throw new Error(
+            `${typed} needs a control and a target qubit, as in ${typed} 0 1 (control 0, target 1)`,
+          );
         const control = c.value;
         const target = t.value;
         if (control === target) throw new Error("CNOT control and target must differ");
@@ -96,10 +117,12 @@ export function parseProgram(source: string): Program {
         gates.push({ gate, target, control });
         n = Math.max(n, control + 1, target + 1);
       } else if (ROT.has(gate)) {
-        const t = parseIndex(parts[1]);
+        const t = parseQubit(parts[1]);
         const tok = (parts[2] ?? "").toLowerCase();
         if (!t.ok || tok === "")
-          throw new Error(`${gate} needs a target qubit and an angle`);
+          throw new Error(
+            `${gate} needs a target qubit and an angle in radians, as in ${gate} 0 1.57`,
+          );
         expectArity(parts, 3, gate);
         const target = t.value;
         if (tok === "theta") {
@@ -112,14 +135,14 @@ export function parseProgram(source: string): Program {
         }
         n = Math.max(n, target + 1);
       } else if (SINGLE.has(gate)) {
-        const t = parseIndex(parts[1]);
-        if (!t.ok) throw new Error(`${gate} needs a target qubit`);
+        const t = parseQubit(parts[1]);
+        if (!t.ok) throw new Error(`${gate} needs a target qubit, as in ${gate} 0`);
         expectArity(parts, 2, gate);
         const target = t.value;
         gates.push({ gate, target });
         n = Math.max(n, target + 1);
       } else {
-        throw new Error(`unknown gate "${parts[0]}"`);
+        throw new Error(`unknown gate "${parts[0]}" — the gates here are ${KNOWN_GATES}`);
       }
     }
 

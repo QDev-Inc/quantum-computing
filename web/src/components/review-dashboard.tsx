@@ -60,7 +60,12 @@ function liveSkeleton() {
  * wrapper components that existed only to pin surface="review" are gone, and
  * the single call site passes it instead.
  */
-type SourceWidget = ComponentType<{ source: string; surface?: "lesson" | "review" }>;
+type SourceWidget = ComponentType<{
+  source: string;
+  surface?: "lesson" | "review";
+  /** The learner opened "Stuck? Show a correct answer" for this card. */
+  assisted?: boolean;
+}>;
 
 /** widget-fence.tsx's lazyWidget, minus the skeleton-height parameter. */
 function liveWidget(
@@ -143,6 +148,15 @@ export function ReviewDashboard() {
     setRoster({ key: snap, entries });
   }
 
+  // Roster entries (`${id}:${gen}`) whose "Stuck? Show a correct answer" the
+  // learner has opened. A live widget solved after that is graded "again":
+  // the answer was on screen, so the attempt measured reading, not recall.
+  // Keyed by generation so a card that comes due again starts unpeeked.
+  // Session state only: closing the panel does not un-see the answer.
+  const [peeked, setPeeked] = useState<ReadonlySet<string>>(() => new Set());
+  const markPeeked = (key: string) =>
+    setPeeked((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
+
   const dueSet = new Set(dueIds);
   // Resolve content ONCE, here, so every downstream consumer agrees on what the
   // roster is. A due card whose content cache is missing (a failed/evicted
@@ -222,8 +236,9 @@ export function ReviewDashboard() {
               ? labelForKind(content.kind as CardKind, t)
               : t("review.recallKind");
             const done = !dueSet.has(id);
+            const entryKey = `${id}:${gen}`;
             return (
-              <li key={`${id}:${gen}`} className="mt-10 first:mt-0">
+              <li key={entryKey} className="mt-10 first:mt-0">
                 <span className="sr-only">
                   {t("review.itemSr", {
                     i: i + 1,
@@ -261,7 +276,11 @@ export function ReviewDashboard() {
                     the done-ness signal unambiguously. */}
                 <div className="[&>*]:my-0">
                   {Live ? (
-                    <Live source={content.source!} surface="review" />
+                    <Live
+                      source={content.source!}
+                      surface="review"
+                      assisted={peeked.has(entryKey)}
+                    />
                   ) : (
                     <ReviewCard
                       source={JSON.stringify({ id, prompt: content.prompt, answer: content.answer })}
@@ -271,7 +290,12 @@ export function ReviewDashboard() {
                 {/* Failure remediation for live re-attempts: the recall answer is
                     already cached — a stuck learner should not be dead-ended. */}
                 {Live && !done && (
-                  <details className="mt-2 text-xs">
+                  <details
+                    className="mt-2 text-xs"
+                    onToggle={(e) => {
+                      if (e.currentTarget.open) markPeeked(entryKey);
+                    }}
+                  >
                     {/* py-1 (not the bare px-1 this had) clears WCAG 2.5.8's
                         24px target: 16px line-box + 2 x 4px. */}
                     <summary className="inline-flex cursor-pointer rounded-control px-1 py-1 text-caption focus-ring">

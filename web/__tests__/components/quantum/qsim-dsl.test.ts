@@ -38,6 +38,39 @@ describe("parseProgram (shared qsim gate DSL)", () => {
     expect(parseProgram("FOO 0").error).toMatch(/unknown gate/i);
   });
 
+  it("names the gates it knows when it meets an unknown one", () => {
+    const err = parseProgram("FOO 0").error!;
+    for (const g of ["H", "X", "RY", "CNOT"]) expect(err).toContain(g);
+  });
+
+  // The gate chips under every circuit read "X q0" and "RY(1.57) q0"; a learner
+  // who copies that spelling must get the circuit, not "needs a target qubit".
+  it("accepts the q-prefixed qubit spelling the gate chips display", () => {
+    expect(parseProgram("X q0")).toEqual(parseProgram("X 0"));
+    expect(parseProgram("CNOT q0 q1")).toEqual(parseProgram("CNOT 0 1"));
+    expect(parseProgram("RY Q1 1.57")).toEqual(parseProgram("RY 1 1.57"));
+  });
+
+  it("keeps the q prefix to qubit operands", () => {
+    expect(parseProgram("qubits q2").error).toMatch(/qubits directive/);
+    expect(parseProgram("RY 0 q1").error).toMatch(/bad angle "q1"/);
+    expect(parseProgram("X q").error).toMatch(/target qubit/);
+    expect(parseProgram("X q0x").error).toMatch(/target qubit/);
+  });
+
+  it("reads CX as CNOT", () => {
+    const p = parseProgram("H 0\nCX 0 1");
+    expect(p.error).toBeUndefined();
+    expect(p.gates[1]).toEqual({ gate: "CNOT", target: 1, control: 0 });
+    expect(parseProgram("cx 1 0").gates[0]).toEqual({ gate: "CNOT", target: 0, control: 1 });
+  });
+
+  it("names the fix in a missing-operand error", () => {
+    expect(parseProgram("X").error).toBe("X needs a target qubit, as in X 0");
+    expect(parseProgram("CX 0").error).toMatch(/CX needs a control and a target qubit, as in CX 0 1/);
+    expect(parseProgram("RY 0").error).toMatch(/angle in radians, as in RY 0 1\.57/);
+  });
+
   it("rejects circuits wider than MAX_QUBITS", () => {
     expect(parseProgram(`H ${MAX_QUBITS}`).error).toMatch(/qubits/i);
   });

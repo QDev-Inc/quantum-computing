@@ -15,6 +15,7 @@ import {
 } from "./error-card";
 import { CopyButton } from "../copy-button";
 import { reviewDayPhrase } from "@/lib/review-schedule";
+import { useLocale } from "@/i18n";
 
 /**
  * Shared presentational primitives for the circuit-family explorables
@@ -330,6 +331,10 @@ export function WidgetCard({
  * all six graded Reps, and the wrapper had already drifted on the top margin
  * (mt-2 vs mt-1).
  *
+ * `assisted` is set when the learner opened /review's "Stuck? Show a correct
+ * answer" before this attempt. The attempt was then graded "again", and the
+ * note says why the card returns so soon instead of looking like a penalty.
+ *
  * Deliberately carries NO `role="status"`: five of the six call sites already
  * sit inside an outcome live region, and a nested live region is not reliably
  * announced. Callers that need one own the wrapper.
@@ -337,16 +342,37 @@ export function WidgetCard({
 export function ScheduleNote({
   days,
   surface,
+  assisted = false,
 }: {
   days: number;
   surface?: "lesson" | "review";
+  assisted?: boolean;
 }) {
-  const phrase = reviewDayPhrase(days);
+  const { t } = useLocale();
+  const phrase = reviewDayPhrase(days, t);
   return (
     <p className="mt-2 text-xs text-caption">
-      {surface === "review"
-        ? `Reviewed — next review ${phrase}.`
-        : `Added to your review — back ${phrase}.`}
+      {assisted
+        ? t("reps.scheduleAssisted", { phrase })
+        : surface === "review"
+          ? t("reps.scheduleReviewed", { phrase })
+          : t("reps.scheduleAdded", { phrase })}
+    </p>
+  );
+}
+
+/**
+ * One line of syntax under every DSL circuit editor (qchallenge, qdebug). The
+ * first "Your turn" used to open on an empty box with no hint of the notation,
+ * so a newcomer's first Check was a guess at the grammar, not at the physics.
+ * Static on purpose: it is the same reminder every time, and none of its
+ * examples is a whole answer to a shipped challenge on its own.
+ */
+export function DslSyntaxNote({ id }: { id: string }) {
+  const { t } = useLocale();
+  return (
+    <p id={id} className="mt-2 font-mono text-xs text-caption">
+      {t("reps.dslSyntax")}
     </p>
   );
 }

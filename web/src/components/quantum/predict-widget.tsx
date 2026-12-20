@@ -47,10 +47,16 @@ const OPTION_SIZE = "px-2.5 py-1.5";
 export function PredictWidget({
   source,
   surface = "lesson",
+  assisted = false,
 }: {
   source: string;
   /** "review" when mounted on /review — the schedule note drops the "Added to your review" phrasing. */
   surface?: "lesson" | "review";
+  /**
+   * true once the learner has opened /review's "Stuck? Show a correct answer"
+   * for this card: an attempt made with the answer in view is graded "again".
+   */
+  assisted?: boolean;
 }) {
   const parsed = useMemo(() => parsePredict(source), [source]);
   const spec = parsed.spec;
@@ -134,7 +140,7 @@ export function PredictWidget({
     const isCorrect = gradePrediction(pick, truth, spec.mode);
     setCorrect(isCorrect);
     setCommitted(true);
-    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect));
+    const graded = gradeCardIfDue(cardId, ratingForPrediction(isCorrect, assisted));
     if (graded) setScheduled(nextIntervalDays(graded));
     if (isCorrect) markSolved();
   };
@@ -239,7 +245,7 @@ export function PredictWidget({
             </p>
           )}
           {committed && scheduled !== null && (
-            <ScheduleNote days={scheduled} surface={surface} />
+            <ScheduleNote days={scheduled} surface={surface} assisted={assisted} />
           )}
         </div>
       </div>

@@ -77,6 +77,37 @@ describe("DebugCircuitWidget", () => {
     expect(card.difficulty).toBe(5); // "good", NOT the 5.3 a counted miss would give
   });
 
+  it("an emptied editor is ungraded: no hint, no miss, and the next fix still rates 'good'", () => {
+    render(<DebugCircuitWidget source={bell} />);
+    const textbox = screen.getByRole("textbox");
+    fireEvent.change(textbox, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    expect(screen.getByText("Write at least one gate, one per line, as in H 0.")).toBeInTheDocument();
+    expect(screen.queryByText(/which end of the cnot/i)).not.toBeInTheDocument();
+    fireEvent.change(textbox, { target: { value: "H 0\nCX 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    const card = JSON.parse(localStorage.getItem("qc:card:debug:t-debug-bell")!);
+    expect(card.difficulty).toBe(5);
+  });
+
+  it("shows the DSL syntax under the editor and describes the editor with it", () => {
+    render(<DebugCircuitWidget source={bell} />);
+    const textbox = screen.getByRole("textbox");
+    const syntax = screen.getByText(/^One gate per line, qubits numbered from 0/);
+    expect(textbox.getAttribute("aria-describedby")).toBe(syntax.id);
+    expect(textbox).toHaveAttribute("placeholder", "Type a gate, for example H 0");
+    expect(textbox).toHaveAttribute("autocapitalize", "off");
+  });
+
+  it("assisted (answer shown on /review): a clean fix is graded 'again' and says why", () => {
+    render(<DebugCircuitWidget source={bell} assisted />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    const card = JSON.parse(localStorage.getItem("qc:card:debug:t-debug-bell")!);
+    expect(card).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
   it("the miss counter survives a remount (reload-laundering the 'hard' rating is closed)", () => {
     const first = render(<DebugCircuitWidget source={bell} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 1" } }); // genuine miss

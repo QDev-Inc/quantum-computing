@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ReviewDashboard } from "@/components/review-dashboard";
 import { epochDay } from "@/lib/review-schedule";
 import { getCardState } from "@/lib/review-store";
@@ -331,5 +331,132 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+});
+
+/**
+ * Opening "Stuck? Show a correct answer" and then solving used to count as a
+ * clean recall: ratingForSolve(0) is "good", so a card the learner could not
+ * recall had its interval doubled. The peek now reaches the widget as
+ * `assisted`, and the solve is graded the lapse it stands in for.
+ */
+describe("ReviewDashboard: a solve after peeking at the answer", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    mockMatchMedia();
+  });
+
+  /** Open the remediation panel the way a learner does: click its summary. */
+  async function peek(index = 0) {
+    const summary = (await screen.findAllByText(/stuck\? show a correct answer/i))[index];
+    fireEvent.click(summary);
+    await waitFor(() => expect(summary.closest("details")).toHaveAttribute("open"));
+  }
+
+  /** A mature card (seen four times, 12-day interval), due today. */
+  function seedMatureDueCard(id: string, content: Record<string, unknown>) {
+    const today = epochDay(Date.now());
+    localStorage.setItem(
+      `qc:card:${id}`,
+      JSON.stringify({
+        reps: 4,
+        lapses: 0,
+        stability: 12,
+        difficulty: 5,
+        dueEpochDay: today,
+        lastEpochDay: today - 12,
+      })
+    );
+    localStorage.setItem(`qc:card-content:${id}`, JSON.stringify(content));
+  }
+
+  const challengeContent = {
+    prompt: "Prepare |+> on one qubit.",
+    answer: "One correct circuit: `H 0`",
+    kind: "challenge",
+    source: challengeSource,
+  };
+
+  it("control: an unassisted solve of a mature card grows its interval", async () => {
+    seedMatureDueCard("challenge:d1-live", challengeContent);
+    render(<ReviewDashboard />);
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "H 0" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    const card = getCardState("challenge:d1-live")!;
+    expect(card.reps).toBe(5);
+    expect(card.stability).toBeGreaterThan(12);
+  });
+
+  it("a challenge solved after peeking lapses: back tomorrow, with the reason shown", async () => {
+    seedMatureDueCard("challenge:d1-live", challengeContent);
+    render(<ReviewDashboard />);
+    await peek();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+
+    const today = epochDay(Date.now());
+    const card = getCardState("challenge:d1-live")!;
+    expect(card).toMatchObject({ reps: 0, lapses: 1, stability: 1, dueEpochDay: today + 1 });
+    expect(
+      screen.getByText("You looked at the answer first, so this card comes back tomorrow.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/reviewed — next review/i)).not.toBeInTheDocument();
+  });
+
+  it("a debug fix made after peeking lapses too", async () => {
+    const debugSource = JSON.stringify({
+      id: "d1-debug",
+      prompt: "The Bell prep below never entangles the qubits. Fix it.",
+      qubits: 2,
+      broken: { program: "H 0\nCNOT 1 0" },
+      target: { program: "H 0\nCNOT 0 1" },
+    });
+    seedMatureDueCard("debug:d1-debug", {
+      prompt: "The Bell prep below never entangles the qubits. Fix it.",
+      answer: "One correct circuit: `H 0; CNOT 0 1`",
+      kind: "debug",
+      source: debugSource,
+    });
+    render(<ReviewDashboard />);
+    await peek();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nCNOT 0 1" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    expect(getCardState("debug:d1-debug")).toMatchObject({ reps: 0, lapses: 1, stability: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("a correct prediction committed after peeking lapses (the one-shot widgets)", async () => {
+    seedMatureDueCard("expect:d1-expect", {
+      prompt: "What is the expectation of Z on |+>?",
+      answer: "⟨Z₀⟩ = 0.00 for `H 0`",
+      kind: "expect",
+      source: JSON.stringify({
+        id: "d1-expect",
+        prompt: "What is the expectation of Z on |+>?",
+        program: "H 0",
+        observable: "Z 0",
+      }),
+    });
+    render(<ReviewDashboard />);
+    await peek();
+    fireEvent.click(screen.getByRole("button", { name: "0.00" }));
+    fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
+    expect(getCardState("expect:d1-expect")).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("a peek on one card does not mark another", async () => {
+    seedMatureDueCard("challenge:d1-live", challengeContent);
+    seedMatureDueCard("challenge:d2-live", {
+      ...challengeContent,
+      source: JSON.stringify({ ...JSON.parse(challengeSource), id: "d2-live" }),
+    });
+    render(<ReviewDashboard />);
+    await peek(0);
+    const boxes = screen.getAllByRole("textbox");
+    const checks = screen.getAllByRole("button", { name: /^check$/i });
+    fireEvent.change(boxes[1], { target: { value: "H 0" } });
+    fireEvent.click(checks[1]);
+    expect(getCardState("challenge:d2-live")!.reps).toBe(5);
   });
 });
