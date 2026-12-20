@@ -184,7 +184,7 @@ def brand_logo_style(app_name: str) -> str:
         "#jp-NotebookLogo{display:flex;align-items:center;gap:8px;"
         "text-decoration:none;color:var(--jp-ui-font-color0,#0F1013)}"
         "#jp-NotebookLogo>*{display:none!important}"
-        "#jp-NotebookLogo::before{content:\"\";flex:none;width:20px;height:20px;"
+        '#jp-NotebookLogo::before{content:"";flex:none;width:20px;height:20px;'
         f"background:url({BRAND_MARK_URL}) center/contain no-repeat}}"
         f'#jp-NotebookLogo::after{{content:"{name}";white-space:nowrap;'
         "font:500 12px/1 system-ui,-apple-system,'Segoe UI',sans-serif;"
