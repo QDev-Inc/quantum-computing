@@ -361,6 +361,14 @@ Resources:
                   test -d web/out || { echo "missing web/out (static export)"; exit 1; }
                   test -d web/public/lab || { echo "missing web/public/lab (JupyterLite)"; exit 1; }
                   echo "Build artifacts present: web/out/ and web/public/lab/"
+                # Agent files: hold site.json and every page copy to the
+                # nothing-that-is-off rule now that out/ exists. The jest run
+                # above skips this suite without out/; AGENT_REQUIRE_OUT makes a
+                # missing file a failure rather than a skip.
+                - |
+                  cd "$CODEBUILD_SRC_DIR/web"
+                  export AGENT_REQUIRE_OUT=1
+                  npx jest __tests__/agent/built-files.test.ts
                 # The math + syntax-highlight pipeline is observed NOWHERE else
                 # (every Jest suite mocks the renderer's plugins into no-ops), so
                 # grep the built artifact — same idiom as the Pyodide asserts.
