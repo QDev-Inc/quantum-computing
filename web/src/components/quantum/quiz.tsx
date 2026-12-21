@@ -16,6 +16,7 @@ import {
   type Rating,
 } from "@/lib/review-schedule";
 import { useLocale } from "@/i18n";
+import { AttemptCompare, AttemptField, AttemptNote } from "./attempt-field";
 
 /**
  * Interactive self-check rendered from a ```quiz fenced block in a GUIDE.
@@ -122,6 +123,9 @@ export function Quiz({ source }: { source: string }) {
   const [outcomes, setOutcomes] = useState<ReadonlyMap<string, GradeOutcome>>(
     () => new Map(),
   );
+  // What the learner wrote before revealing, by question. Held here and
+  // nowhere else (see AttemptField): not stored, not sent, gone on reload.
+  const [attempts, setAttempts] = useState<ReadonlyMap<number, string>>(() => new Map());
   const baseId = useId();
 
   // Cache every question's prompt/answer so /review can re-mount from the
@@ -199,6 +203,9 @@ export function Quiz({ source }: { source: string }) {
         </button>
       </div>
 
+      {/* One note for every "Your answer" field below, said once. */}
+      <AttemptNote id={`${baseId}-attempt-note`} className="border-b border-(--bd) px-4 py-2 sm:px-5" />
+
       <ol className="list-none m-0 p-0 divide-y divide-(--bd)">
         {quiz.questions.map((item, i) => {
           const hintOpen = openHints.has(i);
@@ -216,6 +223,16 @@ export function Quiz({ source }: { source: string }) {
                 <p className="text-[0.95rem] leading-relaxed text-(--ink)">
                   {renderInline(item.q)}
                 </p>
+
+                {!answerOpen && (
+                  <AttemptField
+                    id={`${baseId}-attempt-${i}`}
+                    question={i + 1}
+                    describedBy={`${baseId}-attempt-note`}
+                    value={attempts.get(i) ?? ""}
+                    onChange={(value) => setAttempts((prev) => new Map(prev).set(i, value))}
+                  />
+                )}
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   {item.hint && (
@@ -269,16 +286,20 @@ export function Quiz({ source }: { source: string }) {
                     id={answerId}
                     role="group"
                     aria-label={`Answer to question ${i + 1}`}
-                    className={`mt-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
+                    className="mt-3"
                   >
-                    <EyebrowLabel strong className="block mb-1">
-                      {t("quiz.answerLabel")}
-                    </EyebrowLabel>
-                    <p className="text-sm leading-relaxed text-(--mut)">
-                      {renderInline(item.a)}
-                    </p>
+                    <AttemptCompare attempt={attempts.get(i) ?? ""}>
+                      <div className={`rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}>
+                        <EyebrowLabel strong className="block mb-1">
+                          {t("quiz.answerLabel")}
+                        </EyebrowLabel>
+                        <p className="text-sm leading-relaxed text-(--mut)">
+                          {renderInline(item.a)}
+                        </p>
+                      </div>
+                    </AttemptCompare>
 
-                    <div className="mt-3 border-t border-accent/15 pt-3">
+                    <div className="mt-3 border-t border-(--bd) pt-3">
                       <span className="block text-[11px] text-caption mb-1.5">
                         {t("quiz.howWell")}
                       </span>
@@ -294,6 +315,7 @@ export function Quiz({ source }: { source: string }) {
                           </button>
                         ))}
                       </div>
+                      <p className="mt-1.5 text-[11px] text-caption">{t("attempt.rateNote")}</p>
                     </div>
                   </div>
                 )}

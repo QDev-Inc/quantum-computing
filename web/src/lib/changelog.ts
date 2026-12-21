@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-answers-kept-on-reload",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "Lessons keep your answers until their review is due, and self-checks have a place to write yours first",
+    body: "Reload a lesson and a prediction you locked in shows your pick and how it went, with Try again. Challenge, fix-the-circuit and runnable editors open on your last version, and Reset to starter puts the lesson's code back. This is kept in this browser only. Once a card is due for review it starts blank, and that can be the same evening: review days change at midnight UTC. Show my last answer or Show my last version brings your work back, and the card then returns the next day. Review always starts blank. Self-check questions and recall cards now have an optional Your answer box above Show answer; what you write appears beside the model answer, and it is not saved or sent.",
+  },
+  {
     id: "2026-12-20-checks-and-review-pages",
     shipped: "2026-12-20",
     kind: "new",

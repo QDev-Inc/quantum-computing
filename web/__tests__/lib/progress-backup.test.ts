@@ -42,6 +42,8 @@ describe("buildBackup", () => {
     localStorage.setItem("ql-pos:01-foundations", '{"open":[2],"chapter":2,"block":3,"offset":10}');
     localStorage.setItem("ql-peeked:anon", '{"bell":20000}');
     localStorage.setItem("ql-peeked:someone-else", '{"x":1}');
+    // Kept answers and editor text stay in this browser (kept-work).
+    localStorage.setItem("ql-keep:anon:challenge:bell", '{"v":1,"t":1,"h":"0","code":"H 0","solved":false}');
     localStorage.setItem("ql-tried:anon", '["challenge:bell"]');
     localStorage.setItem("ql-tried:someone-else", '["challenge:x"]');
     localStorage.setItem("qc:o:someone-else:card:bell", card(today));

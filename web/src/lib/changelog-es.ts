@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-answers-kept-on-reload": {
+    title: "Las lecciones conservan tus respuestas hasta que toca repasarlas, y las autoevaluaciones tienen dónde escribir la tuya antes",
+    body: "Recarga una lección y una predicción que fijaste muestra tu elección y cómo salió, con Intentar de nuevo. Los editores de retos, de corregir el circuito y de código ejecutable se abren con tu última versión, y Volver al código inicial repone el código de la lección. Esto se guarda solo en este navegador. Cuando toca repasar una tarjeta, empieza en blanco, y eso puede pasar la misma tarde: los días de repaso cambian a medianoche UTC. Mostrar mi última respuesta o Mostrar mi última versión recuperan tu trabajo, y la tarjeta vuelve entonces al día siguiente. Repasar siempre empieza en blanco. Las preguntas de autoevaluación y las tarjetas de recordar tienen ahora un cuadro opcional Tu respuesta encima de Mostrar respuesta; lo que escribes aparece junto a la respuesta modelo, y no se guarda ni se envía.",
+  },
   "2026-12-20-checks-and-review-pages": {
     title: "Mira qué comprobaciones has intentado, y repasa lo pendiente por páginas",
     body: "Al pie de cada capítulo, sus comprobaciones aparecen ahora como cuadrados: rellenos por cada una que has respondido, huecos para el resto, y un cuadrado hueco te lleva a su comprobación. La barra lateral y el espacio de trabajo las cuentan por sección, por ejemplo comprobaciones 9/20 y retenidas 3. Intentada significa que tu respuesta se calificó. Retenida significa que el intervalo de repaso de la comprobación llegó a tres semanas. Una sección sigue marcándose como completada cuando lees sus capítulos. En Repasar, las tarjetas pendientes llegan ahora ordenadas por lo atrasada que va cada una respecto a su intervalo, mezcladas entre lecciones, de 15 en 15, con un tiempo aproximado y un botón Siguientes.",

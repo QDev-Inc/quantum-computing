@@ -79,6 +79,27 @@ export const es: TranslationDict = {
     compareClose: "La diferencia es menor que las cifras mostradas.",
     compareCloser: "En {{basis}}: el tuyo {{learner}}, el objetivo {{target}}.",
   },
+  keep: {
+    yourAnswerRight: "Tu respuesta: {{answer}}. Correcta.",
+    yourAnswerWrong: "Tu respuesta: {{answer}}. No del todo.",
+    tryAgain: "Intentar de nuevo",
+    dueBlank:
+      "Ya respondiste esto. Toca repasarlo, así que empieza en blanco. Si miras antes tu última respuesta, esta tarjeta vuelve mañana.",
+    showAnswer: "Mostrar mi última respuesta",
+    restoredSource: "Tu última versión, guardada en este navegador.",
+    solvedDue:
+      "Ya resolviste esto. Toca repasarlo, así que el editor empieza con el código inicial. Si miras antes tu última versión, esta tarjeta vuelve mañana.",
+    showVersion: "Mostrar mi última versión",
+    resetStarter: "Volver al código inicial",
+    resetDone: "El editor volvió al código inicial.",
+  },
+  attempt: {
+    label: "Tu respuesta (opcional)",
+    labelQuestion: ", pregunta {{n}}",
+    note: "Lo que escribes en Tu respuesta se queda en esta página. No se guarda ni se envía.",
+    yours: "Tu respuesta",
+    rateNote: "Califica solo lo que intentaste antes.",
+  },
   python: {
     outputHeading: "Salida",
     errorHeading: "Error",
