@@ -30,25 +30,6 @@ const section = (over: Partial<WorkspaceSection>): WorkspaceSection => ({
   ...over,
 });
 
-// A row's accessible name is its title and its status. The status word was
-// hardcoded English ("open" / "done") beside a Spanish title and a Spanish
-// visible status, so the name was in two languages and did not contain the
-// text the row shows.
-
-const row = (over: Partial<WorkspaceSection>): WorkspaceSection => ({
-  slug: "01-foundations",
-  dirName: "01-foundations",
-  title: "Fundamentos de computación cuántica",
-  index: 2,
-  notebookCount: 5,
-  runnableCount: 5,
-  done: false,
-  chaptersRead: 0,
-  checks: { total: 0, tried: 0, retained: 0 },
-  runnable: [],
-  ...over,
-});
-
 describe("CurriculumMap", () => {
   it("shows each section's checks beside its reading status", () => {
     render(<CurriculumMap sections={[section({ done: true })]} sectionsDone={1} />);
@@ -100,6 +81,25 @@ describe("CurriculumMap", () => {
     expect(document.querySelector("[data-section-checks]")).toBeNull();
     expect(screen.getByRole("link")).toHaveAccessibleName("Foundations — Open");
   });
+});
+
+// A row's accessible name is its title and its status. The status word was
+// hardcoded English ("open" / "done") beside a Spanish title and a Spanish
+// visible status, so the name was in two languages and did not contain the
+// text the row shows.
+
+const row = (over: Partial<WorkspaceSection>): WorkspaceSection => ({
+  slug: "01-foundations",
+  dirName: "01-foundations",
+  title: "Fundamentos de computación cuántica",
+  index: 2,
+  notebookCount: 5,
+  runnableCount: 5,
+  done: false,
+  chaptersRead: 0,
+  checks: { total: 0, tried: 0, retained: 0 },
+  runnable: [],
+  ...over,
 });
 
 function renderMap(locale: "en" | "es", sections: WorkspaceSection[]) {

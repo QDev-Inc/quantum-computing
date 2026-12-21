@@ -62,6 +62,28 @@ describe("useWorkspace — measurement store invalidation", () => {
   });
 });
 
+describe("useWorkspace — language", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("rebuilds the module names when the reader changes language", () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider>{children}</LocaleProvider>
+    );
+    const { result } = renderHook(() => useWorkspace(), { wrapper });
+    const title = () => result.current?.sections.find((s) => s.slug === "03-algorithms")?.title;
+    expect(title()).toBe("Quantum Algorithms");
+
+    // Only the language changes: no qc-progress event, no store write.
+    act(() => {
+      localStorage.setItem("qc:locale", "es");
+      window.dispatchEvent(new Event("qc-locale-change"));
+    });
+    expect(title()).toBe("Algoritmos cuánticos");
+  });
+});
+
 /**
  * The map counts a section's checks once the section is started. Two of the
  * ways to start one change nothing in the review store: a chapter marked read
@@ -91,27 +113,5 @@ describe("useWorkspace: a section started without a grade", () => {
     expect(foundations(result.current).checks.tried).toBe(0);
     act(() => markAttempted(circuit));
     expect(foundations(result.current).checks.tried).toBe(1);
-  });
-});
-
-describe("useWorkspace — language", () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  it("rebuilds the module names when the reader changes language", () => {
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <LocaleProvider>{children}</LocaleProvider>
-    );
-    const { result } = renderHook(() => useWorkspace(), { wrapper });
-    const title = () => result.current?.sections.find((s) => s.slug === "03-algorithms")?.title;
-    expect(title()).toBe("Quantum Algorithms");
-
-    // Only the language changes: no qc-progress event, no store write.
-    act(() => {
-      localStorage.setItem("qc:locale", "es");
-      window.dispatchEvent(new Event("qc-locale-change"));
-    });
-    expect(title()).toBe("Algoritmos cuánticos");
   });
 });
