@@ -92,6 +92,19 @@ function Explorable({ beats }: { beats: Beat[] }) {
   const state = useMemo(() => interpolateState(beats, progress), [beats, progress]);
   const active = activeBeatIndex(beats, progress);
 
+  // Beat i sits at progress i / (n - 1): scroll there, and the scroll
+  // listener above brings the sphere and the caption along.
+  const goTo = (i: number) => {
+    const el = sectionRef.current;
+    if (!el || beats.length < 2) return;
+    const rect = el.getBoundingClientRect();
+    const span = rect.height - window.innerHeight;
+    const top = window.scrollY + rect.top + Math.max(0, span) * (i / (beats.length - 1));
+    window.scrollTo({ top: Math.ceil(top), behavior: "auto" });
+    // Set at once too, for a page that cannot scroll that far.
+    setProgress(i / (beats.length - 1));
+  };
+
   return (
     <div
       ref={sectionRef}
@@ -105,27 +118,49 @@ function Explorable({ beats }: { beats: Beat[] }) {
               (and outside the aria-live beat column) */}
           <BlochVectorSR state={state} />
         </div>
-        <div className="min-w-0 flex-1" role="status" aria-live="polite">
+        <div className="min-w-0 flex-1">
           {/* The explorable weight (font-medium), matching the WidgetCard
               eyebrows of every sibling widget on the same lesson page — the
-              hand-rolled copies this replaced had drifted to font-semibold. */}
-          <EyebrowLabel className="block mb-2">
-            {t("widgets.scrolly.beat", { n: active + 1, total: beats.length })}
-          </EyebrowLabel>
-          <div className="relative min-h-24">
+              hand-rolled copies this replaced had drifted to font-semibold.
+              The beat number is the live region; the captions are a list. */}
+          <div role="status" aria-live="polite">
+            <EyebrowLabel className="block mb-2">
+              {t("widgets.scrolly.beat", { n: active + 1, total: beats.length })}
+            </EyebrowLabel>
+          </div>
+          {/* Every caption is in the accessibility tree, in order, with the
+              one on screen marked as the current step. Only that one is
+              shown; the rest are sr-only, never aria-hidden. */}
+          <ol className="m-0 min-h-24 list-none p-0">
             {beats.map((beat, i) => (
-              <p
+              <li
                 key={i}
-                aria-hidden={i === active ? undefined : true}
-                className={`text-lg leading-relaxed transition-opacity duration-300 ${
-                  i === active
-                    ? "text-(--ink) opacity-100"
-                    : "pointer-events-none absolute inset-0 text-caption opacity-0"
-                }`}
+                aria-current={i === active ? "step" : undefined}
+                className={i === active ? "text-lg leading-relaxed text-(--ink)" : "sr-only"}
               >
                 {beat.caption}
-              </p>
+              </li>
             ))}
+          </ol>
+          {/* Moving between beats without scrolling by hand: each button
+              scrolls the page to that beat's position, so the sphere follows. */}
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              disabled={active === 0}
+              onClick={() => goTo(active - 1)}
+              className="rounded-control border border-(--bd) px-2.5 py-1 text-xs font-medium text-caption hover:text-(--ink) interactive focus-ring disabled:opacity-50"
+            >
+              {t("widgets.scrolly.previous")}
+            </button>
+            <button
+              type="button"
+              disabled={active === beats.length - 1}
+              onClick={() => goTo(active + 1)}
+              className="rounded-control border border-(--bd) px-2.5 py-1 text-xs font-medium text-caption hover:text-(--ink) interactive focus-ring disabled:opacity-50"
+            >
+              {t("widgets.scrolly.next")}
+            </button>
           </div>
           {/* progress rail */}
           <div className="mt-6 h-0.5 w-full max-w-xs overflow-hidden bg-(--track)">

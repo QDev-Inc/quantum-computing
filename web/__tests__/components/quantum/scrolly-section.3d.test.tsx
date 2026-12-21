@@ -8,7 +8,7 @@
  * beside the aria-hidden canvas.
  */
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ScrollySection } from "@/components/quantum/scrolly-section";
 
 jest.mock("@/components/quantum/use-display-caps", () => ({
@@ -34,5 +34,31 @@ describe("ScrollySection (Explorable 3D branch)", () => {
   it("keeps the sr readout outside the aria-live beat column", () => {
     render(<ScrollySection source={SOURCE} />);
     expect(screen.getByText(/bloch vector/i).closest('[aria-live]')).toBeNull();
+  });
+
+  it("lists every caption in order, none hidden, with the shown one as the current step", () => {
+    render(<ScrollySection source={SOURCE} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual(["Ground state.", "Equator."]);
+    for (const li of items) expect(li).not.toHaveAttribute("aria-hidden");
+    expect(items[0]).toHaveAttribute("aria-current", "step");
+    expect(items[1]).not.toHaveAttribute("aria-current");
+    expect(items[1]).toHaveClass("sr-only");
+  });
+
+  it("moves to the next and previous beat with buttons", () => {
+    const scrollTo = jest.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    render(<ScrollySection source={SOURCE} />);
+    const prev = screen.getByRole("button", { name: "Previous beat" });
+    const next = screen.getByRole("button", { name: "Next beat" });
+    expect(prev).toBeDisabled();
+    fireEvent.click(next);
+    expect(scrollTo).toHaveBeenCalled();
+    expect(screen.getAllByRole("listitem")[1]).toHaveAttribute("aria-current", "step");
+    expect(screen.getByRole("status")).toHaveTextContent("Beat 2 / 2");
+    expect(next).toBeDisabled();
+    fireEvent.click(prev);
+    expect(screen.getAllByRole("listitem")[0]).toHaveAttribute("aria-current", "step");
   });
 });

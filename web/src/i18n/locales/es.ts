@@ -1315,6 +1315,8 @@ export const es: TranslationDict = {
     scrolly: {
       eyebrow: "Recorrido",
       beat: "Paso {{n}} / {{total}}",
+      previous: "Paso anterior",
+      next: "Paso siguiente",
     },
     dj: {
       constant: "Constante",
