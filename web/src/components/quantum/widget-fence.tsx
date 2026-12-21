@@ -299,6 +299,7 @@ export function WidgetFence({
   const entry = WIDGETS[language] as WidgetEntry | undefined;
   const gateRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  const byLink = useRef(false);
 
   // A link to a check (#check-…) mounts it at once, on arrival and on every
   // hash change, so it is ready to answer when the page lands on it. It
@@ -307,12 +308,25 @@ export function WidgetFence({
   useEffect(() => {
     if (!entry || near || !anchor) return;
     const onHash = () => {
-      if (hashNames(anchor)) setNear(true);
+      if (!hashNames(anchor)) return;
+      byLink.current = true;
+      setNear(true);
     };
     onHash();
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, [entry, near, anchor]);
+
+  // Once a check opened by a link has mounted, bring it into view: the page
+  // placed the reader before the widget took its height.
+  useEffect(() => {
+    if (!near || !byLink.current || !anchor) return;
+    byLink.current = false;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(anchor)?.scrollIntoView?.({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [near, anchor]);
 
   useEffect(() => {
     if (!entry || near) return;
