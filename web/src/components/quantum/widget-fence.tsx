@@ -1,10 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import React, { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { cardShell, ErrorCard } from "./error-card";
+import React, { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { cardShell, ErrorCard, EyebrowLabel } from "./error-card";
 import { CodeBlock } from "../code-block";
 import { useLocale } from "@/i18n";
+import { translate } from "@/i18n/translate";
+import type { Locale } from "@/i18n/types";
+import type { FenceText } from "@/lib/agent/fence-text";
 
 /**
  * Client boundary that lazily resolves a GUIDE fenced block (```q*) to its
@@ -38,8 +41,118 @@ function WidgetSkeleton({ minH, my }: { minH: string; my: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`not-prose ${my} ${minH} animate-pulse ${cardShell} motion-reduce:animate-none`}
+      className={`not-prose ${my} ${minH} ${cardShell}`}
     />
+  );
+}
+
+/**
+ * What stands in for a widget until it mounts: the activity as text. The
+ * lesson renderer computes it on the server (lib/agent/fence-text.ts), so it
+ * is in the exported HTML, for a reader with no script, a screen reader before
+ * hydration, a text-only browser or an AI agent. It wears the skeleton's shell
+ * and reserves the same height, so nothing moves when the widget arrives. The
+ * question only: hints wait behind one <details> per tier, and no answer is
+ * here at all. "Load activity" mounts the widget at once.
+ */
+function WidgetPlaceholder({
+  ft,
+  locale,
+  minH,
+  my,
+  onLoad,
+}: {
+  ft: FenceText;
+  locale: Locale;
+  minH: string;
+  my: string;
+  onLoad: () => void;
+}) {
+  const id = useId();
+  const tr = (key: string, values?: Record<string, string | number>) => translate(locale, key, values);
+  const titleId = `${id}-title`;
+  const promptId = `${id}-prompt`;
+  const hintTiers = (hints: string[]) =>
+    hints.map((h, n) => (
+      <details key={n} className="mt-2">
+        <summary className="cursor-pointer text-sm text-(--text-secondary) focus-ring rounded-control">
+          {tr("agent.placeholder.hint", { n: n + 1 })}
+        </summary>
+        <p className="mt-1 text-sm">{h}</p>
+      </details>
+    ));
+  return (
+    <div
+      role="group"
+      aria-labelledby={ft.prompt ? `${titleId} ${promptId}` : titleId}
+      data-widget-placeholder={ft.kind}
+      className={`not-prose ${my} ${minH} ${cardShell} px-5 py-4 text-(--text-primary)`}
+    >
+      <EyebrowLabel as="h3" id={titleId} strong className="block">
+        {ft.title}
+      </EyebrowLabel>
+      <p className="mt-1 text-sm text-(--text-secondary)">{ft.summary}</p>
+      {ft.prompt && (
+        <p id={promptId} className="mt-3">
+          {ft.prompt}
+        </p>
+      )}
+      {ft.facts && ft.facts.length > 0 && (
+        <ul className="mt-3 list-disc pl-5 text-sm">
+          {ft.facts.map((f, i) => (
+            <li key={i}>{f}</li>
+          ))}
+        </ul>
+      )}
+      {ft.steps && ft.steps.length > 0 && (
+        <ol className="mt-3 list-decimal pl-5 text-sm">
+          {ft.steps.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ol>
+      )}
+      {ft.code?.map((c, i) => (
+        <div key={i} className="mt-3">
+          <p className="mono-label">{c.label}</p>
+          <pre className="mt-1 overflow-x-auto rounded-control border border-(--bd) px-3 py-2 font-mono text-sm">
+            <code>{c.text}</code>
+          </pre>
+        </div>
+      ))}
+      {ft.options && ft.options.length > 0 && (
+        <>
+          <p className="mono-label mt-3">{tr("agent.placeholder.options")}</p>
+          <ul className="mt-1 flex flex-wrap gap-2 font-mono text-sm">
+            {ft.options.map((o, i) => (
+              <li key={i} className="rounded-control border border-(--bd) px-2 py-1">
+                {o}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {ft.questions && ft.questions.length > 0 && (
+        <ol className="mt-3 list-decimal pl-5">
+          {ft.questions.map((q) => (
+            <li key={q.id} className="mt-2">
+              {q.q}
+              {hintTiers(q.hints)}
+            </li>
+          ))}
+        </ol>
+      )}
+      {hintTiers(ft.hints)}
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button
+          type="button"
+          onClick={onLoad}
+          className="rounded-xs border border-(--border-strong) px-3 py-1.5 text-sm font-medium hover:bg-(--surface-accent-subtle) interactive focus-ring"
+        >
+          {tr("agent.placeholder.load")}
+        </button>
+        <span className="text-sm text-(--text-secondary)">{tr("agent.placeholder.caption")}</span>
+      </div>
+    </div>
   );
 }
 
@@ -164,10 +277,42 @@ class WidgetErrorBoundary extends React.Component<
 /** Widgets come alive this far before they scroll into view. */
 const APPROACH_ROOT_MARGIN = "400px 0px";
 
-export function WidgetFence({ language, source }: { language: string; source: string }) {
+/** The element id a lesson wraps a check's widget in, when the address bar names it. */
+function hashNames(anchor: string | undefined): boolean {
+  if (!anchor || typeof window === "undefined") return false;
+  return decodeURIComponent(window.location.hash.slice(1)) === anchor;
+}
+
+export function WidgetFence({
+  language,
+  source,
+  text,
+  locale = "en",
+}: {
+  language: string;
+  source: string;
+  /** The widget as text (lib/agent/fence-text.ts), shown until it mounts. */
+  text?: FenceText;
+  /** The language of the lesson body this widget sits in. */
+  locale?: Locale;
+}) {
   const entry = WIDGETS[language] as WidgetEntry | undefined;
   const gateRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+
+  // A link to a check (#check-…) mounts it at once, on arrival and on every
+  // hash change, so it is ready to answer when the page lands on it. It
+  // opens the check; it never fills in or submits an answer.
+  const anchor = text?.anchor;
+  useEffect(() => {
+    if (!entry || near || !anchor) return;
+    const onHash = () => {
+      if (hashNames(anchor)) setNear(true);
+    };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [entry, near, anchor]);
 
   useEffect(() => {
     if (!entry || near) return;
@@ -205,7 +350,11 @@ export function WidgetFence({ language, source }: { language: string; source: st
     // invisible in the layout: gate skeleton -> loading skeleton -> widget.
     return (
       <div ref={gateRef} data-widget-gate={language}>
-        <WidgetSkeleton minH={entry.minH} my={entry.my} />
+        {text ? (
+          <WidgetPlaceholder ft={text} locale={locale} minH={entry.minH} my={entry.my} onLoad={() => setNear(true)} />
+        ) : (
+          <WidgetSkeleton minH={entry.minH} my={entry.my} />
+        )}
       </div>
     );
   }

@@ -516,9 +516,16 @@ export function LessonChapter({
 
   // React renders `hidden` as a bare attribute, which hides the body from
   // find-in-page as well. "until-found" keeps it searchable, so it is set here.
+  // The server marks a closed body with data-closed instead (see the body);
+  // once hydrated, the same effect owns both attributes.
   useEffect(() => {
     const el = body.current;
-    if (el && !isOpen) el.setAttribute("hidden", "until-found");
+    if (!el) return;
+    if (isOpen) el.removeAttribute("hidden");
+    else {
+      el.setAttribute("hidden", "until-found");
+      el.removeAttribute("data-closed");
+    }
   }, [isOpen]);
 
   const meta = [
@@ -590,7 +597,12 @@ export function LessonChapter({
         ref={body}
         id={bodyId}
         data-chapter-body
-        hidden={!isOpen}
+        // A closed body is marked, not hidden, in the static page: globals.css
+        // hides [data-closed] on screen, so the exported HTML still holds every
+        // chapter as ordinary content for a reader that runs no script (and
+        // for Readability, which drops `hidden` and "hidden"-named classes).
+        // The effect below swaps the mark for hidden="until-found".
+        data-closed={isOpen ? undefined : ""}
         className="print:block"
       >
         {/* The spacing lives on an inner box: a body hidden "until-found" keeps

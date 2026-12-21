@@ -73,7 +73,7 @@ export function MarkdownRenderer({
   // Computed once per render (Server Component): the renderer assigns heading ids
   // from the same slug source the table of contents reads, so anchors line up.
   const lineSlugs = propLineSlugs ?? buildLineSlugMap(content);
-  const components = makeComponents(lineSlugs);
+  const components = makeComponents(lineSlugs, locale);
 
   return (
     <article className="prose max-w-none prose-headings:scroll-mt-20">

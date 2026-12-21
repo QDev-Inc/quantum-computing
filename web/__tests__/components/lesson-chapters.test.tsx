@@ -351,3 +351,47 @@ describe("LessonChapter", () => {
     expect(document.querySelector("[data-chapter-continue]")).toBeNull();
   });
 });
+
+describe("closed chapters in the static page", () => {
+  it("marks a closed body data-closed, with no hidden attribute, in server output", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(<Lesson />);
+    const bodies = html.match(/<div[^>]*data-chapter-body[^>]*>/g)!;
+    expect(bodies).toHaveLength(TITLES.length);
+    for (const tag of bodies) {
+      expect(tag).not.toMatch(/\shidden(=|\s|>)/);
+    }
+    // The server opens the first chapter; the others are closed, and marked.
+    expect(bodies.map((tag) => tag.includes('data-closed=""'))).toEqual([false, true, true]);
+    expect(html).toContain("Body of <!-- -->Gates");
+  });
+
+  it("swaps the mark for hidden=until-found once hydrated", () => {
+    render(<Lesson />);
+    const closed = chapter(1).querySelector("[data-chapter-body]")!;
+    expect(closed).toHaveAttribute("hidden", "until-found");
+    expect(closed).not.toHaveAttribute("data-closed");
+    const open = chapter(0).querySelector("[data-chapter-body]")!;
+    expect(open).not.toHaveAttribute("hidden");
+    expect(open).not.toHaveAttribute("data-closed");
+  });
+
+  it("opens the chapter that holds a #check- target on arrival", () => {
+    function WithCheck() {
+      return (
+        <LocaleProvider>
+          <ChaptersProvider lesson="test-lesson">
+            {TITLES.map((title, index) => (
+              <LessonChapter key={title} index={index} total={TITLES.length} minutes={4} widgets={1} slug={`c${index}`} title={title}>
+                {index === 2 && <div id="check-quiz-x" data-check-anchor>check</div>}
+              </LessonChapter>
+            ))}
+          </ChaptersProvider>
+        </LocaleProvider>
+      );
+    }
+    window.location.hash = "#check-quiz-x";
+    render(<WithCheck />);
+    expect(openOnes()).toEqual([2]);
+  });
+});

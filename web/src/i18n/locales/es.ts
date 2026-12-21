@@ -1,10 +1,12 @@
 import type { TranslationDict } from "../types";
+import { agentEs } from "./agent-es";
 
 /**
  * Spanish (es) dictionary — Phase 1 UI strings.
  * Completeness test requires every en.ts key to exist here.
  */
 export const es: TranslationDict = {
+  agent: agentEs,
   nav: {
     brand: "Quantum Learner",
     product: "Learn",

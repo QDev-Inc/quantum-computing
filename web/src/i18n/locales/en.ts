@@ -1,10 +1,12 @@
 import type { TranslationDict } from "../types";
+import { agentEn } from "./agent-en";
 
 /**
  * English dictionary — canonical source of truth for Phase 1 UI strings.
  * Every key here must exist in es.ts (completeness test).
  */
 export const en: TranslationDict = {
+  agent: agentEn,
   nav: {
     brand: "Quantum Learner",
     product: "Learn",

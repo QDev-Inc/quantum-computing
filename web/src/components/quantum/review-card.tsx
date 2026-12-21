@@ -21,6 +21,7 @@ import {
 import { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL } from "./error-card";
 import { useLocale } from "@/i18n";
 import { AttemptCompare, AttemptField } from "./attempt-field";
+import { parseCard } from "@/lib/card-schema";
 
 /**
  * A spaced-repetition review prompt rendered from a ```qcard fenced block in a
@@ -37,32 +38,6 @@ import { AttemptCompare, AttemptField } from "./attempt-field";
  * Like the other GUIDE widgets this avoids the ESM-only markdown pipeline: a tiny
  * inline formatter handles backtick `code` spans so it stays CommonJS-testable.
  */
-
-interface CardSpec {
-  id: string;
-  prompt: string;
-  answer: string;
-}
-
-interface ParsedCard {
-  spec?: CardSpec;
-  error?: string;
-}
-
-function parseCard(source: string): ParsedCard {
-  try {
-    const data = JSON.parse(source) as Partial<CardSpec>;
-    if (typeof data.id !== "string" || !data.id.trim()) {
-      throw new Error('card needs a non-empty string "id"');
-    }
-    if (typeof data.prompt !== "string" || typeof data.answer !== "string") {
-      throw new Error('card needs string "prompt" and "answer" fields');
-    }
-    return { spec: { id: data.id, prompt: data.prompt, answer: data.answer } };
-  } catch (e) {
-    return { error: (e as Error).message };
-  }
-}
 
 function renderInline(text: string): ReactNode[] {
   return text.split(/(`[^`]+`)/g).map((part, i) => {

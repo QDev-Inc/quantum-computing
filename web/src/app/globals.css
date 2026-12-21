@@ -604,3 +604,13 @@
 .prose :not(pre) > code::after {
   content: none;
 }
+
+/* A closed lesson chapter in the static page (lesson-chapters.tsx). The body
+   is marked data-closed rather than hidden, so the exported HTML holds every
+   chapter as content for a reader that runs no script; on screen it is closed
+   until hydration swaps the mark for hidden="until-found". Print shows all. */
+@media screen {
+  [data-chapter-body][data-closed] {
+    display: none;
+  }
+}
