@@ -17,6 +17,14 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-21-for-ai-agents": {
+    title: "Una página para agentes de IA, y cada lección como archivo de texto",
+    body: "Una página nueva, Para agentes de IA, explica qué puede leer aquí un asistente y cómo usar el curso con quien aprende: cada lección como archivo markdown en inglés y en español, el temario con cada comprobación como datos, las respuestas de referencia en un archivo aparte pensado para después de intentarlo, y cómo ejecutar los cuadernos en tu propia computadora sin cuenta de AWS.",
+  },
+  "2026-12-21-exercises-without-a-mouse": {
+    title: "Los ejercicios se pueden leer y responder sin ratón, y antes de que carguen",
+    body: "Cada comprobación muestra ahora su pregunta como texto mientras carga, así que un lector de pantalla, un navegador de solo texto o un asistente pueden leerla. Los editores de Python tienen un interruptor Texto sin formato que conserva la sangría tal como la escribes, y un lector de pantalla ya lee el código que contienen. Los deslizadores de ángulo aceptan un valor exacto, las copias de seguridad del Runbook se pueden copiar y pegar como texto, y un enlace a una comprobación la abre lista para responder.",
+  },
   "2026-12-20-spanish-widgets": {
     title: "En español, los ejercicios y las figuras interactivas también están en español",
     body: "Con el sitio en español, las partes prácticas de una lección seguían en inglés: los botones, los veredictos, los mensajes sobre tu circuito y las etiquetas que lee un lector de pantalla. Ahora siguen tu idioma en todas las lecciones, en la página de Repaso, en el Playground y en el Runbook. Los nombres de puertas, de Python y de Braket se quedan como se escriben en el código. Los cuadernos siguen en inglés. En inglés no cambia nada.",

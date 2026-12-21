@@ -52,6 +52,21 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-21-for-ai-agents",
+    shipped: "2026-12-21",
+    kind: "new",
+    title: "A page for AI agents, and every lesson as a plain text file",
+    body: "A new page, For AI agents, lists what an assistant can read here and how to use the course with a learner: every lesson as a markdown file in English and Spanish, the curriculum with every check as data, the reference answers in a separate file meant for after an attempt, and how to run the notebooks on your own computer with no AWS account.",
+    href: "/agents",
+  },
+  {
+    id: "2026-12-21-exercises-without-a-mouse",
+    shipped: "2026-12-21",
+    kind: "improved",
+    title: "Exercises can be read and answered without a mouse, and before they load",
+    body: "Each check now shows its question as text while it loads, so a screen reader, a text-only browser or an assistant can read it. The Python editors have a Plain text switch that keeps your indentation exactly as typed, and a screen reader now reads the code in them. Angle sliders take an exact value, Runbook backups can be copied and pasted as text, and a link to a check opens it ready to answer.",
+  },
+  {
     id: "2026-12-20-spanish-widgets",
     shipped: "2026-12-20",
     kind: "improved",
