@@ -97,4 +97,25 @@ export const agentEs: TranslationDict = {
     source: "código fuente",
     glossary: "Términos del glosario en esta lección",
   },
+  unavailable: {
+    heading: "No disponible en este sitio",
+    auth: "Las cuentas y el inicio de sesión no están abiertos.",
+    sync: "El progreso no se sincroniza entre dispositivos; se queda en el navegador que usas.",
+    tutor: "El tutor de las lecciones no responde preguntas.",
+    reviewEmails: "No se envían correos de recordatorio de repaso.",
+    billing: "No hay nada a la venta: no hay planes, créditos ni pagos.",
+    hardware: "Los circuitos no se ejecutan en hardware cuántico; los ejecuta el simulador de tu navegador.",
+  },
+  tools: {
+    playground:
+      "El playground de circuitos: escribe un circuito con una instrucción por línea y ve su estado, sus probabilidades y su diagrama. Un circuito se puede compartir como enlace; el formato está en la página Para agentes de IA.",
+    review:
+      "La cola de repaso: las comprobaciones que respondiste vuelven en un calendario espaciado. Guarda su estado en este navegador y no tiene interfaz para agentes.",
+    runbook:
+      "El Runbook: lo que llevaste a la retención a largo plazo, tu racha semanal y los días que practicaste, con una copia de seguridad de tu progreso que puedes descargar, copiar como texto o volver a pegar. Guarda su estado en este navegador.",
+    workspace:
+      "El espacio de trabajo: tu progreso como un mapa del curso, con tus marcas y lo que tienes al alcance a continuación. Guarda su estado en este navegador y no tiene interfaz para agentes.",
+    credentials:
+      "Credenciales: medallas ganadas en este navegador por lecciones terminadas y comprobaciones recordadas. Guardan su estado en este navegador y no tienen interfaz para agentes.",
+  },
 };

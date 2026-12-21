@@ -1,0 +1,25 @@
+{
+  "$comment": "Every public route and how an agent reads it (rule R5 in docs/agent-access.md). markdown: html = converted from the exported page by scripts/agent/build-agent-files.mjs; source = written from the lesson's GUIDE by a route handler; none = a browser tool with no text to convert. A /* path covers every page under it. page-coverage.test.ts fails on a page.tsx with no entry here.",
+  "pages": [
+    { "path": "/", "kind": "page", "es": true, "markdown": "html" },
+    { "path": "/pricing", "kind": "page", "es": true, "markdown": "html" },
+    { "path": "/privacy", "kind": "page", "es": true, "markdown": "html" },
+    { "path": "/changelog", "kind": "page", "es": true, "markdown": "html" },
+    { "path": "/glossary", "kind": "page", "es": true, "markdown": "html" },
+    { "path": "/glossary/*", "kind": "term", "es": true, "markdown": "html" },
+    { "path": "/founding-ten", "kind": "page", "es": false, "markdown": "html" },
+    { "path": "/agents", "kind": "page", "es": true, "markdown": "html" },
+    { "path": "/learn/*", "kind": "lesson", "es": true, "markdown": "source" },
+    { "path": "/playground", "kind": "tool", "es": false, "markdown": "none" },
+    { "path": "/review", "kind": "tool", "es": false, "markdown": "none" },
+    { "path": "/runbook", "kind": "tool", "es": false, "markdown": "none" },
+    { "path": "/workspace", "kind": "tool", "es": false, "markdown": "none" },
+    { "path": "/credentials", "kind": "tool", "es": false, "markdown": "none" }
+  ],
+  "exempt": {
+    "/login": "Sign-in is not open on this site; the page only says so.",
+    "/auth/callback": "The sign-in return address; it has no content of its own.",
+    "/e2e-fixtures/*": "Test pages for the browser suite, never linked and marked noindex.",
+    "/founding-ten/*": "One person's credential, not course content."
+  }
+}

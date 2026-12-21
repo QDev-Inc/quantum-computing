@@ -107,4 +107,25 @@ export const agentEn: TranslationDict = {
     source: "source",
     glossary: "Glossary terms in this lesson",
   },
+  unavailable: {
+    heading: "Not available on this site",
+    auth: "Accounts and sign-in are not open.",
+    sync: "Progress does not sync between devices; it stays in the browser you use.",
+    tutor: "The lesson tutor does not answer questions.",
+    reviewEmails: "Review reminder emails are not sent.",
+    billing: "Nothing is for sale: there are no plans, credits or payments.",
+    hardware: "Circuits do not run on quantum hardware; the simulator in your browser runs them.",
+  },
+  tools: {
+    playground:
+      "The circuit playground: write a circuit one instruction per line and see its state, probabilities and diagram. A circuit can be shared as a link; the format is on the For AI agents page.",
+    review:
+      "The review queue: the checks you have answered come back on a spaced schedule. It keeps its state in this browser and has no interface for agents.",
+    runbook:
+      "The Runbook: what you have carried into long-term retention, your weekly streak and the days you practised, with a backup of your progress you can download, copy as text or paste back. It keeps its state in this browser.",
+    workspace:
+      "The workspace: your progress laid out as a map of the course, with your records and what is within reach next. It keeps its state in this browser and has no interface for agents.",
+    credentials:
+      "Credentials: medals earned in this browser for lessons finished and checks remembered. They keep their state in this browser and have no interface for agents.",
+  },
 };

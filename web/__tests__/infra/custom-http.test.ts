@@ -171,21 +171,59 @@ describe("customHttp.yml header contract", () => {
     const sec = byPattern.get("/**")!;
     expect(sec.headers["Cache-Control"]).toBeUndefined();
     expect(sec.headers["X-Robots-Tag"]).toBeUndefined();
+    const SECURITY = Object.keys(sec.headers);
     for (const b of blocks) {
       if (b.pattern === "/**") continue;
-      // The one indexing block carries only X-Robots-Tag; every other block
-      // carries only Cache-Control.
-      const expected = b.pattern === "/lab/**" ? ["X-Robots-Tag"] : ["Cache-Control"];
-      expect(Object.keys(b.headers)).toEqual(expected);
+      for (const key of Object.keys(b.headers)) expect([b.pattern, SECURITY.includes(key)]).toEqual([b.pattern, false]);
     }
   });
 
-  it("asks search engines not to index the lab, and only the lab", () => {
+  it("never sends the same header key from two blocks on one path", () => {
+    const glob = (pattern: string) =>
+      new RegExp(
+        `^${pattern
+          .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+          .replace(/\/\*\*\//g, "/(?:.*/)?")
+          .replace(/\*\*/g, ".*")
+          .replace(/(?<!\.)\*/g, "[^/]*")}$`,
+      );
+    const SAMPLE = [
+      "/", "/index.md", "/pricing/index.md", "/glossary/qubit/index.md", "/learn/01-foundations/index.md",
+      "/es/learn/01-foundations/index.md", "/es/index.md", "/llms.txt", "/robots.txt", "/site.json",
+      "/curriculum.json", "/es/curriculum.json", "/curriculum-answers.json", "/schemas/site.v1.schema.json",
+      "/lab/files/01-foundations/notebooks/01_x.ipynb", "/lab/files/wheels/qcsim.whl", "/lab/build/a.js",
+      "/lab/static/pyodide/pyodide.js", "/_next/static/x.js", "/monaco/1/vs/loader.js", "/pyodide/pyodide.js",
+      "/welcome/a.webp", "/learn/01-foundations.html",
+    ];
+    for (const path of SAMPLE) {
+      const seen = new Map<string, string>();
+      for (const b of blocks.filter((x) => glob(x.pattern).test(path))) {
+        for (const key of Object.keys(b.headers)) {
+          expect([path, key, seen.get(key)]).toEqual([path, key, undefined]);
+          seen.set(key, b.pattern);
+        }
+      }
+    }
+  });
+
+  it("serves the agent files with their types, open to other origins, and keeps lesson markdown out of the index", () => {
+    expect(byPattern.get("/**/*.md")?.headers).toEqual({ "Content-Type": "text/markdown; charset=utf-8" });
+    expect(byPattern.get("/llms.txt")?.headers).toEqual({ "Content-Type": "text/plain; charset=utf-8" });
+    expect(byPattern.get("/lab/files/**/*.ipynb")?.headers).toEqual({ "Content-Type": "application/x-ipynb+json" });
+    for (const p of ["/*.json", "/es/*.json", "/schemas/*.json"]) {
+      expect(byPattern.get(p)?.headers).toEqual({ "Access-Control-Allow-Origin": "*" });
+    }
+    for (const p of ["/learn/**/*.md", "/es/learn/**/*.md"]) {
+      expect(byPattern.get(p)?.headers).toEqual({ "X-Robots-Tag": "noindex" });
+    }
+  });
+
+  it("asks search engines not to index the lab or the lesson markdown, and nothing else", () => {
     // Every /lab/lab/index.html?path=… URL is the same empty app shell; Search
     // Console reported 26 of them as crawled but not indexed (2026-12-12).
     expect(byPattern.get("/lab/**")?.headers["X-Robots-Tag"]).toBe("noindex");
     const marked = blocks.filter((b) => "X-Robots-Tag" in b.headers).map((b) => b.pattern);
-    expect(marked).toEqual(["/lab/**"]);
+    expect(marked).toEqual(["/lab/**", "/learn/**/*.md", "/es/learn/**/*.md"]);
   });
 
   it("stages no full CSP yet (script-src/style-src would break Pyodide + Next inline scripts)", () => {

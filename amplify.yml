@@ -16,7 +16,10 @@ applications:
             - cd .. && npm ci
         build:
           commands:
-            - npm run build
+            # AGENT_REQUIRE_LAB=1: the postbuild (scripts/agent/build-agent-files.mjs)
+            # fails if a notebook download the agent files name is missing from the
+            # lab; a local build without web/public/lab only warns.
+            - AGENT_REQUIRE_LAB=1 npm run build
       artifacts:
         baseDirectory: out
         files:
