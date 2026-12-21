@@ -97,7 +97,7 @@ test("every shipped tier:py Rep grades solve/wrong for real, one boot, fully sam
     // gradeTs and "pass" without booting Pyodide otherwise).
     await expect(scope.getByText(PY_TIER_CAPTION)).toBeVisible({ timeout: 30_000 });
 
-    const editor = scope.getByLabel("Your circuit");
+    const editor = scope.getByRole("textbox", { name: "Your circuit", exact: true });
     const check = scope.getByRole("button", { name: "Check" });
     // persist={false} renders no schedule/metric note, so the verdict is the
     // only role="status" node in this Rep's scope.

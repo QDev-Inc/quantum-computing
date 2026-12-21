@@ -67,7 +67,7 @@ test("tier:py challenge: real Pyodide grades solve/wrong/error, fully same-origi
   // is sized for the negative guards, not for a cold runner's first paint.
   await expect(page.getByText(PY_TIER_CAPTION)).toBeVisible({ timeout: 30_000 });
 
-  const editor = page.getByLabel("Your circuit");
+  const editor = page.getByRole("textbox", { name: "Your circuit", exact: true });
   const check = page.getByRole("button", { name: "Check" });
   // The widget's outcome region is ONE always-mounted role="status" holding the
   // verdict, the interim boot notice and the schedule note (a live region has to

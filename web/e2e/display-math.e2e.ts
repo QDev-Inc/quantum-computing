@@ -18,7 +18,8 @@ import { test, expect } from "@playwright/test";
  * nothing about width.
  *
  * Every chapter is measured, not only the open one. A closed chapter is
- * `hidden="until-found"`, which skips its layout, so the test opens them all
+ * `hidden="until-found"` once hydrated (`data-closed` before), which skips
+ * its layout, so the test waits for hydration and opens them all
  * first. Both languages are measured: a Spanish guide carries its own copy of
  * each equation, and `\text{…}` inside one is longer in Spanish.
  */
@@ -44,6 +45,11 @@ for (const locale of ["en", "es"] as const) {
       await expect(page.locator("article.prose")).toBeVisible();
       // The language is read from storage after hydration; wait for it.
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      // Before hydration a closed chapter is marked data-closed (hidden by
+      // CSS) rather than hidden; the chapter's effect swaps the mark for
+      // hidden="until-found". Wait for the swap, or a chapter un-hidden below
+      // could still be data-closed and measure as zero wide.
+      await expect(page.locator("article.prose [data-closed]")).toHaveCount(0);
 
       const measured = await page.evaluate(async () => {
         for (const el of document.querySelectorAll("article.prose [hidden]")) el.removeAttribute("hidden");
