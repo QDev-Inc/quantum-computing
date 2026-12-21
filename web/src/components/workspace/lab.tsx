@@ -5,7 +5,8 @@ import { Panel } from "./panel";
 import { getRepoUrl } from "@/lib/manifest";
 import { openNotebookForViewport } from "@/lib/notebook-launch";
 import type { WorkspaceSection } from "@/lib/workspace";
-import { useLocale } from "@/i18n";
+import { sectionShort, useLocale } from "@/i18n";
+import { NOTEBOOK_LANGUAGE, NotebookLanguageBadge } from "../notebook-language-badge";
 
 /**
  * Z3 — THE LAB, the IDEATE surface: the JupyterLite notebooks that are the platform's
@@ -22,7 +23,7 @@ export function Lab({
   sections: WorkspaceSection[];
   runnableTotal: number;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [selected, setSelected] = useState(0);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const active = sections[selected];
@@ -67,19 +68,17 @@ export function Lab({
       <div className="-mx-1 overflow-x-auto px-1 pb-1">
         <div role="radiogroup" aria-label={t("workspaceUi.sectionGroup")} className="flex gap-2">
           {sections.map((s, i) => {
-            // Chip label from the real manifest title (correctly cased), not the
-            // slug — slug-recasing turned "04-quantum-ml" into "Quantum Ml". Trim
-            // a leading "Quantum " and any ": subtitle" so the chip stays tight.
-            const label = s.title.replace(/:.*$/, "").replace(/^Quantum\s+/, "");
+            // Chip label: the module's short name in the reader's language
+            // (`sections.<slug>.short`). A module without one falls back to its
+            // title cut at the colon.
+            const label = sectionShort(t, s.slug, s.title);
             const short = `${String(s.index).padStart(2, "0")} ${label}`;
             // WCAG 2.5.3 Label in Name: the accessible name must CONTAIN the
-            // visible text. Deriving it from `short` rather than beside it is the
-            // whole point — the raw title alone both gains a "Quantum " the chip
-            // drops and lacks the numeric prefix the chip adds, so a speech-input
-            // user saying "click 04 Machine Learning" matched nothing. Prefixing
-            // keeps the full title available to screen-reader users, and the
-            // tooltip is the same expression so the two cannot drift again.
-            const accessibleName = `${short} — ${s.title}`;
+            // visible text, so it starts with the chip's own words and then
+            // gives the full title. Where the chip already shows the whole
+            // title there is nothing to add, and saying it twice is noise.
+            // The tooltip is the same expression so the two cannot drift.
+            const accessibleName = label === s.title ? short : `${short} — ${s.title}`;
             const on = i === selected;
             return (
               <button
@@ -119,9 +118,16 @@ export function Lab({
                 <span className="min-w-[1.4rem] shrink-0 font-semibold tabular-nums text-caption">
                   {nb.index}
                 </span>
-                <span className="min-w-0 flex-1 truncate capitalize text-(--text-body)">
+                {/* The notebooks are written in English: marked as such for a
+                    screen reader, and with the EN badge for everyone, when
+                    the reader's language is another. */}
+                <span
+                  lang={locale !== NOTEBOOK_LANGUAGE ? NOTEBOOK_LANGUAGE : undefined}
+                  className="min-w-0 flex-1 truncate capitalize text-(--text-body)"
+                >
                   {nb.label}
                 </span>
+                <NotebookLanguageBadge className="shrink-0" />
                 {/* The same click-time choice as the lesson's notebook card: the
                     single-document Notebook app on a phone, the full lab on a
                     wider screen (notebook-launch.ts). */}

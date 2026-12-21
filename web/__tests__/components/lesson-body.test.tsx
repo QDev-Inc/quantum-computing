@@ -243,3 +243,78 @@ describe("LessonBody exercise results", () => {
     expect(readStatuses).not.toHaveBeenCalled();
   });
 });
+
+describe("LessonBody under a language the notebooks are not written in", () => {
+  const runnable: NotebookEntry = {
+    filename: "01-first-circuit.ipynb",
+    title: "Your First Quantum Circuit",
+    browserRunnable: true,
+  };
+  const local: NotebookEntry = {
+    filename: "04-vqe-lih.ipynb",
+    title: "VQE for LiH",
+    browserRunnable: false,
+  };
+  const NOTE_ES = "Los cuadernos están en inglés. Las explicaciones están en esta lección.";
+  const EN_TITLE = "Quantum Computing Foundations — Quantum Learner";
+
+  beforeEach(() => {
+    document.title = EN_TITLE;
+  });
+
+  it("says once, above the cards, that the notebooks are in English", () => {
+    const { container } = renderBody([runnable, local], "es");
+    const note = screen.getByText(NOTE_ES);
+    // Shown at every width, and before the first card in reading order.
+    expect(note).not.toHaveClass("md:hidden");
+    const firstCard = container.querySelector(".glass")!;
+    expect(note.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText(NOTE_ES)).toHaveLength(1);
+  });
+
+  it("marks every card EN, runnable or not, with a name a screen reader can say", () => {
+    const { container } = renderBody([runnable, local], "es");
+    const badges = container.querySelectorAll("[data-notebook-language]");
+    // The design system's badge, not a second recipe.
+    badges.forEach((b) => expect(b).toHaveClass("badge"));
+    expect(badges).toHaveLength(2);
+    for (const badge of badges) {
+      expect(badge).toHaveAttribute("data-notebook-language", "en");
+      expect(badge.querySelector('[aria-hidden="true"]')).toHaveTextContent("EN");
+      expect(badge.querySelector(".sr-only")).toHaveTextContent("En inglés");
+    }
+  });
+
+  it("leaves the note out of a Spanish lesson with no notebooks", () => {
+    renderBody([], "es");
+    expect(screen.queryByText(NOTE_ES)).not.toBeInTheDocument();
+  });
+
+  it("changes nothing for an English reader: no note, no badge", () => {
+    const { container } = renderBody([runnable, local], "en");
+    expect(screen.queryByTestId("notebooks-language-note")).not.toBeInTheDocument();
+    expect(container.querySelector("[data-notebook-language]")).toBeNull();
+    expect(screen.queryByText("EN")).not.toBeInTheDocument();
+    expect(screen.queryByText(/in English/i)).not.toBeInTheDocument();
+  });
+
+  it("names the tab in Spanish, and leaves the English tab title alone", () => {
+    renderBody([runnable], "es");
+    expect(document.title).toBe("Fundamentos de computación cuántica — Quantum Learner");
+
+    document.title = EN_TITLE;
+    renderBody([runnable], "en");
+    expect(document.title).toBe(EN_TITLE);
+  });
+
+  it("gives the English tab title back when the reader switches to English", () => {
+    renderBody([runnable], "es");
+    expect(document.title).not.toBe(EN_TITLE);
+    act(() => {
+      localStorage.setItem("qc:locale", "en");
+      window.dispatchEvent(new Event("qc-locale-change"));
+    });
+    expect(document.title).toBe(EN_TITLE);
+    expect(screen.queryByText(NOTE_ES)).not.toBeInTheDocument();
+  });
+});

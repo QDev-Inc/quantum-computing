@@ -64,9 +64,12 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
     a({ node, href, children, ...rest }) {
       // A mention of one of the lesson's notebooks (rehype-notebook-links)
       // opens it, in the app that fits the reader's screen.
-      if (node?.properties?.dataNotebookLink === "run") {
+      // Either kind of notebook link also carries the notebooks' language
+      // mark for a reader in another language.
+      const notebookLink = node?.properties?.dataNotebookLink;
+      if (notebookLink === "run" || notebookLink === "github") {
         return (
-          <NotebookAnchor href={href} {...rest}>
+          <NotebookAnchor href={href} run={notebookLink === "run"} {...rest}>
             {children}
           </NotebookAnchor>
         );

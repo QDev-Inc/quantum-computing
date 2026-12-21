@@ -5,6 +5,7 @@ import { openNotebookForViewport } from "@/lib/notebook-launch";
 import { CopyButton } from "./copy-button";
 import { useLocale } from "@/i18n";
 import type { NotebookStatus } from "@/lib/lab-saves";
+import { NOTEBOOK_LANGUAGE, NotebookLanguageBadge } from "./notebook-language-badge";
 
 interface NotebookLinkProps {
   filename: string;
@@ -18,6 +19,8 @@ interface NotebookLinkProps {
    */
   status?: NotebookStatus;
 }
+
+export { NOTEBOOK_LANGUAGE };
 
 /**
  * One square per exercise, in order: filled once its check has passed, hollow
@@ -61,6 +64,9 @@ export function NotebookLink({
   status,
 }: NotebookLinkProps) {
   const { t, locale } = useLocale();
+  // The notebooks are written in English. A reader in another language is told
+  // so on the card, before the click; an English reader sees no badge.
+  const otherLanguage = locale !== NOTEBOOK_LANGUAGE;
   const githubHref = notebookLinkHref(sectionDir, filename, false);
   // Both the lab route and the label rule come from manifest.ts, which owns the
   // manifest-derived link helpers.
@@ -98,11 +104,9 @@ export function NotebookLink({
         <div className="min-w-0 flex-1">
           {/* The notebooks are written in English. Marking the title lets a
               Spanish screen reader pronounce it as English. */}
-          <p
-            className="text-sm font-medium text-(--ink) text-pretty break-words"
-            lang={locale === "es" ? "en" : undefined}
-          >
-            {name}
+          <p className="text-sm font-medium text-(--ink) text-pretty break-words">
+            <span lang={otherLanguage ? NOTEBOOK_LANGUAGE : undefined}>{name}</span>
+            <NotebookLanguageBadge className="ml-2 align-middle" />
           </p>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
             <p className="max-w-full text-[11px] text-caption truncate font-mono">

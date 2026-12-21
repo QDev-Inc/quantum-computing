@@ -165,3 +165,47 @@ describe("readWorkspace — the single local read", () => {
     expect(m.sections.find((s) => s.slug === "00-prereqs")?.done).toBe(true);
   });
 });
+
+describe("readWorkspace — module names follow the reader's language", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("keeps the manifest's English titles for an English reader", () => {
+    const m = readWorkspace(100);
+    expect(m.sections.map((s) => s.title)).toEqual(getSections().map((s) => s.title));
+  });
+
+  it("names every module in Spanish under the Spanish interface", () => {
+    localStorage.setItem("qc:locale", "es");
+    const m = readWorkspace(100);
+    const english = getSections().map((s) => s.title);
+    const spanish = m.sections.map((s) => s.title);
+    expect(spanish).toHaveLength(english.length);
+    // Every one of them translated: none falls back to the manifest title.
+    spanish.forEach((title, i) => expect(title).not.toBe(english[i]));
+    expect(m.sections.find((s) => s.slug === "02-hardware")?.title).toBe(
+      "Hardware cuántico en Amazon Braket",
+    );
+  });
+
+  it("writes the Continue button wholly in Spanish", () => {
+    localStorage.setItem("qc:locale", "es");
+    // Something tracked and nothing due, with the first two modules done, so the
+    // one action is "continue" into the third.
+    gradeCard("challenge:bell", "good", 0);
+    const [first, second, third] = getSections();
+    setSectionComplete(first.slug, true);
+    setSectionComplete(second.slug, true);
+    const m = readWorkspace(0);
+    expect(m.valve.kind).toBe("continue");
+    expect(m.valve.href).toBe(`/learn/${third.slug}`);
+    // "Continuar con": a bare "Continuar <noun phrase>" is not Spanish.
+    expect(m.valve.cta).toBe("Continuar con Fundamentos de computación cuántica");
+    expect(m.valve.cta).not.toContain(third.title);
+  });
+
+  it("takes the language it is handed over the saved one", () => {
+    localStorage.setItem("qc:locale", "es");
+    const m = readWorkspace(100, "en");
+    expect(m.sections.map((s) => s.title)).toEqual(getSections().map((s) => s.title));
+  });
+});

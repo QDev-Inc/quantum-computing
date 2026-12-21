@@ -34,8 +34,10 @@ export function CurriculumMap({
           <li key={s.slug}>
             <Link
               href={`/learn/${s.slug}`}
+              // The status in the name is the word the row shows, in the
+              // reader's language, so the name contains the visible text.
               aria-label={
-                `${s.title} — ${s.done ? "done" : "open"}` +
+                `${s.title} — ${t(s.done ? "sidebar.completed" : "common.open")}` +
                 (showChecks(s) ? `. ${t("sidebar.checksSr", s.checks)}` : "")
               }
               className="relative flex items-center gap-3 border-t border-(--bd) py-2.5 pl-3.5 interactive focus-ring rounded-control [li:first-child_&]:border-t-0"

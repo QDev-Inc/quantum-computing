@@ -1,13 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { NotebookLink } from "@/components/notebook-link";
+import { NotebookLink, NOTEBOOK_LANGUAGE } from "@/components/notebook-link";
 import { PrevNext } from "@/components/prev-next";
 import { SectionProgress } from "@/components/section-progress";
 import { TableOfContents } from "@/components/table-of-contents";
 import type { Heading } from "@/lib/extract-headings";
 import type { NotebookEntry } from "@/lib/content";
-import { useLocale } from "@/i18n";
+import { sectionTitle, useLocale } from "@/i18n";
+import { useDocumentTitle } from "@/hooks/use-document-title";
+import { getSectionBySlug } from "@/lib/sections";
+import { SITE_NAME } from "@/lib/site";
 import { ChaptersProvider } from "@/components/lesson-chapters";
 import { useLabNotebooks } from "@/hooks/use-lab-notebooks";
 
@@ -79,6 +82,14 @@ export function LessonBody({
   const spanish = locale === "es";
   const body = spanish ? bodyEs : bodyEn;
   const headings = spanish ? headingsEs : headingsEn;
+  // The exported page carries the English title. In another language the tab
+  // takes the lesson's title in that language; in English nothing is touched.
+  const section = getSectionBySlug(slug);
+  useDocumentTitle(
+    locale !== "en" && section
+      ? `${sectionTitle(t, slug, section.title)} — ${SITE_NAME}`
+      : null,
+  );
   // Read-only: the copies the lab has saved in this browser, for the cards below.
   const saved = useLabNotebooks(
     sectionDir,
@@ -109,6 +120,16 @@ export function LessonBody({
             {notebooks.some((nb) => nb.browserRunnable) && (
               <p className="-mt-3 mb-5 text-sm text-(--text-secondary) md:hidden">
                 {t("lesson.notebooksLargerScreen")}
+              </p>
+            )}
+            {/* The lesson is translated and its notebooks are not. Said once
+                here, before the click, and marked on each card. */}
+            {locale !== NOTEBOOK_LANGUAGE && (
+              <p
+                data-testid="notebooks-language-note"
+                className="-mt-3 mb-5 text-sm text-(--text-secondary) text-pretty"
+              >
+                {t("lesson.notebooksInEnglish")}
               </p>
             )}
             {/* The squares on the cards are read from what the lab has saved,

@@ -228,7 +228,7 @@ export const es: TranslationDict = {
       other: "Repasar {{count}} tarjetas",
     },
     ctaStart: "Comenzar el curso",
-    ctaContinue: "Continuar {{title}}",
+    ctaContinue: "Continuar con {{title}}",
     ctaLab: "Abrir el laboratorio",
     headlineNoTracked: "Aún no has calificado un ejercicio.",
     headlineNothingDue: "Nada está pendiente ahora mismo.",
@@ -340,41 +340,49 @@ export const es: TranslationDict = {
   sections: {
     "00-linear-algebra": {
       title: "Álgebra lineal: la matemática detrás de la computación cuántica",
+      short: "Álgebra lineal",
       summary:
         "El idioma en el que está escrita la computación cuántica, construido desde el álgebra de secundaria. Ecuaciones lineales, aritmética de matrices, multiplicación y transpuesta — NumPy puro, sin mecánica cuántica en ninguna parte.",
     },
     "00-prereqs": {
       title: "Prerrequisitos: de cero a listo para lo cuántico",
+      short: "Prerrequisitos",
       summary:
         "El módulo de entrada. Si no tienes base en cuántica, empieza aquí. Al terminar tendrás la matemática, el código y la intuición para leer el resto del currículo.",
     },
     "01-foundations": {
       title: "Fundamentos de computación cuántica",
+      short: "Fundamentos",
       summary:
         "Cúbits, superposición, entrelazamiento y medición — enseñados ejecutando circuitos, no solo mirando ecuaciones.",
     },
     "02-hardware": {
       title: "Hardware cuántico en Amazon Braket",
+      short: "Hardware",
       summary:
         "Qué es físicamente un cúbit, cómo cada máquina equilibra velocidad y fidelidad, y cuánto cuesta el tiempo de QPU antes de gastar un centavo.",
     },
     "03-algorithms": {
       title: "Algoritmos cuánticos",
+      short: "Algoritmos",
       summary:
         "El canon, con las manos: Deutsch-Jozsa, Grover, la transformada de Fourier cuántica y estimación de fase — construidos puerta a puerta.",
     },
     "04-quantum-ml": {
       title: "Aprendizaje automático cuántico",
+      short: "Aprendizaje automático",
       summary:
         "Circuitos variacionales como modelos: codifica datos, entrena puertas parametrizadas y juzga cuándo un modelo cuántico vale la pena.",
     },
     "05-quantum-chemistry": {
       title: "Química cuántica y bioquímica",
+      short: "Química y bioquímica",
       summary:
         "Mapea hamiltonianos moleculares a cúbits, ejecuta VQE para energías del estado base y simula moléculas reales con OpenFermion.",
     },
     "06-hybrid-jobs": {
       title: "Trabajos híbridos cuántico-clásicos de producción",
+      short: "Trabajos híbridos",
       summary:
         "Del cuaderno a producción: Hybrid Jobs de Braket con acceso prioritario a QPU, puntos de control y control de costos.",
     },
@@ -468,6 +476,9 @@ export const es: TranslationDict = {
     openOnGithub: "Abrir en GitHub",
     openOnGithubAria: "Abrir en GitHub: {{label}}",
     notebooksLargerScreen: "Los cuadernos se usan mejor en una pantalla más grande.",
+    notebooksInEnglish: "Los cuadernos están en inglés. Las explicaciones están en esta lección.",
+    notebookLanguageBadge: "EN",
+    notebookLanguageName: "En inglés",
     exercisesPassed: "Ejercicios superados: {{passed}} de {{total}}",
     exerciseResultsLag:
       "Los resultados de los ejercicios aparecen aquí cuando el laboratorio guarda tu cuaderno: cada dos minutos, o al instante con el botón de guardar del laboratorio o Ctrl+S (Cmd+S en Mac).",

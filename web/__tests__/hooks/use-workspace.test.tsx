@@ -1,7 +1,9 @@
 /**
  * @jest-environment jsdom
  */
+import type { ReactNode } from "react";
 import { renderHook, act } from "@testing-library/react";
+import { LocaleProvider } from "@/i18n";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { recordBest } from "@/lib/skill-measure";
 import { setCardContent } from "@/lib/review-store";
@@ -57,6 +59,28 @@ describe("useWorkspace — measurement store invalidation", () => {
     });
 
     expect(result.current?.records).toEqual([expect.objectContaining({ gates: 2 })]);
+  });
+});
+
+describe("useWorkspace — language", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("rebuilds the module names when the reader changes language", () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LocaleProvider>{children}</LocaleProvider>
+    );
+    const { result } = renderHook(() => useWorkspace(), { wrapper });
+    const title = () => result.current?.sections.find((s) => s.slug === "03-algorithms")?.title;
+    expect(title()).toBe("Quantum Algorithms");
+
+    // Only the language changes: no qc-progress event, no store write.
+    act(() => {
+      localStorage.setItem("qc:locale", "es");
+      window.dispatchEvent(new Event("qc-locale-change"));
+    });
+    expect(title()).toBe("Algoritmos cuánticos");
   });
 });
 
