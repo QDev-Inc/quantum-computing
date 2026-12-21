@@ -505,6 +505,7 @@ The portal treats these as optional: front-end features gate on their configurat
 | `make git-filters` | Re-wire the `nbstripout` clean/textconv filters at the in-repo wrapper (re-runnable; `make setup` calls it) |
 | `make lab` | Launch JupyterLab at the repo root (`jupyter lab --notebook-dir=.`) |
 | `make test` | Run the pytest suite in parallel (`pytest tests/ -v -n auto --dist=loadgroup`). `PYTEST_WORKERS=0 make test` turns distribution off for a clean, ordered failure log |
+| `make check-notebook NB=<path>` | Run one notebook headlessly and print each exercise check's verdict (`correct`, `not_yet`, `not_attempted`, `error`). `JSON=1` for a JSON report. Exit `0` all correct · `1` some not · `2` the notebook failed to run |
 | `make guards` | **Every `scripts/` guard CI runs, locally** — all `scripts/**/*.test.mjs` suites (discovered, not listed) + the content-manifest check. Offline, no credentials, ~1 s |
 | `make lint` | `ruff check .` **and** `ruff format --check .` |
 | `make devices` | Print the Braket device fleet + provider, status (`ONLINE`/`OFFLINE`/`RETIRED`) and type |

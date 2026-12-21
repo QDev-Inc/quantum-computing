@@ -484,6 +484,8 @@ export const en: TranslationDict = {
     runsInBrowser: "Runs in your browser",
     runsLocally: "This one needs the full Python setup, so it runs on your own machine.",
     openOnGithub: "Open on GitHub",
+    downloadNotebook: "Download .ipynb",
+    downloadNotebookAria: "Download {{label}} as a notebook file",
     openOnGithubAria: "Open on GitHub: {{label}}",
     notebooksLargerScreen: "Notebooks are easiest on a larger screen.",
     // Shown only where the interface language differs from the notebooks'

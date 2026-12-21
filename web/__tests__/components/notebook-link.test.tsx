@@ -15,14 +15,22 @@ describe("NotebookLink", () => {
     delete process.env.NEXT_PUBLIC_GITHUB_REPO;
   });
 
+  it.each([false, true])("offers the .ipynb file itself as a download (runnable: %s)", (browserRunnable) => {
+    render(<NotebookLink {...defaultProps} browserRunnable={browserRunnable} title="Your first circuit" />);
+    const link = screen.getByRole("link", { name: "Download Your first circuit as a notebook file" });
+    expect(link).toHaveAttribute("href", "/lab/files/01-foundations/notebooks/01-first-circuit.ipynb");
+    expect(link).toHaveAttribute("download", "01-first-circuit.ipynb");
+    expect(link).toHaveTextContent("Download .ipynb");
+  });
+
   it("should render a link element", () => {
     render(<NotebookLink {...defaultProps} />);
-    expect(screen.getByRole("link")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /github/i })).toBeInTheDocument();
   });
 
   it("should construct the GitHub URL using the canonical repo when env is not set", () => {
     render(<NotebookLink {...defaultProps} />);
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("link", { name: /github/i });
     expect(link).toHaveAttribute(
       "href",
       "https://github.com/QDev-Inc/quantum-computing/blob/main/01-foundations/notebooks/01-first-circuit.ipynb"
@@ -32,7 +40,7 @@ describe("NotebookLink", () => {
   it("should construct the GitHub URL using the NEXT_PUBLIC_GITHUB_REPO env var when set", () => {
     process.env.NEXT_PUBLIC_GITHUB_REPO = "https://github.com/custom-org/custom-repo";
     render(<NotebookLink {...defaultProps} />);
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("link", { name: /github/i });
     expect(link).toHaveAttribute(
       "href",
       "https://github.com/custom-org/custom-repo/blob/main/01-foundations/notebooks/01-first-circuit.ipynb"
@@ -41,13 +49,13 @@ describe("NotebookLink", () => {
 
   it("should open links in a new tab", () => {
     render(<NotebookLink {...defaultProps} />);
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("link", { name: /github/i });
     expect(link).toHaveAttribute("target", "_blank");
   });
 
   it("should have noopener noreferrer for security", () => {
     render(<NotebookLink {...defaultProps} />);
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("link", { name: /github/i });
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
@@ -94,7 +102,7 @@ describe("NotebookLink", () => {
 
   it("should construct the path using the sectionDir prop", () => {
     render(<NotebookLink filename="01-data-encoding.ipynb" sectionDir="04-quantum-ml" />);
-    const link = screen.getByRole("link");
+    const link = screen.getByRole("link", { name: /github/i });
     expect(link).toHaveAttribute(
       "href",
       "https://github.com/QDev-Inc/quantum-computing/blob/main/04-quantum-ml/notebooks/01-data-encoding.ipynb"

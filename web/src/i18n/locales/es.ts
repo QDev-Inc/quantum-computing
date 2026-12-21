@@ -481,6 +481,8 @@ export const es: TranslationDict = {
     runsLocally:
       "Este necesita el entorno completo de Python, así que se ejecuta en tu propia máquina.",
     openOnGithub: "Abrir en GitHub",
+    downloadNotebook: "Descargar .ipynb",
+    downloadNotebookAria: "Descargar {{label}} como archivo de cuaderno",
     openOnGithubAria: "Abrir en GitHub: {{label}}",
     notebooksLargerScreen: "Los cuadernos se usan mejor en una pantalla más grande.",
     notebooksInEnglish: "Los cuadernos están en inglés. Las explicaciones están en esta lección.",

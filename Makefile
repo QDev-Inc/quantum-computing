@@ -1,4 +1,4 @@
-.PHONY: setup guards git-filters lab test devices cost lint stripe-parity drift fleet design-sync deploy-infra teardown-infra lock-container
+.PHONY: setup guards git-filters lab test check-notebook devices cost lint stripe-parity drift fleet design-sync deploy-infra teardown-infra lock-container
 
 setup:
 	@echo "Installing dependencies..."
@@ -45,6 +45,13 @@ PYTEST_WORKERS ?= auto
 
 test:
 	pytest tests/ -v -n $(PYTEST_WORKERS) --dist=loadgroup
+
+# Run one notebook headlessly and print each exercise check's verdict.
+# Exit 0 = all correct, 1 = some not, 2 = the notebook failed to run.
+# make check-notebook NB=01-foundations/notebooks/01-first-circuit.ipynb [JSON=1]
+check-notebook:
+	@test -n "$(NB)" || { echo "usage: make check-notebook NB=path/to/notebook.ipynb [JSON=1]"; exit 2; }
+	python scripts/check_notebook.py "$(NB)" $(if $(JSON),--json,)
 
 devices:
 	python 02-hardware/scripts/device_status.py

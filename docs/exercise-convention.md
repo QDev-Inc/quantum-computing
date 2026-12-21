@@ -126,6 +126,21 @@ Rules:
 .venv/bin/pytest tests/test_exercise_checks.py -k "01-first-circuit" -q
 ```
 
+To see what a learner (or an agent working through the course) would see
+for your own attempt, run the notebook headlessly and read one verdict per
+check:
+
+```bash
+make check-notebook NB=01-foundations/notebooks/01-first-circuit.ipynb
+python scripts/check_notebook.py 01-foundations/notebooks/01-first-circuit.ipynb --json
+```
+
+Each check comes back `correct`, `not_yet` (with the assert's guidance),
+`not_attempted`, `error` or `missing`. The exit status is 0 when every check
+is correct, 1 when any is not, and 2 when the notebook itself failed to run.
+The statuses are parsed from the markers `lib/grading.py` prints, imported
+from there; `tests/test_check_notebook.py` holds the two together.
+
 Edit notebooks with `nbformat` (never raw JSON string surgery): it preserves
 cell ids and format versions, and keeps `nbstripout` diffs clean. Notebooks
 are committed output-free.
