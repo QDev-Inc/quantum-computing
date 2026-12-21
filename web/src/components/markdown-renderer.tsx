@@ -1,19 +1,8 @@
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-import rehypeHighlight from "rehype-highlight";
-import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { makeComponents } from "./markdown-components";
-import { rehypeChapters } from "@/lib/rehype-chapters";
-import { rehypeNotebookLinks } from "@/lib/rehype-notebook-links";
-import { rehypeLessonLinks } from "@/lib/rehype-lesson-links";
-import { rehypeMathDisplay } from "@/lib/rehype-math-display";
 import type { Locale } from "@/i18n/types";
-import { rehypeInPageAnchors } from "@/lib/rehype-in-page-anchors";
-import { remarkDetails } from "@/lib/remark-details";
 import { buildLineSlugMap } from "@/lib/extract-headings";
-import { KATEX_OPTIONS } from "@/lib/katex-macros";
+import { LESSON_REMARK_PLUGINS, lessonRehypePlugins } from "@/lib/lesson-pipeline";
 // KaTeX styles ship only with the routes that render math (here and the
 // glossary's InlineMarkdown), not in the global stylesheet every funnel page
 // pays for. The `.katex-display` overflow rule stays in globals.css. The
@@ -39,15 +28,6 @@ interface MarkdownRendererProps {
    */
   locale?: Locale;
 }
-
-// The ```q* fence tokens are routed to interactive widgets by makeComponents, so
-// their source is never highlighted. Naming them here skips a lowlight
-// throw/catch per widget fence — 141 of them across the seven GUIDEs, each one
-// an exception raised and swallowed, with react-markdown discarding the
-// resulting vfile message so nothing surfaced. (The `ignoreMissing` option this
-// replaces does not exist in rehype-highlight 7 — the string appears nowhere in
-// the package; unknown languages are handled by that internal catch.)
-const HIGHLIGHT_OPTIONS = { plainText: [...WIDGET_LANGS] };
 
 /**
  * SERVER Component, and the same rule inline-markdown.tsx states: react-markdown
@@ -78,27 +58,9 @@ export function MarkdownRenderer({
   return (
     <article className="prose max-w-none prose-headings:scroll-mt-20">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkDetails]}
-        rehypePlugins={[
-          [rehypeNotebookLinks, { dirName: sectionDir }],
-          // A reference to another section (`01-foundations`, or a link to
-          // its guide) is named, in this GUIDE's language, and linked.
-          [rehypeLessonLinks, { locale, dirName: sectionDir }],
-          // A guide links to its own headings in GitHub's form; point each
-          // such link at the id this site gave the heading.
-          rehypeInPageAnchors,
-          // KATEX_OPTIONS is shared with the glossary's InlineMarkdown; it carries
-          // the build-safety note (a malformed expression renders as a red
-          // .katex-error span rather than aborting the export, and CI greps the
-          // export to make sure one never ships).
-          [rehypeKatex, KATEX_OPTIONS],
-          // Each display equation becomes a keyboard-reachable scroll region
-          // where it overflows (math-display.tsx).
-          rehypeMathDisplay,
-          [rehypeHighlight, HIGHLIGHT_OPTIONS],
-          // Last, so each chapter's reading estimate sees the rendered text.
-          rehypeChapters,
-        ]}
+        // The plugin list is shared with lib/agent/chapters.ts (lesson-pipeline.ts).
+        remarkPlugins={LESSON_REMARK_PLUGINS}
+        rehypePlugins={lessonRehypePlugins(sectionDir, locale)}
         components={components}
       >
         {content}

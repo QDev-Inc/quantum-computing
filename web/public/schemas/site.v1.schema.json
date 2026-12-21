@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://learn.quantumdev.io/schemas/site.v1.schema.json",
+  "title": "Quantum Learner site index",
+  "description": "Every public page of the site with its markdown, and the data files the site publishes.",
+  "type": "object",
+  "required": [
+    "version",
+    "generatedAt",
+    "site",
+    "data",
+    "documents"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "site": {
+      "type": "object",
+      "required": [
+        "name",
+        "url",
+        "llmsTxt",
+        "sitemap"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "llmsTxt": {
+          "type": "string",
+          "format": "uri"
+        },
+        "sitemap": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "curriculum",
+        "answers",
+        "progressBackup",
+        "playgroundShare"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "curriculum": {
+          "type": "object",
+          "required": [
+            "en",
+            "es",
+            "schema"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "type": "string",
+              "format": "uri"
+            },
+            "es": {
+              "type": "string",
+              "format": "uri"
+            },
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "answers": {
+          "type": "object",
+          "required": [
+            "en",
+            "es",
+            "schema"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "type": "string",
+              "format": "uri"
+            },
+            "es": {
+              "type": "string",
+              "format": "uri"
+            },
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "progressBackup": {
+          "type": "object",
+          "required": [
+            "schema"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "playgroundShare": {
+          "type": "object",
+          "required": [
+            "schema"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "lang",
+          "title",
+          "url",
+          "markdownUrl",
+          "description",
+          "alternates",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "page",
+              "lesson",
+              "term",
+              "tool"
+            ]
+          },
+          "lang": {
+            "enum": [
+              "en",
+              "es"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "markdownUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "alternates": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "en": {
+                "type": "string",
+                "format": "uri"
+              },
+              "es": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

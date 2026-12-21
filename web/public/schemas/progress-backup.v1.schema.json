@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://learn.quantumdev.io/schemas/progress-backup.v1.schema.json",
+  "title": "Quantum Learner progress backup",
+  "description": "What the Runbook's backup holds: this browser's progress, review schedule and saved circuits. Every value is a string as the browser stores it. `summary` is a read-only digest for a person or an assistant; restoring ignores it.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "exportedAt",
+    "progress",
+    "browser"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "quantum-learner-progress"
+    },
+    "version": {
+      "const": 1
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "progress": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(?:qc:locale$|qc:card-content:.+|qc:card:.+|qc:measure:.+|qc:circuit:.+|qc:log:day:.+|qc:section:.+|qc:challenge:.+|qc:predict:.+|qc:bloch:.+|qc:cost:.+|qc:debug:.+|qc:expect:.+)"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "browser": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(?:ql-last$|ql-peeked$|ql-tried$|ql-read:.+|ql-total:.+|ql-pos:.+)"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "checksTried",
+          "checksTotal",
+          "chaptersRead",
+          "cardsDueToday",
+          "next"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "checksTried": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "checksTotal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "chaptersRead": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cardsDueToday": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "checkId",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "checkId": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

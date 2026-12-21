@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://learn.quantumdev.io/schemas/playground-share.v1.schema.json",
+  "title": "Quantum Learner playground share link",
+  "description": "The JSON a playground link carries: /playground#c=<base64url of this JSON, unpadded>. `src` is the circuit, one instruction per line; `t` is the theta slider in radians.",
+  "type": "object",
+  "required": [
+    "v",
+    "src"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "src": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "t": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 6.283185307179586
+    }
+  }
+}

@@ -93,6 +93,20 @@ const SOURCE_ID: Record<string, (source: string) => string | null> = {
 const LESSON = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const PEEKED_KEY = "ql-peeked";
 const TRIED_KEY = "ql-tried";
+
+/**
+ * The keys a backup may carry, as the restore checks below accept them:
+ * exact names and prefixes. Published as the backup's JSON Schema
+ * (lib/agent/schemas.ts); progress-backup.test.ts holds the two together.
+ */
+export const BACKUP_PROGRESS_KEYS = {
+  exact: ["qc:locale"],
+  prefixes: ["qc:card-content:", "qc:card:", "qc:measure:", "qc:circuit:", "qc:log:day:", ...FLAG_FAMILIES],
+} as const;
+export const BACKUP_BROWSER_KEYS = {
+  exact: ["ql-last", PEEKED_KEY, TRIED_KEY],
+  prefixes: ["ql-read:", "ql-total:", "ql-pos:"],
+} as const;
 /** The key a file's entry is stored under here: the per-account marks are filed unnamed. */
 const storageKeyFor = (fileKey: string): string =>
   fileKey === PEEKED_KEY ? peekedStorageKey() : fileKey === TRIED_KEY ? attemptedStorageKey() : fileKey;

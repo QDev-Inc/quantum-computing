@@ -74,6 +74,13 @@ export const agentEs: TranslationDict = {
     options: "Opciones",
     question: "Pregunta {{n}}",
   },
+  teaching: {
+    step1: "Pide a quien aprende que se comprometa con una respuesta antes de mostrarle nada.",
+    step2: "Si se atasca o se equivoca, dale la pista 1 y después la pista 2, en ese orden.",
+    step3: "Califica su respuesta con el método de `grading`. qcsim reproduce el simulador del sitio. Un circuito puede ser correcto sin coincidir con el de referencia.",
+    step4: "Muestra la referencia solo después de un intento, y di que es una respuesta correcta entre muchas.",
+    step5: "Llévale a la comprobación en el sitio (su url) para que entre en su calendario de repaso. La retención sale del repaso espaciado.",
+  },
   md: {
     canonical: "Dirección canónica",
     language: "Idioma",

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://learn.quantumdev.io/schemas/curriculum-answers.v1.schema.json",
+  "title": "Quantum Learner reference answers",
+  "description": "One reference answer per check, for tutoring and for verifying a learner's own answer after an attempt. A circuit can be right without matching the reference: grade it with the method in the curriculum file.",
+  "type": "object",
+  "required": [
+    "version",
+    "lang",
+    "use",
+    "teachingOrder",
+    "answers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "lang": {
+      "enum": [
+        "en",
+        "es"
+      ]
+    },
+    "use": {
+      "const": "tutoring-and-verification"
+    },
+    "teachingOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "answers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "kind",
+          "reference"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "challenge",
+              "debug",
+              "predict",
+              "expect",
+              "bloch",
+              "cost",
+              "quiz",
+              "card"
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              }
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -84,6 +84,13 @@ export const agentEn: TranslationDict = {
     options: "Options",
     question: "Question {{n}}",
   },
+  teaching: {
+    step1: "Ask the learner to commit an answer before you show anything.",
+    step2: "If they are stuck or wrong, give hint 1, then hint 2, in order.",
+    step3: "Grade their answer with the method in `grading`. qcsim reproduces the site's simulator. A circuit can be right without matching the reference.",
+    step4: "Show the reference only after an attempt, and say it is one correct answer among many.",
+    step5: "Send them to the check on the site (its url) so it joins their review schedule. Spaced review is where retention comes from.",
+  },
   md: {
     canonical: "Canonical",
     language: "Language",

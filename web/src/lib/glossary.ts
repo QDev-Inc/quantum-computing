@@ -102,6 +102,71 @@ export function plainText(s: string): string {
     .trim();
 }
 
+const GREEK: Record<string, string> = {
+  alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", zeta: "ζ", eta: "η",
+  theta: "θ", vartheta: "ϑ", iota: "ι", kappa: "κ", lambda: "λ", mu: "μ", nu: "ν", xi: "ξ", pi: "π",
+  rho: "ρ", sigma: "σ", tau: "τ", upsilon: "υ", phi: "φ", varphi: "φ", chi: "χ", psi: "ψ", omega: "ω",
+  Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Pi: "Π", Sigma: "Σ", Phi: "Φ", Psi: "Ψ", Omega: "Ω",
+};
+const SYMBOLS: Record<string, string> = {
+  otimes: "⊗", dagger: "†", neq: "≠", ne: "≠", sim: "~", mapsto: "↦", leftrightarrow: "↔", rightarrow: "→",
+  to: "→", dots: "…", ldots: "…", cdots: "⋯", cdot: "·", sum: "Σ", times: "×", approx: "≈", leq: "≤",
+  geq: "≥", infty: "∞", pm: "±", rangle: "⟩", langle: "⟨", vert: "|", lvert: "|", rvert: "|", left: "", right: "",
+};
+const BLACKBOARD: Record<string, string> = { C: "ℂ", R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ" };
+const SUPERSCRIPT: Record<string, string> = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "+": "⁺", n: "ⁿ",
+};
+
+/** One TeX expression as plain text, for a meta description or structured data. */
+export function texToText(tex: string): string {
+  // One level of braces: {…} with no brace inside.
+  const G = "\\{([^{}]*)\\}";
+  let s = tex.replace(/\\\{/g, "\u0001").replace(/\\\}/g, "\u0002");
+  for (let pass = 0; pass < 4; pass++) {
+    s = s
+      .replace(new RegExp(`\\\\braket${G}${G}`, "g"), "⟨$1|$2⟩")
+      .replace(new RegExp(`\\\\braket${G}`, "g"), "⟨$1⟩")
+      .replace(new RegExp(`\\\\ket${G}`, "g"), "|$1⟩")
+      .replace(new RegExp(`\\\\bra${G}`, "g"), "⟨$1|")
+      .replace(new RegExp(`\\\\expval${G}`, "g"), "⟨$1⟩")
+      .replace(new RegExp(`\\\\mathbb${G}`, "g"), (_m, x: string) => BLACKBOARD[x] ?? x)
+      .replace(new RegExp(`\\\\(?:mathrm|text|operatorname|mathbf|mathit)${G}`, "g"), "$1")
+      .replace(new RegExp(`\\\\[dt]?frac${G}${G}`, "g"), (_m, a: string, b: string) =>
+        `${a.length > 1 ? `(${a})` : a}/${b.length > 1 ? `(${b})` : b}`,
+      )
+      .replace(new RegExp(`\\\\sqrt${G}`, "g"), (_m, x: string) => (x.length > 1 ? `√(${x})` : `√${x}`));
+  }
+  s = s
+    .replace(/\\sqrt\s*(\w)/g, "√$1")
+    .replace(/\\([A-Za-z]+)/g, (m, name: string) => GREEK[name] ?? SYMBOLS[name] ?? m)
+    .replace(/\^\{([0-9n+-]+)\}/g, (_m, d: string) => [...d].map((c) => SUPERSCRIPT[c]).join(""))
+    .replace(/\^([0-9n])/g, (_m, d: string) => SUPERSCRIPT[d])
+    .replace(/\^†/g, "†")
+    .replace(/[{}]/g, "")
+    .replace(/\u0001/g, "{")
+    .replace(/\u0002/g, "}");
+  return s.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * A definition as readable text: code spans keep their contents, math becomes
+ * text (|0⟩, ℂ², √2, θ). For meta descriptions and DefinedTerm data. A macro
+ * with no text form stays as raw TeX, without its dollar signs.
+ */
+export function readableText(s: string): string {
+  return s
+    .replace(/\$\$([^$]+)\$\$|\$([^$]+)\$/g, (_m, block: string | undefined, inline: string | undefined) =>
+      texToText(block ?? inline ?? ""),
+    )
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([;.,:!?)])/g, "$1")
+    .replace(/\(\s+/g, "(")
+    .trim();
+}
+
 export function matchesQuery(term: GlossaryTerm, query: string): boolean {
   const q = normalize(query.trim());
   if (!q) return true;

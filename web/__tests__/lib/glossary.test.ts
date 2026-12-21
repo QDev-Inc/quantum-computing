@@ -158,3 +158,29 @@ describe("plainText", () => {
     );
   });
 });
+
+import { readableText } from "@/lib/glossary";
+import { GLOSSARY_ES } from "@/lib/glossary-es";
+
+describe("readableText", () => {
+  const all = [
+    ...GLOSSARY.map((g) => [g.term, g.definition] as const),
+    ...Object.entries(GLOSSARY_ES).map(([term, d]) => [`${term} (es)`, d] as const),
+  ];
+
+  it.each(all)("%s reads as plain text", (_term, definition) => {
+    const s = readableText(definition);
+    expect(s).not.toMatch(/\$/);
+    expect(s).not.toMatch(/ [;.,]/);
+    expect(s).not.toMatch(/ {2}/);
+    // An empty pair left behind by a dropped command; a method call like a.conj() is code.
+    expect(s).not.toMatch(/(^|[^\w.])\(\s*\)|\[\s*\]/);
+    expect(s).not.toMatch(/\\[a-zA-Z]/);
+    expect(s.trim()).toBe(s);
+    expect(s.length).toBeGreaterThan(0);
+  });
+
+  it("writes symbols as characters", () => {
+    expect(readableText("$|\\psi\\rangle = \\alpha|0\\rangle$")).toBe("|ψ⟩ = α|0⟩");
+  });
+});
