@@ -1,4 +1,4 @@
-import { termSlug, plainText, type GlossaryTerm } from "@/lib/glossary";
+import { termSlug, readableText, type GlossaryTerm } from "@/lib/glossary";
 import { GLOSSARY_ES, GLOSSARY_TERM_ES } from "@/lib/glossary-es";
 import { SITE_URL } from "@/lib/site";
 import { articleMetadata, truncateAtWord } from "@/lib/seo";
@@ -29,7 +29,7 @@ export function termMetadata(term: GlossaryTerm, locale: Locale): Metadata {
   return articleMetadata({
     title: locale === "es" ? `${name} — Glosario cuántico` : `${name} — Quantum Glossary`,
     ogTitle: name,
-    description: truncateAtWord(plainText(definition), 155),
+    description: truncateAtWord(readableText(definition), 155),
     path: `/glossary/${termSlug(term.term)}`,
     locale,
   });
@@ -38,7 +38,8 @@ export function termMetadata(term: GlossaryTerm, locale: Locale): Metadata {
 /**
  * schema.org markup for one term, so a search engine can read the page as a
  * definition: the term, its plain-text definition, its other names, the
- * language, and the glossary it belongs to. On the Spanish page the English
+ * language, and the glossary it belongs to. Math is written out as text
+ * (|0⟩, ℂ², ⊗) rather than dropped, so the description still reads. On the Spanish page the English
  * name is listed as another name, because that is the word most sources use.
  * `<` is escaped so a definition can never close the script element.
  */
@@ -52,7 +53,7 @@ export function definedTermJsonLd(term: GlossaryTerm, locale: Locale): string {
     "@context": "https://schema.org",
     "@type": "DefinedTerm",
     name,
-    description: plainText(definition),
+    description: readableText(definition),
     ...(otherNames.length ? { alternateName: otherNames } : {}),
     inLanguage: locale,
     url: `${SITE_URL}${localizePath(`/glossary/${termSlug(term.term)}`, locale)}`,

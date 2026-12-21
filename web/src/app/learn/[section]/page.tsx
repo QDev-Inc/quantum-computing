@@ -9,6 +9,9 @@ import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { extractHeadings, lineSlugMapFrom } from "@/lib/extract-headings";
 import { SITE_NAME } from "@/lib/site";
 import { LESSON_CONTENT_ID } from "@/lib/layout-regions";
+import { lessonMarkdownPath } from "@/lib/agent/urls";
+import { renderChapters } from "@/lib/agent/chapters";
+import { jsonLdScript, lessonJsonLd } from "@/lib/agent/json-ld";
 
 interface PageProps {
   params: Promise<{ section: string }>;
@@ -28,17 +31,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = summary
     ? truncateAtWord(summary, 155)
     : `${section.title}: hands-on lessons and runnable notebooks in the ${SITE_NAME} curriculum.`;
+  const meta = articleMetadata({
+    title: `${section.title} — ${SITE_NAME}`,
+    ogTitle: section.title,
+    description,
+    path: `/learn/${section.slug}`,
+  });
   return {
-    ...articleMetadata({
-      title: `${section.title} — ${SITE_NAME}`,
-      ogTitle: section.title,
-      description,
-      path: `/learn/${section.slug}`,
-    }),
-    // Behind the sign-up wall — keep the gate URL out of search indexes. Note
-    // this hides the URL, not the content: the lesson still ships in the
-    // exported page payload (see auth-wall.tsx for the boundary's limits).
-    robots: { index: false, follow: false },
+    ...meta,
+    // The lesson as markdown (lib/agent/lesson-markdown.ts). The Spanish copy
+    // is linked from the page body, as a <link> React hoists into the head.
+    alternates: {
+      ...meta.alternates,
+      types: { "text/markdown": lessonMarkdownPath(section.slug, "en") },
+    },
+    // Lessons stay out of search indexes until the founder decides otherwise
+    // (item 25). Nothing walls them off: the whole lesson is in the exported
+    // page and its markdown copy. `follow` lets a crawler reach the glossary
+    // through a lesson's links; nothing new is indexed by it.
+    robots: { index: false, follow: true },
   };
 }
 
@@ -61,9 +72,21 @@ export default async function SectionPage({ params }: PageProps) {
   // deriving both from one scan per locale keeps the two from drifting apart.
   const headingsEn = extractHeadings(content.markdown);
   const headingsEs = extractHeadings(content.markdownEs);
+  // The same chapter reading curriculum.json uses, so the two agree on minutes.
+  const chapters = await renderChapters(content.markdown, section.dirName, "en");
+  const jsonLd = lessonJsonLd({
+    slug,
+    title: section.title,
+    description: (await getContentSummary(slug)) ?? section.title,
+    minutes: chapters.reduce((n, c) => n + c.minutes, 0),
+    dirName: section.dirName,
+    notebooks: content.notebooks,
+  });
 
   return (
     <div className="flex">
+      <link rel="alternate" type="text/markdown" hrefLang="es" href={lessonMarkdownPath(slug, "es")} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       {/* Reading-progress rail — its width tracks scroll depth through the lesson
           (pure CSS scroll-driven animation; collapsed/invisible where unsupported). */}
       <div

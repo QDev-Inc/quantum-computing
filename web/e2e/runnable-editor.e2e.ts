@@ -121,3 +121,31 @@ test("runnable fence: self-hosted Monaco boots, edits reach real Pyodide, fully 
   // trees — the guard on stage-monaco.mjs's filtered copy.
   assertNoFailedResponses(failed);
 });
+
+test("runnable fence: the accessibility tree reads the code, and Plain text runs exactly what is typed", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.goto(FIXTURE_RUNNABLE_EDITOR);
+  await expect(page.locator(".monaco-editor").first()).toBeVisible({ timeout: 60_000 });
+
+  // Monaco exposes its whole buffer as the textbox's value (accessibilitySupport on).
+  const monacoInput = page.getByRole("textbox", { name: "Editable Python code" });
+  await expect(monacoInput).toHaveValue(/Circuit\(\)\.h\(0\)\.cnot\(0, 1\)/);
+
+  // The Plain text switch swaps in a textarea bound to the same code.
+  const toggle = page.getByRole("button", { name: "Plain text" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const plain = page.getByRole("textbox", { name: "Editable Python code" });
+  await expect(plain).toHaveValue(/Circuit\(\)\.h\(0\)\.cnot\(0, 1\)/);
+
+  // Typed indentation reaches Python exactly: Monaco would auto-indent the
+  // line after the loop body, which is what this mode exists to avoid.
+  await plain.fill("");
+  await plain.pressSequentially("for i in range(2):\n    print('in', i)\nprint('after loop')\n");
+  await page.getByRole("button", { name: "Run" }).click();
+  const output = page.getByRole("status").first();
+  await expect(output).toContainText("after loop", { timeout: 150_000 });
+  expect((await output.textContent()) ?? "").toMatch(/in 0\s+in 1\s+after loop/);
+});

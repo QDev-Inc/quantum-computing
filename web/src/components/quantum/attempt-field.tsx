@@ -20,27 +20,25 @@ export function AttemptField({
   id,
   value,
   onChange,
-  question,
   describedBy,
   promptId,
 }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
-  /** The question's number, where a page holds several fields. */
-  question?: number;
   /**
    * The id of an AttemptNote already on the page. A list of fields shares
    * one note; without this the field carries its own.
    */
   describedBy?: string;
   /**
-   * The id of the prompt this field answers, on a card that stands alone (a
-   * recall card). The prompt joins the field's name, so several cards on one
-   * page are told apart by a screen reader. Such a card carries its own note,
-   * which stays out of sight until the field is in use: a lesson holds many
-   * of these cards, and the same line under every one is noise. It is always
-   * the field's description.
+   * The id of the prompt this field answers. The prompt joins the field's
+   * name ("Your answer (optional) What does H do?"), so several fields on one
+   * page are told apart by a screen reader or an agent. A card that stands
+   * alone (a recall card) carries its own note, which stays out of sight
+   * until the field is in use: a lesson holds many of these cards, and the
+   * same line under every one is noise. It is always the field's
+   * description. A quiz shares one note through `describedBy`.
    */
   promptId?: string;
 }) {
@@ -53,8 +51,6 @@ export function AttemptField({
     <div className="mt-3">
       <label id={labelId} htmlFor={id} className="mb-1 block text-[11px] text-caption">
         {t("attempt.label")}
-        {/* The number is for a screen reader moving between fields. */}
-        {question !== undefined && <span className="sr-only">{t("attempt.labelQuestion", { n: question })}</span>}
       </label>
       <textarea
         id={id}

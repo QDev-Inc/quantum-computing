@@ -85,8 +85,11 @@ export function observableLabel(factors: PauliFactor[]): string {
 // so option identity is decided exactly where the learner sees it.
 const hundredthsOf = (v: number): number => Math.round(v * 100 + Math.sign(v) * 1e-7);
 
+/** Decimal places an expectation value is settled to, shown at and graded on. */
+export const EXPECTATION_DECIMALS = 2;
+
 export const fmtExpectation = (v: number): string =>
-  (v === 0 ? 0 : v).toFixed(2); // normalize -0 to 0 before display
+  (v === 0 ? 0 : v).toFixed(EXPECTATION_DECIMALS); // normalize -0 to 0 before display
 
 /** djb2 + warmed LCG — the identical deterministic shuffle cost-estimate uses. */
 function hashId(id: string): number {

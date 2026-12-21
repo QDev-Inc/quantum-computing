@@ -11,9 +11,9 @@ import type { TFunction } from "@/i18n/types";
 
 // A basis state below this probability is treated as unreachable ("zero"), so a
 // numerically-tiny amplitude never counts toward the reachable set.
-const ZERO_PROB_EPS = 1e-6;
+export const ZERO_PROB_EPS = 1e-6;
 // Two probabilities within this are treated as tied (for the most-likely set).
-const TIE_EPS = 1e-9;
+export const TIE_EPS = 1e-9;
 
 export interface PredictionTruth {
   state: Complex[];

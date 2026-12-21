@@ -1,0 +1,435 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://learn.quantumdev.io/schemas/curriculum.v1.schema.json",
+  "title": "Quantum Learner curriculum",
+  "description": "Every lesson, chapter, notebook, glossary term and check of the course, as questions only. Reference answers are in a separate file named by `answers`, for after a learner's attempt.",
+  "type": "object",
+  "required": [
+    "version",
+    "lang",
+    "site",
+    "simulator",
+    "answers",
+    "teachingOrder",
+    "sections",
+    "glossary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "lang": {
+      "enum": [
+        "en",
+        "es"
+      ]
+    },
+    "site": {
+      "type": "object",
+      "required": [
+        "name",
+        "url",
+        "llmsTxt",
+        "siteJson",
+        "agentsPage",
+        "pageLanguage"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "llmsTxt": {
+          "type": "string",
+          "format": "uri"
+        },
+        "siteJson": {
+          "type": "string",
+          "format": "uri"
+        },
+        "agentsPage": {
+          "type": "string",
+          "format": "uri"
+        },
+        "pageLanguage": {
+          "type": "string"
+        }
+      }
+    },
+    "simulator": {
+      "type": "object",
+      "required": [
+        "wheel",
+        "install",
+        "usage",
+        "note",
+        "api"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "wheel": {
+          "type": "string",
+          "format": "uri"
+        },
+        "install": {
+          "type": "string"
+        },
+        "usage": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "api": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "answers": {
+      "type": "string",
+      "format": "uri"
+    },
+    "teachingOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "slug",
+          "position",
+          "title",
+          "url",
+          "markdownUrl",
+          "minutes",
+          "chapters",
+          "notebooks",
+          "glossary",
+          "checks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "markdownUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "anchor",
+                "title",
+                "minutes",
+                "interactive",
+                "checks"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "anchor": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "interactive": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "notebooks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "title",
+                "browserRunnable",
+                "exercises",
+                "lab",
+                "download",
+                "source",
+                "raw"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "browserRunnable": {
+                  "type": "boolean"
+                },
+                "exercises": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lab": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "download": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "source": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "raw": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "glossary": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "anchor",
+                "url",
+                "chapter",
+                "title",
+                "hints",
+                "grading"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "challenge",
+                    "debug",
+                    "predict",
+                    "expect",
+                    "bloch",
+                    "cost",
+                    "quiz",
+                    "card"
+                  ]
+                },
+                "anchor": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "chapter": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "code": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "label",
+                      "language",
+                      "text"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "language": {
+                        "enum": [
+                          "qsim",
+                          "python",
+                          "json"
+                        ]
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "hints": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Hints the page offers before an attempt, in order."
+                },
+                "hintsAfterMiss": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Hints the page shows only after a wrong attempt, in tier order."
+                },
+                "grading": {
+                  "type": "object",
+                  "required": [
+                    "method",
+                    "params"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "method": {
+                      "enum": [
+                        "statevector-fidelity",
+                        "python-statevector",
+                        "basis-outcomes",
+                        "expectation-value",
+                        "bloch-angle",
+                        "cost-formula",
+                        "self-assessed-recall"
+                      ]
+                    },
+                    "params": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "slug",
+          "term",
+          "url",
+          "markdownUrl",
+          "section",
+          "definition"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "term": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "markdownUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "section": {
+            "type": "string"
+          },
+          "definition": {
+            "type": "object",
+            "required": [
+              "tex",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "tex": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

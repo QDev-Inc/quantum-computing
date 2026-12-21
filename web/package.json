@@ -10,13 +10,14 @@
     "stage:monaco": "node ../scripts/stage-monaco.mjs",
     "prebuild": "npm run gen:tutor-core && npm run stage:monaco",
     "build": "next build",
-    "postbuild": "node ../scripts/i18n/set-es-lang.mjs",
+    "postbuild": "node ../scripts/i18n/set-es-lang.mjs && node ../scripts/agent/build-agent-files.mjs",
     "start": "next start",
     "lint": "eslint",
     "pretest": "npm run gen:tutor-core",
     "test": "jest",
     "test:e2e": "playwright test",
-    "test:walk": "playwright test -c playwright.walk.config.ts"
+    "test:walk": "playwright test -c playwright.walk.config.ts",
+    "test:agent-scripts": "node --test ../scripts/agent/html-to-markdown.webtest.mjs ../scripts/agent/build-agent-files.test.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -34,7 +35,10 @@
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
-    "three": "^0.180.0"
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "three": "^0.180.0",
+    "unified": "^11.0.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.0",
@@ -48,11 +52,13 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.180.0",
+    "ajv": "^8.20.0",
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "monaco-editor": "^0.55.1",
+    "parse5": "7.3.0",
     "serve": "^14.2.6",
     "tailwindcss": "^4",
     "ts-jest": "^29.4.11",

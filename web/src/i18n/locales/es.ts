@@ -5,6 +5,17 @@ import type { TranslationDict } from "../types";
  * Completeness test requires every en.ts key to exist here.
  */
 export const es: TranslationDict = {
+  // The placeholder a widget shows until it loads (widget-fence.tsx). Every other
+  // agent-layer string is server-only: lib/agent/agent-dict.ts.
+  agent: {
+    placeholder: {
+      load: "Cargar actividad",
+      caption: "Se carga al llegar a ella. Funciona con teclado y con lector de pantalla.",
+      hint: "Pista {{n}}",
+      options: "Opciones",
+      question: "Pregunta {{n}}",
+    },
+  },
   nav: {
     brand: "Quantum Learner",
     product: "Learn",
@@ -31,6 +42,7 @@ export const es: TranslationDict = {
   footer: {
     copyright: "© 2026 QDEV INC",
     qdevHome: "QDEV, inicio",
+    agents: "Para agentes de IA",
     ariaLabel: "Pie de página",
   },
   notFound: {
@@ -95,7 +107,6 @@ export const es: TranslationDict = {
   },
   attempt: {
     label: "Tu respuesta (opcional)",
-    labelQuestion: ", pregunta {{n}}",
     note: "Lo que escribes en Tu respuesta se queda en esta página. No se guarda ni se envía.",
     yours: "Tu respuesta",
     rateNote: "Califica solo lo que intentaste antes.",
@@ -279,7 +290,7 @@ export const es: TranslationDict = {
     bandHardwareTitle: "Pasa del simulador a QPUs reales",
     bandHardwareBody:
       "Cuando un algoritmo esté listo, los cuadernos lo envían a procesadores cuánticos reales a través de Amazon Braket, desde tu propia cuenta de AWS. Cada ejecución muestra su costo estimado antes de enviarse, y los límites de shots por dispositivo mantienen el gasto bajo control.",
-    bandHardwareCta: "Leer el runbook de hardware",
+    bandHardwareCta: "Leer la lección de hardware",
     bandCurriculumKicker: "Currículo",
     bandCurriculumTitle: "Aprende ejecutando cuadernos reales",
     bandCurriculumBody:
@@ -304,11 +315,13 @@ export const es: TranslationDict = {
     accountEyebrow: "Tu espacio de trabajo",
     accountHeading: "Crea una cuenta gratuita y mantén todo sincronizado",
     accountBody:
-      "Una cuenta lleva tu progreso de lecciones, tarjetas de repaso y circuitos guardados entre dispositivos — y abre el camino al hardware cuántico real cuando estés listo.",
+      "Una cuenta lleva tu progreso de lecciones, tarjetas de repaso y circuitos guardados entre dispositivos.",
+    progressLocal:
+      "Tu progreso se guarda en este navegador. Descarga una copia desde el Runbook para conservarla o llevarla a otro navegador.",
     accountHeadingLocal:
       "Tu progreso se queda en este navegador",
     accountBodyLocal:
-      "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Borrar los datos de este sitio los elimina, y algunos navegadores los borran por su cuenta tras un tiempo sin visitas, así que descarga una copia desde el Runbook. Pronto llegará una cuenta gratuita que los lleve entre dispositivos.",
+      "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Borrar los datos de este sitio los elimina, y algunos navegadores los borran por su cuenta tras un tiempo sin visitas, así que descarga una copia desde el Runbook.",
     accountReassurance:
       "Correo o Google. Sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
     accountReassuranceNoAccount:
@@ -474,6 +487,8 @@ export const es: TranslationDict = {
     runsLocally:
       "Este necesita el entorno completo de Python, así que se ejecuta en tu propia máquina.",
     openOnGithub: "Abrir en GitHub",
+    downloadNotebook: "Descargar .ipynb",
+    downloadNotebookAria: "Descargar {{label}} como archivo de cuaderno",
     openOnGithubAria: "Abrir en GitHub: {{label}}",
     notebooksLargerScreen: "Los cuadernos se usan mejor en una pantalla más grande.",
     notebooksInEnglish: "Los cuadernos están en inglés. Las explicaciones están en esta lección.",
@@ -706,6 +721,8 @@ export const es: TranslationDict = {
     saved: "Circuitos guardados",
     circuitName: "Nombre del circuito",
     copyShare: "Copiar enlace para compartir",
+    linkCopied: "Enlace copiado:",
+    linkNotCopied: "El portapapeles no está disponible aquí. El enlace:",
     copyQasm: "Copiar OpenQASM",
     openQasm: "OpenQASM 3.0",
   },
@@ -754,6 +771,12 @@ export const es: TranslationDict = {
     backupEmptyFile: "Ese archivo no contenía ningún progreso. No se cambió nada.",
     backupTooLarge: "Ese archivo es demasiado grande para ser una copia de seguridad del progreso. No se cambió nada.",
     backupUnreadable: "No se pudo leer ese archivo. No se cambió nada.",
+    backupCopy: "Copiar la copia como texto",
+    backupCopiedLabel: "Copiado",
+    backupCopiedDetail: "El mismo texto está en el campo de abajo, para seleccionarlo y copiarlo a mano.",
+    backupCopyField: "Texto de la copia",
+    backupPasteField: "Pegar una copia",
+    backupPasteRestore: "Restaurar desde el texto",
   },
   credentialsUi: {
     title: "Credenciales",
@@ -1133,6 +1156,8 @@ export const es: TranslationDict = {
       copyPython: "Copiar el estado como Python ejecutable",
       thetaAria: "Ángulo polar theta en radianes",
       phiAria: "Ángulo azimutal phi en radianes",
+      thetaDegrees: "Ángulo polar theta en grados",
+      phiDegrees: "Ángulo azimutal phi en grados",
       radians: "{{value}} radianes",
       mostLikely: "Resultado más probable {{basis}}, con {{pct}}.",
       rotationAria: "Ángulo de rotación theta en radianes",
@@ -1192,6 +1217,7 @@ export const es: TranslationDict = {
       unreachable: "no se pudo cargar el entorno de Python desde este sitio ni desde la CDN. Puede que un bloqueo de red, un proxy o un bloqueador de anuncios lo impida. Revisa tu conexión y recarga.",
     },
     dsl: {
+      atLine: "línea {{line}}: {{message}}",
       extraToken: "{{what}}: sobra \"{{token}}\". Va una instrucción por línea",
       qubitsCount: "la directiva qubits necesita un número no negativo",
       cnotNeeds: "{{gate}} necesita un cúbit de control y uno objetivo, como en {{gate}} 0 1 (control 0, objetivo 1)",
@@ -1289,6 +1315,7 @@ export const es: TranslationDict = {
         other: "Circuito cuántico: {{count}} cúbits, profundidad {{depth}}. {{list}}. Se miden todos los cúbits.",
       },
       region: "Diagrama del circuito, desplazable",
+      lastValid: "Último circuito válido: {{sentence}}",
     },
     lab: {
       eyebrow: "Circuito en vivo",
@@ -1296,6 +1323,8 @@ export const es: TranslationDict = {
     scrolly: {
       eyebrow: "Recorrido",
       beat: "Paso {{n}} / {{total}}",
+      previous: "Paso anterior",
+      next: "Paso siguiente",
     },
     dj: {
       constant: "Constante",
@@ -1612,6 +1641,7 @@ export const es: TranslationDict = {
       title: "Varianza del gradiente por desplazamiento de parámetros frente al número de cúbits, en escala log10. La curva de costo global (continua) colapsa exponencialmente: es la meseta estéril. Con profundidad {{depth}}, la curva de costo local (discontinua) {{behaviour}}.",
       xAxis: "cúbits n",
       readout: "Varianza del gradiente con {{n}} cúbits — global ≈ 10{{g}}, local ≈ 10{{l}}",
+      power: " elevado a {{e}}",
       depth: "profundidad",
       depthAria: "Profundidad del ansatz (número de capas)",
       layers: "{{n}} capas",
@@ -1718,6 +1748,8 @@ export const es: TranslationDict = {
       reload: "Recargar la página",
       aria: "Código Python editable",
       keyboard: "Tab aplica sangría. Para sacar el foco del editor, pulsa Escape y luego Tab, o alterna con Ctrl+M (Ctrl+Shift+M en macOS).",
+      plain: "Texto sin formato",
+      plainKeyboard: "Tab inserta cuatro espacios. Para sacar el foco, pulsa Escape y luego Tab.",
     },
     sectionCard: {
       aria: "{{title}}, sección {{n}}",

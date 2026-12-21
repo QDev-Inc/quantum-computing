@@ -31,6 +31,7 @@ const PUBLIC_PATHS = new Set([
   "/auth/callback",
   "/privacy",
   "/changelog",
+  "/agents",
 ]);
 const PUBLIC_PREFIXES = ["/e2e-fixtures", "/founding-ten", "/glossary"];
 

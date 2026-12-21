@@ -30,10 +30,17 @@ describe("LanguageSelector", () => {
     renderSelector();
     fireEvent.click(screen.getByRole("button", { name: /language/i }));
     expect(screen.getByRole("menu")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: /español/i }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /español/i }));
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("es");
     expect(document.documentElement.lang).toBe("es");
     expect(screen.getByRole("button", { name: /idioma/i })).toHaveTextContent("ES");
+  });
+
+  it("marks the current language as the checked option", () => {
+    renderSelector();
+    fireEvent.click(screen.getByRole("button", { name: /language/i }));
+    expect(screen.getByRole("menuitemradio", { name: /english/i })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemradio", { name: /español/i })).toHaveAttribute("aria-checked", "false");
   });
 
   it("closes on Escape and returns focus to the trigger", () => {

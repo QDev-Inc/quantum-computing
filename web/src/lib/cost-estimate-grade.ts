@@ -57,6 +57,23 @@ function seededOrder(n: number, id: string): number[] {
   return order;
 }
 
+/**
+ * A cost-estimate hint with its placeholders filled: {perTask}, {perShot}
+ * and {shots} name the live rates and the card's shot count, so authored
+ * prose cannot drift from the pricing table the grading uses. The widget
+ * and the agent layer (lib/agent/fence-text.ts) both call this, so the page
+ * and the text copies say the same thing.
+ */
+export function fillCostHint(hint: string, spec: CostEstimateSpec): string {
+  const rates = PRICING[spec.provider];
+  const perTask = "perShot" in rates ? rates.perTask : 0;
+  const perShot = "perShot" in rates ? rates.perShot : 0;
+  return hint
+    .replaceAll("{perTask}", fmtUsd(perTask))
+    .replaceAll("{perShot}", `$${perShot}`)
+    .replaceAll("{shots}", spec.shots.toLocaleString("en-US"));
+}
+
 export interface CostEstimateTruth {
   /** The true cost in dollars, settled from cent-exact components. */
   correct: number;

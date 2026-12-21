@@ -5,6 +5,17 @@ import type { TranslationDict } from "../types";
  * Every key here must exist in es.ts (completeness test).
  */
 export const en: TranslationDict = {
+  // The placeholder a widget shows until it loads (widget-fence.tsx). Every other
+  // agent-layer string is server-only: lib/agent/agent-dict.ts.
+  agent: {
+    placeholder: {
+      load: "Load activity",
+      caption: "Loads as you reach it. Works with a keyboard and a screen reader.",
+      hint: "Hint {{n}}",
+      options: "Options",
+      question: "Question {{n}}",
+    },
+  },
   nav: {
     brand: "Quantum Learner",
     product: "Learn",
@@ -31,6 +42,7 @@ export const en: TranslationDict = {
   footer: {
     copyright: "© 2026 QDEV INC",
     qdevHome: "QDEV, home",
+    agents: "For AI agents",
     ariaLabel: "Footer",
   },
   notFound: {
@@ -95,7 +107,6 @@ export const en: TranslationDict = {
   },
   attempt: {
     label: "Your answer (optional)",
-    labelQuestion: ", question {{n}}",
     note: "What you write in Your answer stays on this page. It is not saved or sent.",
     yours: "Your answer",
     rateNote: "Rate only what you tried first.",
@@ -278,7 +289,7 @@ export const en: TranslationDict = {
     bandHardwareTitle: "Graduate from simulator to real QPUs",
     bandHardwareBody:
       "When an algorithm is ready, the notebooks send it to real quantum processors through Amazon Braket, from your own AWS account. Every run prints its estimated cost before it is submitted, and per-device shot ceilings keep spending in check.",
-    bandHardwareCta: "Read the hardware runbook",
+    bandHardwareCta: "Read the hardware lesson",
     bandCurriculumKicker: "Curriculum",
     bandCurriculumTitle: "Learn by running real notebooks",
     bandCurriculumBody:
@@ -303,11 +314,13 @@ export const en: TranslationDict = {
     accountEyebrow: "Your workspace",
     accountHeading: "Create a free account, keep everything in sync",
     accountBody:
-      "One account carries your lesson progress, review cards, and saved circuits across devices — and opens the on-ramp to real quantum hardware when you are ready for it.",
+      "One account carries your lesson progress, review cards and saved circuits across devices.",
+    progressLocal:
+      "Your progress is kept in this browser. Download a copy from the Runbook to keep it or move it to another browser.",
     accountHeadingLocal:
       "Your progress stays in this browser",
     accountBodyLocal:
-      "Lesson progress, review cards and saved circuits are kept on this device. Clearing this site's data erases them, and some browsers clear it themselves after a stretch without visits, so download a copy from the Runbook. A free account that carries them across devices is on the way.",
+      "Lesson progress, review cards and saved circuits are kept on this device. Clearing this site's data erases them, and some browsers clear it themselves after a stretch without visits, so download a copy from the Runbook.",
     accountReassurance:
       "Email or Google. No credit card — the entire curriculum and simulator are free.",
     accountReassuranceNoAccount:
@@ -477,6 +490,8 @@ export const en: TranslationDict = {
     runsInBrowser: "Runs in your browser",
     runsLocally: "This one needs the full Python setup, so it runs on your own machine.",
     openOnGithub: "Open on GitHub",
+    downloadNotebook: "Download .ipynb",
+    downloadNotebookAria: "Download {{label}} as a notebook file",
     openOnGithubAria: "Open on GitHub: {{label}}",
     notebooksLargerScreen: "Notebooks are easiest on a larger screen.",
     // Shown only where the interface language differs from the notebooks'
@@ -722,6 +737,8 @@ export const en: TranslationDict = {
     saved: "Saved circuits",
     circuitName: "Circuit name",
     copyShare: "Copy share link",
+    linkCopied: "Link copied:",
+    linkNotCopied: "The clipboard is not available here. The link:",
     copyQasm: "Copy OpenQASM",
     openQasm: "OpenQASM 3.0",
   },
@@ -770,6 +787,12 @@ export const en: TranslationDict = {
     backupEmptyFile: "That file had no progress in it. Nothing was changed.",
     backupTooLarge: "That file is too large to be a progress backup. Nothing was changed.",
     backupUnreadable: "That file could not be read. Nothing was changed.",
+    backupCopy: "Copy backup as text",
+    backupCopiedLabel: "Copied",
+    backupCopiedDetail: "The same text is in the field below, to select and copy by hand.",
+    backupCopyField: "Backup text",
+    backupPasteField: "Paste a backup",
+    backupPasteRestore: "Restore from text",
   },
   credentialsUi: {
     title: "Credentials",
@@ -1226,6 +1249,8 @@ export const en: TranslationDict = {
       copyPython: "Copy state as runnable Python",
       thetaAria: "Polar angle theta in radians",
       phiAria: "Azimuthal angle phi in radians",
+      thetaDegrees: "Polar angle theta in degrees",
+      phiDegrees: "Azimuthal angle phi in degrees",
       radians: "{{value}} radians",
       mostLikely: "Most likely outcome {{basis}} at {{pct}}.",
       rotationAria: "Rotation angle theta in radians",
@@ -1285,6 +1310,7 @@ export const en: TranslationDict = {
       unreachable: "couldn't load the Python runtime from this site or the CDN. A network block, proxy, or ad-blocker may be preventing it — check your connection and reload.",
     },
     dsl: {
+      atLine: "line {{line}}: {{message}}",
       extraToken: "{{what}}: unexpected extra token \"{{token}}\" — one instruction per line",
       qubitsCount: "qubits directive needs a non-negative count",
       cnotNeeds: "{{gate}} needs a control and a target qubit, as in {{gate}} 0 1 (control 0, target 1)",
@@ -1382,6 +1408,7 @@ export const en: TranslationDict = {
         other: "Quantum circuit: {{count}} qubits, depth {{depth}}. {{list}}. All qubits measured.",
       },
       region: "Circuit diagram, scrollable",
+      lastValid: "Last valid circuit: {{sentence}}",
     },
     lab: {
       eyebrow: "Live circuit",
@@ -1389,6 +1416,8 @@ export const en: TranslationDict = {
     scrolly: {
       eyebrow: "Walkthrough",
       beat: "Beat {{n}} / {{total}}",
+      previous: "Previous beat",
+      next: "Next beat",
     },
     dj: {
       constant: "Constant",
@@ -1705,6 +1734,7 @@ export const en: TranslationDict = {
       title: "Variance of the parameter-shift gradient versus qubit count, log10 scale. The global-cost curve (solid) collapses exponentially — the barren plateau. At depth {{depth}} the local-cost curve (dashed) {{behaviour}}.",
       xAxis: "qubits n",
       readout: "Gradient variance at {{n}} qubits — global ≈ 10{{g}}, local ≈ 10{{l}}",
+      power: " to the power {{e}}",
       depth: "depth",
       depthAria: "Ansatz depth (number of layers)",
       layers: "{{n}} layers",
@@ -1811,6 +1841,8 @@ export const en: TranslationDict = {
       reload: "Reload page",
       aria: "Editable Python code",
       keyboard: "Tab indents. To move focus out of the editor, press Escape, then Tab — or toggle with Ctrl+M (Ctrl+Shift+M on macOS).",
+      plain: "Plain text",
+      plainKeyboard: "Tab inserts four spaces. To move focus out, press Escape, then Tab.",
     },
     sectionCard: {
       aria: "{{title}}, section {{n}}",

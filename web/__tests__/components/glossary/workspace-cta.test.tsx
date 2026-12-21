@@ -23,9 +23,10 @@ describe("WorkspaceCta", () => {
     configured = false;
   });
 
-  it("shows a coming-soon teaser when auth is unconfigured", () => {
+  it("says where progress is kept, and offers no sign-up, when auth is unconfigured", () => {
     render(<WorkspaceCta />);
-    expect(screen.getByText(/coming soon/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your progress is kept in this browser\. Download a copy from the Runbook/)).toBeInTheDocument();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
     expect(screen.queryByRole("link", { name: /sign up/i })).toBeNull();
   });
 
@@ -36,5 +37,17 @@ describe("WorkspaceCta", () => {
       "href",
       "/login?mode=signup"
     );
+  });
+
+  it("names the synced account, with no hardware clause, when accounts and sync are on", () => {
+    configured = true;
+    process.env.NEXT_PUBLIC_SYNC_URL = "https://sync.example";
+    try {
+      render(<WorkspaceCta />);
+      expect(screen.getByText("One account carries your lesson progress, review cards and saved circuits across devices.")).toBeInTheDocument();
+      expect(screen.queryByText(/hardware/i)).toBeNull();
+    } finally {
+      delete process.env.NEXT_PUBLIC_SYNC_URL;
+    }
   });
 });

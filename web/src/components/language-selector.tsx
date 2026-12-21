@@ -137,7 +137,8 @@ export function LanguageSelector() {
                   itemRefs.current[i] = el;
                 }}
                 type="button"
-                role="menuitem"
+                role="menuitemradio"
+                aria-checked={selected}
                 tabIndex={focusedIndex === i ? 0 : -1}
                 onClick={() => select(loc)}
                 onMouseEnter={() => setFocusedIndex(i)}

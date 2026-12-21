@@ -63,6 +63,12 @@ function Explorable({ beats }: { beats: Beat[] }) {
   const { t } = useLocale();
   const sectionRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
+  // Set once the reader steps with Previous or Next. From then on scrolling
+  // does not move the beat while the walkthrough is on screen: loading another
+  // activity above it, or a PageDown to read, would otherwise jump the step
+  // the reader chose (an agent saw "Next beat" disabled at 4 / 4 after
+  // loading activities). It clears once the walkthrough leaves the viewport.
+  const stepped = useRef(false);
 
   useEffect(() => {
     let raf = 0;
@@ -71,6 +77,10 @@ function Explorable({ beats }: { beats: Beat[] }) {
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
+      if (stepped.current) {
+        if (rect.bottom > 0 && rect.top < window.innerHeight) return;
+        stepped.current = false;
+      }
       const span = rect.height - window.innerHeight;
       // Progress 0 when the section top reaches the viewport top; 1 when its
       // bottom reaches the viewport bottom. Linked to native scroll only.
@@ -92,9 +102,27 @@ function Explorable({ beats }: { beats: Beat[] }) {
   const state = useMemo(() => interpolateState(beats, progress), [beats, progress]);
   const active = activeBeatIndex(beats, progress);
 
+  // Beat i sits at progress i / (n - 1): scroll there, and the scroll
+  // listener above brings the sphere and the caption along.
+  const goTo = (i: number) => {
+    const el = sectionRef.current;
+    if (!el || beats.length < 2) return;
+    stepped.current = true;
+    const rect = el.getBoundingClientRect();
+    const span = rect.height - window.innerHeight;
+    const top = window.scrollY + rect.top + Math.max(0, span) * (i / (beats.length - 1));
+    window.scrollTo({ top: Math.ceil(top), behavior: "auto" });
+    // Set at once too, for a page that cannot scroll that far.
+    setProgress(i / (beats.length - 1));
+  };
+
   return (
     <div
       ref={sectionRef}
+      // Named like the static fallback's card, so an agent finds the
+      // walkthrough, its beat status and its Previous/Next by one name.
+      role="group"
+      aria-label={t("widgets.scrolly.eyebrow")}
       className="not-prose relative my-10"
       style={{ height: `${beats.length * 85}vh` }}
     >
@@ -105,27 +133,49 @@ function Explorable({ beats }: { beats: Beat[] }) {
               (and outside the aria-live beat column) */}
           <BlochVectorSR state={state} />
         </div>
-        <div className="min-w-0 flex-1" role="status" aria-live="polite">
+        <div className="min-w-0 flex-1">
           {/* The explorable weight (font-medium), matching the WidgetCard
               eyebrows of every sibling widget on the same lesson page — the
-              hand-rolled copies this replaced had drifted to font-semibold. */}
-          <EyebrowLabel className="block mb-2">
-            {t("widgets.scrolly.beat", { n: active + 1, total: beats.length })}
-          </EyebrowLabel>
-          <div className="relative min-h-24">
+              hand-rolled copies this replaced had drifted to font-semibold.
+              The beat number is the live region; the captions are a list. */}
+          <div role="status" aria-live="polite">
+            <EyebrowLabel className="block mb-2">
+              {t("widgets.scrolly.beat", { n: active + 1, total: beats.length })}
+            </EyebrowLabel>
+          </div>
+          {/* Every caption is in the accessibility tree, in order, with the
+              one on screen marked as the current step. Only that one is
+              shown; the rest are sr-only, never aria-hidden. */}
+          <ol className="m-0 min-h-24 list-none p-0">
             {beats.map((beat, i) => (
-              <p
+              <li
                 key={i}
-                aria-hidden={i === active ? undefined : true}
-                className={`text-lg leading-relaxed transition-opacity duration-300 ${
-                  i === active
-                    ? "text-(--ink) opacity-100"
-                    : "pointer-events-none absolute inset-0 text-caption opacity-0"
-                }`}
+                aria-current={i === active ? "step" : undefined}
+                className={i === active ? "text-lg leading-relaxed text-(--ink)" : "sr-only"}
               >
                 {beat.caption}
-              </p>
+              </li>
             ))}
+          </ol>
+          {/* Moving between beats without scrolling by hand: each button
+              scrolls the page to that beat's position, so the sphere follows. */}
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              disabled={active === 0}
+              onClick={() => goTo(active - 1)}
+              className="rounded-control border border-(--bd) px-2.5 py-1 text-xs font-medium text-caption hover:text-(--ink) interactive focus-ring disabled:opacity-50"
+            >
+              {t("widgets.scrolly.previous")}
+            </button>
+            <button
+              type="button"
+              disabled={active === beats.length - 1}
+              onClick={() => goTo(active + 1)}
+              className="rounded-control border border-(--bd) px-2.5 py-1 text-xs font-medium text-caption hover:text-(--ink) interactive focus-ring disabled:opacity-50"
+            >
+              {t("widgets.scrolly.next")}
+            </button>
           </div>
           {/* progress rail */}
           <div className="mt-6 h-0.5 w-full max-w-xs overflow-hidden bg-(--track)">

@@ -67,6 +67,13 @@ export function ComposePanel({
   // the learner actually was. null = untouched -> append at the end.
   const caretRef = useRef<number | null>(null);
   const [copied, setCopied] = useState(false);
+  // The link the last "Copy share link" produced, and whether the clipboard
+  // took it. Shown as selectable text in a status, so the copy is announced
+  // and an agent (or a browser with no clipboard access) can read the link
+  // without the clipboard. It names the circuit it was made for, and shows
+  // only while that is still the circuit: an edit makes the link stale.
+  const [sharedFor, setShared] = useState<{ url: string; ok: boolean; source: string } | null>(null);
+  const shared = sharedFor && sharedFor.source === source ? sharedFor : null;
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -116,12 +123,19 @@ export function ComposePanel({
       // Flush the canonical fragment first so the copied URL never lags the
       // 300ms debounce behind the latest keystroke.
       if (shareHash !== null) window.history.replaceState(null, "", `#${shareHash}`);
-      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      /* history unavailable: the address bar keeps what it has */
+    }
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
       setCopied(true);
+      setShared({ url, ok: true, source });
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* clipboard unavailable — the address bar still holds the link */
+      // Clipboard unavailable: the link is shown below, and the address bar holds it.
+      setShared({ url, ok: false, source });
     }
   };
 
@@ -164,9 +178,22 @@ export function ComposePanel({
 
       <p role="status" className="mt-2 min-h-4 text-xs">
         {parsed.error ? (
-          <span className="font-mono text-danger-dark">{parsed.error}</span>
+          <span className="font-mono text-danger-dark">
+            {parsed.errorLine !== undefined
+              ? t("widgets.dsl.atLine", { line: parsed.errorLine, message: parsed.error })
+              : parsed.error}
+          </span>
         ) : (
           <span className="tabular-nums text-caption">{statusText}</span>
+        )}
+      </p>
+
+      <p role="status" className="mt-1 text-xs text-caption" data-testid="share-link-status">
+        {shared && (
+          <>
+            {t(shared.ok ? "playgroundUi.linkCopied" : "playgroundUi.linkNotCopied")}{" "}
+            <span className="select-all break-all font-mono text-(--text-primary)">{shared.url}</span>
+          </>
         )}
       </p>
 

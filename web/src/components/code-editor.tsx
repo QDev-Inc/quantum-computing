@@ -129,6 +129,13 @@ export function CodeEditor({
               // Monaco's internal textarea has no name otherwise; this ties it to
               // the "Run it yourself" Python sandbox for screen-reader users.
               ariaLabel: t("widgets.editor.aria"),
+              // Expose the buffer to the accessibility tree as the textbox's
+              // value, the way a screen reader or a browsing agent reads a
+              // plain textarea. Without these Monaco renders only the visible
+              // lines and, with EditContext, an empty element.
+              accessibilitySupport: "on",
+              accessibilityPageSize: 2000,
+              editContext: false,
               minimap: { enabled: false },
               fontSize: 13,
               fontFamily: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',

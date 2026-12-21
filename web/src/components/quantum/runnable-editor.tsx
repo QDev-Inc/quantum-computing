@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CodeEditor } from "@/components/code-editor";
+import { PlainCodeArea, PlainTextSwitch, useEditorPlain } from "@/components/plain-code-area";
 import { runPython, type RunResult } from "@/lib/pyodide-run";
 import {
   isPyodideBooted,
@@ -51,6 +52,8 @@ export function RunnableEditor({
     enabled: persist,
   });
   const { code, setCode } = kept;
+  // Monaco or a plain textarea, one choice for every cell in this browser.
+  const [plain, setPlain] = useEditorPlain();
   const [result, setResult] = useState<RunResult | null>(null);
   const [busy, setBusy] = useState(false);
   // Whether the CURRENT wait includes an interpreter boot (asked at click time,
@@ -137,9 +140,12 @@ export function RunnableEditor({
   // the <pre> — the <pre> is the live region (role="status") and cannot also
   // carry role="region".
   const outputScroll = useScrollRegion<HTMLDivElement>(t("widgets.runnable.outputRegion"));
+  // The card is a group named by its eyebrow, like every widget card, so an
+  // agent can scope "Run" and the output to this cell when a lesson has several.
+  const titleId = `${useId()}-title`;
 
   return (
-    <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
+    <div role="group" aria-labelledby={titleId} className={`not-prose my-8 overflow-hidden ${cardShell}`}>
       {/* Live-cell accent ribbon — marks this as runnable, not a static block. */}
       <div
         aria-hidden="true"
@@ -153,7 +159,7 @@ export function RunnableEditor({
           instead of squeezing the eyebrow into three. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-(--bd) px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
-          <EyebrowLabel strong>
+          <EyebrowLabel strong id={titleId}>
             {t("widgets.runnable.eyebrow")}
           </EyebrowLabel>
           <span className="rounded-chip border border-(--bd) bg-(--field) px-1.5 py-0.5 font-mono text-[10px] text-caption">
@@ -161,6 +167,7 @@ export function RunnableEditor({
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <PlainTextSwitch plain={plain} onChange={setPlain} />
           <button
             type="button"
             onClick={reset}
@@ -189,7 +196,11 @@ export function RunnableEditor({
         </div>
       </div>
 
-      <CodeEditor value={code} onChange={setCode} language="python" />
+      {plain ? (
+        <PlainCodeArea value={code} onChange={setCode} />
+      ) : (
+        <CodeEditor value={code} onChange={setCode} language="python" />
+      )}
       {kept.note === "restored" && (
         <p data-kept-source className="border-t border-(--bd) px-4 py-2 text-xs text-caption">
           {t("keep.restoredSource")}

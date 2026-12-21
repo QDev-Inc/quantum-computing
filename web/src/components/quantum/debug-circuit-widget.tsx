@@ -218,9 +218,13 @@ export function DebugCircuitWidget({
   const recipeShown = hasSecondTier && (misses >= 2 || recipeAsked);
 
   return (
-    <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
+    <div
+      role="group"
+      aria-labelledby={`${editorId}-title ${editorId}-prompt`}
+      className={`not-prose my-8 overflow-hidden ${cardShell}`}
+    >
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 py-3 sm:px-5">
-        <EyebrowLabel strong>
+        <EyebrowLabel strong as="h3" id={`${editorId}-title`}>
           {t("widgets.debug.eyebrow")}
         </EyebrowLabel>
         {showSolved && (
@@ -229,7 +233,7 @@ export function DebugCircuitWidget({
       </div>
 
       <div className="px-4 py-4 sm:px-5">
-        <p className="text-[0.95rem] leading-relaxed text-(--ink)">
+        <p id={`${editorId}-prompt`} className="text-[0.95rem] leading-relaxed text-(--ink)">
           {spec.prompt}
         </p>
 

@@ -93,6 +93,44 @@ describe("ProgressBackup", () => {
     expect(Object.keys(localStorage)).toEqual(["qc:section:00-prereqs"]);
   });
 
+  it("copies the backup as text, and the same text restores in another browser", async () => {
+    const user = userEvent.setup();
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    localStorage.setItem("qc:section:01-foundations", "1");
+    localStorage.setItem("ql-read:01-foundations", "0,1");
+    const { unmount } = render(<ProgressBackup />);
+    await user.click(screen.getByRole("button", { name: "Copy backup as text" }));
+    const field = screen.getByRole("textbox", { name: "Backup text" }) as HTMLTextAreaElement;
+    expect(field).toHaveAttribute("readonly");
+    expect(writeText).toHaveBeenCalledWith(field.value);
+    expect(JSON.parse(field.value).format).toBe(BACKUP_FORMAT);
+    expect(outcome()).toHaveTextContent("Copied.");
+    const text = field.value;
+    unmount();
+
+    localStorage.clear();
+    resetLocalDeletions();
+    render(<ProgressBackup />);
+    const restoreButton = screen.getByRole("button", { name: "Restore from text" });
+    expect(restoreButton).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Paste a backup" }), { target: { value: text } });
+    await user.click(restoreButton);
+    expect(outcome()).toHaveTextContent(/^Restored\./);
+    expect(localStorage.getItem("qc:section:01-foundations")).toBe("1");
+    expect(localStorage.getItem("ql-read:01-foundations")).toBe("0,1");
+  });
+
+  it("refuses a pasted text that is not a backup with the same words as a bad file", async () => {
+    localStorage.setItem("qc:section:00-prereqs", "1");
+    render(<ProgressBackup />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Paste a backup" }), { target: { value: "not json" } });
+    fireEvent.click(screen.getByRole("button", { name: "Restore from text" }));
+    expect(outcome()).toHaveTextContent("Not restored. That file is not a progress backup. Nothing was changed.");
+    expect(outcome()).toHaveAttribute("data-backup-outcome", "refused");
+    expect(Object.keys(localStorage)).toEqual(["qc:section:00-prereqs"]);
+  });
+
   it("says how many entries of a file it left out", async () => {
     render(<ProgressBackup />);
     choose(chosen(backup({ "qc:section:01-foundations": "1", "qc:o:someone:section:x": "1" })));

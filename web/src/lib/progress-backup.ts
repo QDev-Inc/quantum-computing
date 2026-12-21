@@ -33,10 +33,16 @@
  * another device. Both need the learner to choose a file made to do that.
  */
 
-import { notifyReadChange, parseRead } from "./chapter-store";
+import { notifyReadChange, parseRead, readSnapshot } from "./chapter-store";
+import { checkMarks } from "./check-progress";
+import { checkAnchorId } from "./lesson-checks";
+import { sectionCheckIds } from "./check-map";
+import { getCardState } from "./review-store";
+import { getSections } from "./sections";
+import { SITE_URL } from "./site";
 import { parsePosition } from "./lesson-position";
 import { applySnapshot, exportSnapshot, mergeSnapshots, type ProgressSnapshot } from "./progress-merge";
-import { MAX_DIFFICULTY, MAX_INTERVAL, epochDay, parseCardState } from "./review-schedule";
+import { MAX_DIFFICULTY, MAX_INTERVAL, epochDay, isDue, parseCardState } from "./review-schedule";
 import { peekedStorageKey } from "./review-peek";
 import { attemptedStorageKey, parseAttempted } from "./check-attempts";
 import { parseBlochTarget } from "./bloch-target-schema";
@@ -64,6 +70,21 @@ export interface BackupFile {
   exportedAt: string;
   progress: ProgressSnapshot;
   browser: Record<string, string>;
+  /**
+   * A read-only digest per lesson, for a person or an assistant reading the
+   * file: how far along it is and which check comes next. Restoring never
+   * reads it (parseBackup takes only `progress` and `browser`).
+   */
+  summary?: Record<string, BackupSectionSummary>;
+}
+
+export interface BackupSectionSummary {
+  checksTried: number;
+  checksTotal: number;
+  chaptersRead: number;
+  cardsDueToday: number;
+  /** The first check not yet tried, in reading order; null when every one has been. */
+  next: { checkId: string; url: string } | null;
 }
 
 // --- What a key may be, and what its value must look like -------------------
@@ -93,6 +114,20 @@ const SOURCE_ID: Record<string, (source: string) => string | null> = {
 const LESSON = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const PEEKED_KEY = "ql-peeked";
 const TRIED_KEY = "ql-tried";
+
+/**
+ * The keys a backup may carry, as the restore checks below accept them:
+ * exact names and prefixes. Published as the backup's JSON Schema
+ * (lib/agent/schemas.ts); progress-backup.test.ts holds the two together.
+ */
+export const BACKUP_PROGRESS_KEYS = {
+  exact: ["qc:locale"],
+  prefixes: ["qc:card-content:", "qc:card:", "qc:measure:", "qc:circuit:", "qc:log:day:", ...FLAG_FAMILIES],
+} as const;
+export const BACKUP_BROWSER_KEYS = {
+  exact: ["ql-last", PEEKED_KEY, TRIED_KEY],
+  prefixes: ["ql-read:", "ql-total:", "ql-pos:"],
+} as const;
 /** The key a file's entry is stored under here: the per-account marks are filed unnamed. */
 const storageKeyFor = (fileKey: string): string =>
   fileKey === PEEKED_KEY ? peekedStorageKey() : fileKey === TRIED_KEY ? attemptedStorageKey() : fileKey;
@@ -260,7 +295,42 @@ export function buildBackup(nowMs: number = Date.now()): BackupFile {
     exportedAt: new Date(nowMs).toISOString(),
     progress: exportSnapshot(),
     browser,
+    summary: backupSummary(nowMs),
   };
+}
+
+/**
+ * The link that opens a check ready to answer: its lesson plus the anchor the
+ * check's widget is wrapped in. A quiz's questions share one widget, anchored
+ * at its first question, so a later question links to the run of quiz ids it
+ * starts from (a section carries one quiz, so the run is that quiz).
+ */
+function checkUrl(slug: string, ids: string[], at: number): string {
+  let first = at;
+  if (ids[at].startsWith("quiz:")) while (first > 0 && ids[first - 1].startsWith("quiz:")) first -= 1;
+  return `${SITE_URL}/learn/${slug}#${checkAnchorId(ids[first])}`;
+}
+
+/** The digest `summary` carries, read from this browser's storage. */
+export function backupSummary(nowMs: number = Date.now()): Record<string, BackupSectionSummary> {
+  const today = epochDay(nowMs);
+  const out: Record<string, BackupSectionSummary> = {};
+  for (const section of getSections()) {
+    const ids = sectionCheckIds(section.slug);
+    const marks = checkMarks(ids);
+    const firstUntried = marks.indexOf("-");
+    out[section.slug] = {
+      checksTried: [...marks].filter((m) => m !== "-").length,
+      checksTotal: ids.length,
+      chaptersRead: parseRead(readSnapshot(section.slug)).size,
+      cardsDueToday: ids.filter((id) => {
+        const state = getCardState(id);
+        return state !== null && isDue(state, today);
+      }).length,
+      next: firstUntried < 0 ? null : { checkId: ids[firstUntried], url: checkUrl(section.slug, ids, firstUntried) },
+    };
+  }
+  return out;
 }
 
 export function backupFileName(nowMs: number = Date.now()): string {

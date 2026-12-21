@@ -10,6 +10,7 @@ import {
   REGISTERED_WIDGET_LANGS,
 } from "@/components/quantum/widget-fence";
 import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
+import { fenceText } from "@/lib/agent/fence-text";
 
 describe("WidgetFence registry", () => {
   it("registry tokens exactly match WIDGET_LANGS (no drift between server gate and client map)", () => {
@@ -138,5 +139,100 @@ describe("WidgetFence approach gating", () => {
     const skeleton = container.querySelector('[data-widget-gate="runnable"]')!
       .firstElementChild!;
     expect(skeleton.className).toContain("min-h-[360px]");
+  });
+});
+
+describe("WidgetFence placeholder: the activity as text before it mounts", () => {
+  const SOURCE = JSON.stringify({
+    id: "bell-1",
+    prompt: "Prepare the Bell state.",
+    starter: "",
+    target: { program: "H 0\nCNOT 0 1" },
+    hints: ["Look at superposition first.", "H on 0, then CNOT 0 1."],
+  });
+  const text = fenceText("qchallenge", SOURCE, "en");
+
+  let instances: Array<{ cb: (e: Array<{ isIntersecting: boolean }>) => void }>;
+  beforeEach(() => {
+    instances = [];
+    window.location.hash = "";
+    class MockIO {
+      observe = jest.fn();
+      disconnect = jest.fn();
+      unobserve = jest.fn();
+      constructor(cb: (e: Array<{ isIntersecting: boolean }>) => void) {
+        instances.push({ cb });
+      }
+    }
+    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver =
+      MockIO as unknown as typeof IntersectionObserver;
+  });
+  afterEach(() => {
+    delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+  });
+
+  it("renders a group named by its title and prompt, with no after-a-miss hint, and a Load button", () => {
+    const { container } = render(<WidgetFence language="qchallenge" source={SOURCE} text={text} />);
+    const group = screen.getByRole("group", { name: "Your turn Prepare the Bell state." });
+    expect(group).toBeInTheDocument();
+    // The widget shows a challenge's hints only after a wrong answer, so the
+    // text that stands in before it loads shows none of them.
+    expect(text.hints).toEqual([]);
+    expect(text.hintsAfterMiss).toEqual(["Look at superposition first.", "H on 0, then CNOT 0 1."]);
+    expect(container.querySelectorAll("details")).toHaveLength(0);
+    expect(container.textContent).not.toContain("Look at superposition first.");
+    expect(container.textContent).not.toContain("CNOT 0 1\n");
+    expect(screen.getByRole("button", { name: "Load activity" })).toBeInTheDocument();
+    expect(container.querySelector("[aria-hidden]")).toBeNull();
+  });
+
+  it("puts a hint the widget shows before an attempt behind a closed details", () => {
+    const withHints = { ...text, hints: ["First tier.", "Second tier."] };
+    const { container } = render(<WidgetFence language="qchallenge" source={SOURCE} text={withHints} />);
+    const details = container.querySelectorAll("details");
+    expect(details).toHaveLength(2);
+    expect(details[0].querySelector("summary")!.textContent).toBe("Hint 1");
+    expect(details[0]).not.toHaveAttribute("open");
+  });
+
+  it("mounts the widget when Load activity is pressed", () => {
+    const { container } = render(<WidgetFence language="qchallenge" source={SOURCE} text={text} />);
+    act(() => screen.getByRole("button", { name: "Load activity" }).click());
+    expect(container.querySelector("[data-widget-gate]")).toBeNull();
+  });
+
+  it("mounts at once when the address bar names its check", () => {
+    window.location.hash = `#${text.anchor}`;
+    const { container } = render(<WidgetFence language="qchallenge" source={SOURCE} text={text} />);
+    expect(container.querySelector("[data-widget-gate]")).toBeNull();
+  });
+
+  it("mounts on a hash change that names it, and not on one that does not", () => {
+    const { container } = render(<WidgetFence language="qchallenge" source={SOURCE} text={text} />);
+    act(() => {
+      window.location.hash = "#check-other";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(container.querySelector("[data-widget-gate]")).not.toBeNull();
+    act(() => {
+      window.location.hash = `#${text.anchor}`;
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(container.querySelector("[data-widget-gate]")).toBeNull();
+  });
+
+  it("is in the server-rendered HTML, with the prompt and without aria-hidden", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(<WidgetFence language="qchallenge" source={SOURCE} text={text} />);
+    expect(html).toContain("Prepare the Bell state.");
+    expect(html).toContain('role="group"');
+    expect(html).not.toContain("aria-hidden");
+  });
+
+  it("words its controls in the lesson's language", () => {
+    const es = { ...fenceText("qchallenge", SOURCE, "es"), hints: ["Una pista."] };
+    render(<WidgetFence language="qchallenge" source={SOURCE} text={es} locale="es" />);
+    expect(screen.getByRole("button", { name: "Cargar actividad" })).toBeInTheDocument();
+    expect(screen.getByText("Pista 1")).toBeInTheDocument();
   });
 });

@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: `Credentials — ${SITE_NAME}`,
   robots: { index: false, follow: false },
   description:
-    "Software-verified credentials: medals for modules completed, skills held in proven retention, weeks of unbroken practice, and circuits run on a real quantum computer.",
+    "Software-verified credentials: medals for modules completed, skills held in proven retention, and weeks of unbroken practice, kept in this browser.",
 };
 
 // Static route (no params) — prerendered as an inert shell under output:"export";

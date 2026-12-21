@@ -1,6 +1,7 @@
 "use client";
 
 import { humanizeNotebook, notebookHref, notebookLinkHref } from "@/lib/manifest";
+import { notebookDownloadPath } from "@/lib/agent/urls";
 import { openNotebookForViewport } from "@/lib/notebook-launch";
 import { CopyButton } from "./copy-button";
 import { useLocale } from "@/i18n";
@@ -221,6 +222,18 @@ export function NotebookLink({
             {t("lesson.openOnGithub")}
           </a>
         )}
+        {/* The file itself, as the lab serves it: for a learner who runs the
+            notebook locally, and for an assistant fetching it to check work
+            (scripts/check_notebook.py). A plain link, so it works with no
+            JavaScript. */}
+        <a
+          href={notebookDownloadPath(sectionDir, filename)}
+          download={filename}
+          className="px-1 py-1.5 text-xs text-(--text-primary) underline underline-offset-2 interactive focus-ring rounded-xs"
+          aria-label={t("lesson.downloadNotebookAria", { label: name })}
+        >
+          {t("lesson.downloadNotebook")}
+        </a>
       </div>
     </div>
   );

@@ -12,7 +12,10 @@
 # result unambiguous, header keys are kept disjoint by design:
 #   - the '/**' block carries ONLY security headers (no Cache-Control),
 #   - the '/lab/**' indexing block carries ONLY X-Robots-Tag,
-#   - the per-tree blocks below carry ONLY Cache-Control.
+#   - the per-tree blocks below carry ONLY Cache-Control,
+#   - the agent-file blocks carry ONLY Content-Type, Access-Control-Allow-Origin
+#     or (on lesson markdown) X-Robots-Tag, on paths no other block with that
+#     key matches.
 # A given response therefore composes from at most one block per header key.
 #
 # This file is the ONLY response-header surface for the static export — there
@@ -134,3 +137,45 @@ customHeaders:
     headers:
       - key: 'Cache-Control'
         value: 'public, max-age=86400'
+
+  # ------------------------------------------------------------- agent files
+  # The files written for AI agents (docs/agent-access.md). Amplify guesses a
+  # Content-Type from the extension, and its guess for .md and .ipynb is not
+  # reliably a text type, so the three formats are named here.
+  - pattern: '/**/*.md'
+    headers:
+      - key: 'Content-Type'
+        value: 'text/markdown; charset=utf-8'
+  - pattern: '/llms.txt'
+    headers:
+      - key: 'Content-Type'
+        value: 'text/plain; charset=utf-8'
+  - pattern: '/lab/files/**/*.ipynb'
+    headers:
+      - key: 'Content-Type'
+        value: 'application/x-ipynb+json'
+  # The data files can be read from any origin: a notebook or an assistant
+  # running in another page fetches them directly. They hold nothing private.
+  - pattern: '/*.json'
+    headers:
+      - key: 'Access-Control-Allow-Origin'
+        value: '*'
+  - pattern: '/es/*.json'
+    headers:
+      - key: 'Access-Control-Allow-Origin'
+        value: '*'
+  - pattern: '/schemas/*.json'
+    headers:
+      - key: 'Access-Control-Allow-Origin'
+        value: '*'
+  # A lesson's markdown must not index the lesson by a side door: whether the
+  # lessons are indexed is an open founder decision (docs/agent-access.md), and
+  # the lesson pages themselves are noindex,follow until it is made.
+  - pattern: '/learn/**/*.md'
+    headers:
+      - key: 'X-Robots-Tag'
+        value: 'noindex'
+  - pattern: '/es/learn/**/*.md'
+    headers:
+      - key: 'X-Robots-Tag'
+        value: 'noindex'

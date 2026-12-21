@@ -16,8 +16,10 @@ Design constraints (why this file looks the way it does):
   make failures fatal: ``QL_GRADING_STRICT=1`` re-raises everything, so a
   wrong check or a wrong canonical solution fails CI instead of printing.
 
-The printed markers are machine-parsed by the harness — change them only in
-lockstep with ``tests/test_exercise_checks.py``.
+The printed markers are machine-parsed by the harness and by
+``scripts/check_notebook.py`` (the per-check report an agent reads) — change
+them only in lockstep with ``tests/test_exercise_checks.py`` and
+``tests/test_check_notebook.py``.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { basisLabel, cAbs2, type Complex } from "./math";
 import type { ParsedGate } from "./qsim-dsl";
 import { closerLook, diracString, statesReadAlike, toPythonState } from "./state-readout";
@@ -427,10 +427,13 @@ export function WidgetCard({
   header,
   children,
   className = "my-6",
+  labelledBy,
 }: {
   eyebrow?: ReactNode;
   eyebrowAs?: "span" | "h3";
   eyebrowId?: string;
+  /** Ids that name the card as a group (an activity: its heading and prompt). */
+  labelledBy?: string;
   chips?: ReactNode;
   headerRight?: ReactNode;
   header?: ReactNode;
@@ -438,22 +441,33 @@ export function WidgetCard({
   className?: string;
 }) {
   const hasHeader = header !== undefined || eyebrow !== undefined;
+  // A card with an eyebrow is a group named by it, so an agent or a screen
+  // reader can find "Circuit lab" or "Grover search" by role and name and
+  // scope its controls to that card. An activity names itself by heading and
+  // prompt instead (`labelledBy`).
+  const autoId = useId();
+  const nameId = eyebrowId ?? `${autoId}-eyebrow`;
+  const groupLabel = labelledBy ?? (header === undefined && eyebrow !== undefined ? nameId : undefined);
   let headerNode: ReactNode = header;
   if (headerNode === undefined && eyebrow !== undefined) {
     headerNode = headerRight !== undefined ? (
       <div className="flex items-center justify-between gap-2 border-b border-(--bd) px-4 py-2">
-        <EyebrowLabel as={eyebrowAs} id={eyebrowId}>{eyebrow}</EyebrowLabel>
+        <EyebrowLabel as={eyebrowAs} id={nameId}>{eyebrow}</EyebrowLabel>
         {headerRight}
       </div>
     ) : (
       <div className="flex flex-wrap items-center gap-2 border-b border-(--bd) px-4 py-2">
-        <EyebrowLabel as={eyebrowAs} id={eyebrowId}>{eyebrow}</EyebrowLabel>
+        <EyebrowLabel as={eyebrowAs} id={nameId}>{eyebrow}</EyebrowLabel>
         {chips}
       </div>
     );
   }
   return (
-    <div className={`not-prose ${className} ${cardShell}${hasHeader ? " overflow-hidden" : ""}`}>
+    <div
+      role={groupLabel ? "group" : undefined}
+      aria-labelledby={groupLabel}
+      className={`not-prose ${className} ${cardShell}${hasHeader ? " overflow-hidden" : ""}`}
+    >
       {headerNode}
       {children}
     </div>
@@ -759,6 +773,7 @@ export function LabeledSlider({
   valueWidth = "w-16",
   labelAbove = false,
   leading,
+  exact,
 }: {
   label?: ReactNode;
   value: number;
@@ -775,6 +790,14 @@ export function LabeledSlider({
   valueWidth?: string;
   labelAbove?: boolean;
   leading?: ReactNode;
+  /**
+   * Opt in to a number field beside the slider, bound to the same value, for
+   * a reader who wants to type a value rather than drag: a screen-reader or
+   * keyboard user, or an agent. `scale` converts the slider's value to the
+   * field's unit (180/π shows radians as degrees). A typed value is snapped
+   * to the slider's step and clamped to its range when it is committed.
+   */
+  exact?: { label: string; scale?: number };
 }) {
   const id = useId();
   // A label-less slider (e.g. a timeline scrubber) relies on aria-label alone.
@@ -805,6 +828,9 @@ export function LabeledSlider({
       {display}
     </span>
   );
+  const exactEl = exact ? (
+    <ExactField value={value} min={min} max={max} step={step} onChange={onChange} {...exact} />
+  ) : null;
 
   if (labelAbove) {
     return (
@@ -814,6 +840,7 @@ export function LabeledSlider({
           {leading}
           {inputEl}
           {valueEl}
+          {exactEl}
         </div>
       </div>
     );
@@ -825,6 +852,58 @@ export function LabeledSlider({
       {labelEl}
       {inputEl}
       {valueEl}
+      {exactEl}
     </div>
+  );
+}
+
+/** Snap a typed value to the slider's grid and range. */
+export function snapToStep(raw: number, min: number, max: number, step: number): number {
+  const snapped = min + Math.round((raw - min) / step) * step;
+  return Math.min(max, Math.max(min, snapped));
+}
+
+function ExactField({
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  label,
+  scale = 1,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+  label: string;
+  scale?: number;
+}) {
+  // A draft while the field is being typed in, so "4" on the way to "45" is
+  // not snapped under the reader's cursor; committed on Enter or blur.
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = String(Math.round(value * scale * 100) / 100);
+  const commit = () => {
+    if (draft === null) return;
+    const typed = Number(draft);
+    if (draft.trim() !== "" && Number.isFinite(typed)) onChange(snapToStep(typed / scale, min, max, step));
+    setDraft(null);
+  };
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      value={draft ?? shown}
+      min={Math.round(min * scale * 100) / 100}
+      max={Math.round(max * scale * 100) / 100}
+      step={Math.round(step * scale * 100) / 100}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit();
+      }}
+      className="w-16 shrink-0 rounded-control border border-(--bd) bg-(--field) px-1.5 py-0.5 text-right font-mono text-xs tabular-nums text-(--ink) focus-ring"
+    />
   );
 }

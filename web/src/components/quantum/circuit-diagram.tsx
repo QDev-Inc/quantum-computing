@@ -100,15 +100,19 @@ export const CircuitDiagram = memo(function CircuitDiagram({
   const wireX2 = W - 8;
 
   const wires = Array.from({ length: n }, (_, i) => i);
-  const sentence = ariaSentence(program, n, depth, t);
+  // While the source does not parse, the diagram still shows the last circuit
+  // that did. Its name says so, and its outline is dashed: caution by form.
+  const described = ariaSentence(program, n, depth, t);
+  const sentence = stale ? t("widgets.circuit.lastValid", { sentence: described }) : described;
 
   return (
     <div
       tabIndex={0}
       role="region"
       aria-label={t("widgets.circuit.region")}
+      data-stale={stale || undefined}
       className={`mt-3 overflow-x-auto rounded-sm border border-(--bd) bg-(--bg-canvas) px-2 py-1 focus-ring ${
-        stale ? "opacity-50" : ""
+        stale ? "border-dashed opacity-50" : ""
       } transition-opacity motion-reduce:transition-none`}
     >
       <svg role="img" aria-label={sentence} width={W} height={H} className="block">

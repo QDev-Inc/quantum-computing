@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_NAME, OG_IMAGE } from "@/lib/site";
 import { OG_LOCALE, languageAlternates } from "@/lib/seo";
-import HomePage from "../page";
+import { homePage } from "@/components/welcome/home-page";
 
 // The Spanish home page, at /es. The body is the same component as the English
 // one: everything under /es renders in Spanish because LocaleProvider takes the
@@ -10,7 +10,7 @@ const HOME_TITLE = SITE_NAME;
 // A translation of the English description in app/page.tsx; keep the two saying
 // the same things.
 const HOME_DESCRIPTION =
-  "Aprende computación cuántica desde los primeros principios con Amazon Braket: un currículo práctico que se ejecuta en tu navegador, un playground de circuitos en vivo y un camino hacia el hardware cuántico real con cada costo a la vista.";
+  "Aprende computación cuántica desde los primeros principios con Amazon Braket: un currículo práctico y gratuito, un simulador cuántico que se ejecuta en tu navegador y un playground de circuitos en vivo.";
 
 export const metadata: Metadata = {
   description: HOME_DESCRIPTION,
@@ -35,4 +35,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default HomePage;
+export default async function EsHomePage() {
+  return homePage("es");
+}

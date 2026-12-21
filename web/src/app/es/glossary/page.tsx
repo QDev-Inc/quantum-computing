@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { GLOSSARY } from "@/lib/glossary";
 import { SITE_NAME } from "@/lib/site";
 import { articleMetadata } from "@/lib/seo";
-import GlossaryPage from "../../glossary/page";
+import { glossaryPage } from "@/components/glossary/glossary-index-page";
 
 // The Spanish glossary, at /es/glossary. Same body as /glossary: the page
 // renders both languages' entries at build and shows the Spanish set because
@@ -15,4 +15,6 @@ export const metadata: Metadata = articleMetadata({
   locale: "es",
 });
 
-export default GlossaryPage;
+export default function EsGlossaryPage() {
+  return glossaryPage("es");
+}

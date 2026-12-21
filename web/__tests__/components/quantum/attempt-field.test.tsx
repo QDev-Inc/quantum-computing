@@ -31,17 +31,18 @@ describe("the Your answer field", () => {
   });
 
   describe("on a quiz", () => {
-    it("sits above Show answer on every question, labelled with its question", () => {
+    it("sits above Show answer on every question, named by its question", () => {
       render(<Quiz source={quiz} />);
-      const first = screen.getByLabelText("Your answer (optional), question 1");
-      const second = screen.getByLabelText("Your answer (optional), question 2");
+      const first = screen.getByLabelText(/^Your answer \(optional\) What does/);
+      const second = screen.getByLabelText(/^Your answer \(optional\) Write the conjugate/);
       expect(first.tagName).toBe("TEXTAREA");
       expect(second.tagName).toBe("TEXTAREA");
       const show = screen.getAllByRole("button", { name: "Show answer" })[0];
       expect(first.compareDocumentPosition(show) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // Described by the note that says where the text goes.
-      // Both described by the one note that says where the text goes.
+      // Each named by its own question (no stray separator), and described by
+      // the one note that says where the text goes.
       const note = "What you write in Your answer stays on this page. It is not saved or sent.";
+      expect(first).toHaveAccessibleName("Your answer (optional) What does M @ v do?");
       expect(first).toHaveAccessibleDescription(note);
       expect(second).toHaveAccessibleDescription(note);
       expect(screen.getAllByText(note)).toHaveLength(1);
@@ -56,7 +57,7 @@ describe("the Your answer field", () => {
 
     it("shows what was written beside the model answer after the reveal", () => {
       render(<Quiz source={quiz} />);
-      fireEvent.change(screen.getByLabelText("Your answer (optional), question 1"), {
+      fireEvent.change(screen.getByLabelText(/^Your answer \(optional\) What does/), {
         target: { value: "It multiplies matrices" },
       });
       // The model answer is still hidden while the learner writes.
@@ -68,21 +69,21 @@ describe("the Your answer field", () => {
       expect(within(group).getByText("It multiplies matrices")).toBeInTheDocument();
       expect(within(group).getByText("Matrix multiplication.")).toBeInTheDocument();
       // The field gives way to the comparison; the other question keeps its own.
-      expect(screen.queryByLabelText("Your answer (optional), question 1")).not.toBeInTheDocument();
-      expect(screen.getByLabelText("Your answer (optional), question 2")).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^Your answer \(optional\) What does/)).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/^Your answer \(optional\) Write the conjugate/)).toBeInTheDocument();
     });
 
     it("comes back with its text when the answer is hidden again", () => {
       render(<Quiz source={quiz} />);
-      fireEvent.change(screen.getByLabelText("Your answer (optional), question 1"), { target: { value: "draft" } });
+      fireEvent.change(screen.getByLabelText(/^Your answer \(optional\) What does/), { target: { value: "draft" } });
       fireEvent.click(screen.getAllByRole("button", { name: "Show answer" })[0]);
       fireEvent.click(screen.getByRole("button", { name: "Hide answer" }));
-      expect(screen.getByLabelText("Your answer (optional), question 1")).toHaveValue("draft");
+      expect(screen.getByLabelText(/^Your answer \(optional\) What does/)).toHaveValue("draft");
     });
 
     it("keeps Show all answers, which puts each attempt beside its answer", () => {
       render(<Quiz source={quiz} />);
-      fireEvent.change(screen.getByLabelText("Your answer (optional), question 2"), { target: { value: "M dagger" } });
+      fireEvent.change(screen.getByLabelText(/^Your answer \(optional\) Write the conjugate/), { target: { value: "M dagger" } });
       fireEvent.click(screen.getByRole("button", { name: "Show all answers" }));
       expect(screen.getByText("Matrix multiplication.")).toBeInTheDocument();
       const second = screen.getByRole("group", { name: "Answer to question 2" });
@@ -100,7 +101,7 @@ describe("the Your answer field", () => {
     it("is never saved or sent: typing, revealing and rating leave no trace of the text", () => {
       render(<Quiz source={quiz} />);
       const before = stored();
-      const field = screen.getByLabelText("Your answer (optional), question 1");
+      const field = screen.getByLabelText(/^Your answer \(optional\) What does/);
       fireEvent.change(field, { target: { value: SECRET } });
       expect(stored()).toBe(before);
       expect(field).not.toHaveAttribute("name");
@@ -118,15 +119,15 @@ describe("the Your answer field", () => {
 
     it("is gone after a reload", () => {
       const first = render(<Quiz source={quiz} />);
-      fireEvent.change(screen.getByLabelText("Your answer (optional), question 1"), { target: { value: SECRET } });
+      fireEvent.change(screen.getByLabelText(/^Your answer \(optional\) What does/), { target: { value: SECRET } });
       first.unmount();
       render(<Quiz source={quiz} />);
-      expect(screen.getByLabelText("Your answer (optional), question 1")).toHaveValue("");
+      expect(screen.getByLabelText(/^Your answer \(optional\) What does/)).toHaveValue("");
     });
 
     it("shows the learner's text as text, never as markup", () => {
       render(<Quiz source={quiz} />);
-      fireEvent.change(screen.getByLabelText("Your answer (optional), question 1"), {
+      fireEvent.change(screen.getByLabelText(/^Your answer \(optional\) What does/), {
         target: { value: '<img src=x onerror="alert(1)"> `code`' },
       });
       fireEvent.click(screen.getAllByRole("button", { name: "Show answer" })[0]);

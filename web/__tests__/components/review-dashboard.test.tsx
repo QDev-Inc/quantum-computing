@@ -581,7 +581,7 @@ describe("ReviewDashboard: a solve after peeking at the answer", () => {
       source: { id: "d1-bloch", prompt: "Place |+>.", target: { program: "H 0" } },
       answer: "Target state: |+>",
       solve: () => {
-        fireEvent.change(screen.getByLabelText(/polar angle theta/i), {
+        fireEvent.change(screen.getByLabelText(/polar angle theta in radians/i), {
           target: { value: String(Math.PI / 2) },
         });
         fireEvent.click(screen.getByRole("button", { name: /check position/i }));

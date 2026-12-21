@@ -82,6 +82,7 @@ export function BlochBuilder() {
         step={Math.PI / 60}
         onChange={setTheta}
         ariaLabel={t("widgets.common.thetaAria")}
+        exact={{ label: t("widgets.common.thetaDegrees"), scale: 180 / Math.PI }}
         ariaValueText={t("widgets.common.radians", { value: theta.toFixed(2) })}
         display={formatRadians(theta)}
         rowClassName="flex items-center gap-3 border-t border-(--bd) px-4 py-3"
@@ -97,6 +98,7 @@ export function BlochBuilder() {
         step={Math.PI / 60}
         onChange={setPhi}
         ariaLabel={t("widgets.common.phiAria")}
+        exact={{ label: t("widgets.common.phiDegrees"), scale: 180 / Math.PI }}
         ariaValueText={t("widgets.common.radians", { value: phi.toFixed(2) })}
         display={formatRadians(phi)}
         rowClassName="flex items-center gap-3 border-t border-(--bd) px-4 py-3"

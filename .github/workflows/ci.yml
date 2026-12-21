@@ -388,6 +388,16 @@ jobs:
           test -d web/public/lab || { echo "missing web/public/lab (JupyterLite)"; exit 1; }
           echo "Build artifacts present: web/out/ and web/public/lab/"
 
+      # Rules R2 and R3 (docs/agent-access.md) over what the postbuild wrote:
+      # site.json and every page copy. The jest run above skips this suite
+      # when out/ is absent; here out/ exists, and AGENT_REQUIRE_OUT makes a
+      # missing file a failure rather than a skip.
+      - name: Agent files advertise nothing that is off
+        working-directory: web
+        env:
+          AGENT_REQUIRE_OUT: "1"
+        run: npx jest __tests__/agent/built-files.test.ts
+
       # The math + syntax-highlight pipeline is observed NOWHERE else: every Jest
       # suite that loads the renderer mocks react-markdown, remark-math,
       # rehype-katex and rehype-highlight into no-ops, so they assert only that

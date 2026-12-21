@@ -145,13 +145,9 @@ describe("HomePage (welcome page)", () => {
       expect(link).toHaveAttribute("href", "/learn/00-prereqs");
       expect(link).toHaveClass("surface-accent");
     }
-    // "Sign-up coming soon" stays, as small print and not as a control.
-    const soon = screen.getAllByText(/sign-up coming soon/i);
-    expect(soon).toHaveLength(2);
-    for (const el of soon) {
-      expect(el.tagName).toBe("P");
-      expect(el).not.toHaveClass("badge");
-    }
+    // No "Sign-up coming soon" either: a backend that is off is never
+    // advertised (docs/agent-access.md, R2).
+    expect(screen.queryByText(/sign-up coming soon/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /sign up free/i })).not.toBeInTheDocument();
     // With no accounts there is nothing to sync, so the band says where
     // progress really lives instead of promising sync.
@@ -179,9 +175,9 @@ describe("HomePage (welcome page)", () => {
       "href",
       "/playground"
     );
-    expect(screen.getByRole("link", { name: /read the hardware runbook/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /read the hardware lesson/i })).toHaveAttribute(
       "href",
-      "/runbook"
+      "/learn/02-hardware"
     );
     expect(screen.getByRole("link", { name: /spaced-repetition review/i })).toHaveAttribute(
       "href",

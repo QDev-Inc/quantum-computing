@@ -52,7 +52,7 @@ test("watchdog: an infinite loop is killed with a reset message, and a fresh run
   // negative guards below, not for a cold runner's first paint.
   await expect(page.getByText(PY_TIER_CAPTION)).toBeVisible({ timeout: 30_000 });
 
-  const editor = page.getByLabel("Your circuit");
+  const editor = page.getByRole("textbox", { name: "Your circuit", exact: true });
   const check = page.getByRole("button", { name: "Check" });
   const verdict = page.getByRole("status").first();
 

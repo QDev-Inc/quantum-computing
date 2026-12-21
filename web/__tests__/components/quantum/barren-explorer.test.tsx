@@ -72,4 +72,15 @@ describe("BarrenExplorer", () => {
     expect(status).toHaveAttribute("aria-busy", "false");
     expect(screen.getByRole("img")).toHaveAttribute("aria-busy", "false");
   });
+  it("reads each exponent as 'to the power', with a real minus sign", () => {
+    render(<BarrenExplorer source={JSON.stringify({ depth: 1, samples: 40 })} />);
+    const status = screen.getByRole("status");
+    const spoken = Array.from(status.querySelectorAll(".sr-only")).map((n) => n.textContent);
+    expect(spoken).toHaveLength(2);
+    for (const s of spoken) expect(s).toMatch(/^ to the power \u2212\d+\.\d$/);
+    for (const sup of Array.from(status.querySelectorAll("sup"))) {
+      expect(sup).toHaveAttribute("aria-hidden", "true");
+      expect(sup.textContent).not.toContain("-");
+    }
+  });
 });

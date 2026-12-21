@@ -254,7 +254,14 @@ export function isFiniteState(v: unknown): v is Complex[] {
   );
 }
 
-export function statesApproxEqual(a: Complex[], b: Complex[], eps = 1e-9): boolean {
+/**
+ * How close two state vectors must be, amplitude by amplitude after their
+ * global phases are aligned, to count as the same state. Every grader that
+ * compares states uses it (and the agent files publish it as the threshold).
+ */
+export const STATE_TOLERANCE = 1e-9;
+
+export function statesApproxEqual(a: Complex[], b: Complex[], eps = STATE_TOLERANCE): boolean {
   if (a.length !== b.length) return false;
   // Non-finite components must be rejected BEFORE the comparisons below, not
   // after: every `Math.abs(NaN - x) > eps` test is false, so an all-NaN vector

@@ -21,6 +21,7 @@ import {
 import { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL } from "./error-card";
 import { useLocale } from "@/i18n";
 import { AttemptCompare, AttemptField } from "./attempt-field";
+import { parseCard } from "@/lib/card-schema";
 
 /**
  * A spaced-repetition review prompt rendered from a ```qcard fenced block in a
@@ -37,32 +38,6 @@ import { AttemptCompare, AttemptField } from "./attempt-field";
  * Like the other GUIDE widgets this avoids the ESM-only markdown pipeline: a tiny
  * inline formatter handles backtick `code` spans so it stays CommonJS-testable.
  */
-
-interface CardSpec {
-  id: string;
-  prompt: string;
-  answer: string;
-}
-
-interface ParsedCard {
-  spec?: CardSpec;
-  error?: string;
-}
-
-function parseCard(source: string): ParsedCard {
-  try {
-    const data = JSON.parse(source) as Partial<CardSpec>;
-    if (typeof data.id !== "string" || !data.id.trim()) {
-      throw new Error('card needs a non-empty string "id"');
-    }
-    if (typeof data.prompt !== "string" || typeof data.answer !== "string") {
-      throw new Error('card needs string "prompt" and "answer" fields');
-    }
-    return { spec: { id: data.id, prompt: data.prompt, answer: data.answer } };
-  } catch (e) {
-    return { error: (e as Error).message };
-  }
-}
 
 function renderInline(text: string): ReactNode[] {
   return text.split(/(`[^`]+`)/g).map((part, i) => {
@@ -160,9 +135,17 @@ export function ReviewCard({ source }: { source: string }) {
   const streak = state !== null && outcome?.kind !== "graded" ? state.reps : 0;
 
   return (
-    <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
+    // A group named by its heading and its prompt, like every activity card
+    // (WidgetCard's labelledBy): a screen reader or an agent finds "Show
+    // answer" and the ratings by the card's own name, even with two cards in
+    // one chapter.
+    <div
+      role="group"
+      aria-labelledby={`${answerId}-title ${answerId}-prompt`}
+      className={`not-prose my-8 overflow-hidden ${cardShell}`}
+    >
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 sm:px-5 py-3">
-        <EyebrowLabel strong>
+        <EyebrowLabel as="h3" id={`${answerId}-title`} strong>
           {t("reviewCard.eyebrow")}
         </EyebrowLabel>
         {streak > 0 && (
@@ -234,18 +217,16 @@ export function ReviewCard({ source }: { source: string }) {
           </>
         )}
 
-        {outcome && (
-          <p
-            role="status"
-            className="mt-3 text-sm text-caption"
-          >
-            {outcome.kind === "noop"
+        {/* Present before anything is rated, so the schedule line is announced
+            when it appears: a live region inserted with its text often is not. */}
+        <p role="status" className={outcome ? "mt-3 text-sm text-caption" : "sr-only"}>
+          {outcome &&
+            (outcome.kind === "noop"
               ? t("reviewCard.outcomeNoop")
               : t("reviewCard.outcomeScheduled", {
                   phrase: reviewDayPhrase(nextIntervalDays(outcome.state), t),
-                })}
-          </p>
-        )}
+                }))}
+        </p>
       </div>
     </div>
   );

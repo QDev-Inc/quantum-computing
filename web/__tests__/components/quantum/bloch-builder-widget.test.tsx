@@ -23,8 +23,8 @@ describe("BlochBuilder", () => {
 
   it("renders θ and φ sliders and the initial |+> state", () => {
     render(<BlochBuilder />);
-    expect(screen.getByLabelText(/polar angle theta/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/azimuthal angle phi/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/polar angle theta in radians/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/azimuthal angle phi in radians/i)).toBeInTheDocument();
     expect(screen.getByText(/0\.71\|0⟩/)).toBeInTheDocument();
   });
   it("renders the fallback Bloch dial at 180px (CLS match with the 3D sphere)", () => {
@@ -35,7 +35,15 @@ describe("BlochBuilder", () => {
   });
   it("updating θ to π collapses to |1>", () => {
     render(<BlochBuilder />);
-    fireEvent.change(screen.getByLabelText(/polar angle theta/i), { target: { value: String(Math.PI) } });
+    fireEvent.change(screen.getByLabelText(/polar angle theta in radians/i), { target: { value: String(Math.PI) } });
     expect(screen.getByText(/1\.00\|1⟩/)).toBeInTheDocument();
+  });
+});
+
+describe("BlochBuilder exact angles", () => {
+  it("offers theta and phi as typed degrees beside the sliders", () => {
+    render(<BlochBuilder />);
+    expect(screen.getByRole("spinbutton", { name: /polar angle theta in degrees/i })).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: /azimuthal angle phi in degrees/i })).toBeInTheDocument();
   });
 });

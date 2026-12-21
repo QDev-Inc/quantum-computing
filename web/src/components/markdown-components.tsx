@@ -11,6 +11,8 @@ import { NotebookAnchor } from "./notebook-anchor";
 import { MathDisplay } from "./math-display";
 import { MATH_DISPLAY_TAG } from "@/lib/rehype-math-display";
 import { checkAnchorId, fenceCardIds, parseChapterChecks } from "@/lib/lesson-checks";
+import { fenceText } from "@/lib/agent/fence-text";
+import type { Locale } from "@/i18n/types";
 
 /**
  * The hast-to-React override map for the lesson renderer, and the two pure hast
@@ -58,7 +60,7 @@ export function headingId(
  * become a CodeBlock with copy + wrap controls; GFM tables gain an overflow
  * container so a wide gate table scrolls in place instead of the whole page.
  */
-export function makeComponents(lineSlugs: Map<number, string>): Components {
+export function makeComponents(lineSlugs: Map<number, string>, locale: Locale = "en"): Components {
   return {
     // A guide's link to another guide's file becomes a link to that lesson.
     a({ node, href, children, ...rest }) {
@@ -189,6 +191,10 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
         // height the chapter measures (a long title wraps), less half of that
         // 1.5rem.
         const [firstCard] = fenceCardIds(language, raw);
+        // The widget as text, in this guide's language, for the static page
+        // (computed here, on the server, so no kernel ships for it).
+        const text = fenceText(language, raw, locale);
+        const fence = <WidgetFence language={language} source={raw} text={text} locale={locale} />;
         if (firstCard) {
           return (
             <div
@@ -196,11 +202,11 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
               data-check-anchor
               className="scroll-mt-[calc(var(--chapter-head-h,4.5rem)-0.75rem)]"
             >
-              <WidgetFence language={language} source={raw} />
+              {fence}
             </div>
           );
         }
-        return <WidgetFence language={language} source={raw} />;
+        return fence;
       }
       return (
         <CodeBlock rawText={raw} language={language}>

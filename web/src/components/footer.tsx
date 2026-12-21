@@ -58,6 +58,9 @@ export function Footer() {
           <Link href="/pricing" className={linkClass}>
             {t("nav.pricing")}
           </Link>
+          <Link href="/agents" className={linkClass}>
+            {t("footer.agents")}
+          </Link>
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
             {t("nav.github")}
           </a>

@@ -12,6 +12,10 @@ jest.mock("@/components/markdown-renderer", () => ({
   MarkdownRenderer: () => null,
 }));
 
+// The chapter reader runs the same ESM pipeline; the JSON-LD it feeds is
+// tested in __tests__/agent/json-ld.test.ts.
+jest.mock("@/lib/agent/chapters", () => ({ __esModule: true, renderChapters: async () => [] }));
+
 import { generateMetadata, generateStaticParams } from "@/app/learn/[section]/page";
 import { getSections } from "@/lib/sections";
 
@@ -63,11 +67,15 @@ describe("learn/[section] route metadata", () => {
       expect(description.length).toBeGreaterThan(0);
       expect(description.length).toBeLessThanOrEqual(156);
       expect(md.alternates?.canonical).toBe(`/learn/${section.slug}`);
-      // The per-page noindex is the ONLY thing keeping these walled lesson
-      // URLs out of search indexes: robots.txt deliberately allows crawling
-      // (a Disallow would cancel the noindex — see sitemap.test.ts), so a
-      // regression here would silently re-expose every gate page.
-      expect(md.robots).toEqual({ index: false, follow: false });
+      // The per-page noindex is the ONLY thing keeping the lessons out of
+      // search indexes until the founder decides (item 25): robots.txt
+      // deliberately allows crawling (a Disallow would cancel the noindex —
+      // see sitemap.test.ts). `follow` lets a crawler reach the glossary.
+      expect(md.robots).toEqual({ index: false, follow: true });
+      // The markdown copy is named as an alternate.
+      expect((md.alternates as { types?: Record<string, string> })?.types).toEqual({
+        "text/markdown": `/learn/${section.slug}/index.md`,
+      });
     }
   });
 

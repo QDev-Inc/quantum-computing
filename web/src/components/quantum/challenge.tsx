@@ -244,9 +244,13 @@ export function Challenge({
       .join(" ");
 
   return (
-    <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
+    <div
+      role="group"
+      aria-labelledby={`${editorId}-title ${promptId}`}
+      className={`not-prose my-8 overflow-hidden ${cardShell}`}
+    >
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 py-3 sm:px-5">
-        <EyebrowLabel strong>
+        <EyebrowLabel strong as="h3" id={`${editorId}-title`}>
           {t("widgets.challenge.eyebrow")}
         </EyebrowLabel>
         {showSolved && (

@@ -342,3 +342,53 @@ describe("RunnableEditor output scroll region", () => {
     }
   });
 });
+
+describe("RunnableEditor plain-text mode", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("swaps the editor for a named textarea and keeps the code", () => {
+    render(<RunnableEditor source="print('hi')" persist={false} />);
+    const toggle = screen.getByRole("button", { name: "Plain text" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "x = 2" } });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("textbox", { name: "Editable Python code" })).toHaveValue("x = 2");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("textbox", { name: "code editor" })).toHaveValue("x = 2");
+  });
+
+  it("runs exactly the text typed into the plain field", async () => {
+    mockRunPython.mockResolvedValue({ ok: true, output: "in 0\nin 1\nafter loop\n" });
+    render(<RunnableEditor source="print('hi')" persist={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Plain text" }));
+    const typed = "for i in range(2):\n    print('in', i)\nprint('after loop')\n";
+    fireEvent.change(screen.getByRole("textbox", { name: "Editable Python code" }), {
+      target: { value: typed },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^run$/i }));
+    await screen.findByText(/after loop/);
+    expect(mockRunPython).toHaveBeenCalledWith(typed);
+  });
+
+  it("Tab inserts four spaces until Escape arms it to leave", () => {
+    render(<RunnableEditor source="" persist={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Plain text" }));
+    const area = screen.getByRole("textbox", { name: "Editable Python code" }) as HTMLTextAreaElement;
+    area.setSelectionRange(0, 0);
+    expect(fireEvent.keyDown(area, { key: "Tab" })).toBe(false); // default prevented
+    expect(area).toHaveValue("    ");
+    fireEvent.keyDown(area, { key: "Escape" });
+    expect(fireEvent.keyDown(area, { key: "Tab" })).toBe(true); // focus may move on
+  });
+
+  it("remembers the choice in this browser, outside qc:*", () => {
+    const { unmount } = render(<RunnableEditor source="print(1)" persist={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Plain text" }));
+    expect(localStorage.getItem("ql-editor-plain")).toBe("1");
+    unmount();
+    render(<RunnableEditor source="print(1)" persist={false} />);
+    expect(screen.getByRole("button", { name: "Plain text" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("textbox", { name: "Editable Python code" })).toHaveValue("print(1)");
+  });
+});

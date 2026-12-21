@@ -167,3 +167,16 @@ describe("opsFor (binds slider theta into the op list)", () => {
     expect(ops[0]).toEqual({ gate: "CNOT", target: 1, control: 0 });
   });
 });
+
+describe("parseProgram error lines", () => {
+  it("names the 1-based source line, counting blanks and comments", () => {
+    const p = parseProgram("H 0\n\n# note\nFOO 1");
+    expect(p.error).toMatch(/unknown gate "FOO"/);
+    expect(p.errorLine).toBe(4);
+  });
+
+  it("gives no line for a whole-program error or a clean parse", () => {
+    expect(parseProgram("H 0\nH 4").errorLine).toBeUndefined();
+    expect(parseProgram("H 0").errorLine).toBeUndefined();
+  });
+});
