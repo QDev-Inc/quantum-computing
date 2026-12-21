@@ -152,13 +152,21 @@ describe("BlochTargetWidget", () => {
     expect(screen.getByText(/it sits on the equator/i)).toBeInTheDocument();
   });
 
-  it("moves focus to the announced outcome when the Check button unmounts on solve", () => {
+  it("moves focus to the announced outcome on solve, and keeps the button as a disabled Solved", () => {
     render(<BlochTargetWidget source={plusTarget} />);
     screen.getByRole("button", { name: /check position/i }).focus();
     setTheta(Math.PI / 2);
     check();
     expect(document.activeElement).toHaveAttribute("role", "status");
     expect(document.activeElement!.textContent).toMatch(/on target/i);
+    expect(screen.getByRole("button", { name: "Solved" })).toBeDisabled();
+  });
+
+  it("is a group named by its heading and its prompt", () => {
+    render(<BlochTargetWidget source={plusTarget} />);
+    const group = screen.getByRole("group", { name: /^Bloch target/i });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3 })).toBeInTheDocument();
   });
 
   it("caches its kind + raw fence source so /review can re-mount the live widget", () => {

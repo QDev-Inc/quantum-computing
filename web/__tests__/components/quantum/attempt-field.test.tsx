@@ -39,11 +39,12 @@ describe("the Your answer field", () => {
       expect(second.tagName).toBe("TEXTAREA");
       const show = screen.getAllByRole("button", { name: "Show answer" })[0];
       expect(first.compareDocumentPosition(show) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // Described by the note that says where the text goes.
-      // Both described by the one note that says where the text goes.
+      // Each described by its own question, then by the one note that says
+      // where the text goes.
       const note = "What you write in Your answer stays on this page. It is not saved or sent.";
-      expect(first).toHaveAccessibleDescription(note);
-      expect(second).toHaveAccessibleDescription(note);
+      expect(first).toHaveAccessibleDescription(new RegExp(`\\? ${note.replace(/\./g, "\\.")}$`));
+      expect(second).toHaveAccessibleDescription(new RegExp(`${note.replace(/\./g, "\\.")}$`));
+      expect(first.getAttribute("aria-describedby")).not.toBe(second.getAttribute("aria-describedby"));
       expect(screen.getAllByText(note)).toHaveLength(1);
     });
 

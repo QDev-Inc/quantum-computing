@@ -427,10 +427,13 @@ export function WidgetCard({
   header,
   children,
   className = "my-6",
+  labelledBy,
 }: {
   eyebrow?: ReactNode;
   eyebrowAs?: "span" | "h3";
   eyebrowId?: string;
+  /** Ids that name the card as a group (an activity: its heading and prompt). */
+  labelledBy?: string;
   chips?: ReactNode;
   headerRight?: ReactNode;
   header?: ReactNode;
@@ -453,7 +456,11 @@ export function WidgetCard({
     );
   }
   return (
-    <div className={`not-prose ${className} ${cardShell}${hasHeader ? " overflow-hidden" : ""}`}>
+    <div
+      role={labelledBy ? "group" : undefined}
+      aria-labelledby={labelledBy}
+      className={`not-prose ${className} ${cardShell}${hasHeader ? " overflow-hidden" : ""}`}
+    >
       {headerNode}
       {children}
     </div>

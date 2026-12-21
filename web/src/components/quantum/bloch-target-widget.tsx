@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import BlochSphere3D, { SPHERE_PX } from "./bloch-sphere-3d-lazy";
 import { parseBlochTarget } from "@/lib/bloch-target-schema";
 import {
@@ -71,6 +71,8 @@ export function BlochTargetWidget({
   surface?: "lesson" | "review";
 }) {
   const { t } = useLocale();
+  // Names the card as a group: its heading and its prompt.
+  const groupId = useId();
   const parsed = useMemo(() => parseBlochTarget(source), [source]);
   const spec = parsed.spec;
   const truthResult = useMemo<ReturnType<typeof blochTargetTruth>>(
@@ -178,6 +180,9 @@ export function BlochTargetWidget({
   return (
     <WidgetCard
       eyebrow={t("widgets.bloch.targetEyebrow")}
+      eyebrowAs="h3"
+      eyebrowId={`${groupId}-title`}
+      labelledBy={`${groupId}-title ${groupId}-prompt`}
       headerRight={
         showSolvedChip ? (
           <VerdictBadge tone="accent">{t("widgets.verdict.onTarget")}</VerdictBadge>
@@ -185,7 +190,7 @@ export function BlochTargetWidget({
       }
     >
       <div className="px-4 pt-4 sm:px-5">
-        <p className="text-[0.95rem] leading-relaxed text-(--ink)">{spec.prompt}</p>
+        <p id={`${groupId}-prompt`} className="text-[0.95rem] leading-relaxed text-(--ink)">{spec.prompt}</p>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {/* In blind mode the amplitudes ARE the answer (they encode θ), so the
               target ket stays hidden until solved — the prompt names the task. */}
@@ -248,16 +253,17 @@ export function BlochTargetWidget({
       />
 
       <div className="border-t border-(--bd) px-4 py-3 sm:px-5">
-        {!solved && (
-          <button
-            type="button"
-            onClick={check}
-            className={`${primaryActionClass} inline-flex items-center gap-1.5`}
-          >
-            <CheckIcon />
-            {t("widgets.bloch.checkPosition")}
-          </button>
-        )}
+        {/* Stays mounted once solved, disabled and named Solved, so the
+            card's one action never disappears from the accessibility tree. */}
+        <button
+          type="button"
+          onClick={check}
+          disabled={solved}
+          className={`${primaryActionClass} inline-flex items-center gap-1.5 disabled:opacity-60`}
+        >
+          <CheckIcon />
+          {solved ? t("widgets.verdict.solved") : t("widgets.bloch.checkPosition")}
+        </button>
         <div ref={outcomeRef} role="status" tabIndex={-1} className="focus:outline-none">
           {!solved && missDeg !== null && (
             <p className="mt-2 text-sm tabular-nums text-warm-dark">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { parseExpectation } from "@/lib/expectation-schema";
 import {
   expectationTruth,
@@ -69,6 +69,8 @@ export function ExpectationWidget({
   surface?: "lesson" | "review";
 }) {
   const { t } = useLocale();
+  // Names the card as a group: its heading and its prompt.
+  const groupId = useId();
   const parsed = useMemo(() => parseExpectation(source), [source]);
   const spec = parsed.spec;
   // On /review, salt the option ORDER with the card's repetition count so a
@@ -198,6 +200,9 @@ export function ExpectationWidget({
   return (
     <WidgetCard
       eyebrow={t("widgets.expect.eyebrow")}
+      eyebrowAs="h3"
+      eyebrowId={`${groupId}-title`}
+      labelledBy={`${groupId}-title ${groupId}-prompt`}
       headerRight={
         locked ? (
           <VerdictBadge tone={verdict ? "accent" : "warm"}>
@@ -207,7 +212,7 @@ export function ExpectationWidget({
       }
     >
       <div className="px-4 py-4 sm:px-5">
-        <p className="text-[0.95rem] leading-relaxed text-(--ink)">{spec.prompt}</p>
+        <p id={`${groupId}-prompt`} className="text-[0.95rem] leading-relaxed text-(--ink)">{spec.prompt}</p>
 
         <div className="mt-3 rounded-control border border-(--bd) bg-(--field) px-3 py-2.5">
           <pre className="m-0 whitespace-pre-wrap font-mono text-sm text-(--ink)">

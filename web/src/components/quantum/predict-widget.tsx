@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { parsePredict } from "@/lib/predict-schema";
 import { predictionTruth, gradePrediction, predictReviewAnswer } from "@/lib/predict-grade";
 import { asksConfidence, cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
@@ -67,6 +67,8 @@ export function PredictWidget({
   surface?: "lesson" | "review";
 }) {
   const { t } = useLocale();
+  // Names the card as a group: its heading and its prompt.
+  const groupId = useId();
   const parsed = useMemo(() => parsePredict(source), [source]);
   const spec = parsed.spec;
 
@@ -217,9 +219,9 @@ export function PredictWidget({
   };
 
   return (
-    <div className={CARD}>
+    <div className={CARD} role="group" aria-labelledby={`${groupId}-title ${groupId}-prompt`}>
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 py-3 sm:px-5">
-        <EyebrowLabel strong>
+        <EyebrowLabel strong as="h3" id={`${groupId}-title`}>
           {t("widgets.predict.eyebrow")}
         </EyebrowLabel>
         {locked && (
@@ -230,7 +232,7 @@ export function PredictWidget({
       </div>
 
       <div className="px-4 py-4 sm:px-5">
-        <p className="text-[0.95rem] leading-relaxed text-(--ink)">{spec.prompt}</p>
+        <p id={`${groupId}-prompt`} className="text-[0.95rem] leading-relaxed text-(--ink)">{spec.prompt}</p>
 
         <div className="mt-3 flex flex-wrap gap-1">
           <GateChips gates={program.gates} />

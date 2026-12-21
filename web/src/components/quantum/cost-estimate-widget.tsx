@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { parseCostEstimate } from "@/lib/cost-estimate-schema";
 import {
   costEstimateTruth,
@@ -72,6 +72,8 @@ export function CostEstimateWidget({
   surface?: "lesson" | "review";
 }) {
   const { t } = useLocale();
+  // Names the card as a group: its heading and its prompt.
+  const groupId = useId();
   const parsed = useMemo(() => parseCostEstimate(source), [source]);
   const spec = parsed.spec;
   // On /review, salt the option ORDER with the card's repetition count so a
@@ -194,6 +196,9 @@ export function CostEstimateWidget({
   return (
     <WidgetCard
       eyebrow={t("widgets.costEstimate.eyebrow")}
+      eyebrowAs="h3"
+      eyebrowId={`${groupId}-title`}
+      labelledBy={`${groupId}-title ${groupId}-prompt`}
       headerRight={
         locked ? (
           <VerdictBadge tone={verdict ? "accent" : "warm"}>
@@ -203,7 +208,7 @@ export function CostEstimateWidget({
       }
     >
       <div className="px-4 py-4 sm:px-5">
-        <p className="text-[0.95rem] leading-relaxed text-(--ink)">{spec.prompt}</p>
+        <p id={`${groupId}-prompt`} className="text-[0.95rem] leading-relaxed text-(--ink)">{spec.prompt}</p>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <Chip>{spec.provider}</Chip>
