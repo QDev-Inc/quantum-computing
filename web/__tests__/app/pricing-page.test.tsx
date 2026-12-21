@@ -233,9 +233,12 @@ describe("PricingPage", () => {
     expect(screen.queryByText("Sign-up coming soon")).not.toBeInTheDocument();
   });
 
-  it("falls back to the coming-soon teaser when auth is not configured", () => {
+  it("offers the first lesson, and no sign-up teaser, when auth is not configured", () => {
     renderPricing();
-    expect(screen.getAllByText("Sign-up coming soon").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("Sign-up coming soon")).not.toBeInTheDocument();
+    for (const link of screen.getAllByRole("link", { name: "Start the first lesson" })) {
+      expect(link).toHaveAttribute("href", "/learn/00-prereqs");
+    }
     expect(screen.queryByRole("link", { name: "Sign up free" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Start free while you wait" })

@@ -1,5 +1,6 @@
 import type { TranslationDict } from "../types";
 import { agentEs } from "./agent-es";
+import { agentsPageEs } from "./agents-page-es";
 
 /**
  * Spanish (es) dictionary — Phase 1 UI strings.
@@ -7,6 +8,7 @@ import { agentEs } from "./agent-es";
  */
 export const es: TranslationDict = {
   agent: agentEs,
+  agentsPage: agentsPageEs,
   nav: {
     brand: "Quantum Learner",
     product: "Learn",
@@ -33,6 +35,7 @@ export const es: TranslationDict = {
   footer: {
     copyright: "© 2026 QDEV INC",
     qdevHome: "QDEV, inicio",
+    agents: "Para agentes de IA",
     ariaLabel: "Pie de página",
   },
   notFound: {
@@ -306,11 +309,13 @@ export const es: TranslationDict = {
     accountEyebrow: "Tu espacio de trabajo",
     accountHeading: "Crea una cuenta gratuita y mantén todo sincronizado",
     accountBody:
-      "Una cuenta lleva tu progreso de lecciones, tarjetas de repaso y circuitos guardados entre dispositivos — y abre el camino al hardware cuántico real cuando estés listo.",
+      "Una cuenta lleva tu progreso de lecciones, tarjetas de repaso y circuitos guardados entre dispositivos.",
+    progressLocal:
+      "Tu progreso se guarda en este navegador. Descarga una copia desde el Runbook para conservarla o llevarla a otro navegador.",
     accountHeadingLocal:
       "Tu progreso se queda en este navegador",
     accountBodyLocal:
-      "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Borrar los datos de este sitio los elimina, y algunos navegadores los borran por su cuenta tras un tiempo sin visitas, así que descarga una copia desde el Runbook. Pronto llegará una cuenta gratuita que los lleve entre dispositivos.",
+      "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Borrar los datos de este sitio los elimina, y algunos navegadores los borran por su cuenta tras un tiempo sin visitas, así que descarga una copia desde el Runbook.",
     accountReassurance:
       "Correo o Google. Sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
     accountReassuranceNoAccount:

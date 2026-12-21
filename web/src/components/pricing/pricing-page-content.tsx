@@ -83,11 +83,15 @@ function SignupCta({
       {t("pricingUi.signUpFree")}
     </Link>
   ) : (
-    <span
-      className={`inline-flex items-center rounded-control border border-(--bd) font-medium text-caption ${pad}`}
+    // With accounts off there is nothing to sign up for and nothing is needed:
+    // the lessons open as they are. A "coming soon" teaser would advertise a
+    // backend that is off (docs/agent-access.md, R2).
+    <Link
+      href="/learn/00-prereqs"
+      className={`surface-accent inline-flex items-center rounded-control font-semibold interactive focus-ring ${pad}`}
     >
-      {t("pricingUi.signUpSoon")}
-    </span>
+      {t("home.startFirstLesson")}
+    </Link>
   );
 }
 

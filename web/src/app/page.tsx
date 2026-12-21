@@ -7,7 +7,7 @@ import { HomePageContent } from "@/components/welcome/home-page-content";
 
 const HOME_TITLE = SITE_NAME;
 const HOME_DESCRIPTION =
-  "Learn quantum computing from first principles with Amazon Braket: a hands-on curriculum that runs in your browser, a live circuit playground, and a path to real quantum hardware with every cost shown up front.";
+  "Learn quantum computing from first principles with Amazon Braket: a free, hands-on curriculum, a quantum simulator that runs in your browser, and a live circuit playground.";
 
 export const metadata: Metadata = {
   description: HOME_DESCRIPTION,

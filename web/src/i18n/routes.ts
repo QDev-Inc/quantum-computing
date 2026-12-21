@@ -2,8 +2,8 @@ import type { Locale } from "./types";
 
 /**
  * Spanish lives at its own URLs, under /es, for the pages a search engine can
- * read: the home page, the glossary and its term pages, pricing, privacy and
- * the changelog. Every other page (the lessons and the tools behind the
+ * read: the home page, the glossary and its term pages, pricing, privacy, the
+ * changelog and the page for AI agents. Every other page (the lessons and the tools behind the
  * sign-up wall) has one URL and follows the learner's saved language.
  *
  * English keeps the bare path; there is no /en. The list of twins is decided
@@ -14,7 +14,7 @@ import type { Locale } from "./types";
 export const ES_PREFIX = "/es";
 
 /** English paths that have a Spanish twin, exactly. */
-const TWIN_PATHS = new Set(["/", "/pricing", "/privacy", "/changelog", "/glossary"]);
+const TWIN_PATHS = new Set(["/", "/pricing", "/privacy", "/changelog", "/glossary", "/agents"]);
 /** English path prefixes whose every child has a Spanish twin. */
 const TWIN_PREFIXES = ["/glossary"];
 

@@ -1,5 +1,6 @@
 import type { TranslationDict } from "../types";
 import { agentEn } from "./agent-en";
+import { agentsPageEn } from "./agents-page-en";
 
 /**
  * English dictionary — canonical source of truth for Phase 1 UI strings.
@@ -7,6 +8,7 @@ import { agentEn } from "./agent-en";
  */
 export const en: TranslationDict = {
   agent: agentEn,
+  agentsPage: agentsPageEn,
   nav: {
     brand: "Quantum Learner",
     product: "Learn",
@@ -33,6 +35,7 @@ export const en: TranslationDict = {
   footer: {
     copyright: "© 2026 QDEV INC",
     qdevHome: "QDEV, home",
+    agents: "For AI agents",
     ariaLabel: "Footer",
   },
   notFound: {
@@ -305,11 +308,13 @@ export const en: TranslationDict = {
     accountEyebrow: "Your workspace",
     accountHeading: "Create a free account, keep everything in sync",
     accountBody:
-      "One account carries your lesson progress, review cards, and saved circuits across devices — and opens the on-ramp to real quantum hardware when you are ready for it.",
+      "One account carries your lesson progress, review cards and saved circuits across devices.",
+    progressLocal:
+      "Your progress is kept in this browser. Download a copy from the Runbook to keep it or move it to another browser.",
     accountHeadingLocal:
       "Your progress stays in this browser",
     accountBodyLocal:
-      "Lesson progress, review cards and saved circuits are kept on this device. Clearing this site's data erases them, and some browsers clear it themselves after a stretch without visits, so download a copy from the Runbook. A free account that carries them across devices is on the way.",
+      "Lesson progress, review cards and saved circuits are kept on this device. Clearing this site's data erases them, and some browsers clear it themselves after a stretch without visits, so download a copy from the Runbook.",
     accountReassurance:
       "Email or Google. No credit card — the entire curriculum and simulator are free.",
     accountReassuranceNoAccount:

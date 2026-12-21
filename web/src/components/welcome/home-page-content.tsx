@@ -68,11 +68,6 @@ function AuthCtas({
           {t("home.exploreCurriculum")}
         </a>
       </div>
-      {!configured && (
-        <p className={`mt-4 text-xs text-(--text-secondary) ${align === "center" ? "text-center" : ""}`}>
-          {t("home.signUpSoon")}
-        </p>
-      )}
     </div>
   );
 }

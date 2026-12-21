@@ -5,7 +5,7 @@ import PrivacyPage from "../../privacy/page";
 
 export const metadata: Metadata = {
   title: `Privacidad — ${SITE_NAME}`,
-  description: `Qué almacena ${SITE_NAME} (tu correo y tu progreso de aprendizaje), dónde vive, qué nunca recopila y cómo borrarlo todo.`,
+  description: `Sin una cuenta, tu progreso vive solo en tu navegador: nada te identifica y nada sale de tu dispositivo salvo las solicitudes que cargan el sitio. Qué almacena ${SITE_NAME} si creas una, qué nunca recopila y cómo borrarlo.`,
   alternates: languageAlternates("/privacy", "es"),
 };
 

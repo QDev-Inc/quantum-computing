@@ -15,6 +15,11 @@ jest.mock("next/link", () => {
 });
 
 describe("Footer", () => {
+  it("links to the page for AI agents", () => {
+    render(<Footer />);
+    expect(screen.getByRole("link", { name: "For AI agents" })).toHaveAttribute("href", "/agents");
+  });
+
   it("links to the playground", () => {
     render(<Footer />);
     expect(screen.getByRole("link", { name: "Playground" })).toHaveAttribute(

@@ -70,8 +70,10 @@ export function canonicalGateName(name: string): string {
   return ALIASES[typed] ?? typed;
 }
 
-/** Every gate the parser knows, for the unknown-gate message. */
-const KNOWN_GATES = [...Object.keys(NAMED_GATES), ...["RX", "RY", "RZ"], "CNOT"].join(", ");
+/** Every gate the parser knows (CX is accepted for CNOT). The /agents page lists these. */
+export const GATE_NAMES: readonly string[] = [...Object.keys(NAMED_GATES), ...ROT, "CNOT"];
+/** For the unknown-gate message. */
+const KNOWN_GATES = GATE_NAMES.join(", ");
 
 /**
  * Reject tokens past an instruction's arity. Without this the extra tokens are

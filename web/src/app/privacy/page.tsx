@@ -5,7 +5,7 @@ import { PrivacyPageContent } from "@/components/privacy/privacy-page-content";
 
 export const metadata: Metadata = {
   title: `Privacy — ${SITE_NAME}`,
-  description: `What ${SITE_NAME} stores (your email and learning progress), where it lives, what it never collects, and how to delete all of it.`,
+  description: `Without an account, your progress lives only in your browser: nothing identifies you, and nothing leaves your device but the requests that fetch the site. What ${SITE_NAME} stores if you create one, what it never collects, and how to delete it.`,
   alternates: languageAlternates("/privacy", "en"),
 };
 
