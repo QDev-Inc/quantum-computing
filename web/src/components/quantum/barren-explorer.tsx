@@ -334,8 +334,8 @@ function BarrenView({ config }: { config: ParsedConfig }) {
           className={`mt-3 text-center text-xs font-mono tabular-nums text-caption transition-opacity ${dimClass}`}
         >
           {rich(t("widgets.barren.readout", { n: N_MAX }), {
-            g: <sup>{logG[logG.length - 1].toFixed(1)}</sup>,
-            l: <sup>{logL[logL.length - 1].toFixed(1)}</sup>,
+            g: <Power value={logG[logG.length - 1]} />,
+            l: <Power value={logL[logL.length - 1]} />,
           })}
         </p>
 
@@ -361,5 +361,21 @@ function BarrenView({ config }: { config: ParsedConfig }) {
         </p>
       </div>
     </WidgetCard>
+  );
+}
+
+/**
+ * An exponent after a "10" already in the copy: raised for the eye with a
+ * real minus sign, and read out as "to the power −2.3", because a superscript
+ * is lost in the accessibility tree and "10-2.3" reads as a subtraction.
+ */
+function Power({ value }: { value: number }) {
+  const { t } = useLocale();
+  const e = value.toFixed(1).replace("-", "\u2212");
+  return (
+    <>
+      <sup aria-hidden="true">{e}</sup>
+      <span className="sr-only">{t("widgets.barren.power", { e })}</span>
+    </>
   );
 }

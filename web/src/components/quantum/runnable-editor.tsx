@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CodeEditor } from "@/components/code-editor";
+import { PlainCodeArea, PlainTextSwitch, useEditorPlain } from "@/components/plain-code-area";
 import { runPython, type RunResult } from "@/lib/pyodide-run";
 import {
   isPyodideBooted,
@@ -51,6 +52,8 @@ export function RunnableEditor({
     enabled: persist,
   });
   const { code, setCode } = kept;
+  // Monaco or a plain textarea, one choice for every cell in this browser.
+  const [plain, setPlain] = useEditorPlain();
   const [result, setResult] = useState<RunResult | null>(null);
   const [busy, setBusy] = useState(false);
   // Whether the CURRENT wait includes an interpreter boot (asked at click time,
@@ -161,6 +164,7 @@ export function RunnableEditor({
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <PlainTextSwitch plain={plain} onChange={setPlain} />
           <button
             type="button"
             onClick={reset}
@@ -189,7 +193,11 @@ export function RunnableEditor({
         </div>
       </div>
 
-      <CodeEditor value={code} onChange={setCode} language="python" />
+      {plain ? (
+        <PlainCodeArea value={code} onChange={setCode} />
+      ) : (
+        <CodeEditor value={code} onChange={setCode} language="python" />
+      )}
       {kept.note === "restored" && (
         <p data-kept-source className="border-t border-(--bd) px-4 py-2 text-xs text-caption">
           {t("keep.restoredSource")}

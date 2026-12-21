@@ -1714,6 +1714,7 @@ export const en: TranslationDict = {
       title: "Variance of the parameter-shift gradient versus qubit count, log10 scale. The global-cost curve (solid) collapses exponentially — the barren plateau. At depth {{depth}} the local-cost curve (dashed) {{behaviour}}.",
       xAxis: "qubits n",
       readout: "Gradient variance at {{n}} qubits — global ≈ 10{{g}}, local ≈ 10{{l}}",
+      power: " to the power {{e}}",
       depth: "depth",
       depthAria: "Ansatz depth (number of layers)",
       layers: "{{n}} layers",
@@ -1820,6 +1821,8 @@ export const en: TranslationDict = {
       reload: "Reload page",
       aria: "Editable Python code",
       keyboard: "Tab indents. To move focus out of the editor, press Escape, then Tab — or toggle with Ctrl+M (Ctrl+Shift+M on macOS).",
+      plain: "Plain text",
+      plainKeyboard: "Tab inserts four spaces. To move focus out, press Escape, then Tab.",
     },
     sectionCard: {
       aria: "{{title}}, section {{n}}",

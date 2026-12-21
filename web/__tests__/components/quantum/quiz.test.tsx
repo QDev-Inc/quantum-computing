@@ -26,6 +26,14 @@ const source = JSON.stringify({
 describe("Quiz", () => {
   beforeEach(() => localStorage.clear());
 
+  it("describes each answer field by its question", () => {
+    render(<Quiz source={source} />);
+    const fields = screen.getAllByRole("textbox");
+    expect(fields).toHaveLength(2);
+    expect(fields[0]).toHaveAccessibleDescription(/difference between M @ v and M \* v/);
+    expect(fields[1]).toHaveAccessibleDescription(/conjugate transpose of M/);
+  });
+
   it("renders every question with a zero-padded number", () => {
     render(<Quiz source={source} />);
     expect(screen.getByText(/what is the difference between/i)).toBeInTheDocument();

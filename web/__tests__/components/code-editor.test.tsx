@@ -15,7 +15,7 @@ type FakeEditor = {
   onDidFocusEditorText: jest.Mock;
 };
 let capturedOnMount: ((editor: FakeEditor, monaco: unknown) => void) | null = null;
-let capturedOptions: { ariaLabel?: string } | null = null;
+let capturedOptions: Record<string, unknown> | null = null;
 
 jest.mock("@monaco-editor/react", () => {
   const React = require("react");
@@ -24,7 +24,7 @@ jest.mock("@monaco-editor/react", () => {
     loader: { config: (...args: unknown[]) => mockLoaderConfig(...args) },
     default: (props: {
       onMount?: (editor: FakeEditor, monaco: unknown) => void;
-      options?: { ariaLabel?: string };
+      options?: Record<string, unknown>;
     }) => {
       capturedOnMount = props.onMount ?? null;
       capturedOptions = props.options ?? null;
@@ -68,6 +68,16 @@ describe("CodeEditor", () => {
     // a dependency bump without a constant bump cannot reach a deploy.
     const installed = require("monaco-editor/package.json").version as string;
     expect(MONACO_VERSION).toBe(installed);
+  });
+
+  it("exposes the whole buffer to the accessibility tree", async () => {
+    render(<CodeEditor value="x = 1" onChange={() => {}} />);
+    await screen.findByTestId("monaco-mock");
+    expect(capturedOptions).toMatchObject({
+      accessibilitySupport: "on",
+      accessibilityPageSize: 2000,
+      editContext: false,
+    });
   });
 
   it("renders the keyboard-exit hint adjacent to the editor", () => {

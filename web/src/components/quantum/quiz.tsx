@@ -220,7 +220,7 @@ export function Quiz({ source }: { source: string }) {
               </span>
 
               <div className="flex-1 min-w-0">
-                <p className="text-[0.95rem] leading-relaxed text-(--ink)">
+                <p id={`${baseId}-q-${i}`} className="text-[0.95rem] leading-relaxed text-(--ink)">
                   {renderInline(item.q)}
                 </p>
 
@@ -228,7 +228,9 @@ export function Quiz({ source }: { source: string }) {
                   <AttemptField
                     id={`${baseId}-attempt-${i}`}
                     question={i + 1}
-                    describedBy={`${baseId}-attempt-note`}
+                    // The question first, so a field reached by Tab says
+                    // what it answers; then where the writing goes.
+                    describedBy={`${baseId}-q-${i} ${baseId}-attempt-note`}
                     value={attempts.get(i) ?? ""}
                     onChange={(value) => setAttempts((prev) => new Map(prev).set(i, value))}
                   />

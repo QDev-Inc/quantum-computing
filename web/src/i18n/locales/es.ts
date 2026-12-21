@@ -1621,6 +1621,7 @@ export const es: TranslationDict = {
       title: "Varianza del gradiente por desplazamiento de parámetros frente al número de cúbits, en escala log10. La curva de costo global (continua) colapsa exponencialmente: es la meseta estéril. Con profundidad {{depth}}, la curva de costo local (discontinua) {{behaviour}}.",
       xAxis: "cúbits n",
       readout: "Varianza del gradiente con {{n}} cúbits — global ≈ 10{{g}}, local ≈ 10{{l}}",
+      power: " elevado a {{e}}",
       depth: "profundidad",
       depthAria: "Profundidad del ansatz (número de capas)",
       layers: "{{n}} capas",
@@ -1727,6 +1728,8 @@ export const es: TranslationDict = {
       reload: "Recargar la página",
       aria: "Código Python editable",
       keyboard: "Tab aplica sangría. Para sacar el foco del editor, pulsa Escape y luego Tab, o alterna con Ctrl+M (Ctrl+Shift+M en macOS).",
+      plain: "Texto sin formato",
+      plainKeyboard: "Tab inserta cuatro espacios. Para sacar el foco, pulsa Escape y luego Tab.",
     },
     sectionCard: {
       aria: "{{title}}, sección {{n}}",
