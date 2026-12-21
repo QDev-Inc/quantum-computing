@@ -99,6 +99,33 @@ Amplify answers a missing path with the home page under a 404 status. The build 
 
 Check it with an address that does not exist: the page should read "This page does not exist".
 
+### 4b. Trailing slashes and the agent files
+
+Two more rules in the same console list, above the 404 rule:
+
+| Source address | Target address | Type |
+| --- | --- | --- |
+| `/<*>/` | `/<*>` | 301 (Redirect) |
+| `/learn` | `/` | 302 (Redirect) |
+
+The first sends `/learn/01-foundations/` to the lesson page instead of the
+directory that holds its markdown copy. Amplify keeps these rules in the
+console, not the repository, so they are an operator change on the QDEV
+account.
+
+Then check that the headers in `customHttp.yml` reached the deployed site
+(`docs/agent-access.md` explains each file):
+
+```sh
+B=https://learn.quantumdev.io
+curl -sI $B/learn/01-foundations/index.md | grep -i -E '^content-type|^x-robots-tag'   # text/markdown; charset=utf-8 · noindex
+curl -sI $B/es/learn/01-foundations/index.md | grep -i '^x-robots-tag'                 # noindex
+curl -sI $B/llms.txt | grep -i '^content-type'                                          # text/plain; charset=utf-8
+curl -sI $B/lab/files/01-foundations/notebooks/01-first-circuit.ipynb | grep -i '^content-type'   # application/x-ipynb+json
+curl -sI $B/curriculum.json | grep -i '^access-control-allow-origin'                    # *
+curl -sI $B/learn/01-foundations/ | grep -i '^location'                                 # /learn/01-foundations
+```
+
 ### 5. Tell the rest of QDEV
 
 - In `qdev-home`, the home page lists Learn as coming soon and `PRODUCT.md` names `learner.quantumdev.io`. Both become `learn.quantumdev.io`, and the nav's Learn link returns.
