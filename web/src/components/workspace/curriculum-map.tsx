@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Panel } from "./panel";
 import type { WorkspaceSection } from "@/lib/workspace";
+import { showsChecks } from "@/lib/check-progress";
 import { useLocale } from "@/i18n";
 
 /**
@@ -35,7 +36,10 @@ export function CurriculumMap({
               href={`/learn/${s.slug}`}
               // The status in the name is the word the row shows, in the
               // reader's language, so the name contains the visible text.
-              aria-label={`${s.title} — ${t(s.done ? "sidebar.completed" : "common.open")}`}
+              aria-label={
+                `${s.title} — ${t(s.done ? "sidebar.completed" : "common.open")}` +
+                (showChecks(s) ? `. ${t("sidebar.checksSr", s.checks)}` : "")
+              }
               className="relative flex items-center gap-3 border-t border-(--bd) py-2.5 pl-3.5 interactive focus-ring rounded-control [li:first-child_&]:border-t-0"
             >
               {/* A rule at the row's edge: ink once the module is done. The
@@ -49,11 +53,19 @@ export function CurriculumMap({
               <span className="min-w-[1.4rem] shrink-0 text-sm font-semibold tabular-nums text-caption">
                 {String(s.index).padStart(2, "0")}
               </span>
-              <span
-                title={s.title}
-                className="min-w-0 flex-1 truncate text-sm text-(--text-primary)"
-              >
-                {s.title}
+              <span className="min-w-0 flex-1">
+                <span title={s.title} className="block truncate text-sm text-(--text-primary)">
+                  {s.title}
+                </span>
+                {/* What was answered, beside the reading mark at the right:
+                    "done" means the chapters were read. */}
+                {showChecks(s) && (
+                  <span data-section-checks className="block">
+                    <span aria-hidden="true" className="mono-label tabular-nums">
+                      {t("sidebar.checks", s.checks)}
+                    </span>
+                  </span>
+                )}
               </span>
               <span className="hidden shrink-0 text-xs tabular-nums text-caption sm:inline">
                 {s.notebookCount} nb · {s.runnableCount} run
@@ -63,8 +75,19 @@ export function CurriculumMap({
           </li>
         ))}
       </ul>
+      {/* The two words, said once where a count is on show. */}
+      {sections.some(showChecks) && (
+        <p data-checks-help className="mt-3 border-t border-(--bd) pt-3 text-xs leading-relaxed text-caption">
+          {t("sidebar.checksHelp")}
+        </p>
+      )}
     </Panel>
   );
+}
+
+/** The sidebar's rule: a section's checks are counted once it has been started. */
+function showChecks(s: WorkspaceSection): boolean {
+  return showsChecks(s.checks, s.done || s.chaptersRead > 0);
 }
 
 function Status({ done }: { done: boolean }) {

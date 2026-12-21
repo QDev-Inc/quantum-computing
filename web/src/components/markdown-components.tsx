@@ -10,6 +10,7 @@ import { LessonChapter, LessonResume } from "./lesson-chapters";
 import { NotebookAnchor } from "./notebook-anchor";
 import { MathDisplay } from "./math-display";
 import { MATH_DISPLAY_TAG } from "@/lib/rehype-math-display";
+import { checkAnchorId, fenceCardIds, parseChapterChecks } from "@/lib/lesson-checks";
 
 /**
  * The hast-to-React override map for the lesson renderer, and the two pure hast
@@ -115,6 +116,7 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
             total={Number(props.dataTotal)}
             minutes={Number(props.dataMinutes)}
             widgets={Number(props.dataWidgets)}
+            checks={parseChapterChecks(props.dataChecks)}
             slug={h2 && h2.type === "element" ? (headingId(h2, lineSlugs) ?? "") : ""}
             title={isValidElement<{ children?: ReactNode }>(heading) ? heading.props.children : null}
           >
@@ -180,6 +182,24 @@ export function makeComponents(lineSlugs: Map<number, string>): Components {
       // per-widget so a page ships only the widgets it renders); every other fence
       // becomes a CodeBlock with the rehype-highlight token spans preserved.
       if (language && WIDGET_LANGS.has(language)) {
+        // A check (a fence that makes review cards) gets an anchor, so the
+        // foot of its chapter can link to it while it is untried. The root's
+        // scroll-padding already clears the nav and 1.5rem more (globals.css);
+        // the margin here adds only the chapter heading pinned under it, whose
+        // height the chapter measures (a long title wraps), less half of that
+        // 1.5rem.
+        const [firstCard] = fenceCardIds(language, raw);
+        if (firstCard) {
+          return (
+            <div
+              id={checkAnchorId(firstCard)}
+              data-check-anchor
+              className="scroll-mt-[calc(var(--chapter-head-h,4.5rem)-0.75rem)]"
+            >
+              <WidgetFence language={language} source={raw} />
+            </div>
+          );
+        }
         return <WidgetFence language={language} source={raw} />;
       }
       return (

@@ -79,6 +79,27 @@ export const en: TranslationDict = {
     compareClose: "The difference is smaller than the figures shown.",
     compareCloser: "At {{basis}}: yours {{learner}}, target {{target}}.",
   },
+  keep: {
+    yourAnswerRight: "Your answer: {{answer}}. Correct.",
+    yourAnswerWrong: "Your answer: {{answer}}. Not quite.",
+    tryAgain: "Try again",
+    dueBlank:
+      "You answered this before. It is due for review, so it starts blank. If you look at your last answer first, this card comes back tomorrow.",
+    showAnswer: "Show my last answer",
+    restoredSource: "Your last version, kept in this browser.",
+    solvedDue:
+      "You solved this before. It is due for review, so the editor starts from the starter. If you look at your last version first, this card comes back tomorrow.",
+    showVersion: "Show my last version",
+    resetStarter: "Reset to starter",
+    resetDone: "Editor restored to the starter.",
+  },
+  attempt: {
+    label: "Your answer (optional)",
+    labelQuestion: ", question {{n}}",
+    note: "What you write in Your answer stays on this page. It is not saved or sent.",
+    yours: "Your answer",
+    rateNote: "Rate only what you tried first.",
+  },
   python: {
     outputHeading: "Output",
     errorHeading: "Error",
@@ -105,6 +126,14 @@ export const en: TranslationDict = {
       one: "{{count}} card tracked",
       other: "{{count}} cards tracked",
     },
+    pageStatus: "{{due}} due · showing {{shown}} (about {{minutes}} min)",
+    pageDone: "{{due}} due · this page is done",
+    aboutMinutes: "about {{minutes}} min",
+    nextPage: {
+      one: "Next {{count}}",
+      other: "Next {{count}}",
+    },
+    nextPageNote: "Cards you leave unanswered come back after the rest.",
     sessionCompleteTitle: "Session complete — every due card reviewed.",
     sessionCompleteSub: "New reviews will appear here as their schedules come due.",
     sessionRevisitTitle: {
@@ -403,6 +432,10 @@ export const en: TranslationDict = {
   },
   sidebar: {
     chaptersRead: "{{read}} of {{total}} chapters read",
+    checks: "checks {{tried}}/{{total}} · retained {{retained}}",
+    checksSr: "{{tried}} of {{total}} checks tried, {{retained}} retained",
+    checksHelp:
+      "Tried: you answered it and it was graded. Retained: its review interval has reached three weeks.",
     learningPath: "Learning Path",
     toggleNav: "Toggle navigation",
     ofComplete: "{{completed}} of {{total}} complete",
@@ -421,6 +454,12 @@ export const en: TranslationDict = {
     equationRegion: "Equation, scrolls sideways",
     continueChapter: "Mark read and continue",
     finishChapter: "Mark read",
+    checksTried: {
+      one: "{{tried}} of {{count}} check tried",
+      other: "{{tried}} of {{count}} checks tried",
+    },
+    checkTried: "Check {{n}}, tried",
+    checkUntried: "Check {{n}}, not tried yet. Go to it",
     expandAll: "Open all",
     collapseAll: "Close all",
     resume: "Resume: {{n}} {{title}}",

@@ -67,4 +67,18 @@ describe("markdown fence routing", () => {
     expect(el.props.language).toBe("python");
     expect(el.props.rawText).toBe("print('hi')");
   });
+
+  it("wraps a check in the anchor its chapter links to, and leaves other widgets bare", () => {
+    const source = JSON.stringify({ id: "found-x", prompt: "p", program: "H 0" });
+    const wrapped = routeFence("qpredict", source) as unknown as React.ReactElement<{
+      id: string;
+      children: RoutedEl;
+    }>;
+    expect(wrapped.type).toBe("div");
+    expect(wrapped.props.id).toBe("check-predict-found-x");
+    expect(wrapped.props.children.type).toBe(WidgetFence);
+    expect(wrapped.props.children.props.source).toBe(source);
+    // A check whose source does not parse has no card to link to.
+    expect(routeFence("qpredict", "{nope").type).toBe(WidgetFence);
+  });
 });

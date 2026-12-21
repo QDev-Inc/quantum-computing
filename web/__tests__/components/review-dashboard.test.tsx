@@ -158,6 +158,32 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
     expect(await screen.findByRole("button", { name: /check position/i })).toBeInTheDocument();
   });
 
+  // Kept answers (kept-work) belong to the lesson. A challenge solved there
+  // has its solving circuit stored in this browser; /review must mount the
+  // same challenge with the starter, and must not touch the stored copy.
+  it("a review card opens blank even when the lesson has the learner's answer kept", async () => {
+    const lesson = render(<Challenge source={challengeSource} />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    lesson.unmount();
+    const keptKey = Object.keys(localStorage).find((k) => k.startsWith("ql-keep:"))!;
+    const kept = localStorage.getItem(keptKey);
+    expect(JSON.parse(kept!)).toMatchObject({ code: "H 0", solved: true });
+    seedDueCard("challenge:d1-live", {
+      prompt: "Prepare |+> on one qubit.",
+      answer: "One correct circuit: `H 0`",
+      kind: "challenge",
+      source: challengeSource,
+    });
+
+    render(<ReviewDashboard />);
+    const editor = await screen.findByRole("textbox", { name: "Your circuit" });
+    expect(editor).toHaveValue("");
+    expect(screen.queryByText(/kept in this browser|due for review/i)).not.toBeInTheDocument();
+    fireEvent.change(editor, { target: { value: "X 0" } });
+    expect(localStorage.getItem(keptKey)).toBe(kept);
+  });
+
   it("falls back to the recall card for Rep content cached before kind/source existed", async () => {
     seedDueCard("challenge:old-style", {
       prompt: "Old challenge prompt.",
@@ -166,7 +192,10 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
     render(<ReviewDashboard />);
     expect(await screen.findByText("Old challenge prompt.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /show answer/i })).toBeInTheDocument();
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    // No live editor. (The recall card has its own optional "Your answer"
+    // box, so "no textbox at all" no longer tells the two apart.)
+    expect(screen.queryByRole("textbox", { name: "Your circuit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check" })).not.toBeInTheDocument();
   });
 
   // "not-a-kind" is an own-property MISS, the one class of corrupt value that
@@ -236,7 +265,9 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
       source: challengeSource,
     });
     render(<ReviewDashboard />);
-    await screen.findByRole("textbox");
+    // The live challenge's editor; the recall card beside it has its own
+    // optional "Your answer" box.
+    await screen.findByRole("textbox", { name: "Your circuit" });
     expect(screen.getByRole("list")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getAllByText("Due")).toHaveLength(2);

@@ -49,7 +49,7 @@ export default function RunnableEditorFixturePage() {
         Exercises the ```runnable fence path (self-hosted Monaco + real Pyodide
         and the qcsim wheel, in-browser). Not part of the curriculum.
       </p>
-      <RunnableEditor source={source} />
+      <RunnableEditor source={source} persist={false} />
     </main>
   );
 }

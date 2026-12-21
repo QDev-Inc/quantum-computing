@@ -6,6 +6,7 @@
     "predev": "npm run stage:monaco",
     "dev": "next dev",
     "gen:tutor-core": "node ../scripts/gen-tutor-core.mjs",
+    "gen:check-map": "UPDATE_CHECK_MAP=1 jest __tests__/content/check-map.test.ts",
     "stage:monaco": "node ../scripts/stage-monaco.mjs",
     "prebuild": "npm run gen:tutor-core && npm run stage:monaco",
     "build": "next build",

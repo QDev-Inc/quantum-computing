@@ -7,6 +7,9 @@ import { LocaleProvider } from "@/i18n";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { recordBest } from "@/lib/skill-measure";
 import { setCardContent } from "@/lib/review-store";
+import { noteChapterTotal, setChapterRead } from "@/lib/chapter-store";
+import { markAttempted } from "@/lib/check-attempts";
+import { sectionCheckIds } from "@/lib/check-map";
 
 /**
  * The snapshot-key regression: useWorkspace's external-store snapshot must
@@ -78,5 +81,37 @@ describe("useWorkspace — language", () => {
       window.dispatchEvent(new Event("qc-locale-change"));
     });
     expect(title()).toBe("Algoritmos cuánticos");
+  });
+});
+
+/**
+ * The map counts a section's checks once the section is started. Two of the
+ * ways to start one change nothing in the review store: a chapter marked read
+ * (a `ql-*` bookmark, on its own channel) and a circuit check answered wrong.
+ */
+describe("useWorkspace: a section started without a grade", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  const foundations = (model: ReturnType<typeof useWorkspace>) =>
+    model!.sections.find((s) => s.slug === "01-foundations")!;
+
+  it("a chapter marked read reaches the map at once", () => {
+    const { result } = renderHook(() => useWorkspace());
+    expect(foundations(result.current).chaptersRead).toBe(0);
+    act(() => {
+      noteChapterTotal("01-foundations", 12);
+      setChapterRead("01-foundations", 0, true);
+    });
+    expect(foundations(result.current).chaptersRead).toBe(1);
+  });
+
+  it("a circuit check answered wrong reaches the map at once", () => {
+    const circuit = sectionCheckIds("01-foundations").find((id) => id.startsWith("challenge:"))!;
+    const { result } = renderHook(() => useWorkspace());
+    expect(foundations(result.current).checks.tried).toBe(0);
+    act(() => markAttempted(circuit));
+    expect(foundations(result.current).checks.tried).toBe(1);
   });
 });

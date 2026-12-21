@@ -21,6 +21,9 @@ import {
 import { isDue, type CardState } from "./review-schedule";
 import { activeDays } from "./activity-log";
 import { isSectionComplete } from "./progress-store";
+import { checkCounts, type CheckCounts } from "./check-progress";
+import { sectionCheckIds } from "./check-map";
+import { parseProgress, progressSnapshot } from "./chapter-store";
 import {
   getManifestSections,
   humanizeNotebook,
@@ -77,6 +80,10 @@ export interface WorkspaceSection {
   notebookCount: number;
   runnableCount: number;
   done: boolean;
+  /** Chapters of the lesson marked read in this browser (0 for a lesson never opened). */
+  chaptersRead: number;
+  /** The section's checks, tried and retained (lib/check-progress). */
+  checks: CheckCounts;
   runnable: WorkspaceNotebook[];
 }
 
@@ -274,6 +281,8 @@ export function readWorkspace(
       notebookCount: s.notebookCount,
       runnableCount: runnable.length,
       done: isSectionComplete(s.slug),
+      chaptersRead: parseProgress(progressSnapshot(s.slug))?.read ?? 0,
+      checks: checkCounts(sectionCheckIds(s.slug)),
       runnable,
     };
   });

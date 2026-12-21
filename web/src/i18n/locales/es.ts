@@ -79,6 +79,27 @@ export const es: TranslationDict = {
     compareClose: "La diferencia es menor que las cifras mostradas.",
     compareCloser: "En {{basis}}: el tuyo {{learner}}, el objetivo {{target}}.",
   },
+  keep: {
+    yourAnswerRight: "Tu respuesta: {{answer}}. Correcta.",
+    yourAnswerWrong: "Tu respuesta: {{answer}}. No del todo.",
+    tryAgain: "Intentar de nuevo",
+    dueBlank:
+      "Ya respondiste esto. Toca repasarlo, así que empieza en blanco. Si miras antes tu última respuesta, esta tarjeta vuelve mañana.",
+    showAnswer: "Mostrar mi última respuesta",
+    restoredSource: "Tu última versión, guardada en este navegador.",
+    solvedDue:
+      "Ya resolviste esto. Toca repasarlo, así que el editor empieza con el código inicial. Si miras antes tu última versión, esta tarjeta vuelve mañana.",
+    showVersion: "Mostrar mi última versión",
+    resetStarter: "Volver al código inicial",
+    resetDone: "El editor volvió al código inicial.",
+  },
+  attempt: {
+    label: "Tu respuesta (opcional)",
+    labelQuestion: ", pregunta {{n}}",
+    note: "Lo que escribes en Tu respuesta se queda en esta página. No se guarda ni se envía.",
+    yours: "Tu respuesta",
+    rateNote: "Califica solo lo que intentaste antes.",
+  },
   python: {
     outputHeading: "Salida",
     errorHeading: "Error",
@@ -105,6 +126,14 @@ export const es: TranslationDict = {
       one: "{{count}} tarjeta seguida",
       other: "{{count}} tarjetas seguidas",
     },
+    pageStatus: "{{due}} pendientes · se muestran {{shown}} (unos {{minutes}} min)",
+    pageDone: "{{due}} pendientes · esta página está terminada",
+    aboutMinutes: "unos {{minutes}} min",
+    nextPage: {
+      one: "Siguiente {{count}}",
+      other: "Siguientes {{count}}",
+    },
+    nextPageNote: "Las tarjetas que dejes sin responder vuelven después del resto.",
     sessionCompleteTitle: "Sesión completa — todas las tarjetas pendientes repasadas.",
     sessionCompleteSub:
       "Las nuevas reseñas aparecerán aquí a medida que sus horarios venzan.",
@@ -401,6 +430,10 @@ export const es: TranslationDict = {
   },
   sidebar: {
     chaptersRead: "{{read}} de {{total}} capítulos leídos",
+    checks: "comprobaciones {{tried}}/{{total}} · retenidas {{retained}}",
+    checksSr: "{{tried}} de {{total}} comprobaciones intentadas, {{retained}} retenidas",
+    checksHelp:
+      "Intentada: la respondiste y se calificó. Retenida: su intervalo de repaso llegó a tres semanas.",
     learningPath: "Ruta de aprendizaje",
     toggleNav: "Alternar navegación",
     ofComplete: "{{completed}} de {{total}} completadas",
@@ -419,6 +452,12 @@ export const es: TranslationDict = {
     equationRegion: "Ecuación, se desplaza de lado",
     continueChapter: "Marcar como leído y continuar",
     finishChapter: "Marcar como leído",
+    checksTried: {
+      one: "{{tried}} de {{count}} comprobación intentada",
+      other: "{{tried}} de {{count}} comprobaciones intentadas",
+    },
+    checkTried: "Comprobación {{n}}, intentada",
+    checkUntried: "Comprobación {{n}}, sin intentar. Ir a ella",
     expandAll: "Abrir todos",
     collapseAll: "Cerrar todos",
     resume: "Continuar: {{n}} {{title}}",

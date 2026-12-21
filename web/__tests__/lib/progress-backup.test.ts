@@ -42,6 +42,10 @@ describe("buildBackup", () => {
     localStorage.setItem("ql-pos:01-foundations", '{"open":[2],"chapter":2,"block":3,"offset":10}');
     localStorage.setItem("ql-peeked:anon", '{"bell":20000}');
     localStorage.setItem("ql-peeked:someone-else", '{"x":1}');
+    // Kept answers and editor text stay in this browser (kept-work).
+    localStorage.setItem("ql-keep:anon:challenge:bell", '{"v":1,"t":1,"h":"0","code":"H 0","solved":false}');
+    localStorage.setItem("ql-tried:anon", '["challenge:bell"]');
+    localStorage.setItem("ql-tried:someone-else", '["challenge:x"]');
     localStorage.setItem("qc:o:someone-else:card:bell", card(today));
     localStorage.setItem("qc-sync:meta", '{"sub":"x"}');
     localStorage.setItem("theme", "dark");
@@ -50,7 +54,14 @@ describe("buildBackup", () => {
     expect(backup.format).toBe(BACKUP_FORMAT);
     expect(backup.exportedAt).toBe("2026-12-20T00:00:00.000Z");
     expect(Object.keys(backup.progress).sort()).toEqual(["qc:card:bell", "qc:locale", "qc:section:01-foundations"]);
-    expect(Object.keys(backup.browser).sort()).toEqual(["ql-peeked", "ql-pos:01-foundations", "ql-read:01-foundations"]);
+    expect(Object.keys(backup.browser).sort()).toEqual([
+      "ql-peeked",
+      "ql-pos:01-foundations",
+      "ql-read:01-foundations",
+      "ql-tried",
+    ]);
+    // This learner's graded misses only, filed unnamed.
+    expect(backup.browser["ql-tried"]).toBe('["challenge:bell"]');
     expect(backupFileName(Date.UTC(2026, 11, 20))).toBe("quantum-learner-progress-2026-12-20.json");
     expect(backupIsEmpty(backup)).toBe(false);
   });
@@ -77,6 +88,7 @@ describe("restoreBackup", () => {
     localStorage.setItem("ql-last", "01-foundations");
     localStorage.setItem("ql-pos:01-foundations", '{"open":[2],"chapter":2,"block":3,"offset":10}');
     localStorage.setItem("ql-peeked:anon", '{"bell":20000}');
+    localStorage.setItem("ql-tried:anon", '["challenge:bell"]');
     const before = stored();
     const text = JSON.stringify(buildBackup());
 
@@ -124,6 +136,15 @@ describe("restoreBackup", () => {
     expect(localStorage.getItem("ql-pos:01-foundations")).toBe('{"open":[3],"chapter":3,"block":0,"offset":0}');
     expect(localStorage.getItem("ql-pos:02-braket-basics")).toBe('{"open":[4],"chapter":4,"block":2,"offset":9}');
     expect(localStorage.getItem("ql-last")).toBe("01-foundations");
+  });
+
+  it("joins the checks answered wrong in either copy, under this learner's own key", () => {
+    localStorage.setItem("ql-tried:anon", '["challenge:a"]');
+    expect(restore(file({}, { "ql-tried": '["challenge:a","debug:b"]' }))).toBe(1);
+    expect(localStorage.getItem("ql-tried:anon")).toBe('["challenge:a","debug:b"]');
+    // Nothing new in the file: nothing written.
+    expect(restore(file({}, { "ql-tried": '["debug:b"]' }))).toBe(0);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("qc:"))).toEqual([]);
   });
 
   it("never switches the language this browser was set to", () => {
@@ -207,6 +228,8 @@ describe("parseBackup, against a malformed or hostile file", () => {
       "ql-last": "javascript:alert(1)",
       "ql-peeked": '{"bell":"<b>"}',
       "ql-peeked:victim-sub": '{"bell":1}',
+      "ql-tried": '{"challenge:bell":1}',
+      "ql-tried:victim-sub": '["challenge:bell"]',
       "ql-unknown": "1",
     };
     const text = `{"format":"${BACKUP_FORMAT}","version":1,"progress":${JSON.stringify(hostile).replace(
