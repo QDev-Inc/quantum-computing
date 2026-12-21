@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useLocale } from "@/i18n";
 import { isSyncConfigured } from "@/lib/live-features";
 import {
@@ -34,6 +34,9 @@ export function ProgressBackup() {
   const { t } = useLocale();
   const input = useRef<HTMLInputElement>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [pasted, setPasted] = useState("");
+  const fieldId = useId();
 
   const download = () => {
     const file = buildBackup();
@@ -53,10 +56,28 @@ export function ProgressBackup() {
     setOutcome({ tone: "done", label: t("runbookUi.backupSavedLabel"), detail: name });
   };
 
+  // The same JSON as the file, for a reader who cannot reach a download or a
+  // file picker: a screen-reader user on some platforms, or an agent driving
+  // the page. It goes to the clipboard where the browser allows that, and
+  // into a read-only field either way.
+  const copy = () => {
+    const file = buildBackup();
+    if (backupIsEmpty(file)) {
+      setCopied(null);
+      setOutcome({ tone: "refused", label: t("runbookUi.backupNothingLabel"), detail: t("runbookUi.backupNothingToSave") });
+      return;
+    }
+    const text = JSON.stringify(file, null, 2);
+    setCopied(text);
+    void navigator.clipboard?.writeText(text).catch(() => {});
+    setOutcome({ tone: "done", label: t("runbookUi.backupCopiedLabel"), detail: t("runbookUi.backupCopiedDetail") });
+  };
+
+  const refused = (detail: string) =>
+    setOutcome({ tone: "refused", label: t("runbookUi.backupRefusedLabel"), detail });
+
   const restore = async (file: File | undefined) => {
     if (!file) return;
-    const refused = (detail: string) =>
-      setOutcome({ tone: "refused", label: t("runbookUi.backupRefusedLabel"), detail });
     if (file.size > MAX_BACKUP_BYTES) return refused(t("runbookUi.backupTooLarge"));
     let text: string;
     try {
@@ -64,6 +85,11 @@ export function ProgressBackup() {
     } catch {
       return refused(t("runbookUi.backupUnreadable"));
     }
+    restoreText(text);
+  };
+
+  // A file and a paste go through the same parse and merge, unchanged.
+  const restoreText = (text: string) => {
     const parsed = parseBackup(text);
     if (!parsed.ok) {
       return refused(t(parsed.reason === "too-large" ? "runbookUi.backupTooLarge" : "runbookUi.backupInvalid"));
@@ -119,6 +145,51 @@ export function ProgressBackup() {
         />
       </div>
       <p className="mt-3 max-w-2xl text-xs leading-relaxed text-caption">{t("runbookUi.backupRestoreNote")}</p>
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div>
+          <button type="button" className={button} onClick={copy}>
+            {t("runbookUi.backupCopy")}
+          </button>
+          {copied !== null && (
+            <>
+              <label htmlFor={`${fieldId}-copy`} className="mt-3 block text-xs text-caption">
+                {t("runbookUi.backupCopyField")}
+              </label>
+              <textarea
+                id={`${fieldId}-copy`}
+                readOnly
+                value={copied}
+                rows={6}
+                spellCheck={false}
+                data-backup-text
+                className="mt-1 w-full resize-y rounded-control border border-(--bd) bg-(--field) px-3 py-2 font-mono text-xs text-(--ink) focus-ring"
+              />
+            </>
+          )}
+        </div>
+        <div>
+          <label htmlFor={`${fieldId}-paste`} className="block text-xs text-caption">
+            {t("runbookUi.backupPasteField")}
+          </label>
+          <textarea
+            id={`${fieldId}-paste`}
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+            rows={6}
+            spellCheck={false}
+            autoComplete="off"
+            className="mt-1 w-full resize-y rounded-control border border-(--bd) bg-(--field) px-3 py-2 font-mono text-xs text-(--ink) focus-ring"
+          />
+          <button
+            type="button"
+            className={`${button} mt-2`}
+            disabled={pasted.trim() === ""}
+            onClick={() => restoreText(pasted)}
+          >
+            {t("runbookUi.backupPasteRestore")}
+          </button>
+        </div>
+      </div>
       <div role="status" aria-live="polite">
         {outcome && (
           <p

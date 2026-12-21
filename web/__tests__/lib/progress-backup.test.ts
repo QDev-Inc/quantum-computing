@@ -340,3 +340,39 @@ describe("parseBackup, against a malformed or hostile file", () => {
     expect(document.querySelector("script, img")).toBeNull();
   });
 });
+
+describe("the backup's summary", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetLocalDeletions();
+  });
+
+  it("validates against the published schema", () => {
+    const Ajv2020 = require("ajv/dist/2020").default;
+    const schema = require("../../public/schemas/progress-backup.v1.schema.json");
+    const ajv = new Ajv2020({ strict: true, allErrors: true });
+    ajv.addFormat("uri", true);
+    ajv.addFormat("date-time", true);
+    const validate = ajv.compile(schema);
+    localStorage.setItem("qc:section:01-foundations", "1");
+    localStorage.setItem("ql-read:01-foundations", "0,1");
+    const backup = buildBackup();
+    expect(validate(JSON.parse(JSON.stringify(backup)))).toBe(true);
+    const s = backup.summary!["01-foundations"];
+    expect(s.chaptersRead).toBe(2);
+    expect(s.checksTotal).toBeGreaterThan(0);
+    expect(s.checksTried).toBe(0);
+    expect(s.next?.url).toMatch(/\/learn\/01-foundations$/);
+  });
+
+  it("is ignored on restore: a file with it restores the same as one without", () => {
+    const progress = { "qc:section:01-foundations": "1" };
+    const browser = { "ql-read:01-foundations": "0,2" };
+    restore(file(progress, browser));
+    const without = stored();
+    localStorage.clear();
+    resetLocalDeletions();
+    restore(file(progress, browser, { summary: { "01-foundations": { checksTried: 99 } } }));
+    expect(stored()).toEqual(without);
+  });
+});

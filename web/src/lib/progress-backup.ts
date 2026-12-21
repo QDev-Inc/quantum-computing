@@ -33,10 +33,15 @@
  * another device. Both need the learner to choose a file made to do that.
  */
 
-import { notifyReadChange, parseRead } from "./chapter-store";
+import { notifyReadChange, parseRead, readSnapshot } from "./chapter-store";
+import { checkMarks } from "./check-progress";
+import { sectionCheckIds } from "./check-map";
+import { getCardState } from "./review-store";
+import { getSections } from "./sections";
+import { SITE_URL } from "./site";
 import { parsePosition } from "./lesson-position";
 import { applySnapshot, exportSnapshot, mergeSnapshots, type ProgressSnapshot } from "./progress-merge";
-import { MAX_DIFFICULTY, MAX_INTERVAL, epochDay, parseCardState } from "./review-schedule";
+import { MAX_DIFFICULTY, MAX_INTERVAL, epochDay, isDue, parseCardState } from "./review-schedule";
 import { peekedStorageKey } from "./review-peek";
 import { attemptedStorageKey, parseAttempted } from "./check-attempts";
 import { parseBlochTarget } from "./bloch-target-schema";
@@ -64,6 +69,21 @@ export interface BackupFile {
   exportedAt: string;
   progress: ProgressSnapshot;
   browser: Record<string, string>;
+  /**
+   * A read-only digest per lesson, for a person or an assistant reading the
+   * file: how far along it is and which check comes next. Restoring never
+   * reads it (parseBackup takes only `progress` and `browser`).
+   */
+  summary?: Record<string, BackupSectionSummary>;
+}
+
+export interface BackupSectionSummary {
+  checksTried: number;
+  checksTotal: number;
+  chaptersRead: number;
+  cardsDueToday: number;
+  /** The first check not yet tried, in reading order; null when every one has been. */
+  next: { checkId: string; url: string } | null;
 }
 
 // --- What a key may be, and what its value must look like -------------------
@@ -274,7 +294,30 @@ export function buildBackup(nowMs: number = Date.now()): BackupFile {
     exportedAt: new Date(nowMs).toISOString(),
     progress: exportSnapshot(),
     browser,
+    summary: backupSummary(nowMs),
   };
+}
+
+/** The digest `summary` carries, read from this browser's storage. */
+export function backupSummary(nowMs: number = Date.now()): Record<string, BackupSectionSummary> {
+  const today = epochDay(nowMs);
+  const out: Record<string, BackupSectionSummary> = {};
+  for (const section of getSections()) {
+    const ids = sectionCheckIds(section.slug);
+    const marks = checkMarks(ids);
+    const firstUntried = marks.indexOf("-");
+    out[section.slug] = {
+      checksTried: [...marks].filter((m) => m !== "-").length,
+      checksTotal: ids.length,
+      chaptersRead: parseRead(readSnapshot(section.slug)).size,
+      cardsDueToday: ids.filter((id) => {
+        const state = getCardState(id);
+        return state !== null && isDue(state, today);
+      }).length,
+      next: firstUntried < 0 ? null : { checkId: ids[firstUntried], url: `${SITE_URL}/learn/${section.slug}` },
+    };
+  }
+  return out;
 }
 
 export function backupFileName(nowMs: number = Date.now()): string {

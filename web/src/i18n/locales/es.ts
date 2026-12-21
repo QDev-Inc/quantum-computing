@@ -763,6 +763,12 @@ export const es: TranslationDict = {
     backupEmptyFile: "Ese archivo no contenía ningún progreso. No se cambió nada.",
     backupTooLarge: "Ese archivo es demasiado grande para ser una copia de seguridad del progreso. No se cambió nada.",
     backupUnreadable: "No se pudo leer ese archivo. No se cambió nada.",
+    backupCopy: "Copiar la copia como texto",
+    backupCopiedLabel: "Copiado",
+    backupCopiedDetail: "El mismo texto está en el campo de abajo, para seleccionarlo y copiarlo a mano.",
+    backupCopyField: "Texto de la copia",
+    backupPasteField: "Pegar una copia",
+    backupPasteRestore: "Restaurar desde el texto",
   },
   credentialsUi: {
     title: "Credenciales",
