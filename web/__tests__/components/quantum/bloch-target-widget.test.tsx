@@ -83,6 +83,14 @@ describe("BlochTargetWidget", () => {
     expect(card.difficulty).toBeCloseTo(5.3, 10); // "hard" nudges difficulty up
   });
 
+  it("a miss marks the check as tried and writes no schedule record", () => {
+    render(<BlochTargetWidget source={plusTarget} />);
+    expect(localStorage.getItem("ql-tried:anon")).toBeNull();
+    check(); // miss at |0>
+    expect(localStorage.getItem("ql-tried:anon")).toBe('["bloch:t-bloch-plus"]');
+    expect(getCardState(cardIdFor("bloch", "t-bloch-plus"))).toBeNull();
+  });
+
   // The uniform solved-once-ever flag: qc:bloch:<id> uses the same set-once
   // "1" shape as qc:challenge:/qc:debug:, so solved-counting surfaces and the
   // sync snapshot see one shape across every Rep kind.

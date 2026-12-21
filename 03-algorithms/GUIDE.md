@@ -7,10 +7,6 @@ arrange amplitudes so the wrong answers cancel and the right ones add up, then m
 left. This module walks that idea from its simplest demonstration to its most practical, running
 each algorithm live in your browser.
 
-```qcard
-{"id":"algo-interference-core","prompt":"According to this module, what single mechanism explains every case where a quantum algorithm beats a classical one?","answer":"Interference: a quantum algorithm arranges amplitudes so the wrong answers cancel and the right ones add up, then measures what's left."}
-```
-
 > **You'll come away able to** explain the quantum speedup of oracle algorithms (Deutsch–Jozsa,
 > Grover), build and read the Quantum Fourier Transform, understand phase estimation, and run
 > QAOA for optimization. **You'll want first:** `01-foundations` (gates, entanglement,
@@ -20,6 +16,10 @@ each algorithm live in your browser.
 ---
 
 ## The shared trick: oracles and phase kickback
+
+```qcard
+{"id":"algo-interference-core","prompt":"According to this module, what single mechanism explains every case where a quantum algorithm beats a classical one?","answer":"Interference: a quantum algorithm arranges amplitudes so the wrong answers cancel and the right ones add up, then measures what's left."}
+```
 
 Most quantum algorithms query a black box — an **oracle** — that encodes the problem as a
 reversible gate $U_f$. The trick that makes them fast: prepare a superposition over *all* inputs

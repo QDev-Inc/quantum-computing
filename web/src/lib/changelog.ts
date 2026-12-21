@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-checks-and-review-pages",
+    shipped: "2026-12-20",
+    kind: "new",
+    title: "See which checks you have tried, and review a backlog a page at a time",
+    body: "The foot of each chapter now shows its checks as squares: filled for each one you have answered, hollow for the rest, and a hollow square takes you to its check. The sidebar and the workspace count them per section, for example checks 9/20 and retained 3. Tried means your answer was graded. Retained means the check's review interval has reached three weeks. A section is still marked complete when its chapters are read. On the Review page, due cards now come in order of how overdue each is for its interval, mixed across lessons, 15 at a time with an approximate time and a Next button.",
+    href: "/review",
+  },
+  {
     id: "2026-12-20-exercise-results-on-the-lesson",
     shipped: "2026-12-20",
     kind: "new",

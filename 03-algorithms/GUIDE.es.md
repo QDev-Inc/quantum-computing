@@ -7,10 +7,6 @@ arreglas las amplitudes para que las respuestas incorrectas se cancelen y las co
 queda. Este módulo recorre esa idea desde su demostración más simple hasta la más práctica, ejecutando
 cada algoritmo en vivo en tu navegador.
 
-```qcard
-{"id":"algo-interference-core","prompt":"Según este módulo, ¿qué único mecanismo explica cada caso en el que un algoritmo cuántico supera a uno clásico?","answer":"Interferencia: un algoritmo cuántico arregla las amplitudes para que las respuestas incorrectas se cancelen y las correctas se sumen, y luego mide lo que queda."}
-```
-
 > **Al terminar podrás** explicar la aceleración cuántica de los algoritmos con oráculo (Deutsch–Jozsa,
 > Grover), construir y leer la transformada cuántica de Fourier, entender la estimación de fase y ejecutar
 > QAOA para optimización. **Primero necesitas:** `01-foundations` (puertas, entrelazamiento,
@@ -20,6 +16,10 @@ cada algoritmo en vivo en tu navegador.
 ---
 
 ## El truco compartido: oráculos y retroceso de fase
+
+```qcard
+{"id":"algo-interference-core","prompt":"Según este módulo, ¿qué único mecanismo explica cada caso en el que un algoritmo cuántico supera a uno clásico?","answer":"Interferencia: un algoritmo cuántico arregla las amplitudes para que las respuestas incorrectas se cancelen y las correctas se sumen, y luego mide lo que queda."}
+```
 
 La mayoría de los algoritmos cuánticos consultan una caja negra — un **oráculo** — que codifica el problema como una
 puerta reversible $U_f$. El truco que los hace rápidos: prepara una superposición sobre *todas* las entradas

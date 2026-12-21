@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-checks-and-review-pages": {
+    title: "Mira qué comprobaciones has intentado, y repasa lo pendiente por páginas",
+    body: "Al pie de cada capítulo, sus comprobaciones aparecen ahora como cuadrados: rellenos por cada una que has respondido, huecos para el resto, y un cuadrado hueco te lleva a su comprobación. La barra lateral y el espacio de trabajo las cuentan por sección, por ejemplo comprobaciones 9/20 y retenidas 3. Intentada significa que tu respuesta se calificó. Retenida significa que el intervalo de repaso de la comprobación llegó a tres semanas. Una sección sigue marcándose como completada cuando lees sus capítulos. En Repasar, las tarjetas pendientes llegan ahora ordenadas por lo atrasada que va cada una respecto a su intervalo, mezcladas entre lecciones, de 15 en 15, con un tiempo aproximado y un botón Siguientes.",
+  },
   "2026-12-20-exercise-results-on-the-lesson": {
     title: "Los resultados de los ejercicios se ven en las tarjetas de cuadernos de la lección",
     body: "Al final de una lección, la tarjeta de cada cuaderno que se ejecuta en el navegador muestra ahora los ejercicios del cuaderno como cuadrados, rellenos por cada comprobación superada en el laboratorio en este navegador. La lección lee la copia que guarda el laboratorio, así que un resultado aparece cuando el laboratorio guarda: cada dos minutos, o al instante con el botón de guardar del laboratorio o Ctrl+S. Si tu copia guardada se hizo a partir de una versión anterior de un cuaderno, la tarjeta lo dice y te explica cómo obtener la actual.",

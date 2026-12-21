@@ -6,6 +6,7 @@ import { gradeTs, type GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
 import { markPeeked, wasPeeked } from "@/lib/review-peek";
+import { markAttempted } from "@/lib/check-attempts";
 import { challengeCardId, ratingForSolve, challengeReviewAnswer } from "@/lib/challenge-review";
 import { nextIntervalDays } from "@/lib/review-schedule";
 import { recordBest, getBest } from "@/lib/skill-measure";
@@ -140,6 +141,9 @@ export function Challenge({
       // wrong answer.
       wrongAttempts.current += 1;
       setMisses((m) => m + 1);
+      // An answer was graded: the check counts as tried, wherever it stands
+      // with the schedule (which a miss here does not touch).
+      if (persist) markAttempted(cardId);
     } else if (r.status === "solved") {
       if (persist) {
         // Read before grading: grading moves the due window the mark belongs to.

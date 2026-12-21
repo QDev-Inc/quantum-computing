@@ -105,6 +105,14 @@ export const en: TranslationDict = {
       one: "{{count}} card tracked",
       other: "{{count}} cards tracked",
     },
+    pageStatus: "{{due}} due · showing {{shown}} (about {{minutes}} min)",
+    pageDone: "{{due}} due · this page is done",
+    aboutMinutes: "about {{minutes}} min",
+    nextPage: {
+      one: "Next {{count}}",
+      other: "Next {{count}}",
+    },
+    nextPageNote: "Cards you leave unanswered come back after the rest.",
     sessionCompleteTitle: "Session complete — every due card reviewed.",
     sessionCompleteSub: "New reviews will appear here as their schedules come due.",
     sessionRevisitTitle: {
@@ -395,6 +403,10 @@ export const en: TranslationDict = {
   },
   sidebar: {
     chaptersRead: "{{read}} of {{total}} chapters read",
+    checks: "checks {{tried}}/{{total}} · retained {{retained}}",
+    checksSr: "{{tried}} of {{total}} checks tried, {{retained}} retained",
+    checksHelp:
+      "Tried: you answered it and it was graded. Retained: its review interval has reached three weeks.",
     learningPath: "Learning Path",
     toggleNav: "Toggle navigation",
     ofComplete: "{{completed}} of {{total}} complete",
@@ -413,6 +425,12 @@ export const en: TranslationDict = {
     equationRegion: "Equation, scrolls sideways",
     continueChapter: "Mark read and continue",
     finishChapter: "Mark read",
+    checksTried: {
+      one: "{{tried}} of {{count}} check tried",
+      other: "{{tried}} of {{count}} checks tried",
+    },
+    checkTried: "Check {{n}}, tried",
+    checkUntried: "Check {{n}}, not tried yet. Go to it",
     expandAll: "Open all",
     collapseAll: "Close all",
     resume: "Resume: {{n}} {{title}}",
