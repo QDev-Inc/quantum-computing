@@ -1,5 +1,6 @@
 import type { Element, ElementContent, Root, RootContent } from "hast";
 import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
+import { fenceChecks, type ChapterCheck } from "./lesson-checks";
 
 /**
  * Splits a rendered lesson into chapters.
@@ -40,6 +41,41 @@ function isWidget(node: ElementContent | RootContent): boolean {
     Array.isArray(cls) &&
     cls.some((c) => WIDGET_LANGS.has(String(c).replace(/^language-/, "")))
   );
+}
+
+/** A node's text exactly as written, with nothing put between its parts. */
+function rawText(node: ElementContent | RootContent): string {
+  if (node.type === "text") return node.value;
+  return node.type === "element" ? node.children.map(rawText).join("") : "";
+}
+
+/** The bare fence token of a `<pre><code class="language-…">` block, or null. */
+function fenceLang(node: ElementContent | RootContent): string | null {
+  if (node.type !== "element" || node.tagName !== "pre") return null;
+  const code = node.children[0];
+  if (!code || code.type !== "element") return null;
+  const cls = code.properties?.className;
+  const token = Array.isArray(cls) ? cls.map(String).find((c) => c.startsWith("language-")) : undefined;
+  return token ? token.replace(/^language-/, "") : null;
+}
+
+/**
+ * The checks (review cards) in a chapter's body, in reading order. Looked for
+ * at any depth: a fence inside a list or a folded passage is still a check.
+ */
+export function chapterChecks(body: Array<ElementContent | RootContent>): ChapterCheck[] {
+  const out: ChapterCheck[] = [];
+  const visit = (node: ElementContent | RootContent) => {
+    if (node.type !== "element") return;
+    const lang = fenceLang(node);
+    if (lang !== null) {
+      out.push(...fenceChecks(lang, rawText(node.children[0])));
+      return;
+    }
+    node.children.forEach(visit);
+  };
+  body.forEach(visit);
+  return out;
 }
 
 export interface ChapterMeta {
@@ -95,6 +131,9 @@ export function rehypeChapters() {
           dataLevel: heading.tagName === "h3" ? 3 : 2,
           dataMinutes: meta.minutes,
           dataWidgets: meta.widgets,
+          // The chapter's checks as [card id, anchor card id] pairs: what its
+          // foot lists as squares (see parseChapterChecks).
+          dataChecks: JSON.stringify(chapterChecks(body).map((c) => [c.id, c.anchor])),
         },
         // The heading stays the first child, position and all, so the
         // renderer can stamp the same id the table of contents links to.

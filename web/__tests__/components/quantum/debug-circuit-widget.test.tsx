@@ -134,6 +134,16 @@ describe("DebugCircuitWidget", () => {
     expect(screen.queryByText(/haven't changed the bug/i)).not.toBeInTheDocument();
   });
 
+  it("a genuine miss marks the check as tried; reproducing the symptom does not", () => {
+    render(<DebugCircuitWidget source={bell} />);
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i })); // the untouched seed
+    expect(localStorage.getItem("ql-tried:anon")).toBeNull();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 1" } });
+    fireEvent.click(screen.getByRole("button", { name: /^check$/i }));
+    expect(localStorage.getItem("ql-tried:anon")).toBe('["debug:t-debug-bell"]');
+    expect(localStorage.getItem("qc:card:debug:t-debug-bell")).toBeNull();
+  });
+
   it("a genuine miss never writes the solved flag", () => {
     render(<DebugCircuitWidget source={bell} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "H 0\nX 1" } });

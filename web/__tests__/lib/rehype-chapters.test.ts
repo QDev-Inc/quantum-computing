@@ -1,5 +1,6 @@
 import type { Element, ElementContent, Root } from "hast";
-import { chapterMeta, rehypeChapters } from "@/lib/rehype-chapters";
+import { chapterChecks, chapterMeta, rehypeChapters } from "@/lib/rehype-chapters";
+import { parseChapterChecks } from "@/lib/lesson-checks";
 
 const el = (tagName: string, children: ElementContent[] = [], properties = {}): Element => ({
   type: "element",
@@ -70,5 +71,52 @@ describe("chapterMeta", () => {
   it("counts an equation once, not once per KaTeX rendering", () => {
     const katex = el("span", [el("span", [text(Array.from({ length: 400 }, () => "x").join(" "))])], { className: ["katex"] });
     expect(chapterMeta([el("p", [katex])]).minutes).toBe(1);
+  });
+});
+
+describe("a chapter's checks", () => {
+  const fence = (lang: string, source: string) =>
+    el("pre", [el("code", [text(source)], { className: [`language-${lang}`] })]);
+
+  it("stamps each chapter with the review cards its fences make, in reading order", () => {
+    const out = run([
+      el("h2"),
+      fence("qpredict", '{"id":"p1"}'),
+      p(10),
+      fence("quiz", '{"questions":[{"id":"q1"},{"id":"q2"}]}'),
+      el("h2"),
+      fence("qsim", "H 0"),
+      el("h2"),
+      fence("qcard", '{"id":"c1","prompt":"p","answer":"a"}'),
+    ]);
+    expect(out.map((chapter) => parseChapterChecks(chapter.properties.dataChecks))).toEqual([
+      [
+        { id: "predict:p1", anchor: "predict:p1" },
+        // A quiz's questions are separate cards in one widget.
+        { id: "quiz:q1", anchor: "quiz:q1" },
+        { id: "quiz:q2", anchor: "quiz:q1" },
+      ],
+      [],
+      [{ id: "c1", anchor: "c1" }],
+    ]);
+  });
+
+  it("finds a check inside a list or a folded passage, and keeps its source whole", () => {
+    const split = el("pre", [el("code", [text('{"id":'), text('"two words"}')], { className: ["language-qcard"] })]);
+    expect(chapterChecks([el("details", [el("ul", [el("li", [split])])])]).map((c) => c.id)).toEqual(["two words"]);
+  });
+
+  it("gives each part of a split section its own checks", () => {
+    const part = (id: string) => [el("h3"), p(600), widget(), widget(), fence("qcard", `{"id":"${id}"}`)];
+    const out = run([el("h2"), ...part("a"), ...part("b")]).filter((n) => n.tagName === "lesson-chapter");
+    expect(out.map((chapter) => parseChapterChecks(chapter.properties.dataChecks).map((c) => c.id))).toEqual([["a"], ["b"]]);
+  });
+});
+
+describe("parseChapterChecks", () => {
+  it("reads nothing from anything that is not the stamped list", () => {
+    for (const raw of [undefined, "", "nope", "{}", '[["only-one"]]', "[[1,2]]", 7]) {
+      expect(parseChapterChecks(raw)).toEqual([]);
+    }
   });
 });

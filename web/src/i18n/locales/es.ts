@@ -126,6 +126,14 @@ export const es: TranslationDict = {
       one: "{{count}} tarjeta seguida",
       other: "{{count}} tarjetas seguidas",
     },
+    pageStatus: "{{due}} pendientes · se muestran {{shown}} (unos {{minutes}} min)",
+    pageDone: "{{due}} pendientes · esta página está terminada",
+    aboutMinutes: "unos {{minutes}} min",
+    nextPage: {
+      one: "Siguiente {{count}}",
+      other: "Siguientes {{count}}",
+    },
+    nextPageNote: "Las tarjetas que dejes sin responder vuelven después del resto.",
     sessionCompleteTitle: "Sesión completa — todas las tarjetas pendientes repasadas.",
     sessionCompleteSub:
       "Las nuevas reseñas aparecerán aquí a medida que sus horarios venzan.",
@@ -414,6 +422,10 @@ export const es: TranslationDict = {
   },
   sidebar: {
     chaptersRead: "{{read}} de {{total}} capítulos leídos",
+    checks: "comprobaciones {{tried}}/{{total}} · retenidas {{retained}}",
+    checksSr: "{{tried}} de {{total}} comprobaciones intentadas, {{retained}} retenidas",
+    checksHelp:
+      "Intentada: la respondiste y se calificó. Retenida: su intervalo de repaso llegó a tres semanas.",
     learningPath: "Ruta de aprendizaje",
     toggleNav: "Alternar navegación",
     ofComplete: "{{completed}} de {{total}} completadas",
@@ -432,6 +444,12 @@ export const es: TranslationDict = {
     equationRegion: "Ecuación, se desplaza de lado",
     continueChapter: "Marcar como leído y continuar",
     finishChapter: "Marcar como leído",
+    checksTried: {
+      one: "{{tried}} de {{count}} comprobación intentada",
+      other: "{{tried}} de {{count}} comprobaciones intentadas",
+    },
+    checkTried: "Comprobación {{n}}, intentada",
+    checkUntried: "Comprobación {{n}}, sin intentar. Ir a ella",
     expandAll: "Abrir todos",
     collapseAll: "Cerrar todos",
     resume: "Continuar: {{n}} {{title}}",

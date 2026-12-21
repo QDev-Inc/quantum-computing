@@ -7,6 +7,8 @@ import { getSections, type Section } from "@/lib/sections";
 import { useSectionComplete, useCompletedCount } from "@/hooks/use-progress";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useChapterProgress } from "@/hooks/use-chapter-progress";
+import { useAnyChecksShown, useSectionChecks } from "@/hooks/use-check-progress";
+import { showsChecks } from "@/lib/check-progress";
 import { DRAWER_INERT_REGION_IDS } from "@/lib/layout-regions";
 import { useLocale, sectionTitle } from "@/i18n";
 
@@ -39,6 +41,10 @@ function SidebarItem({
   const title = sectionTitle(t, section.slug, section.title);
   const chapters = useChapterProgress(section.slug);
   const partway = !complete && chapters !== null && chapters.read > 0;
+  // Reading marks a section complete. What was answered is a separate count,
+  // shown once the section has been started in either way.
+  const checks = useSectionChecks(section.slug);
+  const showChecks = checks !== null && showsChecks(checks, complete || partway);
 
   return (
     <TransitionLink
@@ -65,7 +71,17 @@ function SidebarItem({
       {/* The whole title, wrapped, not one line cut short: "Prerequisites:
           From Zero to…" and "Production Hybrid Quantum-Cl…" lost the words
           that tell two rows apart. The longest title here runs to three lines. */}
-      <span className="min-w-0 flex-1 leading-snug">{title}</span>
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className="block">{title}</span>
+        {showChecks && (
+          <span data-section-checks className="mt-1 block">
+            <span aria-hidden="true" className="mono-label tabular-nums">
+              {t("sidebar.checks", checks)}
+            </span>
+            <span className="sr-only">{t("sidebar.checksSr", checks)}</span>
+          </span>
+        )}
+      </span>
       {complete && <span className="sr-only">{t("sidebar.completed")}</span>}
       {partway && (
         <span
@@ -96,6 +112,9 @@ export function Sidebar() {
   const total = sections.length;
   const completed = useCompletedCount(sections.map((s) => s.slug));
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+  // The two words in a row's count are explained once, in plain sight, as
+  // soon as a row shows one: a tooltip is out of reach on a phone.
+  const checksLegend = useAnyChecksShown(sections.map((s) => s.slug));
 
   const close = () => {
     setOpen(false);
@@ -242,6 +261,11 @@ export function Sidebar() {
             />
           ))}
         </nav>
+        {checksLegend && (
+          <p data-checks-help className="mt-5 border-t border-(--border-hairline) pt-4 text-xs leading-relaxed text-caption">
+            {t("sidebar.checksHelp")}
+          </p>
+        )}
       </aside>
     </div>
   );

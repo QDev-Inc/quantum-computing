@@ -59,6 +59,14 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     body: "Reload a lesson and a prediction you locked in shows your pick and how it went, with Try again. Challenge, fix-the-circuit and runnable editors open on your last version, and Reset to starter puts the lesson's code back. This is kept in this browser only. Once a card is due for review it starts blank, and that can be the same evening: review days change at midnight UTC. Show my last answer or Show my last version brings your work back, and the card then returns the next day. Review always starts blank. Self-check questions and recall cards now have an optional Your answer box above Show answer; what you write appears beside the model answer, and it is not saved or sent.",
   },
   {
+    id: "2026-12-20-checks-and-review-pages",
+    shipped: "2026-12-20",
+    kind: "new",
+    title: "See which checks you have tried, and review a backlog a page at a time",
+    body: "The foot of each chapter now shows its checks as squares: filled for each one you have answered, hollow for the rest, and a hollow square takes you to its check. The sidebar and the workspace count them per section, for example checks 9/20 and retained 3. Tried means your answer was graded. Retained means the check's review interval has reached three weeks. A section is still marked complete when its chapters are read. On the Review page, due cards now come in order of how overdue each is for its interval, mixed across lessons, 15 at a time with an approximate time and a Next button.",
+    href: "/review",
+  },
+  {
     id: "2026-12-20-exercise-results-on-the-lesson",
     shipped: "2026-12-20",
     kind: "new",
