@@ -10,6 +10,7 @@ import {
   REGISTERED_WIDGET_LANGS,
 } from "@/components/quantum/widget-fence";
 import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
+import { fenceText } from "@/lib/agent/fence-text";
 
 describe("WidgetFence registry", () => {
   it("registry tokens exactly match WIDGET_LANGS (no drift between server gate and client map)", () => {
@@ -142,8 +143,6 @@ describe("WidgetFence approach gating", () => {
 });
 
 describe("WidgetFence placeholder: the activity as text before it mounts", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { fenceText } = require("@/lib/agent/fence-text") as typeof import("@/lib/agent/fence-text");
   const SOURCE = JSON.stringify({
     id: "bell-1",
     prompt: "Prepare the Bell state.",
