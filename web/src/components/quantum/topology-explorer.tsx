@@ -5,7 +5,7 @@ import { Chip, ErrorCard as SharedErrorCard, WidgetCard, fieldClass } from "./wi
 import { adjacency, swapCost, type Topology } from "./topology";
 import { useLocale } from "@/i18n";
 
-const TOPOLOGIES: Topology[] = ["all-to-all", "line", "ring", "grid"];
+export const TOPOLOGIES: Topology[] = ["all-to-all", "line", "ring", "grid"];
 const MAX_QUBITS = 16;
 
 // ---------------------------------------------------------------------------

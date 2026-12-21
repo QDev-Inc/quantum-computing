@@ -100,7 +100,7 @@ cúbit 0 hable con el cúbit 8, el compilador debe primero **SWAP** los estados 
 cadena de cúbits intermedios para juntarlos — y cada SWAP son tres compuertas de dos cúbits más,
 añadiendo profundidad y, según la sección anterior, más ruido.
 
-Elige los dos extremos en los menús Qubit A / Qubit B de abajo en una cuadrícula 3×3 (red de vecinos
+Elige los dos extremos en los menús Cúbit A / Cúbit B de abajo en una cuadrícula 3×3 (red de vecinos
 más cercanos estilo IQM) y observa la cadena de SWAP que el enrutador debe insertar. Luego imagina la
 misma compuerta en una máquina de iones atrapados, donde cada cúbit ya está conectado con todos los
 demás: **cero** SWAPs.

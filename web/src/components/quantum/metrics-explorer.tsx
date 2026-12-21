@@ -106,6 +106,10 @@ function ErrorCard({ message }: { message: string }) {
 // Main component
 // ---------------------------------------------------------------------------
 
+/** Every state the phase chip can name; each has a word under widgets.metrics.phase. */
+export const METRIC_PHASES = ["ready", "running", "met", "unmet"] as const;
+type MetricPhase = (typeof METRIC_PHASES)[number];
+
 export function MetricsExplorer({ source }: { source: string }) {
   // The lesson is named as the sidebar names it. This said "module 05", a
   // folder number the sidebar gives to a different lesson.
@@ -257,7 +261,7 @@ export function MetricsExplorer({ source }: { source: string }) {
   // Stream button cannot pause and Reset returns to "ready" — so the old
   // "stopped" literal named a halt that never happened. It renders as the
   // spelled-out mirror of "target met", matching the announcement below.
-  const phase = streaming ? "running" : started ? (belowThreshold ? "met" : "unmet") : "ready";
+  const phase: MetricPhase = streaming ? "running" : started ? (belowThreshold ? "met" : "unmet") : "ready";
   const phaseLabel = t(`widgets.metrics.phase.${phase}`);
 
   const streamStatus = streaming

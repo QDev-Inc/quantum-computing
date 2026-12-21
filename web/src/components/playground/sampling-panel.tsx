@@ -42,7 +42,7 @@ export function SamplingPanel({ program, theta }: { program: Program; theta: num
     <Panel
       title={t("playgroundUi.sampling")}
       id="sampling"
-      sub={t("widgets.shots.count", { n: shots.toLocaleString() })}
+      sub={t("widgets.shots.count", { n: shots.toLocaleString("en-US") })}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 text-xs text-caption">{t("widgets.shots.label")}</span>

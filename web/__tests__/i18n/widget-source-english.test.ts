@@ -12,12 +12,15 @@ import ts from "typescript";
  * captioned `Retry`, or a new `aria-label="Zoom in"`, fails here on the day
  * it is written, before anyone thinks to look at it under Spanish.
  *
- * What counts as a word in the markup:
+ * What counts as a word written into the JSX:
  *
  *   text      JSX text between tags                      <button>Retry</button>
  *   naming    a literal in an attribute a reader or a    aria-label="Zoom in"
  *             screen reader gets (NAMING_ATTRIBUTES)     label={`${n} shots`}
  *   child     a literal inside a `{…}` child             {done ? "Yes" : "No"}
+ *
+ *   option    a literal under a naming key of an object    options={{ ariaLabel: "Code" }}
+ *             handed to a component as a prop
  *
  * A literal handed to a function is not flagged: `t("widgets.x")` is the
  * fix, and a className helper is not prose.
@@ -38,24 +41,32 @@ const FILES = [
     .filter((f) => f.endsWith(".tsx"))
     .map((f) => `src/components/playground/${f}`),
   "src/components/code-editor.tsx",
+  "src/components/code-block.tsx",
   "src/components/section-card.tsx",
   "src/components/runbook-dashboard.tsx",
   "src/app/playground/page.tsx",
 ];
 
 /**
- * Not scanned, and why. Both are the hardware money surfaces: they render
- * only where a QPU backend is configured (the live site has none), and their
- * copy is held in the source on purpose, where
+ * Not scanned, and why. The hardware money surfaces render only where a QPU
+ * backend is configured (the live site has none), and their copy is held in
+ * the source on purpose, where
  * __tests__/infra/hardware-copy-honesty.test.ts reads it for claims the
  * deployed system cannot keep. Moving that copy to the dictionary would take
  * it out of that guard's sight, so it stays until the guard reads the
  * dictionary too.
+ *
+ * The submit panel is one such surface from top to bottom. The playground's
+ * hardware panel is not: its export half (the OpenQASM, copy, download, the
+ * byte count) is what every reader of the live site gets, so the file is
+ * scanned and only the branch behind `configured ?` is left out.
  */
-const HARDWARE_MONEY_SURFACES = new Set([
-  "src/components/quantum/qpu-submit-panel.tsx",
-  "src/components/playground/hardware-panel.tsx",
-]);
+const HARDWARE_MONEY_SURFACES = new Set(["src/components/quantum/qpu-submit-panel.tsx"]);
+
+/** Per file: the condition whose true branch is a hardware money surface. */
+const MONEY_BRANCH: Record<string, string> = {
+  "src/components/playground/hardware-panel.tsx": "configured",
+};
 
 /** Attributes whose value a reader sees or a screen reader speaks. */
 const NAMING_ATTRIBUTES = new Set([
@@ -125,7 +136,7 @@ const plain = (text: string) =>
 
 interface Hit {
   where: string;
-  kind: "text" | "naming" | "child";
+  kind: "text" | "naming" | "child" | "option";
   text: string;
 }
 
@@ -187,8 +198,17 @@ function isAuthoringError(attribute: ts.JsxAttribute): boolean {
   return tag.endsWith("ErrorCard") || tag === "BoundaryError";
 }
 
-function scan(rel: string): Hit[] {
-  const source = readFileSync(join(WEB, rel), "utf8");
+/** Is this property of an object literal written inside a JSX attribute's value? */
+function isInsideJsxAttribute(node: ts.Node): boolean {
+  for (let up: ts.Node | undefined = node.parent; up; up = up.parent) {
+    if (ts.isJsxAttribute(up)) return true;
+    if (ts.isCallExpression(up) || ts.isFunctionLike(up)) return false;
+  }
+  return false;
+}
+
+function scan(rel: string, sourceText?: string): Hit[] {
+  const source = sourceText ?? readFileSync(join(WEB, rel), "utf8");
   const file = ts.createSourceFile(rel, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const hits: Hit[] = [];
   const at = (node: ts.Node) =>
@@ -198,7 +218,26 @@ function scan(rel: string): Hit[] {
     if (hasWord(text) && !LEFT_IN_ENGLISH.has(text)) hits.push({ where: at(node), kind, text });
   };
 
+  const moneyCondition = MONEY_BRANCH[rel];
+
   const visit = (node: ts.Node) => {
+    if (
+      moneyCondition &&
+      ts.isConditionalExpression(node) &&
+      node.condition.getText() === moneyCondition
+    ) {
+      // The branch a configured QPU backend turns on is left to the honesty
+      // guard; the other branch is what the live site renders.
+      visit(node.condition);
+      visit(node.whenFalse);
+      return;
+    }
+    if (ts.isPropertyAssignment(node) && isInsideJsxAttribute(node)) {
+      const name = ts.isStringLiteral(node.name) ? node.name.text : node.name.getText();
+      if (NAMING_ATTRIBUTES.has(name)) {
+        for (const text of literalsOf(node.initializer)) flag(node, "option", text);
+      }
+    }
     if (ts.isJsxText(node)) {
       flag(node, "text", node.text);
     } else if (ts.isJsxAttribute(node)) {
@@ -227,6 +266,8 @@ describe("the hands-on layer's source", () => {
   it("covers the widget files", () => {
     expect(FILES.length).toBeGreaterThan(55);
     for (const rel of HARDWARE_MONEY_SURFACES) expect(FILES).toContain(rel);
+    for (const rel of Object.keys(MONEY_BRANCH)) expect(FILES).toContain(rel);
+    expect(FILES).toContain("src/components/code-block.tsx");
   });
 
   it.each(FILES.filter((rel) => !HARDWARE_MONEY_SURFACES.has(rel)))(
@@ -243,5 +284,35 @@ describe("the hands-on layer's source", () => {
     expect(hits.some((h) => h.kind === "text")).toBe(true);
     expect(hits.some((h) => h.kind === "naming")).toBe(true);
     expect(hits.some((h) => h.kind === "child")).toBe(true);
+  });
+
+  it("finds a word in an options object handed to a component", () => {
+    // Monaco's name for its textarea is not an attribute: it sits in the
+    // `options` prop.
+    const rel = "src/components/code-editor.tsx";
+    const real = readFileSync(join(WEB, rel), "utf8");
+    expect(real).toContain('ariaLabel: t("widgets.editor.aria")');
+    const english = real.replace('ariaLabel: t("widgets.editor.aria")', 'ariaLabel: "Editable Python code"');
+    expect(scan(rel, english)).toEqual([
+      expect.objectContaining({ kind: "option", text: "Editable Python code" }),
+    ]);
+  });
+
+  it("reads the playground's export half and leaves only the configured branch", () => {
+    const rel = "src/components/playground/hardware-panel.tsx";
+    const real = readFileSync(join(WEB, rel), "utf8");
+    // The branch that is left out does hold words, so the exemption is doing
+    // something, and it is the only thing in the file that does.
+    expect(real).toContain("Send to real hardware");
+    expect(scan(rel)).toEqual([]);
+
+    const slotted = 't("widgets.playground.bytes", {';
+    expect(real).toContain(slotted);
+    const english = real.replace(
+      /\{t\("widgets\.playground\.bytes", \{[\s\S]*?\}\)\}/,
+      "{compiled.bytes} bytes — submit cap {QASM_SUBMIT_BYTE_CAP} bytes",
+    );
+    expect(english).not.toBe(real);
+    expect(scan(rel, english).map((h) => h.text)).toEqual(["bytes — submit cap", "bytes"]);
   });
 });

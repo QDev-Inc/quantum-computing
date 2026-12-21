@@ -32,8 +32,9 @@ export const RUNTIME_NOTICE_KEYS: Readonly<Record<string, string>> = {
 const TIMEOUT = /^Execution stopped after (\d+) seconds?, so the Python environment was shut down and reset\./;
 
 export function runtimeNotice(t: TFunction, message: string): string {
-  const key = RUNTIME_NOTICE_KEYS[message];
-  if (key) return t(key);
+  // Own keys only: a message that happens to be "constructor" must not read
+  // a member of Object.prototype as its dictionary key.
+  if (Object.hasOwn(RUNTIME_NOTICE_KEYS, message)) return t(RUNTIME_NOTICE_KEYS[message]);
   const timeout = TIMEOUT.exec(message);
   if (timeout) return t("widgets.py.timeout", undefined, Number(timeout[1]));
   if (message.startsWith(PY_BOOT_FAILURE_PREFIX)) {

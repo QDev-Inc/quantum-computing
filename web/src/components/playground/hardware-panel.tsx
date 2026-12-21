@@ -81,8 +81,10 @@ export function HardwarePanel({
               }`}
             >
               {t("widgets.playground.bytes", {
-                bytes: compiled.bytes.toLocaleString(),
-                cap: QASM_SUBMIT_BYTE_CAP.toLocaleString(),
+                // en-US grouping in both languages, as every other count on
+                // the site: the browser's locale must not decide it.
+                bytes: compiled.bytes.toLocaleString("en-US"),
+                cap: QASM_SUBMIT_BYTE_CAP.toLocaleString("en-US"),
               })}
             </span>
           </div>

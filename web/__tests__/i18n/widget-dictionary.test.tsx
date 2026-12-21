@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { render, renderHook } from "@testing-library/react";
-import { rich, translate, translateEn, useLocale, type TFunction } from "@/i18n";
+import { flattenKeys, rich, translate, translateEn, useLocale, type TFunction } from "@/i18n";
 import { en } from "@/i18n/locales/en";
 import { es } from "@/i18n/locales/es";
 import { lookup } from "@/i18n/translate";
@@ -28,6 +28,11 @@ import { angstromSR, blochVectorSR, hartreeSR, percentSR } from "@/components/qu
 import { DEVICES } from "@/components/quantum/devices";
 import { TECHNOLOGIES } from "@/components/quantum/device-table";
 import { ORACLES } from "@/components/quantum/deutsch-jozsa";
+import { CHANNELS } from "@/components/quantum/noise-visualizer";
+import { TOPOLOGIES } from "@/components/quantum/topology-explorer";
+import { ENCODINGS } from "@/components/quantum/encoding-explorer";
+import { MAPS } from "@/components/quantum/kernel-explorer";
+import { METRIC_PHASES } from "@/components/quantum/metrics-explorer";
 import { PALETTE } from "@/components/playground/palette";
 import { PRESETS } from "@/components/playground/compose-panel";
 import { saveCircuit } from "@/lib/circuit-store";
@@ -124,17 +129,24 @@ describe("words picked by a data value have an entry for every value", () => {
   });
 
   it("noise channels, topologies, encodings and metric phases", () => {
-    for (const c of ["depolarizing", "amplitude-damping", "bit-flip"]) {
+    // Read from the components' own lists: a value added there with no word
+    // in the dictionary fails here, with no second list to keep in step.
+    expect(CHANNELS.length).toBeGreaterThan(0);
+    for (const { value: c } of CHANNELS) {
       expect(has(`widgets.noise.channels.${c}.label`)).toBe(true);
       expect(has(`widgets.noise.channels.${c}.param`)).toBe(true);
     }
-    for (const topo of ["all-to-all", "line", "ring", "grid"]) {
+    expect(TOPOLOGIES.length).toBeGreaterThan(0);
+    for (const topo of TOPOLOGIES) {
       expect(translateEn(`widgets.topology.names.${topo}`)).toBe(topo);
       expect(has(`widgets.topology.names.${topo}`)).toBe(true);
     }
-    for (const e of ["angle", "amplitude", "iqp"]) expect(has(`widgets.encoding.labels.${e}`)).toBe(true);
-    for (const p of ["met", "unmet", "running", "ready"]) expect(has(`widgets.metrics.phase.${p}`)).toBe(true);
-    for (const m of ["angle", "iqp"]) expect(has(`widgets.kernel.lesson.${m}`)).toBe(true);
+    expect(ENCODINGS.length).toBeGreaterThan(0);
+    for (const e of ENCODINGS) expect(has(`widgets.encoding.labels.${e}`)).toBe(true);
+    expect(METRIC_PHASES.length).toBeGreaterThan(0);
+    for (const p of METRIC_PHASES) expect(has(`widgets.metrics.phase.${p}`)).toBe(true);
+    expect(MAPS.length).toBeGreaterThan(0);
+    for (const m of MAPS) expect(has(`widgets.kernel.lesson.${m}`)).toBe(true);
   });
 
   it("the playground's palette groups and presets", () => {
@@ -146,6 +158,29 @@ describe("words picked by a data value have an entry for every value", () => {
       expect(translateEn(`widgets.playground.presets.${p.name}`)).toBe(p.name);
       expect(has(`widgets.playground.presets.${p.name}`)).toBe(true);
     }
+  });
+});
+
+describe("one Spanish word for one thing", () => {
+  // The rest of the Spanish site, and the lessons, say "costo" and
+  // "monitoreo" (the target is es-MX). A card on /review once carried
+  // "Estimación de costo" above the widget's own "Estimación de coste".
+  const spanish = flattenKeys(es).map((key) => [key, translate("es", key, undefined, 2)] as const);
+
+  it("has a dictionary to read", () => {
+    expect(spanish.length).toBeGreaterThan(1000);
+    expect(spanish.some(([, text]) => /\bcostos?\b/.test(text))).toBe(true);
+  });
+
+  it.each([
+    ["coste(s)", /\bcostes?\b/i],
+    ["monitorización", /monitorizaci[oó]n/i],
+  ])("never says %s", (_word, pattern) => {
+    expect(spanish.filter(([, text]) => pattern.test(text)).map(([key]) => key)).toEqual([]);
+  });
+
+  it("heads a cost card and its widget with the same words", () => {
+    expect(tEs("widgets.costEstimate.eyebrow")).toBe(tEs("review.kindLabels.cost"));
   });
 });
 
@@ -293,6 +328,15 @@ describe("the Python runtime's notices", () => {
     );
     for (const notice of Object.keys(RUNTIME_NOTICE_KEYS)) {
       expect(runtimeNotice(tEs, notice)).not.toBe(notice);
+    }
+  });
+
+  it("reads a message that names a member of every object as a message", () => {
+    // The lookup table is a plain object. "constructor" must not come back
+    // as Object's constructor and be handed to t() as a key.
+    for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      expect(runtimeNotice(tEs, name)).toBe(name);
+      expect(runtimeNotice(tEs, `${PY_BOOT_FAILURE_PREFIX}${name}`)).toBe(`No se pudo iniciar Python: ${name}`);
     }
   });
 

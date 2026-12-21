@@ -12,7 +12,7 @@ import {
 import { subscribe } from "@/lib/progress-store";
 import { Panel } from "@/components/workspace/panel";
 import { benchButtonClass, benchFieldClass } from "./controls";
-import { rich, useLocale } from "@/i18n";
+import { localeCode, rich, useLocale } from "@/i18n";
 
 /**
  * The shelf: named circuits in localStorage under qc:circuit:* (so they ride the
@@ -45,7 +45,7 @@ export function SavedPanel({
   onSaved: (c: SavedCircuit) => void;
   onDeleted: (id: string) => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [circuits, setCircuits] = useState<SavedCircuit[]>([]);
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
@@ -149,7 +149,8 @@ export function SavedPanel({
                   {c.name}
                 </p>
                 <p className="text-xs text-caption">
-                  {new Date(c.updatedAt).toLocaleDateString()}
+                  {/* The site's language, not the browser's, words the date. */}
+                  {new Date(c.updatedAt).toLocaleDateString(localeCode(locale))}
                 </p>
               </div>
               <button

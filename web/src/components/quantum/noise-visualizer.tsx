@@ -39,9 +39,9 @@ const CHANNEL_INFO: Record<ChannelName, { max: number }> = {
 // Keyed by the ChannelName union, so adding a channel to noise.ts fails
 // typecheck here until its max is declared. Its name and its
 // slider label live in the dictionary under widgets.noise.channels, and
-// widget-i18n.test.tsx fails if a channel has none. Object.keys preserves
+// __tests__/i18n/widget-dictionary.test.tsx fails if a channel has none. Object.keys preserves
 // declaration order, so the select renders unchanged.
-const CHANNELS = (Object.keys(CHANNEL_INFO) as ChannelName[]).map((value) => ({
+export const CHANNELS = (Object.keys(CHANNEL_INFO) as ChannelName[]).map((value) => ({
   value,
   ...CHANNEL_INFO[value],
 }));

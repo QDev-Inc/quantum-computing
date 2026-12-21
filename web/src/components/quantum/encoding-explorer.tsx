@@ -24,7 +24,7 @@ import { useLocale } from "@/i18n";
 
 type Encoding = "angle" | "amplitude" | "iqp";
 
-const ENCODINGS: Encoding[] = ["angle", "amplitude", "iqp"];
+export const ENCODINGS: Encoding[] = ["angle", "amplitude", "iqp"];
 // ---------------------------------------------------------------------------
 // Parsing
 // ---------------------------------------------------------------------------

@@ -15,14 +15,19 @@ type FakeEditor = {
   onDidFocusEditorText: jest.Mock;
 };
 let capturedOnMount: ((editor: FakeEditor, monaco: unknown) => void) | null = null;
+let capturedOptions: { ariaLabel?: string } | null = null;
 
 jest.mock("@monaco-editor/react", () => {
   const React = require("react");
   return {
     __esModule: true,
     loader: { config: (...args: unknown[]) => mockLoaderConfig(...args) },
-    default: (props: { onMount?: (editor: FakeEditor, monaco: unknown) => void }) => {
+    default: (props: {
+      onMount?: (editor: FakeEditor, monaco: unknown) => void;
+      options?: { ariaLabel?: string };
+    }) => {
       capturedOnMount = props.onMount ?? null;
+      capturedOptions = props.options ?? null;
       return React.createElement("div", { "data-testid": "monaco-mock" });
     },
   };
@@ -31,6 +36,7 @@ jest.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) })
 
 import { CodeEditor } from "@/components/code-editor";
 import { MONACO_VERSION, MONACO_VS_PATH } from "@/lib/monaco-path";
+import { LocaleProvider, LOCALE_STORAGE_KEY } from "@/i18n";
 
 const KeyCode = { Escape: 9 };
 function fakeEditor(): FakeEditor {
@@ -43,6 +49,8 @@ function fakeEditor(): FakeEditor {
 
 afterEach(() => {
   capturedOnMount = null;
+  capturedOptions = null;
+  localStorage.clear();
   jest.useRealTimers();
 });
 
@@ -126,5 +134,52 @@ describe("CodeEditor", () => {
     act(() => capturedOnMount!(fakeEditor(), { KeyCode }));
     act(() => jest.advanceTimersByTime(60_000));
     expect(screen.queryByText(/couldn't load the editor/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("CodeEditor's own words, for a Spanish reader", () => {
+  // The lesson widgets' Spanish suite replaces this component with a
+  // textarea, so the real one is read here: the name Monaco gives its
+  // textarea (an option, not an attribute), the keyboard hint and the
+  // failure notice.
+  const mountEs = () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, "es");
+    return render(
+      <LocaleProvider>
+        <CodeEditor value="x = 1" onChange={() => {}} />
+      </LocaleProvider>,
+    );
+  };
+
+  it("names Monaco's textarea in Spanish", async () => {
+    mountEs();
+    await screen.findByTestId("monaco-mock");
+    expect(capturedOptions?.ariaLabel).toBe("Código Python editable");
+  });
+
+  it("names it in English for an English reader", async () => {
+    render(<CodeEditor value="x = 1" onChange={() => {}} />);
+    await screen.findByTestId("monaco-mock");
+    expect(capturedOptions?.ariaLabel).toBe("Editable Python code");
+  });
+
+  it("words the keyboard exit in Spanish", async () => {
+    // The loading placeholder cannot be held on screen here (the mocked chunk
+    // is already resolved); the source scan reads it instead.
+    const { container } = mountEs();
+    expect(screen.getByText(/pulsa Escape y luego Tab/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/press Escape/i);
+    await screen.findByTestId("monaco-mock");
+  });
+
+  it("words a failed load and its retry button in Spanish", () => {
+    jest.useFakeTimers();
+    const { container } = mountEs();
+    act(() => jest.advanceTimersByTime(45_000));
+    expect(
+      screen.getByText("No se pudo cargar el editor. Recarga la página para reintentar."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Recargar la página" })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/couldn't load|Reload page/i);
   });
 });

@@ -44,7 +44,7 @@ const px = (x: number) => ((x + SPAN) / (2 * SPAN)) * SVG;
 const py = (y: number) => ((SPAN - y) / (2 * SPAN)) * SVG;
 
 const DATASETS: DatasetName[] = ["circles", "xor"];
-const MAPS: FeatureMap[] = ["angle", "iqp"];
+export const MAPS: FeatureMap[] = ["angle", "iqp"];
 
 // ---------------------------------------------------------------------------
 // Parsing + validation

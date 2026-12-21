@@ -462,3 +462,19 @@ describe("PlaygroundBench", () => {
     });
   });
 });
+
+describe("PlaygroundBench layout", () => {
+  it("lets every grid cell shrink below its content, so a long saved name cannot widen the page", () => {
+    // A grid item's minimum width is its content's unless it says otherwise.
+    // Without min-w-0 a long saved name (which truncates) set the column's
+    // minimum and pushed the whole bench past a 390px viewport. jsdom has no
+    // layout, so this holds the class; the width itself was measured in a
+    // real browser at 390px.
+    const { container } = render(<PlaygroundBench />);
+    const cells = Array.from(container.querySelectorAll("[data-bench-cell]"));
+    expect(cells).toHaveLength(3);
+    for (const cell of cells) expect(cell.className).toMatch(/(^|\s)min-w-0(\s|$)/);
+    expect(cells.every((cell) => cell.parentElement === container.firstElementChild)).toBe(true);
+  });
+});
+

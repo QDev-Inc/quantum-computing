@@ -179,6 +179,44 @@ function parseSnapshot(key: string): { dueIds: string[]; total: number } {
   };
 }
 
+/**
+ * "Stuck? Show a correct answer", under a live re-attempt.
+ *
+ * The answer is read from the card's stored content WHEN THE PANEL OPENS, not
+ * from what the dashboard read as it rendered. The live widget above rewrites
+ * that content as it mounts, in the reader's current language, and that write
+ * lands after the dashboard's own read. A learner who graded a lesson in
+ * English and then switched to Spanish used to get the English answer under a
+ * Spanish page on the first visit, and the Spanish one from the second.
+ *
+ * Opening it marks the card for this due window (review-peek): a later solve,
+ * here, after a reload or on the lesson page, is graded "again", since the
+ * answer was on screen. Closing the panel does not un-see it.
+ */
+function StuckAnswer({ id, stored }: { id: string; stored: string }) {
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+  // Read while open, so a language switch with the panel open re-reads too.
+  const answer = open ? (getCardContent(id)?.answer ?? stored) : null;
+  return (
+    <details
+      className="mt-2 text-xs"
+      onToggle={(e) => {
+        const next = e.currentTarget.open;
+        if (next) markPeeked(id);
+        setOpen(next);
+      }}
+    >
+      {/* py-1 (not the bare px-1 this had) clears WCAG 2.5.8's
+          24px target: 16px line-box + 2 x 4px. */}
+      <summary className="inline-flex cursor-pointer rounded-control px-1 py-1 text-caption focus-ring">
+        {t("review.stuckSummary")}
+      </summary>
+      {answer !== null && <p className="mt-1 px-1 font-mono text-sm text-caption">{answer}</p>}
+    </details>
+  );
+}
+
 export function ReviewDashboard() {
   const { t } = useLocale();
   const snap = useSyncExternalStore(subscribe, snapshot, () => "|0");
@@ -484,23 +522,7 @@ export function ReviewDashboard() {
                     a later solve, here, after a reload or on the lesson page, is
                     graded "again", since the answer was on screen. Closing the
                     panel does not un-see it. */}
-                {Live && !done && (
-                  <details
-                    className="mt-2 text-xs"
-                    onToggle={(e) => {
-                      if (e.currentTarget.open) markPeeked(id);
-                    }}
-                  >
-                    {/* py-1 (not the bare px-1 this had) clears WCAG 2.5.8's
-                        24px target: 16px line-box + 2 x 4px. */}
-                    <summary className="inline-flex cursor-pointer rounded-control px-1 py-1 text-caption focus-ring">
-                      {t("review.stuckSummary")}
-                    </summary>
-                    <p className="mt-1 px-1 font-mono text-sm text-caption">
-                      {content.answer}
-                    </p>
-                  </details>
-                )}
+                {Live && !done && <StuckAnswer id={id} stored={content.answer} />}
               </li>
             );
           })}

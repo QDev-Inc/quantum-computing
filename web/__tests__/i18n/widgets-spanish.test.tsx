@@ -49,6 +49,10 @@ import { PlaygroundBench } from "@/components/playground/playground-bench";
 import { PlaygroundHeader } from "@/components/playground/playground-header";
 import { RunbookDashboard } from "@/components/runbook-dashboard";
 import { SectionCard } from "@/components/section-card";
+import { CodeBlock } from "@/components/code-block";
+import { compileToQasm, QASM_SUBMIT_BYTE_CAP } from "@/lib/compile-qasm";
+import { parseProgram } from "@/components/quantum/qsim-dsl";
+import { DEFAULT_SOURCE } from "@/components/playground/playground-bench";
 import { recordActivity } from "@/lib/activity-log";
 import { H2 } from "@/components/quantum/h2-data";
 
@@ -80,8 +84,9 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }),
 }));
 
-// Monaco does not run in jsdom. The editor's own words are checked below
-// through its notice components; here it is a plain textarea.
+// Monaco does not run in jsdom, so here the editor is a plain textarea. Its
+// own words (the name it gives Monaco, the keyboard hint, its notices) are
+// read from the real component in __tests__/components/code-editor.test.tsx.
 jest.mock("@/components/code-editor", () => ({
   CodeEditor: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <textarea data-code value={value} onChange={(e) => onChange(e.target.value)} />
@@ -483,6 +488,65 @@ describe("the pages around the lessons", () => {
     // Saving with no name: the store's refusal, worded for the reader.
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(screen.getByText("ponle un nombre al circuito")).toBeInTheDocument();
+  });
+
+  it("the playground's export: the byte line, which carries slots", () => {
+    // A sentence with a slot is never rendered verbatim, so the dictionary
+    // scan cannot catch this one in English. It is read for itself.
+    const { container } = mount(<PlaygroundBench />);
+    const compiled = compileToQasm(parseProgram(DEFAULT_SOURCE), Math.PI / 2);
+    if (!compiled.ok) throw new Error("the default circuit must compile");
+    expect(
+      screen.getByText(
+        `${compiled.bytes.toLocaleString("en-US")} bytes — límite de envío ${QASM_SUBMIT_BYTE_CAP.toLocaleString("en-US")} bytes`,
+      ),
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toContain("submit cap");
+    expect(screen.getByRole("button", { name: "Descargar .qasm" })).toBeInTheDocument();
+  });
+
+  it("a saved circuit's date follows the site's language, and counts keep one grouping", () => {
+    const date = jest.spyOn(Date.prototype, "toLocaleDateString");
+    const number = jest.spyOn(Number.prototype, "toLocaleString");
+    try {
+      mount(<PlaygroundBench />);
+      fireEvent.change(screen.getByRole("textbox", { name: "Nombre del circuito" }), {
+        target: { value: "Bell" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(screen.getByRole("button", { name: /Cargar/ })).toBeInTheDocument();
+      // Never the browser's default: every call names a locale.
+      expect(date).toHaveBeenCalled();
+      for (const call of date.mock.calls) expect(call[0]).toBe("es-MX");
+      expect(number).toHaveBeenCalled();
+      for (const call of number.mock.calls) expect(call[0]).toBe("en-US");
+    } finally {
+      date.mockRestore();
+      number.mockRestore();
+    }
+  });
+
+  it("a lesson's code fence: the copy, wrap and scroll-region names", () => {
+    const { container } = mount(
+      <CodeBlock rawText="x = 1" language="python">
+        <code>x = 1</code>
+      </CodeBlock>,
+    );
+    expect(screen.getByRole("button", { name: "Copiar el fragmento de python" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activar o desactivar el ajuste de línea" })).toBeInTheDocument();
+    for (const el of Array.from(container.querySelectorAll("[aria-label]"))) {
+      expect(el.getAttribute("aria-label")).not.toMatch(/Copy|Toggle|word wrap|snippet/i);
+    }
+    expect(englishIn(container)).toEqual([]);
+  });
+
+  it("a code fence with no language is named as code, in Spanish", () => {
+    mount(
+      <CodeBlock rawText="x">
+        <code>x</code>
+      </CodeBlock>,
+    );
+    expect(screen.getByRole("button", { name: "Copiar el fragmento de código" })).toBeInTheDocument();
   });
 
   it("the runbook: its heading and the ledger's labels", () => {
