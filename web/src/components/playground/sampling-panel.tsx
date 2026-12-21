@@ -9,6 +9,7 @@ import { Bar } from "@/components/quantum/widget-ui";
 import { formatPercent } from "@/components/quantum/format";
 import { Panel } from "@/components/workspace/panel";
 import { benchButtonClass, benchFieldClass } from "./controls";
+import { useLocale } from "@/i18n";
 
 /**
  * Seeded Born-rule sampling of the bench's circuit — the shots-sampler pattern
@@ -23,6 +24,7 @@ const SHOT_CHOICES = [10, 100, 1000] as const;
 export const NONCE_STRIDE = 7919;
 
 export function SamplingPanel({ program, theta }: { program: Program; theta: number }) {
+  const { t } = useLocale();
   const [shots, setShots] = useState<number>(100);
   const [seed, setSeed] = useState(42);
   const [nonce, setNonce] = useState(0); // Resample bumps this — same seed, fresh draw
@@ -37,16 +39,20 @@ export function SamplingPanel({ program, theta }: { program: Program; theta: num
   );
 
   return (
-    <Panel title="Sampling" id="sampling" sub={`${shots.toLocaleString()} shots`}>
+    <Panel
+      title={t("playgroundUi.sampling")}
+      id="sampling"
+      sub={t("widgets.shots.count", { n: shots.toLocaleString("en-US") })}
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-xs text-caption">Shots:</span>
+        <span className="mr-1 text-xs text-caption">{t("widgets.shots.label")}</span>
         {SHOT_CHOICES.map((n) => (
           <button
             key={n}
             type="button"
             onClick={() => setShots(n)}
             aria-pressed={shots === n}
-            aria-label={`${n} shots`}
+            aria-label={t("widgets.shots.count", { n })}
             className={[
               "rounded px-2.5 py-1 font-mono text-xs font-medium transition-colors interactive focus-ring",
               shots === n
@@ -58,7 +64,7 @@ export function SamplingPanel({ program, theta }: { program: Program; theta: num
           </button>
         ))}
         <label className="ml-2 flex items-center gap-1.5 text-xs text-caption">
-          Seed
+          {t("widgets.playground.seed")}
           <input
             type="number"
             step={1}
@@ -71,7 +77,7 @@ export function SamplingPanel({ program, theta }: { program: Program; theta: num
           />
         </label>
         <button type="button" onClick={() => setNonce((x) => x + 1)} className={benchButtonClass}>
-          Resample
+          {t("widgets.playground.resample")}
         </button>
       </div>
 
@@ -87,8 +93,12 @@ export function SamplingPanel({ program, theta }: { program: Program; theta: num
               fraction={empirical}
               fillClass="bg-accent/70"
               valueWidth="w-24"
-              marker={{ fraction: p, title: `Exact: ${exactPct}` }}
-              ariaLabel={`Basis ${basisLabel(idx, program.n)}: sampled ${empiricalPct}, exact ${exactPct}`}
+              marker={{ fraction: p, title: t("widgets.shots.exactTitle", { pct: exactPct }) }}
+              ariaLabel={t("widgets.playground.barAria", {
+                basis: basisLabel(idx, program.n),
+                sampled: empiricalPct,
+                exact: exactPct,
+              })}
               valueText={
                 <>
                   <span className="text-(--mut)">{empiricalPct}</span>
@@ -101,9 +111,7 @@ export function SamplingPanel({ program, theta }: { program: Program; theta: num
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-caption">
-        Sampled counts (seed {seed}), not exact probabilities — each tick marks the exact
-        value. Samples always draw from the final state; real hardware adds device noise on
-        top of this sampling spread.
+        {t("widgets.playground.samplingNote", { seed })}
       </p>
     </Panel>
   );

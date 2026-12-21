@@ -124,7 +124,7 @@ RY 0 theta
 ```
 
 Has visto rotaciones barrer la flecha; ahora coloca un estado tú mismo. Ajusta $\theta$ y
-$\phi$ hasta que tu vector se asiente en el marcador objetivo, luego pulsa Check — tu colocación se califica
+$\phi$ hasta que tu vector se asiente en el marcador objetivo, luego pulsa Comprobar posición — tu colocación se califica
 por cuántos grados de arco te separan de él, y un acierto limpio programa esta habilidad para
 repaso espaciado:
 
@@ -369,7 +369,7 @@ cúbit colapsa a todos.
 
 ## Construye y depura estados entrelazados
 
-Ahora lo construyes tú. Escribe el circuito, pulsa Check, y tu estado se califica en el navegador
+Ahora lo construyes tú. Escribe el circuito, pulsa Comprobar, y tu estado se califica en el navegador
 contra $\ket{\Phi^+}$ (salvo fase global). Ya viste la receta — superponer, luego
 controlar un volteo:
 

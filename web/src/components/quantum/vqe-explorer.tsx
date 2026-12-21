@@ -15,6 +15,7 @@ import { H2, R_MAX, R_MIN } from "./h2-data";
 import { usePrefersReducedMotion } from "./use-display-caps";
 import { parseJsonObject, readNumberInRange } from "./parse-utils";
 import { formatFixed, formatHartree, formatAngstrom, formatRadians, hartreeSR, angstromSR } from "./format";
+import { rich, useLocale } from "@/i18n";
 
 /**
  * Inline single-qubit VQE energy-landscape explorer rendered from a ```qvqe
@@ -81,6 +82,7 @@ function parseSource(source: string): ParseResult {
 // ---------------------------------------------------------------------------
 
 export function VqeExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   const [theta, setTheta] = useState(START_THETA);
@@ -206,23 +208,33 @@ export function VqeExplorer({ source }: { source: string }) {
     setTheta(START_THETA);
   };
 
-  const curveAria = `Variational energy E(theta) for tapered H2 at bond length ${angstromSR(R)}. Current angle ${formatFixed(theta, 2)} radians gives ${hartreeSR(energy)}, ${hartreeSR(aboveFloor)} above the exact ground floor ${hartreeSR(floor)}.`;
+  const curveAria = t("widgets.vqe.curveAria", {
+    r: angstromSR(R, 2, t),
+    theta: formatFixed(theta, 2),
+    energy: hartreeSR(energy, 4, t),
+    above: hartreeSR(aboveFloor, 4, t),
+    floor: hartreeSR(floor, 4, t),
+  });
 
   return (
     <WidgetCard
-      eyebrow="VQE energy landscape"
+      eyebrow={t("widgets.vqe.eyebrow")}
       chips={
         <>
-          <Chip>1q ansatz</Chip>
-          <Chip tone="warn">STO-3G minimal basis</Chip>
+          <Chip>{t("widgets.vqe.ansatzChip")}</Chip>
+          <Chip tone="warn">{t("widgets.ham.basisChip")}</Chip>
           <Chip>R = {formatAngstrom(R)}</Chip>
         </>
       }
     >
       <LiveStatus>
         {optimizing
-          ? "Optimizing toward the variational floor."
-          : `Energy ${hartreeSR(energy)}, ${hartreeSR(aboveFloor)} above the exact ground floor ${hartreeSR(floor)}.`}
+          ? t("widgets.vqe.liveOptimizing")
+          : t("widgets.vqe.live", {
+              energy: hartreeSR(energy, 4, t),
+              above: hartreeSR(aboveFloor, 4, t),
+              floor: hartreeSR(floor, 4, t),
+            })}
       </LiveStatus>
 
       <div className="flex flex-col gap-6 px-4 py-4 sm:flex-row">
@@ -266,7 +278,7 @@ export function VqeExplorer({ source }: { source: string }) {
                 className="fill-success-dark font-mono"
                 aria-hidden="true"
               >
-                floor {formatHartree(floor, 3)}
+                {t("widgets.vqe.floor", { value: formatHartree(floor, 3) })}
               </text>
               {/* axis ticks: theta on x (bottom), energy range on y (left) */}
               {[-Math.PI, 0, Math.PI].map((th, i) => (
@@ -314,7 +326,7 @@ export function VqeExplorer({ source }: { source: string }) {
               />
             </svg>
             <p className="mt-1 text-center text-[10px] text-caption font-mono">
-              E(&#952;) over &#952; &isin; [-&#960;, &#960;]
+              {t("widgets.vqe.caption")}
             </p>
           </div>
 
@@ -338,7 +350,7 @@ export function VqeExplorer({ source }: { source: string }) {
             </span>
           </p>
           <p className="mt-1 font-mono text-xs tabular-nums text-caption">
-            floor {formatHartree(floor)} &middot; gap {formatHartree(aboveFloor)}
+            {t("widgets.vqe.floorGap", { floor: formatHartree(floor), gap: formatHartree(aboveFloor) })}
           </p>
 
           {/* theta slider */}
@@ -353,12 +365,12 @@ export function VqeExplorer({ source }: { source: string }) {
               setOptimizing(false);
               setTheta(v);
             }}
-            ariaLabel="Ansatz angle theta in radians"
+            ariaLabel={t("widgets.vqe.thetaAria")}
             // Angle only. The polite LiveStatus already leads with this exact
             // energy and re-fires on the same theta ticks, so carrying it here
             // too made every arrow press announce the value twice — the
             // collision the sibling qham slider is explicitly written to avoid.
-            ariaValueText={`${formatFixed(theta, 2)} radians`}
+            ariaValueText={t("widgets.common.radians", { value: formatFixed(theta, 2) })}
             display={formatRadians(theta)}
             rowClassName="mt-4 flex items-center gap-3"
             labelClassName="w-6 shrink-0 font-mono text-sm text-(--mut)"
@@ -372,23 +384,26 @@ export function VqeExplorer({ source }: { source: string }) {
               disabled={optimizing}
               className={primaryActionClass}
             >
-              {optimizing ? "Optimizing…" : "Optimize"}
+              {t(optimizing ? "widgets.vqe.optimizing" : "widgets.vqe.optimize")}
             </button>
             <button
               type="button"
               onClick={onReset}
               className={secondaryActionClass}
             >
-              Reset
+              {t("widgets.common.reset")}
             </button>
           </div>
 
           <p className="mt-4 text-xs leading-relaxed text-caption">
-            Optimize runs parameter-shift gradient descent from the current
-            angle and slides &#952; down to the variational floor. Here the floor
-            equals the <strong>exact</strong> ground energy only because the
-            1-qubit ansatz is exact for tapered H<sub>2</sub> (STO-3G); in
-            general VQE need not reach the exact energy. Energies in hartree.
+            {rich(t("widgets.vqe.note"), {
+              exact: <strong>{t("widgets.vqe.exact")}</strong>,
+              h2: (
+                <>
+                  H<sub>2</sub>
+                </>
+              ),
+            })}
           </p>
         </div>
       </div>

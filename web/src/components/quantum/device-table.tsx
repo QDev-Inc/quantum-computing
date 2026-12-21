@@ -1,10 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
-import { DEVICES, sortDevices, STATUS_LABELS, type Device, type SortKey } from "./devices";
+import { DEVICES, sortDevices, type Device, type SortKey } from "./devices";
 import { costLabel } from "./cost";
 import { fieldClass, LiveStatus, WidgetCard } from "./widget-ui";
 import { useScrollRegion } from "@/hooks/use-scroll-region";
+import { useLocale } from "@/i18n";
 
 // Derived from the catalog, not hand-maintained: a device with a new technology
 // family shows up under the filter automatically, and retiring the last device
@@ -13,11 +14,12 @@ import { useScrollRegion } from "@/hooks/use-scroll-region";
 export const TECHNOLOGIES = ["All", ...new Set(DEVICES.map((d) => d.technology))];
 
 export function DeviceTable() {
+  const { t } = useLocale();
   const techId = useId();
   const [sortKey, setSortKey] = useState<SortKey>("model");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [tech, setTech] = useState<string>("All");
-  const { regionProps } = useScrollRegion<HTMLDivElement>("Scrollable device table");
+  const { regionProps } = useScrollRegion<HTMLDivElement>(t("widgets.devices.region"));
 
   function handleSort(key: SortKey) {
     if (key === sortKey) {
@@ -46,22 +48,22 @@ export function DeviceTable() {
 
   return (
     <WidgetCard
-      eyebrow="Devices"
+      eyebrow={t("widgets.devices.eyebrow")}
       headerRight={
         <div className="flex items-center gap-2">
           <label htmlFor={techId} className="text-xs text-caption">
-            Technology
+            {t("widgets.devices.technologyLabel")}
           </label>
           <select
             id={techId}
-            aria-label="Technology"
+            aria-label={t("widgets.devices.technologyLabel")}
             value={tech}
             onChange={(e) => setTech(e.target.value)}
             className={`${fieldClass} px-2 py-1 text-xs`}
           >
-            {TECHNOLOGIES.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            {TECHNOLOGIES.map((name) => (
+              <option key={name} value={name}>
+                {t(`widgets.devices.technology.${name}`)}
               </option>
             ))}
           </select>
@@ -69,9 +71,9 @@ export function DeviceTable() {
       }
     >
       <LiveStatus>
-        {`${sorted.length} device${sorted.length === 1 ? "" : "s"} shown${
-          tech === "All" ? "" : `, ${tech}`
-        }${notLive ? `, ${notLive} not accepting tasks` : ""}.`}
+        {`${t("widgets.devices.shown", undefined, sorted.length)}${
+          tech === "All" ? "" : `, ${t(`widgets.devices.technology.${tech}`)}`
+        }${notLive ? t("widgets.devices.notLive", { n: notLive }) : ""}.`}
       </LiveStatus>
 
       {/* Table. Eight nowrap columns overflow a phone's content box, so the
@@ -81,30 +83,27 @@ export function DeviceTable() {
       <div {...regionProps}>
         <table className="w-full text-sm border-collapse">
           <caption className="sr-only">
-            Quantum devices by technology. Rows with a tinted background are analog
-            (non-gate-model) hardware. The status column says whether Amazon Braket
-            accepts tasks for a device today: offline devices are down temporarily,
-            retired devices are gone for good.
+            {t("widgets.devices.caption")}
           </caption>
           <thead>
             <tr className="border-b border-(--bd) bg-(--field)">
-              <SortableTh {...sortProps("model", "Model")} />
+              <SortableTh {...sortProps("model", t("widgets.devices.model"))} />
               <th scope="col" className="px-4 py-2 text-left font-medium text-caption whitespace-nowrap">
-                Status
+                {t("widgets.devices.statusLabel")}
               </th>
-              <SortableTh {...sortProps("technology", "Technology")} />
+              <SortableTh {...sortProps("technology", t("widgets.devices.technologyLabel"))} />
               <th scope="col" className="px-4 py-2 text-left font-medium text-caption whitespace-nowrap">
-                Vendor
+                {t("widgets.devices.vendor")}
               </th>
-              <SortableTh {...sortProps("qubits", "Qubits")} />
+              <SortableTh {...sortProps("qubits", t("widgets.devices.qubits"))} />
               <th scope="col" className="px-4 py-2 text-left font-medium text-caption whitespace-nowrap">
-                Connectivity
-              </th>
-              <th scope="col" className="px-4 py-2 text-left font-medium text-caption whitespace-nowrap">
-                Gate model
+                {t("widgets.devices.connectivityLabel")}
               </th>
               <th scope="col" className="px-4 py-2 text-left font-medium text-caption whitespace-nowrap">
-                Cost
+                {t("widgets.devices.gateModel")}
+              </th>
+              <th scope="col" className="px-4 py-2 text-left font-medium text-caption whitespace-nowrap">
+                {t("widgets.devices.cost")}
               </th>
             </tr>
           </thead>
@@ -128,7 +127,7 @@ export function DeviceTable() {
                     <StatusBadge device={device} />
                   </td>
                   <td className="px-4 py-2.5 text-caption whitespace-nowrap">
-                    {device.technology}
+                    {t(`widgets.devices.technology.${device.technology}`)}
                   </td>
                   <td className="px-4 py-2.5 text-caption whitespace-nowrap">
                     {device.vendor}
@@ -137,14 +136,14 @@ export function DeviceTable() {
                     {device.qubits}
                   </td>
                   <td className="px-4 py-2.5 text-caption whitespace-nowrap">
-                    {device.connectivity}
+                    {t(`widgets.devices.connectivity.${device.connectivity}`)}
                   </td>
                   <td className="px-4 py-2.5 text-caption">
-                    {device.gateModel ? "Yes" : "No"}
+                    {t(device.gateModel ? "widgets.devices.yes" : "widgets.devices.no")}
                   </td>
                   <td className="px-4 py-2.5 font-mono text-xs text-caption whitespace-nowrap">
-                    {costLabel(device.provider)}
-                    {device.note ? ` (${device.note})` : ""}
+                    {costLabel(device.provider, t)}
+                    {device.note ? ` (${t(`widgets.devices.notes.${device.note}`)})` : ""}
                   </td>
                 </tr>
               );
@@ -159,7 +158,7 @@ export function DeviceTable() {
             aria-hidden="true"
           />
           <span className="text-[11px] text-caption">
-            Analog (non-gate-model) device
+            {t("widgets.devices.analogLegend")}
           </span>
         </div>
       )}
@@ -174,6 +173,7 @@ export function DeviceTable() {
  * a screen reader and ambiguous to everyone else.
  */
 function StatusBadge({ device }: { device: Device }) {
+  const { t } = useLocale();
   const tone =
     device.status === "online"
       ? "bg-accent-light/15 text-accent-dark ring-accent-dark/25"
@@ -183,15 +183,9 @@ function StatusBadge({ device }: { device: Device }) {
   return (
     <span
       className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 whitespace-nowrap ${tone}`}
-      title={
-        device.status === "online"
-          ? "Amazon Braket accepts tasks for this device."
-          : device.status === "offline"
-            ? "Temporarily not accepting tasks (calibration or maintenance). Expected back."
-            : "Permanently retired by AWS. It will never accept a task again."
-      }
+      title={t(`widgets.devices.statusTitle.${device.status}`)}
     >
-      {STATUS_LABELS[device.status]}
+      {t(`widgets.devices.status.${device.status}`)}
     </span>
   );
 }
@@ -217,6 +211,7 @@ function SortableTh({
   dir: "asc" | "desc";
   onSort: (key: SortKey) => void;
 }) {
+  const { t } = useLocale();
   return (
     <th
       scope="col"
@@ -225,7 +220,7 @@ function SortableTh({
     >
       <button
         onClick={() => onSort(sortBy)}
-        aria-label={`Sort by ${label.toLowerCase()}`}
+        aria-label={t("widgets.devices.sortBy", { label: label.toLowerCase() })}
         className="flex items-center gap-1 -mx-2 -my-1 px-2 py-1 rounded hover:text-(--ink) transition-colors interactive focus-ring"
       >
         {label}

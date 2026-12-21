@@ -12,7 +12,7 @@ import {
 import { subscribe } from "@/lib/progress-store";
 import { Panel } from "@/components/workspace/panel";
 import { benchButtonClass, benchFieldClass } from "./controls";
-import { useLocale } from "@/i18n";
+import { localeCode, rich, useLocale } from "@/i18n";
 
 /**
  * The shelf: named circuits in localStorage under qc:circuit:* (so they ride the
@@ -45,7 +45,7 @@ export function SavedPanel({
   onSaved: (c: SavedCircuit) => void;
   onDeleted: (id: string) => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [circuits, setCircuits] = useState<SavedCircuit[]>([]);
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
@@ -68,12 +68,16 @@ export function SavedPanel({
   const handleSave = () => {
     // An empty field while editing means "keep the name" — Save is the update.
     const effectiveName = name.trim() || editing?.name || "";
-    const res = saveCircuit({ id: editing?.id, name: effectiveName, src: source, theta });
+    const res = saveCircuit(
+      { id: editing?.id, name: effectiveName, src: source, theta },
+      Date.now(),
+      t,
+    );
     if (res.ok) {
       onSaved(res.circuit);
       onNameChange("");
       setStatusIsError(false);
-      setStatus(`Saved "${res.circuit.name}"`);
+      setStatus(t("widgets.playground.savedStatus", { name: res.circuit.name }));
     } else {
       setStatusIsError(true);
       setStatus(res.error);
@@ -107,17 +111,19 @@ export function SavedPanel({
           onChange={(e) => onNameChange(e.target.value)}
           maxLength={MAX_CIRCUIT_NAME}
           aria-label={t("playgroundUi.circuitName")}
-          placeholder="Name this circuit"
+          placeholder={t("widgets.playground.namePlaceholder")}
           className={`${benchFieldClass} min-w-0 flex-1 px-3 py-1.5 text-sm`}
         />
         <button type="button" onClick={handleSave} className={benchButtonClass}>
-          Save
+          {t("widgets.playground.save")}
         </button>
       </div>
 
       {editing && (
         <p className="mt-1.5 text-xs text-caption">
-          editing <span className="font-medium">{editing.name}</span> — Save updates it
+          {rich(t("widgets.playground.editing"), {
+            name: <span className="font-medium">{editing.name}</span>,
+          })}
         </p>
       )}
 
@@ -132,7 +138,7 @@ export function SavedPanel({
 
       {circuits.length === 0 ? (
         <p className="mt-2 text-sm text-caption">
-          Nothing saved yet — name a circuit above to keep it on this device.
+          {t("widgets.playground.nothingSaved")}
         </p>
       ) : (
         <ul className="mt-2 space-y-2">
@@ -143,22 +149,25 @@ export function SavedPanel({
                   {c.name}
                 </p>
                 <p className="text-xs text-caption">
-                  {new Date(c.updatedAt).toLocaleDateString()}
+                  {/* The site's language, not the browser's, words the date. */}
+                  {new Date(c.updatedAt).toLocaleDateString(localeCode(locale))}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onLoad(c)}
-                aria-label={`Load ${c.name}`}
+                aria-label={t("widgets.playground.loadAria", { name: c.name })}
                 className={benchButtonClass}
               >
-                Load
+                {t("widgets.playground.load")}
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(c.id)}
                 aria-label={
-                  confirmingId === c.id ? `Confirm delete ${c.name}` : `Delete ${c.name}`
+                  confirmingId === c.id
+                    ? t("widgets.playground.confirmDelete", { name: c.name })
+                    : t("widgets.playground.deleteAria", { name: c.name })
                 }
                 className={`rounded-control border px-2.5 py-1 text-xs font-medium interactive focus-ring ${
                   confirmingId === c.id
@@ -175,7 +184,7 @@ export function SavedPanel({
 
       {atCap && (
         <p className="mt-3 text-xs text-caption">
-          Save limit reached ({MAX_SAVED_CIRCUITS}) — delete a circuit to make room.
+          {t("widgets.playground.atCap", { max: MAX_SAVED_CIRCUITS })}
         </p>
       )}
     </Panel>

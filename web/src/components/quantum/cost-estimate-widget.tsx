@@ -34,6 +34,7 @@ import {
   WidgetCard,
 } from "./widget-ui";
 import { formatFixed } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * A cost-estimate Rep rendered from a ```qcostestimate fenced block. The
@@ -70,6 +71,7 @@ export function CostEstimateWidget({
   /** "review" when mounted on /review — the schedule note drops the "Added to your review" phrasing. */
   surface?: "lesson" | "review";
 }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseCostEstimate(source), [source]);
   const spec = parsed.spec;
   // On /review, salt the option ORDER with the card's repetition count so a
@@ -127,13 +129,13 @@ export function CostEstimateWidget({
     if (spec && truth) {
       setCardContent(cardId, {
         prompt: spec.prompt,
-        answer: costEstimateReviewAnswer(spec, truth),
+        answer: costEstimateReviewAnswer(spec, truth, t),
         kind: "cost",
         source,
         ...locate(),
       });
     }
-  }, [spec, truth, cardId, source, locate]);
+  }, [spec, truth, cardId, source, locate, t]);
 
   if (!spec) return <ErrorCard label="cost-estimate" message={parsed.error} />;
   if (!truth) return <ErrorCard label="cost-estimate" message={truthResult.error} />;
@@ -191,11 +193,11 @@ export function CostEstimateWidget({
 
   return (
     <WidgetCard
-      eyebrow="Cost estimate"
+      eyebrow={t("widgets.costEstimate.eyebrow")}
       headerRight={
         locked ? (
           <VerdictBadge tone={verdict ? "accent" : "warm"}>
-            {verdict ? "Correct" : "Not quite"}
+            {t(verdict ? "widgets.verdict.correct" : "widgets.verdict.wrong")}
           </VerdictBadge>
         ) : undefined
       }
@@ -206,9 +208,9 @@ export function CostEstimateWidget({
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <Chip>{spec.provider}</Chip>
           <Chip>
-            {spec.shots.toLocaleString("en-US")} shots × {spec.tasks} task{spec.tasks === 1 ? "" : "s"}
+            {t("widgets.costEstimate.run", { shots: spec.shots.toLocaleString("en-US") }, spec.tasks)}
           </Chip>
-          <Chip>{costLabel(spec.provider)}</Chip>
+          <Chip>{costLabel(spec.provider, t)}</Chip>
         </div>
 
         {/* Toggle buttons, not fake radios: role=radio without the roving-
@@ -216,7 +218,7 @@ export function CostEstimateWidget({
             announces. aria-pressed keeps native button keyboard behavior and
             the fieldset legend names the group. */}
         <fieldset ref={optionsRef} className="mt-4 m-0 border-0 p-0" disabled={locked}>
-          <legend className="mb-1.5 text-[11px] text-caption">What does this run cost?</legend>
+          <legend className="mb-1.5 text-[11px] text-caption">{t("widgets.costEstimate.question")}</legend>
           <div className="flex flex-wrap gap-2">
             {truth.options.map((v, i) => (
               <button
@@ -241,41 +243,45 @@ export function CostEstimateWidget({
             className={`mt-4 inline-flex items-center gap-1.5 ${primaryActionClass}`}
           >
             <CheckIcon />
-            Lock in estimate
+            {t("widgets.costEstimate.lock")}
           </button>
         ) : (
           <>
             <div
               role="region"
-              aria-label="Itemized cost"
+              aria-label={t("widgets.costEstimate.region")}
               className={`mt-4 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
             >
               <EyebrowLabel strong className="mb-2 block">
-                Itemized
+                {t("widgets.costEstimate.itemized")}
               </EyebrowLabel>
               <dl className="space-y-1 font-mono text-sm tabular-nums text-(--mut)">
                 <div className="flex justify-between gap-4">
                   <dt className="text-caption">
-                    Task fees — {spec.tasks} × {fmtUsd(perTask)}
+                    {t("widgets.costEstimate.taskFees", { tasks: spec.tasks, fee: fmtUsd(perTask) })}
                   </dt>
                   <dd>{fmtUsd(truth.taskFee)}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-caption">
-                    Shots — {spec.tasks} × {spec.shots.toLocaleString("en-US")} × ${perShot}
+                    {t("widgets.costEstimate.shots", {
+                      tasks: spec.tasks,
+                      shots: spec.shots.toLocaleString("en-US"),
+                      perShot,
+                    })}
                   </dt>
                   <dd>{fmtUsd(truth.shotFee)}</dd>
                 </div>
                 <div className="flex justify-between gap-4 border-t border-accent/20 pt-1 font-semibold">
-                  <dt>Total</dt>
+                  <dt>{t("widgets.costEstimate.total")}</dt>
                   <dd>{fmtUsd(truth.correct)}</dd>
                 </div>
               </dl>
               <p className="mt-2.5 text-xs leading-relaxed text-caption">
-                What those shots buy: at p = 0.5 the standard error of an estimated
-                probability is 1/(2&#8730;N) — {spec.shots.toLocaleString("en-US")} shots per task pin
-                an outcome to about &#177;{fmtSePercent(truth.sePercentPerTask)}%. Shots purchase
-                statistical precision, not hardware fidelity.
+                {t("widgets.costEstimate.buys", {
+                  shots: spec.shots.toLocaleString("en-US"),
+                  se: fmtSePercent(truth.sePercentPerTask),
+                })}
               </p>
             </div>
 
@@ -298,8 +304,8 @@ export function CostEstimateWidget({
               }`}
             >
               {correct
-                ? `Correct — this run costs ${fmtUsd(truth.correct)}.`
-                : `Not quite — this run costs ${fmtUsd(truth.correct)}.`}
+                ? t("widgets.costEstimate.correct", { cost: fmtUsd(truth.correct) })
+                : t("widgets.costEstimate.wrong", { cost: fmtUsd(truth.correct) })}
             </p>
           )}
           {committed && scheduled !== null && (

@@ -18,6 +18,8 @@
 
 import { recordActivity } from "./activity-log";
 import { sanitizeTheta } from "./circuit-url";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 import { PROGRESS_EVENT_NAME } from "./progress-store";
 import { ownedLocalKeys, toCanonicalKey, toLocalKey } from "./progress-owner";
 
@@ -112,15 +114,22 @@ export function readCircuit(id: string): SavedCircuit | null {
 export function saveCircuit(
   input: { id?: string; name: string; src: string; theta?: number },
   nowMs: number = Date.now(),
+  t: TFunction = translateEn,
 ): { ok: true; circuit: SavedCircuit } | { ok: false; error: string } {
   const name = input.name.trim();
-  if (name.length === 0) return { ok: false, error: "give the circuit a name" };
+  if (name.length === 0) return { ok: false, error: t("widgets.playground.saveErrors.noName") };
   if (name.length > MAX_CIRCUIT_NAME) {
-    return { ok: false, error: `name is too long (${MAX_CIRCUIT_NAME} characters max)` };
+    return {
+      ok: false,
+      error: t("widgets.playground.saveErrors.nameTooLong", { max: MAX_CIRCUIT_NAME }),
+    };
   }
-  if (input.src.trim().length === 0) return { ok: false, error: "the circuit is empty" };
+  if (input.src.trim().length === 0) return { ok: false, error: t("widgets.playground.saveErrors.empty") };
   if (input.src.length > MAX_CIRCUIT_SRC) {
-    return { ok: false, error: `circuit is too long (${MAX_CIRCUIT_SRC} characters max)` };
+    return {
+      ok: false,
+      error: t("widgets.playground.saveErrors.tooLong", { max: MAX_CIRCUIT_SRC }),
+    };
   }
   try {
     const id = input.id ?? crypto.randomUUID();
@@ -129,7 +138,7 @@ export function saveCircuit(
     if (readCircuit(id) === null && listCircuits().length >= MAX_SAVED_CIRCUITS) {
       return {
         ok: false,
-        error: `save limit reached (${MAX_SAVED_CIRCUITS}) — delete a circuit first`,
+        error: t("widgets.playground.saveErrors.atCap", { max: MAX_SAVED_CIRCUITS }),
       };
     }
     // Same discipline on write as on read: a non-finite theta is never stored.
@@ -152,7 +161,7 @@ export function saveCircuit(
       },
     };
   } catch {
-    return { ok: false, error: "could not save — storage is unavailable" };
+    return { ok: false, error: t("widgets.playground.saveErrors.storage") };
   }
 }
 

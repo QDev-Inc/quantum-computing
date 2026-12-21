@@ -32,6 +32,7 @@ import {
   TryAgainButton,
   VerdictBadge,
 } from "./widget-ui";
+import { useLocale } from "@/i18n";
 
 /**
  * A predict-then-run Rep rendered from a ```qpredict fenced block. The learner
@@ -65,6 +66,7 @@ export function PredictWidget({
   /** "review" when mounted on /review — the schedule note drops the "Added to your review" phrasing. */
   surface?: "lesson" | "review";
 }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parsePredict(source), [source]);
   const spec = parsed.spec;
 
@@ -122,13 +124,13 @@ export function PredictWidget({
     if (spec && truth) {
       setCardContent(cardId, {
         prompt: spec.prompt,
-        answer: predictReviewAnswer(truth, spec.mode),
+        answer: predictReviewAnswer(truth, spec.mode, t),
         kind: "predict",
         source,
         ...locate(),
       });
     }
-  }, [spec, truth, cardId, source, locate]);
+  }, [spec, truth, cardId, source, locate, t]);
 
   if (!spec) {
     return (
@@ -218,11 +220,11 @@ export function PredictWidget({
     <div className={CARD}>
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 py-3 sm:px-5">
         <EyebrowLabel strong>
-          Predict
+          {t("widgets.predict.eyebrow")}
         </EyebrowLabel>
         {locked && (
           <VerdictBadge tone={verdict ? "accent" : "warm"}>
-            {verdict ? "Correct" : "Not quite"}
+            {t(verdict ? "widgets.verdict.correct" : "widgets.verdict.wrong")}
           </VerdictBadge>
         )}
       </div>
@@ -236,7 +238,7 @@ export function PredictWidget({
 
         <fieldset ref={optionsRef} className="mt-4 border-0 p-0 m-0" disabled={locked}>
           <legend className="text-[11px] text-caption mb-1.5">
-            {single ? "Which single outcome is most likely?" : "Which basis states are reachable?"}
+            {t(single ? "widgets.predict.single" : "widgets.predict.multi")}
           </legend>
           {/* Single mode uses aria-pressed toggle buttons, not fake radios:
               role=radio without the roving-tabindex arrow-key contract
@@ -273,17 +275,17 @@ export function PredictWidget({
             className="mt-4 inline-flex items-center gap-1.5 rounded-control surface-accent px-3 py-1.5 text-sm font-medium interactive focus-ring disabled:opacity-60"
           >
             <CheckIcon />
-            Lock in prediction
+            {t("widgets.common.lockPrediction")}
           </button>
         ) : (
           <>
             <div
               role="region"
-              aria-label="Simulated outcome"
+              aria-label={t("widgets.predict.simulated")}
               className={`mt-4 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
             >
               <EyebrowLabel strong className="mb-2 block">
-                Simulated outcome
+                {t("widgets.predict.simulated")}
               </EyebrowLabel>
               <ProbBars probs={truth.probs} n={n} />
               <StateReadout state={truth.state} n={n} />
@@ -307,8 +309,8 @@ export function PredictWidget({
               }`}
             >
               {correct
-                ? "Correct prediction."
-                : "Not quite — compare the simulated outcome above."}
+                ? t("widgets.predict.correct")
+                : t("widgets.predict.wrong")}
             </p>
           )}
           {committed && scheduled !== null && (

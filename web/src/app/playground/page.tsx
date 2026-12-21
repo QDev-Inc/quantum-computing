@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PlaygroundBench } from "@/components/playground/playground-bench";
+import { PlaygroundHeader } from "@/components/playground/playground-header";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -13,18 +14,7 @@ export default function PlaygroundPage() {
   return (
     <div className="relative overflow-hidden">
       <div className="relative max-w-6xl px-5 md:px-8 py-16">
-        <header className="mb-8">
-          <p className="eyebrow mb-4">
-            Sandbox
-          </p>
-          <h1 className="font-display text-display-xl tracking-tight text-(--ink)">
-            Playground
-          </h1>
-          <p className="mt-4 text-lg text-(--text-secondary) max-w-2xl leading-relaxed">
-            Sketch circuits of up to four qubits and watch the exact quantum state respond
-            as you type — no run button — then export a finished circuit as OpenQASM, ready for real hardware.
-          </p>
-        </header>
+        <PlaygroundHeader />
         <PlaygroundBench />
       </div>
     </div>

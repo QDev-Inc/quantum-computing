@@ -17,6 +17,7 @@ import {
 } from "./widget-ui";
 import { usePrefersReducedMotion, useWebGL } from "./use-display-caps";
 import { formatRadians, percentSR } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Scrubbable, gate-by-gate state-evolution player rendered from a ```qscrub
@@ -29,6 +30,7 @@ import { formatRadians, percentSR } from "./format";
 const STEP_MS = 750;
 
 export function WavefunctionScrubber({ source }: { source: string }) {
+  const { t } = useLocale();
   const program = useMemo(() => parseProgram(source), [source]);
   const [theta, setTheta] = useState(Math.PI / 2);
   const [step, setStep] = useState(0);
@@ -76,12 +78,17 @@ export function WavefunctionScrubber({ source }: { source: string }) {
   // auto-advance does not queue a readout every STEP_MS.
   let top = 0;
   for (let i = 1; i < probs.length; i++) if (probs[i] > probs[top]) top = i;
-  const summary = `Step ${safeStep} of ${lastStep}. Most likely outcome ${basisLabel(top, program.n)} at ${percentSR(probs[top] * 100)}.`;
+  const summary = t("widgets.scrubber.summary", {
+    step: safeStep,
+    last: lastStep,
+    basis: basisLabel(top, program.n),
+    pct: percentSR(probs[top] * 100, 1, t),
+  });
   const show3D = !reduced && webgl && program.n === 1;
 
   return (
     <WidgetCard
-      eyebrow="Wavefunction scrubber"
+      eyebrow={t("widgets.scrubber.eyebrow")}
       chips={
         <div className="flex flex-wrap gap-1">
           <GateChips gates={program.gates} activeIndex={activeGate} />
@@ -124,9 +131,9 @@ export function WavefunctionScrubber({ source }: { source: string }) {
           setPlaying(false);
           setStep(v);
         }}
-        ariaLabel="Step through the circuit"
-        ariaValueText={`step ${safeStep} of ${lastStep}`}
-        display={`step ${safeStep}/${lastStep}`}
+        ariaLabel={t("widgets.scrubber.aria")}
+        ariaValueText={t("widgets.scrubber.valueText", { step: safeStep, last: lastStep })}
+        display={t("widgets.scrubber.display", { step: safeStep, last: lastStep })}
         rowClassName="flex items-center gap-3 border-t border-(--bd) px-4 py-3"
         leading={
           !reduced && lastStep > 0 ? (
@@ -138,7 +145,7 @@ export function WavefunctionScrubber({ source }: { source: string }) {
               // button, pressed" while playing, which reads as "paused is
               // engaged": the exact inverse of the state. The label plus the
               // icon already convey it unambiguously.
-              aria-label={isPlaying ? "Pause animation" : "Play animation"}
+              aria-label={t(isPlaying ? "widgets.common.pauseAnimation" : "widgets.common.playAnimation")}
               className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent/10 text-accent-dark hover:bg-accent/20 interactive focus-ring"
             >
               <PlayIcon playing={isPlaying} />
@@ -155,8 +162,8 @@ export function WavefunctionScrubber({ source }: { source: string }) {
           max={2 * Math.PI}
           step={Math.PI / 60}
           onChange={setTheta}
-          ariaLabel="Rotation angle theta in radians"
-          ariaValueText={`${theta.toFixed(2)} radians`}
+          ariaLabel={t("widgets.common.rotationAria")}
+          ariaValueText={t("widgets.common.radians", { value: theta.toFixed(2) })}
           display={formatRadians(theta)}
           rowClassName="flex items-center gap-3 border-t border-(--bd) px-4 py-3"
           labelClassName="font-mono text-sm text-caption"

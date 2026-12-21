@@ -6,6 +6,7 @@ import { type H2Point } from "./chemistry";
 import { H2, R_MAX, R_MIN, R_PITCH } from "./h2-data";
 import { parseJsonObject, readNumberInRange } from "./parse-utils";
 import { formatFixed, formatAngstrom, angstromSR, hartreeSR } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline H2 Hamiltonian + symmetry-tapering explorer rendered from a ```qham
@@ -132,6 +133,7 @@ function TermBars({ terms, maxMag }: { terms: WeightedTerm[]; maxMag: number }) 
 // ---------------------------------------------------------------------------
 
 export function HamiltonianExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   // Seed on the fixture's own lattice. A fence body of { "R": 0.74 } is a
@@ -176,30 +178,25 @@ export function HamiltonianExplorer({ source }: { source: string }) {
   const maxMag = shownTerms.reduce((m, t) => Math.max(m, Math.abs(t.coeff)), 0);
 
   const listLabel = tapered
-    ? `Single-qubit tapered H2 Hamiltonian: 3 weighted Pauli terms at bond length ${angstromSR(
-        point.R
-      )}, largest magnitude ${hartreeSR(maxMag)}.`
-    : `Four-qubit Jordan-Wigner H2 Hamiltonian: 15 weighted Pauli terms at bond length ${angstromSR(
-        point.R
-      )}, largest magnitude ${hartreeSR(maxMag)}.`;
+    ? t("widgets.ham.listTapered", { r: angstromSR(point.R, 2, t), mag: hartreeSR(maxMag, 4, t) })
+    : t("widgets.ham.listFull", { r: angstromSR(point.R, 2, t), mag: hartreeSR(maxMag, 4, t) });
 
   return (
     <WidgetCard
-      eyebrow="H2 Hamiltonian"
+      eyebrow={t("widgets.ham.eyebrow")}
       chips={
         <>
-          <Chip tone="warn">STO-3G minimal basis</Chip>
-          <Chip>{tapered ? "1q / 3 terms" : "4q / 15 terms"}</Chip>
+          <Chip tone="warn">{t("widgets.ham.basisChip")}</Chip>
+          <Chip>{t(tapered ? "widgets.ham.chipTapered" : "widgets.ham.chipFull")}</Chip>
         </>
       }
     >
       <LiveStatus>
-        {`${tapered ? "Tapered 1-qubit" : "4-qubit"} H2 at R = ${angstromSR(
-          point.R
-        )}. Largest term ${shownTerms[0].label} = ${signed(
-          shownTerms[0].coeff,
-          BAR_PRECISION
-        )} hartree.`}
+        {t(tapered ? "widgets.ham.liveTapered" : "widgets.ham.liveFull", {
+          r: angstromSR(point.R, 2, t),
+          label: shownTerms[0].label,
+          coeff: signed(shownTerms[0].coeff, BAR_PRECISION),
+        })}
       </LiveStatus>
 
       <div className="px-4 py-4">
@@ -211,7 +208,7 @@ export function HamiltonianExplorer({ source }: { source: string }) {
           max={R_MAX}
           step={R_PITCH}
           onChange={setR}
-          ariaLabel="H2 bond length R in angstrom"
+          ariaLabel={t("widgets.ham.sliderAria")}
           // Tapered mode: valuetext carries the full c0/cz/cx coefficient set the
           // slider drives — complementary to the LiveStatus, which keeps mode +
           // largest term. Full mode stays bond-length-only: LiveStatus already
@@ -219,14 +216,13 @@ export function HamiltonianExplorer({ source }: { source: string }) {
           // here would double-announce the same label + coefficient.
           ariaValueText={
             tapered
-              ? `${angstromSR(point.R)}; coefficients c0 ${signed(
-                  point.c0,
-                  BAR_PRECISION
-                )}, cz ${signed(point.cz, BAR_PRECISION)}, cx ${signed(
-                  point.cx,
-                  BAR_PRECISION
-                )} hartree`
-              : angstromSR(point.R)
+              ? t("widgets.ham.sliderValue", {
+                  r: angstromSR(point.R, 2, t),
+                  c0: signed(point.c0, BAR_PRECISION),
+                  cz: signed(point.cz, BAR_PRECISION),
+                  cx: signed(point.cx, BAR_PRECISION),
+                })
+              : angstromSR(point.R, 2, t)
           }
           display={formatAngstrom(R)}
           labelClassName="w-8 shrink-0 font-mono text-sm text-(--mut)"
@@ -244,17 +240,17 @@ export function HamiltonianExplorer({ source }: { source: string }) {
             onClick={() => setTapered((v) => !v)}
             className={secondaryActionClass}
           >
-            {tapered ? "Show full 4-qubit Hamiltonian" : "Apply Z2 symmetry tapering"}
+            {t(tapered ? "widgets.ham.showFull" : "widgets.ham.applyTaper")}
           </button>
           <span className="font-mono text-xs tabular-nums text-caption">
-            sampled at R = {formatAngstrom(point.R)}
+            {t("widgets.ham.sampledAt", { r: formatAngstrom(point.R) })}
           </span>
         </div>
 
         {/* Qubit-budget readout (tapered) */}
         {tapered && (
           <p className="mt-3 font-mono text-xs tabular-nums text-(--mut)">
-            4 qubits / 15 terms &nbsp;-&gt;&nbsp; 1 qubit / 3 terms
+            {t("widgets.ham.reduction")}
           </p>
         )}
 
@@ -268,18 +264,13 @@ export function HamiltonianExplorer({ source }: { source: string }) {
 
         {/* Active-space projection (always visible to motivate the technique) */}
         <p className="mt-4 text-xs leading-relaxed text-caption">
-          Tapering exploits H2&#39;s Z2 parity symmetries to drop the 4-qubit /
-          15-term operator to 1 qubit / 3 terms. The savings grow fast: H2O in
-          STO-3G needs 14 qubits before tapering or active-space reduction, which
-          is why larger molecules lean on active spaces.
+          {t("widgets.ham.taperNote")}
         </p>
 
         {/* Honesty / provenance — sourced from the fixture itself rather than
             restated as a literal that a regen would silently strand. */}
         <p className="mt-3 text-[11px] leading-relaxed text-caption">
-          Every coefficient above is read directly from one row of the committed{" "}
-          {H2.molecule} fixture (basis {H2.basis}); none are interpolated or
-          invented. {H2.provenance}
+          {t("widgets.ham.provenance", { molecule: H2.molecule, basis: H2.basis })} {H2.provenance}
         </p>
       </div>
     </WidgetCard>

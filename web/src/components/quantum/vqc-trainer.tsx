@@ -14,6 +14,7 @@ import {
 } from "./vqc";
 import { parseJsonObject } from "./parse-utils";
 import { formatPercent } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline variational-quantum-classifier trainer rendered from a ```qvqc fenced
@@ -103,6 +104,7 @@ function BoundaryPlot({
   bias: number;
   plane: number;
 }) {
+  const { t } = useLocale();
   const cells = useMemo(() => {
     const out: { gx: number; gy: number; positive: boolean }[] = [];
     for (let gy = 0; gy < GRID; gy++) {
@@ -121,7 +123,7 @@ function BoundaryPlot({
       width={GRID * 6}
       height={GRID * 6}
       role="img"
-      aria-label={`VQC decision boundary over the feature plane with all ${data.length} training points scattered on top.`}
+      aria-label={t("widgets.vqc.boundaryAria", { n: data.length })}
       className="w-full max-w-[200px] mx-auto block rounded-control"
     >
       {cells.map((c) => (
@@ -180,6 +182,7 @@ function LossCurve({
   max: number;
   step: number;
 }) {
+  const { t } = useLocale();
   const path = useMemo(() => {
     if (history.length < 2) return "";
     // Ceiling at least 1e-9 so the domain is never degenerate; the floor is 0
@@ -195,8 +198,8 @@ function LossCurve({
   const shown = Math.max(0, history.length - 1);
   const label =
     shown < step
-      ? `Mean-squared-error loss over the last ${shown} of ${step} training steps.`
-      : `Mean-squared-error loss over ${shown} training steps.`;
+      ? t("widgets.vqc.lossPartial", { shown, step })
+      : t("widgets.vqc.lossAll", { shown });
 
   return (
     <svg
@@ -242,6 +245,7 @@ export function VqcTrainer({ source }: { source: string }) {
 }
 
 function VqcView() {
+  const { t } = useLocale();
   const data = useMemo(() => makeBlobs(30, 1), []);
   const plane = useMemo(() => planeFor(data), [data]);
   const [theta, setTheta] = useState<number[]>(() => initTheta());
@@ -289,9 +293,9 @@ function VqcView() {
          the TOP of the card — it replaces a detached sr-only <h3> that sat after
          both plots in DOM order and carried a useId nothing ever referenced. The
          sr-only span gives AT the full name without a second heading. */
-      eyebrow={<>VQC<span className="sr-only"> — variational quantum classifier trainer</span></>}
+      eyebrow={<>VQC<span className="sr-only">{t("widgets.vqc.srName")}</span></>}
       eyebrowAs="h3"
-      chips={<><Chip>2q angle</Chip><Chip>blobs</Chip></>}
+      chips={<><Chip>{t("widgets.vqc.chipAngle")}</Chip><Chip>blobs</Chip></>}
     >
 
       <div className="flex flex-col gap-6 px-4 py-4 sm:flex-row">
@@ -300,13 +304,13 @@ function VqcView() {
           <div>
             <BoundaryPlot data={data} theta={theta} bias={bias} plane={plane} />
             <p className="mt-1 text-center text-[10px] text-caption font-mono">
-              decision boundary
+              {t("widgets.vqc.boundary")}
             </p>
           </div>
           <div>
             <LossCurve history={history} max={lossMax} step={step} />
             <p className="mt-1 text-center text-[10px] text-caption font-mono">
-              MSE objective &middot; y max {lossMax.toFixed(2)}
+              {t("widgets.vqc.objective", { max: lossMax.toFixed(2) })}
             </p>
           </div>
         </div>
@@ -319,7 +323,7 @@ function VqcView() {
             aria-atomic="true"
             className="font-mono text-sm tabular-nums text-(--ink)"
           >
-            {`step ${step} · loss ${loss.toFixed(3)} · accuracy `}
+            {t("widgets.vqc.readout", { step, loss: loss.toFixed(3) })}
             <span className="text-accent-dark">
               {formatPercent(acc * 100, 0)}
             </span>
@@ -331,21 +335,19 @@ function VqcView() {
               onClick={onTrain}
               className={primaryActionClass}
             >
-              Train ({STEPS_PER_TRAIN}&times;)
+              {t("widgets.vqc.train", { n: STEPS_PER_TRAIN })}
             </button>
             <button
               type="button"
               onClick={onReset}
               className={secondaryActionClass}
             >
-              Reset
+              {t("widgets.common.reset")}
             </button>
           </div>
 
           <p className="mt-4 text-xs leading-relaxed text-caption">
-            A 2-qubit angle-encoded PQC trained by full-batch parameter-shift
-            gradient descent. Each Train burst runs {STEPS_PER_TRAIN} iterations;
-            watch the boundary sharpen as the curve descends.
+            {t("widgets.vqc.note", { n: STEPS_PER_TRAIN })}
           </p>
         </div>
       </div>

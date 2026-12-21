@@ -5,6 +5,7 @@ import { Chip, ErrorCard as SharedErrorCard, LabeledSlider, LiveStatus, WidgetCa
 import { wastedNoCheckpoint, wastedWithCheckpoint } from "./hybrid";
 import { usePrefersReducedMotion } from "./use-display-caps";
 import { clamp, clampInt, parseJsonObject, readNumber } from "./parse-utils";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline checkpointing explorer rendered from a ```qcheckpoint fenced block in
@@ -177,6 +178,7 @@ function TimelineRow({
 // ---------------------------------------------------------------------------
 
 export function CheckpointExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   const iterations = parsed.ok ? parsed.iterations : DEFAULTS.iterations;
@@ -205,7 +207,7 @@ export function CheckpointExplorer({ source }: { source: string }) {
 
   return (
     <WidgetCard
-      eyebrow="Checkpointing"
+      eyebrow={t("widgets.checkpoint.eyebrow")}
       eyebrowAs="h3"
       eyebrowId={headingId}
       // No bond-length chip: the H2 fixture's 49 points are fixed while
@@ -213,29 +215,28 @@ export function CheckpointExplorer({ source }: { source: string }) {
       // mapping — and bondLengths never enters the checkpointing model at all
       // (it depends only on failAt and every). Sitting beside the iteration
       // chip it read as a driver and invited a relationship that isn't there.
-      chips={<Chip>{iterations} iters</Chip>}
+      chips={<Chip>{t("widgets.checkpoint.chip", { n: iterations })}</Chip>}
     >
       <LiveStatus>
-        {`Failure at iteration ${clampedFail}, checkpoint every ${clampedEvery}: ${saving.toFixed(
-          0
-        )} iterations saved (${wastedNo.toFixed(0)} redone without, ${wastedWith.toFixed(
-          0
-        )} with).`}
+        {t("widgets.checkpoint.live", {
+          fail: clampedFail,
+          every: clampedEvery,
+          saved: saving.toFixed(0),
+          without: wastedNo.toFixed(0),
+          with: wastedWith.toFixed(0),
+        })}
       </LiveStatus>
 
       <div className="px-4 py-4">
         <p className="text-xs leading-relaxed text-caption">
-          A long VQE sweep over the H2 dissociation curve runs as {iterations}{" "}
-          job iterations. When the managed instance is reclaimed at the failure
-          point, a restart redoes the shaded work. save_job_checkpoint resumes
-          from the last checkpoint instead.
+          {t("widgets.checkpoint.intro", { n: iterations })}
         </p>
 
         {/* Timelines */}
         <div className="mt-4 flex flex-col gap-3">
           <div>
             <p className="mb-1 text-[11px] font-medium text-caption">
-              No checkpoint
+              {t("widgets.checkpoint.none")}
             </p>
             <TimelineRow
               iterations={iterations}
@@ -244,13 +245,13 @@ export function CheckpointExplorer({ source }: { source: string }) {
               redoneFrom={0}
               showCheckpoints={false}
               reduced={reduced}
-              ariaLabel={`No-checkpoint timeline of ${iterations} iterations. Failure at iteration ${clampedFail}. A restart redoes all ${wastedNo} completed iterations.`}
+              ariaLabel={t("widgets.checkpoint.noneAria", { n: iterations, fail: clampedFail, wasted: wastedNo })}
             />
           </div>
 
           <div>
             <p className="mb-1 text-[11px] font-medium text-caption">
-              Checkpoint every {clampedEvery}
+              {t("widgets.checkpoint.every", { every: clampedEvery })}
             </p>
             <TimelineRow
               iterations={iterations}
@@ -259,7 +260,13 @@ export function CheckpointExplorer({ source }: { source: string }) {
               redoneFrom={lastCheckpoint}
               showCheckpoints
               reduced={reduced}
-              ariaLabel={`Checkpointed timeline of ${iterations} iterations with a checkpoint every ${clampedEvery}. Failure at iteration ${clampedFail}. The last checkpoint is at ${lastCheckpoint}, so a restart redoes only ${wastedWith} iterations.`}
+              ariaLabel={t("widgets.checkpoint.everyAria", {
+                n: iterations,
+                every: clampedEvery,
+                fail: clampedFail,
+                last: lastCheckpoint,
+                wasted: wastedWith,
+              })}
             />
           </div>
         </div>
@@ -267,30 +274,30 @@ export function CheckpointExplorer({ source }: { source: string }) {
         {/* Controls */}
         <div className="mt-5 flex flex-col gap-3">
           <LabeledSlider
-            label="fail at"
+            label={t("widgets.checkpoint.failAt")}
             value={clampedFail}
             min={0}
             max={iterations}
             step={1}
             parse={(s) => parseInt(s, 10)}
             onChange={setFailAt}
-            ariaLabel="Iteration at which the managed instance is reclaimed"
-            ariaValueText={`${clampedFail} iterations`}
+            ariaLabel={t("widgets.checkpoint.failAria")}
+            ariaValueText={t("widgets.common.nIterations", { n: clampedFail })}
             display={clampedFail}
             labelClassName="w-28 shrink-0 font-mono text-xs text-caption"
             valueWidth="w-10"
           />
 
           <LabeledSlider
-            label="checkpoint every"
+            label={t("widgets.checkpoint.everyLabel")}
             value={clampedEvery}
             min={1}
             max={iterations}
             step={1}
             parse={(s) => parseInt(s, 10)}
             onChange={setEvery}
-            ariaLabel="Checkpoint interval in iterations"
-            ariaValueText={`${clampedEvery} iterations`}
+            ariaLabel={t("widgets.checkpoint.everySliderAria")}
+            ariaValueText={t("widgets.common.nIterations", { n: clampedEvery })}
             display={clampedEvery}
             labelClassName="w-28 shrink-0 font-mono text-xs text-caption"
             valueWidth="w-10"
@@ -304,7 +311,7 @@ export function CheckpointExplorer({ source }: { source: string }) {
               {wastedNo.toFixed(0)}
             </p>
             <p className="eyebrow eyebrow-mut">
-              wasted, no checkpoint
+              {t("widgets.checkpoint.wastedNo")}
             </p>
           </div>
           <div className="rounded-control border border-(--bd) bg-(--field) px-3 py-2">
@@ -312,7 +319,7 @@ export function CheckpointExplorer({ source }: { source: string }) {
               {wastedWith.toFixed(0)}
             </p>
             <p className="eyebrow eyebrow-mut">
-              wasted, with checkpoint
+              {t("widgets.checkpoint.wastedWith")}
             </p>
           </div>
           <div className="rounded-control border border-(--bd) bg-(--field) px-3 py-2">
@@ -320,16 +327,13 @@ export function CheckpointExplorer({ source }: { source: string }) {
               {saving.toFixed(0)}
             </p>
             <p className="eyebrow eyebrow-mut">
-              iterations saved
+              {t("widgets.checkpoint.saved")}
             </p>
           </div>
         </div>
 
         <p className="mt-4 text-[11px] leading-relaxed text-caption">
-          Concept visualization of save_job_checkpoint / load_job_checkpoint.
-          Counts are exact from the model: a restart without checkpointing redoes
-          every completed iteration, while a checkpoint every {clampedEvery}{" "}
-          iterations bounds the lost work to the steps since the last save.
+          {t("widgets.checkpoint.note", { every: clampedEvery })}
         </p>
       </div>
     </WidgetCard>

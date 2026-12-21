@@ -6,6 +6,7 @@ import { CopyButton } from "./copy-button";
 // Monochrome syntax tokens, route-scoped to this component (the only consumer),
 // bundled with the reset that keeps the <pre> the sole horizontal scroller.
 import "./code-block-theme.css";
+import { useLocale } from "@/i18n";
 
 /**
  * Wrapper for default (non-widget) GUIDE code fences. Preserves the
@@ -42,14 +43,15 @@ export function CodeBlock({
 }) {
   const [wrap, setWrap] = useState(false);
   const showLang = !!language && language !== "text";
-  const kind = language ?? "code";
+  const { t } = useLocale();
+  const kind = language ?? t("widgets.code.generic");
 
   // A horizontally-overflowing code block is a scroll region; the shared hook
   // makes it keyboard-focusable and labelled only when it actually overflows, so
   // not every block becomes a tab stop. `deps: [wrap]` re-measures on the
   // word-wrap toggle (a wrapped pre cannot overflow horizontally, so it drops
   // the exposure by itself); resize is handled by the hook's ResizeObserver.
-  const { regionProps } = useScrollRegion<HTMLPreElement>(`${kind} snippet`, {
+  const { regionProps } = useScrollRegion<HTMLPreElement>(t("widgets.code.snippet", { kind }), {
     deps: [wrap],
     // On touch devices the chrome is permanently visible, so the pre reserves
     // headroom for it (pt-12); hover-capable devices keep the compact padding
@@ -85,7 +87,7 @@ export function CodeBlock({
           <button
             type="button"
             onClick={() => setWrap((w) => !w)}
-            aria-label="Toggle word wrap"
+            aria-label={t("widgets.code.wrap")}
             aria-pressed={wrap}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-control bg-(--bg-surface) interactive focus-ring ${
               wrap ? "text-(--text-primary)" : "text-(--mut) hover:text-(--text-primary)"
@@ -101,7 +103,7 @@ export function CodeBlock({
               order, so an override string loses to the component's own base. */}
           <CopyButton
             getText={() => rawText}
-            label={`Copy ${kind} snippet`}
+            label={t("widgets.code.copy", { kind })}
             tone="on-dark"
           />
         </div>

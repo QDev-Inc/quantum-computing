@@ -1,5 +1,6 @@
 import { blochVector, zeroState, clamp, type Complex } from "./math";
 import { blochVectorSR } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * The dial's ⟨x,y,z⟩ readout as an sr-only span, for the 3D branch: the WebGL
@@ -15,8 +16,9 @@ export function BlochVectorSR({
   state?: Complex[];
   vector?: { x: number; y: number; z: number };
 }) {
+  const { t } = useLocale();
   const v = vector ?? blochVector(state ?? zeroState(1));
-  return <span className="sr-only">{blochVectorSR(v)}</span>;
+  return <span className="sr-only">{blochVectorSR(v, t)}</span>;
 }
 
 /**
@@ -54,6 +56,7 @@ export function BlochDial({
   labelPrefix?: string;
   ghostVector?: { x: number; y: number; z: number };
 }) {
+  const { t } = useLocale();
   const { x, y, z } = vector ?? blochVector(state ?? zeroState(1));
   const k = size / 132;
   const c = size / 2;
@@ -78,7 +81,7 @@ export function BlochDial({
       // 2.79:1 on --surface-base). Same routing as Bar's marker.
       className="text-accent-dark shrink-0"
       role="img"
-      aria-label={`${labelPrefix}${blochVectorSR({ x, y, z })}`}
+      aria-label={`${labelPrefix}${blochVectorSR({ x, y, z }, t)}`}
     >
       <circle cx={c} cy={c} r={r} className="fill-none stroke-(--border-strong)" strokeWidth={1} />
       <line x1={c} y1={c - r} x2={c} y2={c + r} className="stroke-(--border-strong)" strokeWidth={1} />

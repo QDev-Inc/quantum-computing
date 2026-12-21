@@ -9,6 +9,9 @@
 // "IQM" key would silently price every Emerald run at Garnet's — the same class
 // of mistake the retired IonQ Aria row made when it rendered Forte's $0.08/shot.
 // Anything a learner reads goes through providerLabel(), not the raw key.
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
+
 export const PRICING = {
   IonQ: { perTask: 0.3, perShot: 0.08 }, // IonQ Forte-1 and Forte Enterprise 1 (identical rate)
   IQM: { perTask: 0.3, perShot: 0.00145 }, // IQM Garnet
@@ -82,8 +85,10 @@ export function isPerShot(provider: Provider): boolean {
 }
 
 /** Human-readable rate label for the device table — derived from PRICING, the single source. */
-export function costLabel(provider: Provider): string {
+export function costLabel(provider: Provider, t: TFunction = translateEn): string {
   const p = PRICING[provider];
-  if ("perMinute" in p) return p.perMinute === 0 ? "Free" : `$${p.perMinute}/min`;
-  return `$${p.perTask.toFixed(2)}/task + $${p.perShot}/shot`;
+  if ("perMinute" in p) {
+    return p.perMinute === 0 ? t("widgets.cost.free") : t("widgets.cost.perMinute", { rate: p.perMinute });
+  }
+  return t("widgets.cost.perTaskShot", { task: p.perTask.toFixed(2), shot: p.perShot });
 }

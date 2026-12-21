@@ -24,7 +24,7 @@ import { useLocale } from "@/i18n";
 // welcome page); re-exported here for existing consumers of this module.
 export { PALETTE } from "./palette";
 
-const PRESETS: { name: string; src: string }[] = [
+export const PRESETS: { name: string; src: string }[] = [
   { name: "Superposition", src: "H 0" },
   { name: "Bell pair", src: "# Bell pair\nH 0\nCNOT 0 1" },
   { name: "GHZ-3", src: "# GHZ across three qubits\nH 0\nCNOT 0 1\nCNOT 1 2" },
@@ -126,13 +126,15 @@ export function ComposePanel({
   };
 
   const gateCount = parsed.gates.length;
-  const statusText = `${parsed.n} qubit${parsed.n === 1 ? "" : "s"} — ${gateCount} gate${
-    gateCount === 1 ? "" : "s"
-  }`;
+  const statusText = `${t("widgets.common.qubits", undefined, parsed.n)} — ${t(
+    "widgets.playground.gates",
+    undefined,
+    gateCount,
+  )}`;
 
   return (
     <Panel
-      title="Compose"
+      title={t("playgroundUi.compose")}
       id="compose"
       headingRight={
         <button
@@ -153,7 +155,7 @@ export function ComposePanel({
         }}
         onSelect={rememberCaret}
         onBlur={rememberCaret}
-        aria-label="qsim circuit source"
+        aria-label={t("widgets.playground.sourceAria")}
         spellCheck={false}
         rows={Math.max(10, source.split("\n").length + 1)}
         maxLength={MAX_SHARE_SRC}
@@ -173,25 +175,27 @@ export function ComposePanel({
       <div className="mt-4 space-y-2">
         {PALETTE.map((row) => (
           <div key={row.group} className="flex flex-wrap items-center gap-1.5">
-            <span className={benchGroupLabelClass}>{row.group}</span>
+            <span className={benchGroupLabelClass}>{t(`widgets.playground.groups.${row.group}`)}</span>
             {row.chips.map((chip) => (
               <button
                 key={chip.label}
                 type="button"
                 onClick={() => insertInstruction(chip.template)}
-                aria-label={`Insert ${chip.template}`}
+                aria-label={t("widgets.playground.insert", { template: chip.template })}
                 className="rounded-chip border border-(--bd) bg-(--field) px-2 py-1 font-mono text-[11px] text-(--mut) hover:text-(--ink) interactive focus-ring"
               >
                 {chip.label}
               </button>
             ))}
-            {row.hint && <span className="text-[10px] text-caption">{row.hint}</span>}
+            {row.hint && (
+              <span className="text-[10px] text-caption">{t("widgets.playground.thetaHint")}</span>
+            )}
           </div>
         ))}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        <span className={benchGroupLabelClass}>Presets</span>
+        <span className={benchGroupLabelClass}>{t("widgets.playground.presetsLabel")}</span>
         {PRESETS.map((p) => (
           <button
             key={p.name}
@@ -199,14 +203,13 @@ export function ComposePanel({
             onClick={() => applyPreset(p.src)}
             className={benchButtonClass}
           >
-            {p.name}
+            {t(`widgets.playground.presets.${p.name}`)}
           </button>
         ))}
       </div>
 
       <p className="mt-3 text-xs text-caption">
-        One instruction per line, up to {MAX_QUBITS} qubits — a line starting with # is a
-        comment.
+        {t("widgets.playground.syntaxNote", { max: MAX_QUBITS })}
       </p>
 
       {showTheta && (
@@ -217,8 +220,8 @@ export function ComposePanel({
           max={2 * Math.PI}
           step={Math.PI / 60}
           onChange={onThetaChange}
-          ariaLabel="Rotation angle theta in radians"
-          ariaValueText={`${theta.toFixed(2)} radians`}
+          ariaLabel={t("widgets.common.rotationAria")}
+          ariaValueText={t("widgets.common.radians", { value: theta.toFixed(2) })}
           display={formatRadians(theta)}
           rowClassName="mt-4 flex items-center gap-3"
           labelClassName="font-mono text-sm text-(--mut)"

@@ -9,6 +9,7 @@ import { StatePanel } from "./state-panel";
 import { SamplingPanel } from "./sampling-panel";
 import { HardwarePanel } from "./hardware-panel";
 import { SavedPanel } from "./saved-panel";
+import { useLocale } from "@/i18n";
 
 /**
  * The bench: one source of truth (the qsim source string) fanned out to five
@@ -26,6 +27,7 @@ export const DEFAULT_SOURCE = "# Bell pair — the hello-world of entanglement\n
 const URL_DEBOUNCE_MS = 300;
 
 export function PlaygroundBench() {
+  const { t } = useLocale();
   // Initialized to the DEFAULT — never from location.hash, which the server
   // cannot see; the mount effect below applies a share payload post-hydration
   // so the prerendered shell and the first client render agree.
@@ -34,7 +36,7 @@ export function PlaygroundBench() {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
 
-  const parsed = useMemo(() => parseProgram(source), [source]);
+  const parsed = useMemo(() => parseProgram(source, t), [source, t]);
 
   // Last-good program for the readout panels. Adjust-during-render is the
   // sanctioned derived-state pattern: `parsed` is memoized on source, so this
@@ -96,8 +98,12 @@ export function PlaygroundBench() {
     // Source order (Compose -> State -> Sampling -> Hardware -> Saved) IS the
     // single-column reading order below lg; at lg the grid places Saved back
     // under Compose in the left column. No CSS `order` anywhere.
+    //
+    // min-w-0 on each cell: a grid item's minimum width is its content's, so
+    // one long saved name (which truncates) or a wide line of OpenQASM would
+    // otherwise widen the whole bench past a phone's viewport.
     <div className="grid gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
-      <div className="lg:col-span-5">
+      <div data-bench-cell className="min-w-0 lg:col-span-5">
         <ComposePanel
           source={source}
           onSourceChange={setSource}
@@ -111,13 +117,13 @@ export function PlaygroundBench() {
         />
       </div>
 
-      <div className="flex flex-col gap-4 lg:col-span-7 lg:row-span-2">
+      <div data-bench-cell className="flex min-w-0 flex-col gap-4 lg:col-span-7 lg:row-span-2">
         <StatePanel program={program} theta={theta} />
         <SamplingPanel program={program} theta={theta} />
         <HardwarePanel program={program} theta={theta} name={circuitName || undefined} />
       </div>
 
-      <div className="lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-start">
+      <div data-bench-cell className="min-w-0 lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-start">
         <SavedPanel
           source={source}
           theta={theta}

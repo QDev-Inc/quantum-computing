@@ -42,6 +42,9 @@ import {
 import { firstHint, type ChallengeSpec } from "./challenge-schema";
 import { resolveTarget, type GradeResult } from "./challenge-grade";
 import { parsePythonError } from "./python-error";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
+import { runtimeNotice } from "./python-notice";
 
 // The grading harness, invariant to learner input. It imports json/numpy and
 // binds the readout callables as default-argument LOCALS (evaluated at def time,
@@ -89,14 +92,7 @@ const GRADER_HEAD =
   "    return __grader_dumps(__grader_out, allow_nan=False)\n" +
   "\n";
 
-const NON_FINITE_STATE =
-  "Your circuit produced a non-finite amplitude, so it can't be graded. " +
-  "Check for an out-of-domain angle — np.arcsin or np.arccos of a value " +
-  "outside [-1, 1] returns nan, which spreads through the whole state vector.";
 
-const UNREADABLE_STATE =
-  "The grader couldn't read your circuit's state vector. Run it again — if it " +
-  "keeps happening, reload the page to restart the Python environment.";
 
 /** The submission ran and left nothing named `circuit` to grade. */
 export const NO_CIRCUIT: GradeResult = {
@@ -127,13 +123,17 @@ function isSentinel(v: unknown, code: "non-finite" | "no-circuit"): boolean {
 
 export async function gradePy(
   learnerSource: string,
-  spec: ChallengeSpec
+  spec: ChallengeSpec,
+  t: TFunction = translateEn,
 ): Promise<GradeResult> {
   let py: Pyodide;
   try {
     py = await getPyodide();
   } catch (e) {
-    return { status: "error", message: `Couldn't start Python: ${(e as Error).message}` };
+    return {
+      status: "error",
+      message: t("widgets.py.bootFailure", { error: runtimeNotice(t, (e as Error).message) }),
+    };
   }
 
   // The challenge convention: the learner assigns their circuit to `circuit`.
@@ -164,7 +164,7 @@ export async function gradePy(
       // Both messages are already learner-facing and complete -- show them
       // verbatim. Prefixing them with "Your code raised:" would blame the
       // learner for an environment failure they cannot act on.
-      return { status: "error", message: e.message };
+      return { status: "error", message: runtimeNotice(t, e.message) };
     }
     const raised = (e as Error).message;
     // The harness exec()s the submission, so the learner's frames are the
@@ -172,7 +172,7 @@ export async function gradePy(
     const python = parsePythonError(raised, "<string>");
     return {
       status: "error",
-      message: `Your code raised: ${raised}`,
+      message: t("widgets.grade.raised", { error: raised }),
       ...(python ? { python } : {}),
     };
   }
@@ -181,18 +181,18 @@ export async function gradePy(
   try {
     decoded = JSON.parse(raw as string);
   } catch {
-    return { status: "error", message: UNREADABLE_STATE };
+    return { status: "error", message: t("widgets.grade.unreadable") };
   }
   if (isSentinel(decoded, "no-circuit")) return NO_CIRCUIT;
   if (isSentinel(decoded, "non-finite")) {
-    return { status: "error", message: NON_FINITE_STATE };
+    return { status: "error", message: t("widgets.grade.nonFinite") };
   }
   // Not reachable from the harness (it emits the sentinel above and dumps with
   // allow_nan=False), but JSON.parse still yields Infinity for an overflowing
   // literal like 1e400 — and an all-non-finite vector compares EQUAL to any
   // target, so this must never fall through to statesApproxEqual.
   if (!isFiniteState(decoded)) {
-    return { status: "error", message: UNREADABLE_STATE };
+    return { status: "error", message: t("widgets.grade.unreadable") };
   }
   const learnerState: Complex[] = decoded;
 
@@ -208,11 +208,11 @@ export async function gradePy(
   const targetState = resolved.state;
 
   if (statesApproxEqual(learnerState, targetState)) {
-    return { status: "solved", message: "Correct — verified against the reference state vector." };
+    return { status: "solved", message: t("widgets.grade.correctPy") };
   }
   return {
     status: "wrong",
-    message: firstHint(spec) ?? "Your code ran, but its state doesn't match the target yet.",
+    message: firstHint(spec) ?? t("widgets.grade.wrongPy"),
     // Only when both vectors have one width: a circuit on fewer qubits than
     // the target cannot be drawn against it row for row.
     states:

@@ -5,6 +5,8 @@
 
 import type { Grade, Rating } from "./review-schedule";
 import type { CardKind } from "./review-store";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 
 /**
  * Review-card id for a graded Rep: `<kind>:<id>`, so a Rep can never collide
@@ -58,14 +60,14 @@ export function ratingForSolve(wrongAttempts: number, assisted = false): Rating 
  * is collapsed onto one inline-code line because ReviewCard renders `code` spans
  * but not fenced blocks, and a raw newline would collapse to a space in the <p>.
  */
-export function challengeReviewAnswer(program: string): string {
+export function challengeReviewAnswer(program: string, t: TFunction = translateEn): string {
   const steps = program
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
   return steps.length
-    ? "One correct circuit: `" + steps.join("; ") + "`"
-    : "See the lesson for the target circuit.";
+    ? t("widgets.answer.circuit", { steps: steps.join("; ") })
+    : t("widgets.answer.seeLesson");
 }
 
 /**

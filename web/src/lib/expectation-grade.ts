@@ -23,6 +23,8 @@ import {
 } from "@/components/quantum/math";
 import { parseProgram, opsFor, MAX_QUBITS } from "@/components/quantum/qsim-dsl";
 import type { ExpectationSpec } from "./expectation-schema";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 
 const PAULIS = new Set(["X", "Y", "Z"]);
 
@@ -229,11 +231,19 @@ export function gradeExpectation(pickIndex: number, truth: ExpectationTruth): bo
 }
 
 /** A one-line recall answer for the /review card. */
-export function expectationReviewAnswer(spec: ExpectationSpec, truth: ExpectationTruth): string {
+export function expectationReviewAnswer(
+  spec: ExpectationSpec,
+  truth: ExpectationTruth,
+  t: TFunction = translateEn,
+): string {
   const steps = spec.program
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean)
     .join("; ");
-  return `${observableLabel(truth.factors)} = ${fmtExpectation(truth.value)} for \`${steps}\``;
+  return t("widgets.answer.expectation", {
+    label: observableLabel(truth.factors),
+    value: fmtExpectation(truth.value),
+    steps,
+  });
 }

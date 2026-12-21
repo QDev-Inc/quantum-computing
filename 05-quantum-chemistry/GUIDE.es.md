@@ -129,7 +129,7 @@ $$
 H_{\text{H}_2} \approx -0.34\, I + 0.78\, Z + 0.18\, X
 $$
 
-Ese es todo el problema del estado fundamental de una molécula de hidrógeno, viviendo en un qubit. Activa el interruptor de taper de arriba y observa cómo quince términos se pliegan en tres. La lección se generaliza: el conteo ingenuo de qubits casi nunca es el real, y elegir las simetrías y orbitales activos correctos es la diferencia entre un cálculo que cabe en el hardware de hoy y uno que no.
+Ese es todo el problema del estado fundamental de una molécula de hidrógeno, viviendo en un qubit. Pulsa el botón «Aplicar la reducción por simetría Z2» de arriba y observa cómo quince términos se pliegan en tres. La lección se generaliza: el conteo ingenuo de qubits casi nunca es el real, y elegir las simetrías y orbitales activos correctos es la diferencia entre un cálculo que cabe en el hardware de hoy y uno que no.
 
 Ninguno de esos términos se puede medir hasta que el registro sostenga el estado que pretenden sondear — y para H2 la referencia queda fija por conteo: dos electrones llenan los dos espín-orbitales más bajos, $\ket{1100}$. El circuito de abajo debía preparar exactamente eso y volteó el orbital equivocado. Diagnostícalo a partir del estado que realmente produjo:
 

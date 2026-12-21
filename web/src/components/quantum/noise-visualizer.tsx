@@ -6,6 +6,7 @@ import { parseProgram, opsFor } from "./qsim-dsl";
 import { noisyRho, stateFidelity, type ChannelName } from "./noise";
 import { ErrorCard as SharedErrorCard, LabeledSlider, WidgetCard, fieldClass } from "./widget-ui";
 import { formatPercent, percentSR } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline noise-visualizer widget rendered from a ```qnoise fenced block in a
@@ -29,16 +30,18 @@ import { formatPercent, percentSR } from "./format";
  * of X, Y, Z) make the state maximally mixed; past that the channel would start
  * un-mixing, which is not a thing hardware does.
  */
-const CHANNEL_INFO: Record<ChannelName, { label: string; param: string; max: number }> = {
-  depolarizing: { label: "Depolarizing", param: "Depolarizing p", max: 0.75 },
-  "amplitude-damping": { label: "Amplitude damping", param: "Damping γ", max: 1 },
-  "bit-flip": { label: "Bit flip", param: "Flip probability", max: 1 },
+const CHANNEL_INFO: Record<ChannelName, { max: number }> = {
+  depolarizing: { max: 0.75 },
+  "amplitude-damping": { max: 1 },
+  "bit-flip": { max: 1 },
 };
 
 // Keyed by the ChannelName union, so adding a channel to noise.ts fails
-// typecheck here until its label/param/max are declared. Object.keys preserves
+// typecheck here until its max is declared. Its name and its
+// slider label live in the dictionary under widgets.noise.channels, and
+// __tests__/i18n/widget-dictionary.test.tsx fails if a channel has none. Object.keys preserves
 // declaration order, so the select renders unchanged.
-const CHANNELS = (Object.keys(CHANNEL_INFO) as ChannelName[]).map((value) => ({
+export const CHANNELS = (Object.keys(CHANNEL_INFO) as ChannelName[]).map((value) => ({
   value,
   ...CHANNEL_INFO[value],
 }));
@@ -48,6 +51,7 @@ function channelInfo(channel: ChannelName) {
 }
 
 export function NoiseVisualizer({ source }: { source: string }) {
+  const { t } = useLocale();
   const program = useMemo(() => parseProgram(source), [source]);
 
   const [channel, setChannel] = useState<ChannelName>("depolarizing");
@@ -56,7 +60,8 @@ export function NoiseVisualizer({ source }: { source: string }) {
   const channelId = useId();
 
   // Slider max depends on channel; clamp p when switching from a higher-max channel.
-  const { max: pMax, param: paramLabel } = channelInfo(channel);
+  const { max: pMax } = channelInfo(channel);
+  const paramLabel = t(`widgets.noise.channels.${channel}.param`);
   const pClamped = Math.min(p, pMax);
   // Keep the thumb + label on the immediate value, but defer the heavy
   // density-matrix Kraus simulation so a fast drag runs at most one sim per
@@ -91,8 +96,12 @@ export function NoiseVisualizer({ source }: { source: string }) {
         mi = i;
       }
     }
-    return `Largest shift at basis ${basisLabel(mi, program.n)}: ideal ${percentSR((ideal[mi] ?? 0) * 100, 0)}, noisy ${percentSR((noisy[mi] ?? 0) * 100, 0)}.`;
-  }, [ideal, noisy, valid, program.n]);
+    return t("widgets.noise.summary", {
+      basis: basisLabel(mi, program.n),
+      ideal: percentSR((ideal[mi] ?? 0) * 100, 0, t),
+      noisy: percentSR((noisy[mi] ?? 0) * 100, 0, t),
+    });
+  }, [ideal, noisy, valid, program.n, t]);
 
   if (program.error) {
     return <SharedErrorCard label="qnoise" message={program.error} />;
@@ -113,7 +122,7 @@ export function NoiseVisualizer({ source }: { source: string }) {
 
   return (
     <WidgetCard
-      eyebrow="Noise"
+      eyebrow={t("widgets.noise.eyebrow")}
       headerRight={
         <span
           role="status"
@@ -121,7 +130,7 @@ export function NoiseVisualizer({ source }: { source: string }) {
           aria-atomic="true"
           className="font-mono text-xs tabular-nums text-caption"
         >
-          fidelity {fidelityPct}%
+          {t("widgets.noise.fidelity", { pct: fidelityPct })}
         </span>
       }
     >
@@ -147,7 +156,7 @@ export function NoiseVisualizer({ source }: { source: string }) {
               <div className="flex-1 min-w-0 space-y-1">
                 {/* Ideal bar */}
                 <div className="flex items-center gap-1.5">
-                  <span className="w-8 shrink-0 text-[10px] text-caption">ideal</span>
+                  <span className="w-8 shrink-0 text-[10px] text-caption">{t("widgets.noise.ideal")}</span>
                   <span className="relative h-1.5 flex-1 bg-(--track) overflow-hidden">
                     <span
                       className="absolute inset-y-0 left-0 bar-fill"
@@ -160,7 +169,7 @@ export function NoiseVisualizer({ source }: { source: string }) {
                 </div>
                 {/* Noisy bar */}
                 <div className="flex items-center gap-1.5">
-                  <span className="w-8 shrink-0 text-[10px] text-caption">noisy</span>
+                  <span className="w-8 shrink-0 text-[10px] text-caption">{t("widgets.noise.noisy")}</span>
                   <span className="relative h-1.5 flex-1 bg-(--track) overflow-hidden">
                     <span
                       className="absolute inset-y-0 left-0 bg-(--track)"
@@ -185,7 +194,7 @@ export function NoiseVisualizer({ source }: { source: string }) {
             htmlFor={channelId}
             className="shrink-0 text-xs text-caption"
           >
-            Channel
+            {t("widgets.noise.channel")}
           </label>
           <select
             id={channelId}
@@ -195,7 +204,7 @@ export function NoiseVisualizer({ source }: { source: string }) {
           >
             {CHANNELS.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.label}
+                {t(`widgets.noise.channels.${c.value}.label`)}
               </option>
             ))}
           </select>

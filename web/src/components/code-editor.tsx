@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import { MONACO_VS_PATH } from "@/lib/monaco-path";
 import { EDITOR_THEME, editorThemes } from "@/lib/editor-theme";
+import { useLocale } from "@/i18n";
 
 export interface CodeEditorProps {
   value: string;
@@ -49,9 +50,15 @@ function EditorNotice({ children }: { children: ReactNode }) {
   );
 }
 
+// A component, so the placeholder follows the reader's language.
+function LoadingNotice() {
+  const { t } = useLocale();
+  return <EditorNotice>{t("widgets.editor.loading")}</EditorNotice>;
+}
+
 const Monaco = dynamic(() => import("@monaco-editor/react").then((m) => m.default), {
   ssr: false,
-  loading: () => <EditorNotice>Loading editor…</EditorNotice>,
+  loading: () => <LoadingNotice />,
 });
 
 export function CodeEditor({
@@ -61,6 +68,7 @@ export function CodeEditor({
   height = 260,
 }: CodeEditorProps) {
   const { resolvedTheme } = useTheme();
+  const { t } = useLocale();
   const [timedOut, setTimedOut] = useState(false);
   const mountedRef = useRef(false);
 
@@ -99,13 +107,13 @@ export function CodeEditor({
       <div style={{ height }}>
         {timedOut ? (
           <EditorNotice>
-            <p>Couldn&apos;t load the editor. Reload the page to retry.</p>
+            <p>{t("widgets.editor.failed")}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="rounded-control border border-(--bd) px-3 py-1 text-xs font-medium text-(--mut) hover:border-accent/50 interactive focus-ring"
             >
-              Reload page
+              {t("widgets.editor.reload")}
             </button>
           </EditorNotice>
         ) : (
@@ -120,7 +128,7 @@ export function CodeEditor({
             options={{
               // Monaco's internal textarea has no name otherwise; this ties it to
               // the "Run it yourself" Python sandbox for screen-reader users.
-              ariaLabel: "Editable Python code",
+              ariaLabel: t("widgets.editor.aria"),
               minimap: { enabled: false },
               fontSize: 13,
               fontFamily: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
@@ -141,8 +149,7 @@ export function CodeEditor({
       </div>
       {/* Visible, SR-reachable disclosure of the keyboard exit (WCAG 2.1.2). */}
       <p className="border-t border-(--bd) px-4 py-1.5 text-[11px] leading-relaxed text-caption">
-        Tab indents. To move focus out of the editor, press Escape, then Tab —
-        or toggle with Ctrl+M (Ctrl+Shift+M on macOS).
+        {t("widgets.editor.keyboard")}
       </p>
     </div>
   );

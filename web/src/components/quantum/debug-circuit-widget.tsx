@@ -121,13 +121,13 @@ export function DebugCircuitWidget({
     if (spec && truth && !truth.error) {
       setCardContent(cardId, {
         prompt: spec.prompt,
-        answer: challengeReviewAnswer(spec.target.program),
+        answer: challengeReviewAnswer(spec.target.program, t),
         kind: "debug",
         source,
         ...locate(),
       });
     }
-  }, [spec, truth, cardId, source, locate]);
+  }, [spec, truth, cardId, source, locate, t]);
 
   if (!spec || !truth) {
     return (
@@ -141,7 +141,7 @@ export function DebugCircuitWidget({
   }
 
   const onCheck = () => {
-    const r = gradeDebug(code, spec, truth);
+    const r = gradeDebug(code, spec, truth, t);
     setResult(r);
     setRecipeFocus(false);
     setResetNote(false);
@@ -221,10 +221,10 @@ export function DebugCircuitWidget({
     <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 py-3 sm:px-5">
         <EyebrowLabel strong>
-          Fix the circuit
+          {t("widgets.debug.eyebrow")}
         </EyebrowLabel>
         {showSolved && (
-          <VerdictBadge tone="accent">Fixed</VerdictBadge>
+          <VerdictBadge tone="accent">{t("widgets.verdict.fixed")}</VerdictBadge>
         )}
       </div>
 
@@ -235,7 +235,7 @@ export function DebugCircuitWidget({
 
         {spec.allowedGates && spec.allowedGates.length > 0 && (
           <p className="mt-2 text-xs text-caption">
-            Allowed gates:{" "}
+            {t("widgets.common.allowedGates")}{" "}
             <span className="font-mono text-(--mut)">
               {spec.allowedGates.join(", ")}
             </span>
@@ -243,7 +243,7 @@ export function DebugCircuitWidget({
         )}
 
         <label htmlFor={editorId} className="sr-only">
-          The circuit to fix
+          {t("widgets.debug.editorLabel")}
         </label>
         <textarea
           id={editorId}
@@ -283,14 +283,14 @@ export function DebugCircuitWidget({
             className="inline-flex items-center gap-1.5 rounded-control surface-accent px-3 py-1.5 text-sm font-medium interactive focus-ring"
           >
             <CheckIcon />
-            Check
+            {t("widgets.common.check")}
           </button>
           <button
             type="button"
             onClick={onReset}
             className="rounded-control border border-(--bd) px-3 py-1.5 text-sm font-medium text-(--mut) interactive focus-ring"
           >
-            Reset to the broken circuit
+            {t("widgets.debug.reset")}
           </button>
         </div>
 
@@ -304,7 +304,7 @@ export function DebugCircuitWidget({
               className={`mt-3 rounded-control px-3.5 py-3 text-sm leading-relaxed ${VERDICT_STYLES[result.status]}`}
             >
               <EyebrowLabel strong className="mb-2 block">
-                {VERDICT_LABEL[result.status]}
+                {t(VERDICT_LABEL[result.status])}
               </EyebrowLabel>
               {result.reason === "empty" ? t("reps.emptyProgram") : result.message}
               {recipeShown && (
@@ -321,7 +321,7 @@ export function DebugCircuitWidget({
           )}
           {!result && resetNote && (
             <p className="mt-3 text-sm text-caption">
-              Editor restored to the original broken circuit.
+              {t("widgets.debug.resetDone")}
             </p>
           )}
         </div>

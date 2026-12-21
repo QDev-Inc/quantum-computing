@@ -18,6 +18,8 @@ import { firstHint } from "./challenge-schema";
 // gateViolation lives in the challenge kernel this module already depends on:
 // both graders enforce one whitelist rule, so it has exactly one implementation.
 import { gateViolation, EMPTY_PROGRAM, type GradeResult } from "./challenge-grade";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 
 export interface DebugTruth {
   targetState: Complex[];
@@ -79,15 +81,16 @@ export function debugTruth(spec: DebugCircuitSpec): DebugTruth {
 export function gradeDebug(
   learnerSource: string,
   spec: DebugCircuitSpec,
-  truth: DebugTruth
+  truth: DebugTruth,
+  t: TFunction = translateEn,
 ): GradeResult {
   if (truth.error) {
     return { status: "error", message: `debug error: ${truth.error}` };
   }
 
-  const learner = parseProgram(learnerSource);
+  const learner = parseProgram(learnerSource, t);
   if (learner.error) {
-    return { status: "error", message: `Your circuit: ${learner.error}` };
+    return { status: "error", message: t("widgets.grade.yourCircuit", { error: learner.error }) };
   }
   // Deleting every line is not a fix to grade: it would burn the hint and
   // count a miss without the learner having proposed anything.
@@ -96,7 +99,10 @@ export function gradeDebug(
   if (violation) {
     return {
       status: "error",
-      message: `The ${violation} gate isn't allowed for this Rep — try [${spec.allowedGates!.join(", ")}].`,
+      message: t("widgets.grade.gateNotAllowedRep", {
+        gate: violation,
+        allowed: spec.allowedGates!.join(", "),
+      }),
     };
   }
   // A learner circuit that grows past the truth's qubit count can't match the
@@ -105,7 +111,7 @@ export function gradeDebug(
   if (n > MAX_QUBITS) {
     return {
       status: "error",
-      message: `Your circuit uses ${n} qubits, beyond the ${MAX_QUBITS}-qubit limit for in-browser grading.`,
+      message: t("widgets.grade.tooManyQubits", { n, max: MAX_QUBITS }),
     };
   }
   const learnerState = simulate(opsFor(learner, 0), n);
@@ -119,7 +125,7 @@ export function gradeDebug(
   if (statesApproxEqual(learnerState, targetState)) {
     return {
       status: "solved",
-      message: "Correct — your fix prepares the target state.",
+      message: t("widgets.grade.correctFix"),
       metrics: { gates: learner.gates.length, qubits: n },
     };
   }
@@ -129,15 +135,14 @@ export function gradeDebug(
     // edit at all). Name it precisely instead of burning the hint on it.
     return {
       status: "wrong",
-      message:
-        "You haven't changed the bug yet — the circuit still prepares the same wrong state it started with.",
+      message: t("widgets.grade.unchanged"),
       reason: "unchanged",
       states,
     };
   }
   return {
     status: "wrong",
-    message: firstHint(spec) ?? "Your edit changed the state, but it doesn't match the target yet.",
+    message: firstHint(spec) ?? t("widgets.grade.changedNotTarget"),
     states,
   };
 }

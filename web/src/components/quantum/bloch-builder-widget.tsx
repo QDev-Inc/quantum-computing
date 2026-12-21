@@ -14,6 +14,7 @@ import {
 } from "./widget-ui";
 import { usePrefersReducedMotion, useWebGL } from "./use-display-caps";
 import { formatRadians, percentSR } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Interactive "Build a state" playground rendered from a ```qbloch fenced block.
@@ -23,6 +24,7 @@ import { formatRadians, percentSR } from "./format";
  * string, a copy-as-Python button, and the gate sequence.
  */
 export function BlochBuilder() {
+  const { t } = useLocale();
   const [theta, setTheta] = useState(Math.PI / 2);
   const [phi, setPhi] = useState(0);
   const reduced = usePrefersReducedMotion();
@@ -36,7 +38,7 @@ export function BlochBuilder() {
 
   return (
     <WidgetCard
-      eyebrow="Build a state"
+      eyebrow={t("widgets.bloch.buildEyebrow")}
       chips={
         <div className="flex flex-wrap gap-1">
           <GateChip label="|ψ⟩ = cos(θ/2)|0⟩ + e^{iφ}sin(θ/2)|1⟩" />
@@ -44,7 +46,7 @@ export function BlochBuilder() {
       }
     >
       <LiveStatus>
-        {`P(0) ${percentSR(probs[0] * 100)}, P(1) ${percentSR(probs[1] * 100)}.`}
+        {`P(0) ${percentSR(probs[0] * 100, 1, t)}, P(1) ${percentSR(probs[1] * 100, 1, t)}.`}
       </LiveStatus>
 
       {/* Main content */}
@@ -79,8 +81,8 @@ export function BlochBuilder() {
         max={Math.PI}
         step={Math.PI / 60}
         onChange={setTheta}
-        ariaLabel="Polar angle theta in radians"
-        ariaValueText={`${theta.toFixed(2)} radians`}
+        ariaLabel={t("widgets.common.thetaAria")}
+        ariaValueText={t("widgets.common.radians", { value: theta.toFixed(2) })}
         display={formatRadians(theta)}
         rowClassName="flex items-center gap-3 border-t border-(--bd) px-4 py-3"
         labelClassName="w-4 shrink-0 font-mono text-sm text-caption"
@@ -94,8 +96,8 @@ export function BlochBuilder() {
         max={2 * Math.PI}
         step={Math.PI / 60}
         onChange={setPhi}
-        ariaLabel="Azimuthal angle phi in radians"
-        ariaValueText={`${phi.toFixed(2)} radians`}
+        ariaLabel={t("widgets.common.phiAria")}
+        ariaValueText={t("widgets.common.radians", { value: phi.toFixed(2) })}
         display={formatRadians(phi)}
         rowClassName="flex items-center gap-3 border-t border-(--bd) px-4 py-3"
         labelClassName="w-4 shrink-0 font-mono text-sm text-caption"

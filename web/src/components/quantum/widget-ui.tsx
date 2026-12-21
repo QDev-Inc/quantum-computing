@@ -227,6 +227,7 @@ export function ProbBars({
 
 /** Dirac state line + copy-as-notation / copy-as-Python buttons. */
 export function StateReadout({ state, n }: { state: Complex[]; n: number }) {
+  const { t } = useLocale();
   return (
     <div className="mt-4 flex items-start gap-2">
       <p className="min-w-0 flex-1 break-words font-mono text-sm text-(--ink)">
@@ -234,9 +235,9 @@ export function StateReadout({ state, n }: { state: Complex[]; n: number }) {
         <span className="text-accent-dark">{diracString(state, n)}</span>
       </p>
       <div className="flex shrink-0 items-center gap-1">
-        <CopyButton getText={() => diracString(state, n)} label="Copy state notation" />
+        <CopyButton getText={() => diracString(state, n)} label={t("widgets.common.copyState")} />
         <span className="flex items-center">
-          <CopyButton getText={() => toPythonState(state)} label="Copy state as runnable Python" />
+          <CopyButton getText={() => toPythonState(state)} label={t("widgets.common.copyPython")} />
           {/* decorative — the copy button already says "runnable Python" to AT */}
           <span aria-hidden="true" className="-ml-1 rounded bg-accent/10 px-1 py-0.5 font-mono text-[9px] text-accent-dark">py</span>
         </span>
@@ -643,12 +644,13 @@ export function BestGatesNote({
   /** The personal best; only mentioned when this solve did not match it. */
   best: number | null;
 }) {
+  const { t } = useLocale();
   return (
     <p className="mt-2 text-xs text-caption tabular-nums">
-      {verb} in {gates} gate{gates === 1 ? "" : "s"}
+      {t(verb === "Fixed" ? "widgets.best.fixed" : "widgets.best.solved", undefined, gates)}
       {best !== null && best < gates
-        ? ` — your best is ${best}. Can you match it?`
-        : " — your best."}
+        ? t("widgets.best.match", { best })
+        : t("widgets.best.isBest")}
     </p>
   );
 }
@@ -694,11 +696,14 @@ export const OPTION_TONE: Record<"neutral" | "selected" | "correct" | "wrong", s
     "border-dashed border-(--border-strong) bg-(--field) text-(--text-secondary) before:mr-1.5 before:content-['×']",
 };
 
-/** The word that heads a verdict panel, so the outcome never rests on tone. */
+/**
+ * The word that heads a verdict panel, so the outcome never rests on tone.
+ * Each value is a dictionary key: render it through t().
+ */
 export const VERDICT_LABEL: Record<"solved" | "wrong" | "error", string> = {
-  solved: "Solved",
-  wrong: "Not quite",
-  error: "Could not check",
+  solved: "widgets.verdict.solved",
+  wrong: "widgets.verdict.wrong",
+  error: "widgets.verdict.error",
 };
 
 // LiveStatus is now single-sourced in ../live-status and shared with the auth

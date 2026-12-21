@@ -13,6 +13,7 @@
  */
 
 import type { ReactNode } from "react";
+import { useLocale } from "@/i18n";
 
 // The smoke-and-glass widget shell: the `.glass` recipe (translucent fill +
 // backdrop blur + hairline border + glass elevation) on a rounded card.
@@ -35,12 +36,13 @@ export function ErrorCard({
   message?: string;
   className?: string;
 }) {
+  const { t } = useLocale();
   return (
     // data-widget-error lets the nightly walkthrough (web/walkthrough) find a
     // failed block on any page without matching on its wording.
     <div data-widget-error className={`not-prose ${className} ${cardShell} px-4 py-3`}>
       <p className="font-mono text-sm text-warm-dark">
-        {message ? `${label} error: ${message}` : `${label} error`}
+        {message ? t("widgets.error.withMessage", { label, message }) : t("widgets.error.bare", { label })}
       </p>
     </div>
   );

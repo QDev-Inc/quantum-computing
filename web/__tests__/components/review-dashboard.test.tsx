@@ -7,6 +7,7 @@ import { ReviewDashboard } from "@/components/review-dashboard";
 import { Challenge } from "@/components/quantum/challenge";
 import { epochDay } from "@/lib/review-schedule";
 import { getCardState } from "@/lib/review-store";
+import { LocaleProvider, LOCALE_STORAGE_KEY } from "@/i18n";
 
 // The bloch widget (and its display-caps hooks) probe matchMedia on mount.
 function mockMatchMedia() {
@@ -316,8 +317,40 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
     });
     render(<ReviewDashboard />);
     await screen.findByRole("textbox");
-    expect(screen.getByText(/stuck\? show a correct answer/i)).toBeInTheDocument();
-    expect(screen.getByText(/one correct circuit/i)).toBeInTheDocument();
+    const summary = screen.getByText(/stuck\? show a correct answer/i);
+    // The answer is read when the panel opens (see StuckAnswer), so it is not
+    // in the page before that. Updated with that change: this used to find
+    // the text inside the closed panel.
+    expect(screen.queryByText(/one correct circuit/i)).not.toBeInTheDocument();
+    fireEvent.click(summary);
+    expect(await screen.findByText(/one correct circuit/i)).toBeInTheDocument();
+  });
+
+  it("words the remediation answer in the reader's language on the first visit after a switch", async () => {
+    // Graded in English on the lesson page, so the stored answer is English.
+    seedDueCard("challenge:d1-live", {
+      prompt: "Prepare |+> on one qubit.",
+      answer: "One correct circuit: `H 0`",
+      kind: "challenge",
+      source: challengeSource,
+    });
+    localStorage.setItem(LOCALE_STORAGE_KEY, "es");
+    render(
+      <LocaleProvider>
+        <ReviewDashboard />
+      </LocaleProvider>,
+    );
+    await screen.findByRole("textbox");
+    // The live widget rewrote the stored answer in Spanish as it mounted,
+    // after the dashboard had read the English one.
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem("qc:card-content:challenge:d1-live")!).answer).toBe(
+        "Un circuito correcto: `H 0`",
+      ),
+    );
+    fireEvent.click(screen.getByText("¿Atascado? Muestra una respuesta correcta"));
+    expect(await screen.findByText("Un circuito correcto: `H 0`")).toBeInTheDocument();
+    expect(screen.queryByText(/one correct circuit/i)).not.toBeInTheDocument();
   });
 
   it("the recall-card fallback cannot re-grade the same due window (interval inflation guard)", async () => {

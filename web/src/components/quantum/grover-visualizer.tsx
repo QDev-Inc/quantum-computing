@@ -14,6 +14,7 @@ import {
 import { formatPercent, percentSR } from "./format";
 import { basisLabel } from "./math";
 import { groverHistory, optimalIterations } from "./grover";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline Grover amplitude-amplification widget rendered from a ```qgrover fenced
@@ -58,6 +59,7 @@ function parseConfig(source: string): ParseResult {
 }
 
 export function GroverVisualizer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseConfig(source), [source]);
   const initN = parsed.config?.n ?? 3;
   const initMarked = parsed.config?.marked ?? 0;
@@ -93,7 +95,7 @@ export function GroverVisualizer({ source }: { source: string }) {
   // they cannot drift on precision; the two sr-only channels take the spoken
   // `percentSR` spelling, matching the sibling LiveStatus widgets.
   const successPct = formatPercent(success * 100);
-  const successSR = percentSR(success * 100);
+  const successSR = percentSR(success * 100, 1, t);
 
   const onChangeN = (next: number) => {
     setN(next);
@@ -108,14 +110,15 @@ export function GroverVisualizer({ source }: { source: string }) {
       chips={
         <>
           <Chip>N = {N}</Chip>
-          <Chip>marked = |{basisLabel(marked, n)}&#10217;</Chip>
+          <Chip>{t("widgets.grover.markedChip", { basis: basisLabel(marked, n) })}</Chip>
         </>
       }
     >
       <LiveStatus>
-        {`Success probability ${successSR} at ${frame} iteration${
-          frame === 1 ? "" : "s"
-        }.`}
+        {t("widgets.grover.live", {
+          pct: successSR,
+          iterations: t("widgets.common.iterations", undefined, frame),
+        })}
       </LiveStatus>
 
       <div className="px-4 py-4">
@@ -138,27 +141,30 @@ export function GroverVisualizer({ source }: { source: string }) {
 
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
           <p className="font-mono text-sm text-caption">
-            <span className="text-caption">success P(marked) = </span>
+            <span className="text-caption">{t("widgets.grover.success")}</span>
             <span className="text-accent-dark tabular-nums">
               {successPct}
             </span>
           </p>
           <p className="text-xs text-caption">
-            optimal = {optimal} iteration{optimal === 1 ? "" : "s"}
+            {t("widgets.grover.optimal", { iterations: t("widgets.common.iterations", undefined, optimal) })}
           </p>
         </div>
       </div>
 
       <LabeledSlider
-        label="iterations"
+        label={t("widgets.paramCompile.iterations")}
         value={frame}
         min={0}
         max={maxSlider}
         step={1}
         parse={(s) => parseInt(s, 10)}
         onChange={setIterations}
-        ariaLabel="Number of Grover iterations"
-        ariaValueText={`${frame} iteration${frame === 1 ? "" : "s"}, success ${successSR}`}
+        ariaLabel={t("widgets.grover.sliderAria")}
+        ariaValueText={t("widgets.grover.sliderValue", {
+          iterations: t("widgets.common.iterations", undefined, frame),
+          pct: successSR,
+        })}
         display={frame}
         rowClassName="flex items-center gap-3 border-t border-(--bd) px-4 py-3"
         labelClassName="font-mono text-sm text-(--mut)"
@@ -168,7 +174,7 @@ export function GroverVisualizer({ source }: { source: string }) {
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-(--bd) px-4 py-3">
         <div className="flex items-center gap-2">
           <label htmlFor={qubitsId} className="font-mono text-sm text-(--mut)">
-            qubits
+            {t("widgets.grover.qubits")}
           </label>
           <select
             id={qubitsId}
@@ -185,7 +191,7 @@ export function GroverVisualizer({ source }: { source: string }) {
         </div>
         <div className="flex items-center gap-2">
           <label htmlFor={markedId} className="font-mono text-sm text-(--mut)">
-            marked
+            {t("widgets.grover.marked")}
           </label>
           <select
             id={markedId}

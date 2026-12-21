@@ -14,6 +14,7 @@ import {
 } from "./kernel";
 import { parseJsonObject } from "./parse-utils";
 import { formatPercent } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline quantum-kernel decision-boundary explorer rendered from a ```qkernel
@@ -43,7 +44,7 @@ const px = (x: number) => ((x + SPAN) / (2 * SPAN)) * SVG;
 const py = (y: number) => ((SPAN - y) / (2 * SPAN)) * SVG;
 
 const DATASETS: DatasetName[] = ["circles", "xor"];
-const MAPS: FeatureMap[] = ["angle", "iqp"];
+export const MAPS: FeatureMap[] = ["angle", "iqp"];
 
 // ---------------------------------------------------------------------------
 // Parsing + validation
@@ -129,18 +130,6 @@ function nearestMeanAccuracy(train: Point[]): number {
 // describe is reachable in-widget rather than taken on faith.
 // ---------------------------------------------------------------------------
 
-const SCALE_LESSON: Record<FeatureMap, string> = {
-  iqp:
-    "Push the scale past ~3 and the entangling map over-encodes: its ZZ phase " +
-    "carries the feature product, so it grows with the square of the scale — the " +
-    "boundary gains structure it cannot justify and accuracy falls away again.",
-  angle:
-    "This map wraps much later — its rotation angles grow only linearly with " +
-    "scale, so accuracy keeps climbing well past where the entangling map has " +
-    "already folded onto itself. Only near the top of the slider does it begin " +
-    "to alias too.",
-};
-
 // ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
@@ -154,6 +143,7 @@ export function KernelExplorer({ source }: { source: string }) {
 }
 
 function KernelView({ config }: { config: Config }) {
+  const { t } = useLocale();
   const [scale, setScale] = useState(1.0);
   // Defer the heavy 36x36 grid recompute so a scale drag stays responsive; the
   // slider uses the immediate value and every surface rendering deferred output
@@ -236,7 +226,7 @@ function KernelView({ config }: { config: Config }) {
   const dimClass = stale ? "opacity-60" : "";
 
   return (
-    <WidgetCard eyebrow="Quantum kernel" chips={<Chip>{config.dataset}</Chip>}>
+    <WidgetCard eyebrow={t("widgets.kernel.eyebrow")} chips={<Chip>{config.dataset}</Chip>}>
       <div className="flex flex-col gap-6 px-4 py-4 sm:flex-row">
         {/* Decision boundary */}
         <div className="flex flex-col gap-2">
@@ -248,7 +238,11 @@ function KernelView({ config }: { config: Config }) {
             /* deferredScale, not scale: the cells in this image were computed
                from the deferred value, so the immediate one would describe a
                boundary that is not on screen for the whole of a drag. */
-            aria-label={`Quantum-kernel decision boundary over the plane for the ${config.dataset} dataset with the ${map} feature map at scale ${deferredScale.toFixed(2)}.`}
+            aria-label={t("widgets.kernel.boundaryAria", {
+              dataset: config.dataset,
+              map,
+              scale: deferredScale.toFixed(2),
+            })}
             aria-busy={stale}
             className={`w-full max-w-[240px] mx-auto block rounded-control transition-opacity ${dimClass}`}
           >
@@ -257,7 +251,7 @@ function KernelView({ config }: { config: Config }) {
             {trainingPoints}
           </svg>
           <p className="text-center text-[10px] text-caption font-mono">
-            +1 region shaded &middot; class points overlaid
+            {t("widgets.kernel.caption")}
           </p>
         </div>
 
@@ -274,11 +268,11 @@ function KernelView({ config }: { config: Config }) {
               provisional while the deferred recompute lags. */}
           <div role="status" aria-live="polite" aria-busy={stale} className={`transition-opacity ${dimClass}`}>
             <p className="text-sm text-(--ink)">
-              quantum-kernel training accuracy ={" "}
+              {t("widgets.kernel.accuracy")}{" "}
               <span className="font-semibold tabular-nums">{formatPercent(acc * 100, 0)}</span>
             </p>
             <p className="mt-1 text-sm text-caption">
-              linear baseline (training) ={" "}
+              {t("widgets.kernel.baseline")}{" "}
               <span className="font-semibold tabular-nums">{formatPercent(baseline * 100, 0)}</span>
             </p>
           </div>
@@ -286,14 +280,14 @@ function KernelView({ config }: { config: Config }) {
           {/* map toggle */}
           <div className="mt-4 flex items-center gap-3">
             <label htmlFor={mapId} className="w-16 shrink-0 font-mono text-sm text-caption">
-              map
+              {t("widgets.kernel.map")}
             </label>
             <select
               id={mapId}
               value={map}
               onChange={(e) => setMap(e.target.value as FeatureMap)}
               className={`${fieldClass} flex-1 px-2 py-1 text-sm font-mono`}
-              aria-label="Quantum feature map"
+              aria-label={t("widgets.kernel.mapAria")}
             >
               <option value="angle">angle</option>
               <option value="iqp">iqp</option>
@@ -302,13 +296,13 @@ function KernelView({ config }: { config: Config }) {
 
           {/* feature-scale slider */}
           <LabeledSlider
-            label="scale"
+            label={t("widgets.kernel.scale")}
             value={scale}
             min={0.3}
             max={5.0}
             step={0.05}
             onChange={setScale}
-            ariaLabel="Feature-map scale"
+            ariaLabel={t("widgets.kernel.scaleAria")}
             ariaValueText={`${scale.toFixed(2)}`}
             display={scale.toFixed(2)}
             rowClassName="mt-3 flex items-center gap-3"
@@ -317,8 +311,7 @@ function KernelView({ config }: { config: Config }) {
           />
 
           <p className="mt-4 text-xs text-caption">
-            The fidelity kernel lifts the data into Hilbert space, so a quantum
-            map separates rings a linear baseline cannot. {SCALE_LESSON[map]}
+            {t("widgets.kernel.note")} {t(`widgets.kernel.lesson.${map}`)}
           </p>
         </div>
       </div>

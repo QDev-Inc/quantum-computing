@@ -36,6 +36,7 @@ import {
   VerdictBadge,
   WidgetCard,
 } from "./widget-ui";
+import { rich, useLocale } from "@/i18n";
 
 /**
  * An expectation-value Rep rendered from a ```qexpect fenced block. The
@@ -67,6 +68,7 @@ export function ExpectationWidget({
   /** "review" when mounted on /review — the schedule note drops the "Added to your review" phrasing. */
   surface?: "lesson" | "review";
 }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseExpectation(source), [source]);
   const spec = parsed.spec;
   // On /review, salt the option ORDER with the card's repetition count so a
@@ -128,13 +130,13 @@ export function ExpectationWidget({
     if (spec && truth) {
       setCardContent(cardId, {
         prompt: spec.prompt,
-        answer: expectationReviewAnswer(spec, truth),
+        answer: expectationReviewAnswer(spec, truth, t),
         kind: "expect",
         source,
         ...locate(),
       });
     }
-  }, [spec, truth, cardId, source, locate]);
+  }, [spec, truth, cardId, source, locate, t]);
 
   if (!spec) return <ErrorCard label="expectation" message={parsed.error} />;
   if (!truth) return <ErrorCard label="expectation" message={truthResult.error} />;
@@ -195,11 +197,11 @@ export function ExpectationWidget({
 
   return (
     <WidgetCard
-      eyebrow="Expectation value"
+      eyebrow={t("widgets.expect.eyebrow")}
       headerRight={
         locked ? (
           <VerdictBadge tone={verdict ? "accent" : "warm"}>
-            {verdict ? "Correct" : "Not quite"}
+            {t(verdict ? "widgets.verdict.correct" : "widgets.verdict.wrong")}
           </VerdictBadge>
         ) : undefined
       }
@@ -214,9 +216,9 @@ export function ExpectationWidget({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <Chip>observable {label}</Chip>
+          <Chip>{t("widgets.expect.observable", { label })}</Chip>
           <Chip>
-            {truth.n} qubit{truth.n === 1 ? "" : "s"}
+            {t("widgets.common.qubits", undefined, truth.n)}
           </Chip>
         </div>
 
@@ -224,7 +226,7 @@ export function ExpectationWidget({
             aria-pressed keeps native button keyboard behavior and the fieldset
             legend names the group. */}
         <fieldset ref={optionsRef} className="mt-4 m-0 border-0 p-0" disabled={locked}>
-          <legend className="mb-1.5 text-[11px] text-caption">What is {label} for this state?</legend>
+          <legend className="mb-1.5 text-[11px] text-caption">{t("widgets.expect.question", { label })}</legend>
           <div className="flex flex-wrap gap-2">
             {truth.options.map((v, i) => (
               <button
@@ -254,26 +256,23 @@ export function ExpectationWidget({
             className={`mt-4 inline-flex items-center gap-1.5 ${primaryActionClass}`}
           >
             <CheckIcon />
-            Lock in prediction
+            {t("widgets.common.lockPrediction")}
           </button>
         ) : (
           <>
             <div
               role="region"
-              aria-label="What a measurement returns"
+              aria-label={t("widgets.expect.region")}
               className={`mt-4 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}
             >
               <EyebrowLabel strong className="mb-2 block">
-                The single-shot story
+                {t("widgets.expect.story")}
               </EyebrowLabel>
               <p className="text-sm leading-relaxed text-(--mut)">
-                One measurement of {bareLabel} returns an eigenvalue, +1 or −1 — never{" "}
-                <span className="font-mono tabular-nums">{fmtExpectation(truth.value)}</span> itself.
-                It reads +1 with probability (1 + {label})/2 ={" "}
-                <span className="font-mono tabular-nums">{fmtExpectation(truth.pPlus)}</span>, and the
-                long-run average of those ±1 readings is the expectation{" "}
-                <span className="font-mono tabular-nums">{fmtExpectation(truth.value)}</span>. Every VQE
-                energy term and QML cost function is estimated exactly this way.
+                {rich(t("widgets.expect.storyBody", { observable: bareLabel, label }), {
+                  value: <span className="font-mono tabular-nums">{fmtExpectation(truth.value)}</span>,
+                  pPlus: <span className="font-mono tabular-nums">{fmtExpectation(truth.pPlus)}</span>,
+                })}
               </p>
             </div>
 
@@ -296,8 +295,8 @@ export function ExpectationWidget({
               }`}
             >
               {correct
-                ? `Correct — ${label} = ${fmtExpectation(truth.value)}.`
-                : `Not quite — ${label} = ${fmtExpectation(truth.value)}.`}
+                ? t("widgets.expect.correct", { label, value: fmtExpectation(truth.value) })
+                : t("widgets.expect.wrong", { label, value: fmtExpectation(truth.value) })}
             </p>
           )}
           {committed && scheduled !== null && (

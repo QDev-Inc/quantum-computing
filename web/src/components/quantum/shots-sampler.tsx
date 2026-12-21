@@ -6,6 +6,7 @@ import { parseProgram, opsFor } from "./qsim-dsl";
 import { sampleCounts } from "./shots";
 import { Bar, ErrorCard, LiveStatus, WidgetCard } from "./widget-ui";
 import { formatPercent } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline shots-sampler widget rendered from a ```qshots fenced block in a
@@ -28,6 +29,7 @@ const PRESET_SHOTS = [1, 10, 100, 1000, 10000] as const;
 const formatShots = (n: number) => n.toLocaleString("en-US");
 
 export function ShotsSampler({ source }: { source: string }) {
+  const { t } = useLocale();
   const program = useMemo(() => parseProgram(source), [source]);
   const probs = useMemo(() => {
     if (program.error) return [];
@@ -68,33 +70,33 @@ export function ShotsSampler({ source }: { source: string }) {
 
   return (
     <WidgetCard
-      eyebrow="Shots sampler"
+      eyebrow={t("widgets.shots.eyebrow")}
       headerRight={
         total > 0 ? (
-          <span className="text-xs tabular-nums text-caption">{formatShots(total)} shots</span>
+          <span className="text-xs tabular-nums text-caption">{t("widgets.shots.count", { n: formatShots(total) })}</span>
         ) : undefined
       }
     >
       <LiveStatus>
         {total > 0 && counts
-          ? `Sampled ${formatShots(total)} shots. Most-probable |${basisLabel(
-              empiricalArgmax,
-              program.n
-            )}⟩: empirical ${formatPercent(
-              (counts[empiricalArgmax] / total) * 100
-            )}, exact ${formatPercent(probs[empiricalArgmax] * 100)}.`
+          ? t("widgets.shots.live", {
+              shots: formatShots(total),
+              basis: basisLabel(empiricalArgmax, program.n),
+              empirical: formatPercent((counts[empiricalArgmax] / total) * 100),
+              exact: formatPercent(probs[empiricalArgmax] * 100),
+            })
           : ""}
       </LiveStatus>
 
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-2 border-b border-(--bd) px-4 py-3">
-        <span className="text-xs text-caption mr-1">Shots:</span>
+        <span className="text-xs text-caption mr-1">{t("widgets.shots.label")}</span>
         {PRESET_SHOTS.map((n) => (
           <button
             key={n}
             onClick={() => setShots(n)}
             aria-pressed={shots === n}
-            aria-label={`${n} shots`}
+            aria-label={t("widgets.shots.count", { n })}
             className={[
               "rounded px-2.5 py-1 text-xs font-mono font-medium transition-colors interactive focus-ring",
               shots === n
@@ -109,14 +111,14 @@ export function ShotsSampler({ source }: { source: string }) {
           onClick={handleRun}
           className="ml-2 rounded px-3 py-1 text-xs font-semibold surface-accent interactive focus-ring"
         >
-          Run
+          {t("widgets.common.run")}
         </button>
       </div>
 
       {/* Empty-state hint before the first Run */}
       {total === 0 && (
         <p className="border-b border-(--bd) px-4 py-2 text-xs text-caption">
-          Press Run to sample {formatShots(shots)} shots and compare to the exact probability.
+          {t("widgets.shots.hint", { shots: formatShots(shots) })}
         </p>
       )}
 
@@ -134,11 +136,15 @@ export function ShotsSampler({ source }: { source: string }) {
               fraction={empirical}
               fillClass="bg-accent/70"
               valueWidth="w-24"
-              marker={{ fraction: p, title: `Exact: ${exactPct}` }}
+              marker={{ fraction: p, title: t("widgets.shots.exactTitle", { pct: exactPct }) }}
               ariaLabel={
                 total > 0
-                  ? `Basis ${basisLabel(idx, program.n)}: empirical ${empiricalPct}, exact ${exactPct}`
-                  : `Basis ${basisLabel(idx, program.n)}: exact ${exactPct}`
+                  ? t("widgets.shots.barBoth", {
+                      basis: basisLabel(idx, program.n),
+                      empirical: empiricalPct,
+                      exact: exactPct,
+                    })
+                  : t("widgets.shots.barExact", { basis: basisLabel(idx, program.n), exact: exactPct })
               }
               valueText={
                 total > 0 ? (
@@ -159,13 +165,13 @@ export function ShotsSampler({ source }: { source: string }) {
       <div className="flex items-center gap-4 border-t border-(--bd) px-4 py-2">
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full bg-accent/70" />
-          <span className="text-[11px] text-caption">Empirical frequency</span>
+          <span className="text-[11px] text-caption">{t("widgets.shots.empirical")}</span>
         </div>
         <div className="flex items-center gap-1.5">
           {/* Matches Bar's marker exactly — including the light-theme pair-down
               to --accent-dark for the 3:1 non-text floor. */}
           <span className="inline-block h-3 w-0.5 bg-accent-dark" />
-          <span className="text-[11px] text-caption">Exact probability</span>
+          <span className="text-[11px] text-caption">{t("widgets.shots.exact")}</span>
         </div>
       </div>
     </WidgetCard>

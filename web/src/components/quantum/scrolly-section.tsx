@@ -17,6 +17,7 @@ import {
 } from "./scrolly";
 import { BlochDial, BlochVectorSR } from "./bloch-dial";
 import { usePrefersReducedMotion, useWebGL } from "./use-display-caps";
+import { useLocale } from "@/i18n";
 
 /**
  * A scroll-driven explorable rendered from a ```qscrolly fenced block. A sticky
@@ -38,8 +39,9 @@ function ErrorCard({ message }: { message?: string }) {
 
 /** Static, accessible fallback: every beat shown at once. */
 function StaticBeats({ beats }: { beats: Beat[] }) {
+  const { t } = useLocale();
   return (
-    <WidgetCard eyebrow="Walkthrough" className="my-8">
+    <WidgetCard eyebrow={t("widgets.scrolly.eyebrow")} className="my-8">
       <ol className="list-none m-0 p-0 divide-y divide-(--bd)">
         {beats.map((beat, i) => (
           <li key={i} className="flex items-center gap-4 px-4 sm:px-5 py-4">
@@ -58,6 +60,7 @@ function StaticBeats({ beats }: { beats: Beat[] }) {
 
 /** The scroll-linked explorable: sticky sphere + caption driven by scroll depth. */
 function Explorable({ beats }: { beats: Beat[] }) {
+  const { t } = useLocale();
   const sectionRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
 
@@ -107,7 +110,7 @@ function Explorable({ beats }: { beats: Beat[] }) {
               eyebrows of every sibling widget on the same lesson page — the
               hand-rolled copies this replaced had drifted to font-semibold. */}
           <EyebrowLabel className="block mb-2">
-            Beat {active + 1} / {beats.length}
+            {t("widgets.scrolly.beat", { n: active + 1, total: beats.length })}
           </EyebrowLabel>
           <div className="relative min-h-24">
             {beats.map((beat, i) => (

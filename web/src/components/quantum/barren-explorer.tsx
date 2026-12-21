@@ -5,6 +5,7 @@ import { Chip, ErrorCard, LabeledSlider, WidgetCard } from "./widget-ui";
 import { gradientVariances } from "./barren";
 import { mulberry32 } from "./rng";
 import { extent, linearScale, plotInner, polylinePoints, type Plot } from "./chart-utils";
+import { rich, useLocale } from "@/i18n";
 
 /**
  * Inline barren-plateau explorer rendered from a ```qbarren fenced block in a
@@ -101,6 +102,7 @@ export function BarrenExplorer({ source }: { source: string }) {
 }
 
 function BarrenView({ config }: { config: ParsedConfig }) {
+  const { t } = useLocale();
   const { samples } = config;
   const [depth, setDepth] = useState(config.depth);
   // Defer the heavy 7-qubit-count sweep so a depth drag stays responsive; the
@@ -147,20 +149,20 @@ function BarrenView({ config }: { config: ParsedConfig }) {
   const localFall = logL[0] - logL[logL.length - 1];
   const localBehaviour =
     localFall < 0.15
-      ? "holds a nearly flat band"
+      ? t("widgets.barren.local.flat")
       : localFall < 0.5
-        ? "tilts down only slightly"
-        : "has started to erode, though it is still far from the global collapse";
+        ? t("widgets.barren.local.slight")
+        : t("widgets.barren.local.eroding");
 
   const dimClass = stale ? "opacity-60" : "";
 
   return (
     <WidgetCard
-      eyebrow="Barren plateaus"
+      eyebrow={t("widgets.barren.eyebrow")}
       chips={
         <>
-          <Chip>depth = {deferredDepth}</Chip>
-          <Chip>{samples} samples</Chip>
+          <Chip>{t("widgets.barren.depthChip", { depth: deferredDepth })}</Chip>
+          <Chip>{t("widgets.barren.samplesChip", { n: samples })}</Chip>
         </>
       }
     >
@@ -181,7 +183,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
                 className="text-accent-dark"
               />
             </svg>
-            global cost (solid)
+            {t("widgets.barren.global")}
           </span>
           <span className="flex items-center gap-1.5 text-caption">
             <svg width={20} height={4} aria-hidden="true" className="shrink-0 overflow-visible">
@@ -197,7 +199,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
                 className="text-warm-dark"
               />
             </svg>
-            local cost (dashed)
+            {t("widgets.barren.localLegend")}
           </span>
         </div>
 
@@ -212,9 +214,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
           className={`w-full max-w-[320px] mx-auto block transition-opacity ${dimClass}`}
         >
           <title id={titleId}>
-            Variance of the parameter-shift gradient versus qubit count, log10 scale.
-            The global-cost curve (solid) collapses exponentially — the barren plateau.
-            At depth {deferredDepth} the local-cost curve (dashed) {localBehaviour}.
+            {t("widgets.barren.title", { depth: deferredDepth, behaviour: localBehaviour })}
           </title>
 
           {/* Y gridlines + decade labels */}
@@ -278,7 +278,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
             className="fill-(--text-secondary) font-mono"
             aria-hidden="true"
           >
-            qubits n
+            {t("widgets.barren.xAxis")}
           </text>
 
           {/* Global-cost curve. accent-dark in light theme: the raw light --accent
@@ -333,22 +333,23 @@ function BarrenView({ config }: { config: ParsedConfig }) {
           aria-busy={stale}
           className={`mt-3 text-center text-xs font-mono tabular-nums text-caption transition-opacity ${dimClass}`}
         >
-          Gradient variance at {N_MAX} qubits — global ≈ 10
-          <sup>{logG[logG.length - 1].toFixed(1)}</sup>, local ≈ 10
-          <sup>{logL[logL.length - 1].toFixed(1)}</sup>
+          {rich(t("widgets.barren.readout", { n: N_MAX }), {
+            g: <sup>{logG[logG.length - 1].toFixed(1)}</sup>,
+            l: <sup>{logL[logL.length - 1].toFixed(1)}</sup>,
+          })}
         </p>
 
         {/* Depth control */}
         <LabeledSlider
-          label="depth"
+          label={t("widgets.barren.depth")}
           value={depth}
           min={DEPTH_MIN}
           max={DEPTH_MAX}
           step={1}
           parse={(s) => parseInt(s, 10)}
           onChange={setDepth}
-          ariaLabel="Ansatz depth (number of layers)"
-          ariaValueText={`${depth} layers`}
+          ariaLabel={t("widgets.barren.depthAria")}
+          ariaValueText={t("widgets.barren.layers", { n: depth })}
           display={depth}
           rowClassName="mt-4 flex items-center gap-3"
           valueWidth="w-8"
@@ -356,11 +357,7 @@ function BarrenView({ config }: { config: ParsedConfig }) {
 
         {/* Callout */}
         <p className="mt-3 text-xs text-caption">
-          The global-cost curve&rsquo;s gradient variance vanishes roughly like 2
-          <sup>&minus;n</sup>: the optimizer faces an exponentially flat plateau. The
-          local cost buys trainability rather than immunity — raise the depth slider
-          and watch its band start to tilt as well. (Cerezo 2021 shows it collapses
-          too once depth grows past this slider&rsquo;s range.)
+          {rich(t("widgets.barren.callout"), { exp: <sup>&minus;n</sup> })}
         </p>
       </div>
     </WidgetCard>

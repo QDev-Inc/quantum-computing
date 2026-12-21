@@ -52,6 +52,13 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-20-spanish-widgets",
+    shipped: "2026-12-20",
+    kind: "improved",
+    title: "In Spanish, the exercises and interactive figures are in Spanish too",
+    body: "With the site in Spanish, the hands-on parts of a lesson used to stay in English: the buttons, the verdicts, the messages about your circuit and the labels a screen reader speaks. They now follow your language, in every lesson, on the Review page, in the Playground and on the Runbook. Gate names, Python and Braket names stay as they are written in code. The notebooks are still in English. Nothing changes in English.",
+  },
+  {
     id: "2026-12-20-notebooks-marked-english",
     shipped: "2026-12-20",
     kind: "improved",

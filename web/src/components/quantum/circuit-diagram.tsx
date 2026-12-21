@@ -4,6 +4,7 @@ import { memo } from "react";
 import { ROT, type Program } from "./qsim-dsl";
 import { gateLabel } from "./widget-ui";
 import { layoutCircuit, type GateFamily } from "./circuit-layout";
+import { useLocale, type TFunction } from "@/i18n";
 
 /**
  * A read-only, live-updating SVG rendering of the LAST-GOOD program under the
@@ -55,13 +56,12 @@ function angleText(theta: number | undefined, bound: boolean | undefined): strin
   return bound ? "θ" : (theta ?? 0).toFixed(2);
 }
 
-function ariaSentence(program: Program, n: number, depth: number): string {
-  const s = n === 1 ? "" : "s";
+function ariaSentence(program: Program, n: number, depth: number, t: TFunction): string {
   if (program.gates.length === 0) {
-    return `Quantum circuit: ${n} qubit${s}, no gates. All qubits measured.`;
+    return t("widgets.circuit.ariaEmpty", undefined, n);
   }
   const list = program.gates.map((g) => gateLabel(g)).join("; ");
-  return `Quantum circuit: ${n} qubit${s}, depth ${depth}. ${list}. All qubits measured.`;
+  return t("widgets.circuit.aria", { depth, list }, n);
 }
 
 export const CircuitDiagram = memo(function CircuitDiagram({
@@ -71,6 +71,7 @@ export const CircuitDiagram = memo(function CircuitDiagram({
   program: Program;
   stale?: boolean;
 }) {
+  const { t } = useLocale();
   const layout = layoutCircuit(program);
   const { n, cols, depth, gates } = layout;
 
@@ -99,13 +100,13 @@ export const CircuitDiagram = memo(function CircuitDiagram({
   const wireX2 = W - 8;
 
   const wires = Array.from({ length: n }, (_, i) => i);
-  const sentence = ariaSentence(program, n, depth);
+  const sentence = ariaSentence(program, n, depth, t);
 
   return (
     <div
       tabIndex={0}
       role="region"
-      aria-label="Circuit diagram, scrollable"
+      aria-label={t("widgets.circuit.region")}
       className={`mt-3 overflow-x-auto rounded-sm border border-(--bd) bg-(--bg-canvas) px-2 py-1 focus-ring ${
         stale ? "opacity-50" : ""
       } transition-opacity motion-reduce:transition-none`}

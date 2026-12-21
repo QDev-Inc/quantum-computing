@@ -20,6 +20,8 @@
 
 import { type Op, NAMED_GATES } from "./math";
 import { parseIndex, parseAngle } from "./parse-utils";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 
 export const MAX_QUBITS = 4;
 
@@ -80,15 +82,18 @@ const KNOWN_GATES = [...Object.keys(NAMED_GATES), ...["RX", "RY", "RZ"], "CNOT"]
  * the same contract parseIndex/parseAngle already enforce one level down,
  * where trailing garbage INSIDE a token is refused for exactly this reason.
  */
-function expectArity(parts: string[], arity: number, what: string): void {
+function expectArity(parts: string[], arity: number, what: string, tr: TFunction): void {
   if (parts.length > arity) {
-    throw new Error(
-      `${what}: unexpected extra token "${parts[arity]}" — one instruction per line`,
-    );
+    throw new Error(tr("widgets.dsl.extraToken", { what, token: parts[arity] }));
   }
 }
 
-export function parseProgram(source: string): Program {
+/**
+ * `tr` words a syntax error in the reader's language. It defaults to English
+ * for the callers that parse a lesson's own circuits, where an error is the
+ * author's to read.
+ */
+export function parseProgram(source: string, tr: TFunction = translateEn): Program {
   const lines = source
     .split("\n")
     .map((l) => l.trim())
@@ -105,8 +110,8 @@ export function parseProgram(source: string): Program {
 
       if (head === "qubits") {
         const got = parseIndex(parts[1]);
-        if (!got.ok) throw new Error("qubits directive needs a non-negative count");
-        expectArity(parts, 2, "qubits");
+        if (!got.ok) throw new Error(tr("widgets.dsl.qubitsCount"));
+        expectArity(parts, 2, "qubits", tr);
         n = Math.max(n, got.value);
         continue;
       }
@@ -118,47 +123,43 @@ export function parseProgram(source: string): Program {
         const c = parseQubit(parts[1]);
         const t = parseQubit(parts[2]);
         if (!c.ok || !t.ok)
-          throw new Error(
-            `${typed} needs a control and a target qubit, as in ${typed} 0 1 (control 0, target 1)`,
-          );
+          throw new Error(tr("widgets.dsl.cnotNeeds", { gate: typed }));
         const control = c.value;
         const target = t.value;
-        if (control === target) throw new Error("CNOT control and target must differ");
-        expectArity(parts, 3, "CNOT");
+        if (control === target) throw new Error(tr("widgets.dsl.cnotDiffer"));
+        expectArity(parts, 3, "CNOT", tr);
         gates.push({ gate, target, control });
         n = Math.max(n, control + 1, target + 1);
       } else if (ROT.has(gate)) {
         const t = parseQubit(parts[1]);
         const tok = (parts[2] ?? "").toLowerCase();
         if (!t.ok || tok === "")
-          throw new Error(
-            `${gate} needs a target qubit and an angle in radians, as in ${gate} 0 1.57`,
-          );
-        expectArity(parts, 3, gate);
+          throw new Error(tr("widgets.dsl.rotNeeds", { gate }));
+        expectArity(parts, 3, gate, tr);
         const target = t.value;
         if (tok === "theta") {
           hasTheta = true;
           gates.push({ gate, target, bound: true });
         } else {
           const angle = parseAngle(parts[2]); // original-case token for the message
-          if (!angle.ok) throw new Error(`${gate}: bad angle "${parts[2]}"`);
+          if (!angle.ok) throw new Error(tr("widgets.dsl.badAngle", { gate, angle: parts[2] }));
           gates.push({ gate, target, theta: angle.value });
         }
         n = Math.max(n, target + 1);
       } else if (SINGLE.has(gate)) {
         const t = parseQubit(parts[1]);
-        if (!t.ok) throw new Error(`${gate} needs a target qubit, as in ${gate} 0`);
-        expectArity(parts, 2, gate);
+        if (!t.ok) throw new Error(tr("widgets.dsl.singleNeeds", { gate }));
+        expectArity(parts, 2, gate, tr);
         const target = t.value;
         gates.push({ gate, target });
         n = Math.max(n, target + 1);
       } else {
-        throw new Error(`unknown gate "${parts[0]}" — the gates here are ${KNOWN_GATES}`);
+        throw new Error(tr("widgets.dsl.unknownGate", { gate: parts[0], known: KNOWN_GATES }));
       }
     }
 
     if (n < 1) n = 1;
-    if (n > MAX_QUBITS) throw new Error(`circuit lab supports up to ${MAX_QUBITS} qubits`);
+    if (n > MAX_QUBITS) throw new Error(tr("widgets.dsl.maxQubits", { max: MAX_QUBITS }));
     return { n, gates, hasTheta };
   } catch (e) {
     return { n: 1, gates: [], hasTheta: false, error: (e as Error).message };

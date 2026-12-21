@@ -7,6 +7,8 @@
 
 import { PRICING, estimateCost } from "@/components/quantum/cost";
 import type { CostEstimateSpec } from "./cost-estimate-schema";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 
 export const fmtUsd = (v: number): string =>
   `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -143,12 +145,19 @@ export function gradeCostEstimate(pickIndex: number, truth: CostEstimateTruth): 
 }
 
 /** A one-line recall answer for the /review card. */
-export function costEstimateReviewAnswer(spec: CostEstimateSpec, truth: CostEstimateTruth): string {
+export function costEstimateReviewAnswer(
+  spec: CostEstimateSpec,
+  truth: CostEstimateTruth,
+  t: TFunction = translateEn,
+): string {
   const rates = PRICING[spec.provider];
   const perShot = "perShot" in rates ? rates.perShot : 0;
   const perTask = "perShot" in rates ? rates.perTask : 0;
-  return (
-    `${fmtUsd(truth.correct)} — ${spec.tasks} task${spec.tasks === 1 ? "" : "s"} × ` +
-    `(${fmtUsd(perTask)} + ${spec.shots.toLocaleString("en-US")} × $${perShot})`
-  );
+  return t("widgets.answer.cost", {
+    cost: fmtUsd(truth.correct),
+    tasks: t("widgets.calc.tasks", undefined, spec.tasks),
+    perTask: fmtUsd(perTask),
+    shots: spec.shots.toLocaleString("en-US"),
+    perShot,
+  });
 }
