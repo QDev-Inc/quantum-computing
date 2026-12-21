@@ -14,6 +14,7 @@ import {
 } from "./qaoa";
 import { parseJsonObject } from "./parse-utils";
 import { formatRadians } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline QAOA / variational-landscape explorer rendered from a ```qoptim fenced
@@ -132,6 +133,7 @@ function heatColor(t: number): string {
 // ---------------------------------------------------------------------------
 
 const GraphSvg = memo(function GraphSvg({ edges, n }: { edges: Edge[]; n: number }) {
+  const { t } = useLocale();
   const positions = useMemo<[number, number][]>(() => {
     const cx = SVG.w / 2;
     const cy = SVG.h / 2;
@@ -142,7 +144,7 @@ const GraphSvg = memo(function GraphSvg({ edges, n }: { edges: Edge[]; n: number
     });
   }, [n]);
 
-  const ariaLabel = `MaxCut graph with ${n} vertices and ${edges.length} edges.`;
+  const ariaLabel = t("widgets.qaoa.graphAria", { n, edges: edges.length });
 
   return (
     <svg
@@ -213,6 +215,7 @@ function ErrorCard({ message }: { message: string }) {
 // ---------------------------------------------------------------------------
 
 export function QaoaExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   const [gamma, setGamma] = useState(Math.PI / 4);
@@ -304,7 +307,7 @@ export function QaoaExplorer({ source }: { source: string }) {
   return (
     <WidgetCard eyebrow="QAOA" chips={<Chip>{n}q</Chip>}>
       <LiveStatus>
-        {`Expected cut ${expected.toFixed(2)} of ${maxCut} maximum.`}
+        {t("widgets.qaoa.live", { expected: expected.toFixed(2), max: maxCut })}
       </LiveStatus>
 
       <div className="flex flex-col gap-6 px-4 py-4 sm:flex-row">
@@ -319,7 +322,13 @@ export function QaoaExplorer({ source }: { source: string }) {
               width={RES * 6}
               height={RES * 6}
               role="img"
-              aria-label={`Expected-cut landscape: ${AXES.horizontal.name} ${AXES.horizontal.srRange} on the horizontal axis, ${AXES.vertical.name} ${AXES.vertical.srRange} on the vertical axis. Grid maximum ${gridMax.value.toFixed(2)}.`}
+              aria-label={t("widgets.qaoa.landscapeAria", {
+                hName: AXES.horizontal.name,
+                hRange: t("widgets.qaoa.srRange.horizontal"),
+                vName: AXES.vertical.name,
+                vRange: t("widgets.qaoa.srRange.vertical"),
+                max: gridMax.value.toFixed(2),
+              })}
               className="w-full max-w-[160px] mx-auto block rounded-control"
             >
               {heat.cells}
@@ -338,8 +347,10 @@ export function QaoaExplorer({ source }: { source: string }) {
               />
             </svg>
             <p className="mt-1 text-center text-[10px] text-caption font-mono text-balance">
-              {AXES.horizontal.glyph} {AXES.horizontal.range} horizontal &middot;{" "}
-              {AXES.vertical.glyph} {AXES.vertical.range} vertical
+              {t("widgets.qaoa.axes", {
+                h: `${AXES.horizontal.glyph} ${AXES.horizontal.range}`,
+                v: `${AXES.vertical.glyph} ${AXES.vertical.range}`,
+              })}
             </p>
           </div>
         </div>
@@ -347,9 +358,9 @@ export function QaoaExplorer({ source }: { source: string }) {
         {/* Controls + readout + distribution */}
         <div className="min-w-0 flex-1">
           <p className="text-sm text-(--ink)">
-            expected cut ={" "}
+            {t("widgets.qaoa.expected")}{" "}
             <span className="font-semibold tabular-nums">{expected.toFixed(2)}</span>{" "}
-            <span className="text-caption">(max = {maxCut})</span>
+            <span className="text-caption">{t("widgets.qaoa.max", { max: maxCut })}</span>
           </p>
 
           {/* gamma slider */}
@@ -360,8 +371,8 @@ export function QaoaExplorer({ source }: { source: string }) {
             max={QAOA_DOMAIN.gammaMax}
             step={Math.PI / 60}
             onChange={setGamma}
-            ariaLabel="QAOA cost angle gamma in radians"
-            ariaValueText={`${gamma.toFixed(2)} radians`}
+            ariaLabel={t("widgets.qaoa.gammaAria")}
+            ariaValueText={t("widgets.common.radians", { value: gamma.toFixed(2) })}
             display={formatRadians(gamma)}
             rowClassName="mt-3 flex items-center gap-3"
             labelClassName="w-8 shrink-0 font-mono text-sm text-caption"
@@ -376,8 +387,8 @@ export function QaoaExplorer({ source }: { source: string }) {
             max={QAOA_DOMAIN.betaMax}
             step={Math.PI / 60}
             onChange={setBeta}
-            ariaLabel="QAOA mixer angle beta in radians"
-            ariaValueText={`${beta.toFixed(2)} radians`}
+            ariaLabel={t("widgets.qaoa.betaAria")}
+            ariaValueText={t("widgets.common.radians", { value: beta.toFixed(2) })}
             display={formatRadians(beta)}
             rowClassName="mt-2 flex items-center gap-3"
             labelClassName="w-8 shrink-0 font-mono text-sm text-caption"
@@ -389,7 +400,7 @@ export function QaoaExplorer({ source }: { source: string }) {
             <ProbBars probs={distribution} n={n} labelFor={vertexLabel} />
           </div>
           <p className="mt-1.5 text-[10px] text-caption font-mono">
-            bit order: vertex 0 on the left (matches the graph)
+            {t("widgets.qaoa.bitOrder")}
           </p>
         </div>
       </div>

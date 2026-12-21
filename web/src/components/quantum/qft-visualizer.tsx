@@ -11,6 +11,7 @@ import {
 import { type Complex, basisLabel } from "./math";
 import { qft, basisState, periodicState } from "./qft";
 import { formatFixed } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline Quantum Fourier Transform visualizer rendered from a ```qft fenced
@@ -147,6 +148,7 @@ function MagnitudeBars({
 }
 
 export function QftVisualizer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseConfig(source), [source]);
 
   const result = useMemo(() => {
@@ -171,15 +173,15 @@ export function QftVisualizer({ source }: { source: string }) {
   const spacing = kind === "period" ? N / value : null;
   const note =
     kind === "period"
-      ? `period r = ${value} → spikes every N/r = ${spacing} (N = ${N})`
-      : `basis input |${basisLabel(value, n)}⟩ → uniform spectrum (N = ${N})`;
+      ? t("widgets.qft.notePeriod", { value, spacing: spacing ?? "", N })
+      : t("widgets.qft.noteBasis", { basis: basisLabel(value, n), N });
   const isSpike = (idx: number) =>
     kind === "period" && spacing !== null && idx % spacing === 0;
 
   return (
     <WidgetCard
       eyebrow="Fourier"
-      chips={<Chip>{n} qubits · N = {N}</Chip>}
+      chips={<Chip>{t("widgets.qft.chip", { n, N })}</Chip>}
     >
       {/* No LiveStatus here, deliberately. This widget has no controls at all —
           it is configured entirely by the fence source, so `note` is invariant
@@ -192,13 +194,13 @@ export function QftVisualizer({ source }: { source: string }) {
           <p className="mb-2 eyebrow eyebrow-mut">
             {/* "Input |x>" mislabels the default period-comb superposition as
                 a basis state; only the {"basis": j} config is one. */}
-            Input state
+            {t("widgets.qft.input")}
           </p>
           <MagnitudeBars values={inMag} n={n} />
         </div>
         <div className="min-w-0">
           <p className="mb-2 eyebrow eyebrow-mut">
-            QFT output (magnitude)
+            {t("widgets.qft.output")}
           </p>
           <MagnitudeBars values={outMag} n={n} highlight={isSpike} accent />
         </div>

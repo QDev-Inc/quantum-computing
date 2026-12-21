@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Chip, ErrorCard as SharedErrorCard, WidgetCard, fieldClass } from "./widget-ui";
 import { adjacency, swapCost, type Topology } from "./topology";
+import { useLocale } from "@/i18n";
 
 const TOPOLOGIES: Topology[] = ["all-to-all", "line", "ring", "grid"];
 const MAX_QUBITS = 16;
@@ -164,6 +165,7 @@ interface GraphProps {
 }
 
 function TopologyGraph({ topo, n, gateA, gateB, path, swaps }: GraphProps) {
+  const { t } = useLocale();
   const positions = useMemo(
     () => nodePositions(topo, n, SVG_W, SVG_H),
     [topo, n]
@@ -198,7 +200,13 @@ function TopologyGraph({ topo, n, gateA, gateB, path, swaps }: GraphProps) {
     return out;
   }, [positions, adj, pathEdgeSet, n]);
 
-  const ariaLabel = `${topo} topology with ${n} qubits. Gate targets q${gateA} and q${gateB}. Shortest path requires ${swaps} SWAP${swaps !== 1 ? "s" : ""}.`;
+  const ariaLabel = t("widgets.topology.graphAria", {
+    topo: t(`widgets.topology.names.${topo}`),
+    n,
+    a: gateA,
+    b: gateB,
+    swaps: t("widgets.topology.swaps", undefined, swaps),
+  });
 
   return (
     <svg
@@ -293,6 +301,7 @@ function ErrorCard({ message }: { message: string }) {
 // ---------------------------------------------------------------------------
 
 export function TopologyExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   const [qaOverride, setQaOverride] = useState<number | null>(null);
@@ -321,10 +330,10 @@ export function TopologyExplorer({ source }: { source: string }) {
 
   return (
     <WidgetCard
-      eyebrow="Connectivity"
+      eyebrow={t("widgets.topology.eyebrow")}
       chips={
         <>
-          <Chip>{topology}</Chip>
+          <Chip>{t(`widgets.topology.names.${topology}`)}</Chip>
           <Chip>{qubits}q</Chip>
         </>
       }
@@ -345,16 +354,16 @@ export function TopologyExplorer({ source }: { source: string }) {
       <div className="px-4 pt-3 pb-1" role="status" aria-live="polite">
         <p className="text-sm text-(--ink)">
           <span className="font-semibold">
-            {swaps} SWAP{swaps !== 1 ? "s" : ""}
+            {t("widgets.topology.swaps", undefined, swaps)}
           </span>{" "}
-          to make q{safeA} and q{safeB} adjacent{" "}
+          {t("widgets.topology.toMake", { a: safeA, b: safeB })}{" "}
           <span className="text-caption">
-            (+{swaps * 3} two-qubit gates)
+            {t("widgets.topology.extraGates", { n: swaps * 3 })}
           </span>
         </p>
         {path.length > 0 && (
           <p className="mt-0.5 text-xs text-caption font-mono">
-            path: {path.join(" - ")}
+            {t("widgets.topology.path", { path: path.join(" - ") })}
           </p>
         )}
       </div>
@@ -362,7 +371,7 @@ export function TopologyExplorer({ source }: { source: string }) {
       {/* Qubit selectors */}
       <div className="flex items-center gap-3 px-4 pb-4 pt-2">
         <label className="flex items-center gap-1.5 text-xs text-caption">
-          Qubit A
+          {t("widgets.topology.qubitA")}
           <select
             value={safeA}
             onChange={(e) => setQaOverride(Number(e.target.value))}
@@ -378,7 +387,7 @@ export function TopologyExplorer({ source }: { source: string }) {
           </select>
         </label>
         <label className="flex items-center gap-1.5 text-xs text-caption">
-          Qubit B
+          {t("widgets.topology.qubitB")}
           <select
             value={safeB}
             onChange={(e) => setQbOverride(Number(e.target.value))}

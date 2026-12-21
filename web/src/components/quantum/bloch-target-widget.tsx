@@ -33,6 +33,7 @@ import {
 import { usePrefersReducedMotion, useWebGL } from "./use-display-caps";
 import { usePersistentSolved } from "./use-persistent-solved";
 import { formatFixed, formatRadians } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * A Bloch-target Rep rendered from a ```qblochtarget fenced block. The learner
@@ -69,6 +70,7 @@ export function BlochTargetWidget({
   /** "review" when mounted on /review — the schedule note drops the "Added to your review" phrasing. */
   surface?: "lesson" | "review";
 }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseBlochTarget(source), [source]);
   const spec = parsed.spec;
   const truthResult = useMemo<ReturnType<typeof blochTargetTruth>>(
@@ -113,13 +115,13 @@ export function BlochTargetWidget({
     if (spec && targetState) {
       setCardContent(cardId, {
         prompt: spec.prompt,
-        answer: blochTargetReviewAnswer(targetState),
+        answer: blochTargetReviewAnswer(targetState, t),
         kind: "bloch",
         source,
         ...locate(),
       });
     }
-  }, [spec, targetState, cardId, source, locate]);
+  }, [spec, targetState, cardId, source, locate, t]);
 
   // Solving unmounts the focused Check button; move focus to the outcome so
   // keyboard users land on the announced result instead of falling to <body>.
@@ -175,10 +177,10 @@ export function BlochTargetWidget({
 
   return (
     <WidgetCard
-      eyebrow="Bloch target"
+      eyebrow={t("widgets.bloch.targetEyebrow")}
       headerRight={
         showSolvedChip ? (
-          <VerdictBadge tone="accent">On target</VerdictBadge>
+          <VerdictBadge tone="accent">{t("widgets.verdict.onTarget")}</VerdictBadge>
         ) : undefined
       }
     >
@@ -187,9 +189,9 @@ export function BlochTargetWidget({
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {/* In blind mode the amplitudes ARE the answer (they encode θ), so the
               target ket stays hidden until solved — the prompt names the task. */}
-          {(!spec.blind || solved) && <Chip>Target {targetKet}</Chip>}
-          <Chip>within {fmtDegFloor(tolDeg)}</Chip>
-          {spec.blind && <Chip>from memory</Chip>}
+          {(!spec.blind || solved) && <Chip>{t("widgets.bloch.target", { ket: targetKet })}</Chip>}
+          <Chip>{t("widgets.bloch.within", { tol: fmtDegFloor(tolDeg) })}</Chip>
+          {spec.blind && <Chip>{t("widgets.bloch.fromMemory")}</Chip>}
         </div>
       </div>
 
@@ -223,8 +225,8 @@ export function BlochTargetWidget({
         max={Math.PI}
         step={Math.PI / 60}
         onChange={onTheta}
-        ariaLabel="Polar angle theta in radians"
-        ariaValueText={`${theta.toFixed(2)} radians`}
+        ariaLabel={t("widgets.common.thetaAria")}
+        ariaValueText={t("widgets.common.radians", { value: theta.toFixed(2) })}
         display={formatRadians(theta)}
         rowClassName={SLIDER_ROW}
         labelClassName={SLIDER_LABEL}
@@ -236,8 +238,8 @@ export function BlochTargetWidget({
         max={2 * Math.PI}
         step={Math.PI / 60}
         onChange={onPhi}
-        ariaLabel="Azimuthal angle phi in radians"
-        ariaValueText={`${phi.toFixed(2)} radians`}
+        ariaLabel={t("widgets.common.phiAria")}
+        ariaValueText={t("widgets.common.radians", { value: phi.toFixed(2) })}
         display={formatRadians(phi)}
         rowClassName={SLIDER_ROW}
         labelClassName={SLIDER_LABEL}
@@ -251,19 +253,19 @@ export function BlochTargetWidget({
             className={`${primaryActionClass} inline-flex items-center gap-1.5`}
           >
             <CheckIcon />
-            Check position
+            {t("widgets.bloch.checkPosition")}
           </button>
         )}
         <div ref={outcomeRef} role="status" tabIndex={-1} className="focus:outline-none">
           {!solved && missDeg !== null && (
             <p className="mt-2 text-sm tabular-nums text-warm-dark">
-              Off by {fmtDegCeil(missDeg)} — outside the {fmtDegFloor(tolDeg)} tolerance.
+              {t("widgets.bloch.offBy", { miss: fmtDegCeil(missDeg), tol: fmtDegFloor(tolDeg) })}
             </p>
           )}
           {solved && (
             <>
               <p className="text-sm font-medium tabular-nums text-accent-dark">
-                On target — {fmtDeg(solvedDeg)} from {targetKet}.
+                {t("widgets.bloch.onTarget", { deg: fmtDeg(solvedDeg), ket: targetKet })}
               </p>
               {scheduled !== null && (
                 <ScheduleNote days={scheduled} surface={surface} assisted={gradedAssisted} />

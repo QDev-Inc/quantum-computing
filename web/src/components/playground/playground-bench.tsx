@@ -9,6 +9,7 @@ import { StatePanel } from "./state-panel";
 import { SamplingPanel } from "./sampling-panel";
 import { HardwarePanel } from "./hardware-panel";
 import { SavedPanel } from "./saved-panel";
+import { useLocale } from "@/i18n";
 
 /**
  * The bench: one source of truth (the qsim source string) fanned out to five
@@ -26,6 +27,7 @@ export const DEFAULT_SOURCE = "# Bell pair — the hello-world of entanglement\n
 const URL_DEBOUNCE_MS = 300;
 
 export function PlaygroundBench() {
+  const { t } = useLocale();
   // Initialized to the DEFAULT — never from location.hash, which the server
   // cannot see; the mount effect below applies a share payload post-hydration
   // so the prerendered shell and the first client render agree.
@@ -34,7 +36,7 @@ export function PlaygroundBench() {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
 
-  const parsed = useMemo(() => parseProgram(source), [source]);
+  const parsed = useMemo(() => parseProgram(source, t), [source, t]);
 
   // Last-good program for the readout panels. Adjust-during-render is the
   // sanctioned derived-state pattern: `parsed` is memoized on source, so this

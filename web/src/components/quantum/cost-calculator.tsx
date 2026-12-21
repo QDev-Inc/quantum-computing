@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { PRICING, Provider, estimateCost, isPerShot, isRetired, providerLabel } from "./cost";
 import { EyebrowLabel, WidgetCard, fieldClass } from "./widget-ui";
+import { useLocale } from "@/i18n";
 
 const PROVIDERS = Object.keys(PRICING) as Provider[];
 
@@ -26,6 +27,7 @@ function parseSource(source: string): { provider?: Provider; shots?: number } {
 }
 
 export function CostCalculator({ source }: { source: string }) {
+  const { t } = useLocale();
   const preset = useMemo(() => parseSource(source), [source]);
 
   const deviceId = useId();
@@ -51,21 +53,26 @@ export function CostCalculator({ source }: { source: string }) {
 
   // Build itemized lines (values and rate annotations without $ prefix so the
   // bold total cell is the sole element matching /\$X\.XX/ in the DOM).
+  const taskCount = t("widgets.calc.tasks", undefined, tasks);
   const lines: { label: string; value: string }[] = [];
   if (perShot) {
     const p = PRICING[provider] as { perTask: number; perShot: number };
     lines.push({
-      label: `Task fee — ${tasks} task${tasks !== 1 ? "s" : ""} at ${p.perTask.toFixed(4)} each`,
+      label: t("widgets.calc.taskFee", { tasks: taskCount, rate: p.perTask.toFixed(4) }),
       value: (tasks * p.perTask).toFixed(4),
     });
     lines.push({
-      label: `Shot fee — ${tasks} task${tasks !== 1 ? "s" : ""} x ${shots} shots at ${p.perShot.toFixed(5)}`,
+      label: t("widgets.calc.shotFee", { tasks: taskCount, shots, rate: p.perShot.toFixed(5) }),
       value: (tasks * p.perShot * shots).toFixed(4),
     });
   } else {
     const p = PRICING[provider] as { perMinute: number };
     lines.push({
-      label: `Compute — ${minutes} min${minutes !== 1 ? "s" : ""} x ${tasks} task${tasks !== 1 ? "s" : ""} at ${p.perMinute.toFixed(4)}/min`,
+      label: t("widgets.calc.compute", {
+        mins: t("widgets.calc.mins", undefined, minutes),
+        tasks: taskCount,
+        rate: p.perMinute.toFixed(4),
+      }),
       value: (p.perMinute * minutes * tasks).toFixed(4),
     });
   }
@@ -74,7 +81,7 @@ export function CostCalculator({ source }: { source: string }) {
     <WidgetCard
       header={
         <div className="flex items-center gap-2 border-b border-(--bd) px-4 py-2">
-          <EyebrowLabel>Cost calculator</EyebrowLabel>
+          <EyebrowLabel>{t("widgets.calc.eyebrow")}</EyebrowLabel>
         </div>
       }
     >
@@ -87,11 +94,11 @@ export function CostCalculator({ source }: { source: string }) {
               htmlFor={deviceId}
               className="eyebrow eyebrow-mut"
             >
-              Device
+              {t("widgets.calc.device")}
             </label>
             <select
               id={deviceId}
-              aria-label="Device"
+              aria-label={t("widgets.calc.device")}
               value={provider}
               onChange={(e) => setProvider(e.target.value as Provider)}
               className={`${fieldClass} px-2 py-1.5 text-sm`}
@@ -112,8 +119,7 @@ export function CostCalculator({ source }: { source: string }) {
                 bold total stays the sole money element in the DOM. */}
             {isRetired(provider) && (
               <p className="text-[11px] text-caption">
-                {providerLabel(provider)} is retired — AWS withdrew it, so this
-                prices a run you can no longer submit.
+                {t("widgets.calc.retired", { device: providerLabel(provider) })}
               </p>
             )}
           </div>
@@ -124,7 +130,7 @@ export function CostCalculator({ source }: { source: string }) {
               htmlFor={tasksId}
               className="eyebrow eyebrow-mut"
             >
-              Tasks
+              {t("widgets.calc.tasksLabel")}
             </label>
             <input
               id={tasksId}
@@ -145,7 +151,7 @@ export function CostCalculator({ source }: { source: string }) {
                 htmlFor={shotsId}
                 className="eyebrow eyebrow-mut"
               >
-                Shots per task
+                {t("widgets.calc.shotsPerTask")}
               </label>
               <input
                 id={shotsId}
@@ -165,7 +171,7 @@ export function CostCalculator({ source }: { source: string }) {
                 htmlFor={minutesId}
                 className="eyebrow eyebrow-mut"
               >
-                Minutes per task
+                {t("widgets.calc.minutesPerTask")}
               </label>
               <input
                 id={minutesId}
@@ -186,8 +192,8 @@ export function CostCalculator({ source }: { source: string }) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-(--bd)">
-                <th scope="col" className="eyebrow eyebrow-mut px-3 py-1.5 text-left">Item</th>
-                <th scope="col" className="eyebrow eyebrow-mut px-3 py-1.5 text-right">USD</th>
+                <th scope="col" className="eyebrow eyebrow-mut px-3 py-1.5 text-left">{t("widgets.calc.item")}</th>
+                <th scope="col" className="eyebrow eyebrow-mut px-3 py-1.5 text-right">{t("widgets.calc.usd")}</th>
               </tr>
             </thead>
             <tbody>
@@ -206,7 +212,7 @@ export function CostCalculator({ source }: { source: string }) {
               ))}
               <tr className="bg-(--surface-accent-subtle)">
                 <td className="eyebrow eyebrow-mut px-3 py-2">
-                  Total
+                  {t("widgets.calc.total")}
                 </td>
                 <td
                   aria-live="polite"
@@ -222,7 +228,7 @@ export function CostCalculator({ source }: { source: string }) {
 
         {/* Nudge */}
         <p className="text-xs text-caption leading-relaxed">
-          Develop on LocalSimulator (free) first; move to a QPU only when validated.
+          {t("widgets.calc.nudge")}
         </p>
       </div>
     </WidgetCard>

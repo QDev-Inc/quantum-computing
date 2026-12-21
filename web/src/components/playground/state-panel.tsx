@@ -8,6 +8,7 @@ import { BlochDial, BlochVectorSR } from "@/components/quantum/bloch-dial";
 import { GateChips, LabeledSlider, PlayIcon, ProbBars, StateReadout } from "@/components/quantum/widget-ui";
 import { usePrefersReducedMotion, useWebGL } from "@/components/quantum/use-display-caps";
 import { Panel } from "@/components/workspace/panel";
+import { useLocale } from "@/i18n";
 
 /**
  * The live readout half of the bench: the wavefunction-scrubber pattern
@@ -29,6 +30,7 @@ function instructionText(g: ParsedGate): string {
 }
 
 export function StatePanel({ program, theta }: { program: Program; theta: number }) {
+  const { t } = useLocale();
   const reduced = usePrefersReducedMotion();
   const webgl = useWebGL();
 
@@ -86,11 +88,15 @@ export function StatePanel({ program, theta }: { program: Program; theta: number
 
   const scrubValueText =
     safeStep === 0
-      ? `initial state |${"0".repeat(program.n)}⟩`
-      : `after gate ${safeStep} of ${lastStep}: ${instructionText(program.gates[safeStep - 1])}`;
+      ? t("widgets.playground.initialState", { zeros: "0".repeat(program.n) })
+      : t("widgets.playground.afterGate", {
+          step: safeStep,
+          last: lastStep,
+          instruction: instructionText(program.gates[safeStep - 1]),
+        });
 
   return (
-    <Panel title="State" id="state">
+    <Panel title={t("playgroundUi.state")} id="state">
       {program.gates.length > 0 && (
         <div className="flex flex-wrap gap-1">
           <GateChips gates={program.gates} activeIndex={safeStep - 1} />
@@ -127,16 +133,16 @@ export function StatePanel({ program, theta }: { program: Program; theta: number
           setPlaying(false);
           setStep(v);
         }}
-        ariaLabel="Step through the circuit"
+        ariaLabel={t("widgets.scrubber.aria")}
         ariaValueText={scrubValueText}
-        display={`step ${safeStep}/${lastStep}`}
+        display={t("widgets.scrubber.display", { step: safeStep, last: lastStep })}
         rowClassName="mt-4 flex items-center gap-3"
         leading={
           !reduced && lastStep > 0 ? (
             <button
               type="button"
               onClick={togglePlay}
-              aria-label={isPlaying ? "Pause animation" : "Play animation"}
+              aria-label={t(isPlaying ? "widgets.common.pauseAnimation" : "widgets.common.playAnimation")}
               aria-pressed={isPlaying}
               className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-accent/10 text-accent-dark hover:bg-accent/20 interactive focus-ring"
             >
@@ -147,7 +153,7 @@ export function StatePanel({ program, theta }: { program: Program; theta: number
       />
 
       <p className="mt-3 text-xs text-caption">
-        Ideal simulation — exact amplitudes, no noise.
+        {t("widgets.playground.ideal")}
       </p>
     </Panel>
   );

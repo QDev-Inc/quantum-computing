@@ -12,7 +12,7 @@ import {
 import { usePrefersReducedMotion } from "./use-display-caps";
 import { parseJsonObject } from "./parse-utils";
 import { formatHartree, formatAngstrom, hartreeSR } from "./format";
-import { sectionTitle, useLocale } from "@/i18n";
+import { rich, sectionTitle, useLocale } from "@/i18n";
 
 /**
  * Inline live-metrics dashboard rendered from a ```qmetrics fenced block in the
@@ -258,34 +258,40 @@ export function MetricsExplorer({ source }: { source: string }) {
   // "stopped" literal named a halt that never happened. It renders as the
   // spelled-out mirror of "target met", matching the announcement below.
   const phase = streaming ? "running" : started ? (belowThreshold ? "met" : "unmet") : "ready";
-  const phaseLabel =
-    phase === "met" ? "target met" : phase === "unmet" ? "target not met" : phase;
+  const phaseLabel = t(`widgets.metrics.phase.${phase}`);
 
   const streamStatus = streaming
-    ? `Streaming ${total} iterations.`
+    ? t("widgets.metrics.streaming", { n: total })
     : shown >= total && shown > 0
-      ? `Converged to ${hartreeSR(lastEnergy)} at iteration ${lastIndex}; target energy ${belowThreshold ? "met" : "not met"}.`
+      ? t(belowThreshold ? "widgets.metrics.convergedMet" : "widgets.metrics.convergedUnmet", {
+          energy: hartreeSR(lastEnergy, 4, t),
+          i: lastIndex,
+        })
       : didReset
-        ? "Reset; not started."
+        ? t("widgets.metrics.resetStatus")
         : "";
 
   const plotAria =
-    `Live VQE convergence metric. Iteration from 0 to ${total - 1} on the x axis, ` +
-    `energy from ${hartreeSR(yHi, 2)} to ${hartreeSR(yLo, 2)} on the y axis. ` +
-    `A dashed target energy sits at ${hartreeSR(threshold, 3)}. ` +
+    t("widgets.metrics.plotAria", {
+      last: total - 1,
+      yHi: hartreeSR(yHi, 2, t),
+      yLo: hartreeSR(yLo, 2, t),
+      target: hartreeSR(threshold, 3, t),
+    }) +
+    " " +
     (started
-      ? `At iteration ${lastIndex} the energy is ${hartreeSR(lastEnergy)}.`
-      : `Not started; the full curve is previewed.`);
+      ? t("widgets.metrics.plotStarted", { i: lastIndex, energy: hartreeSR(lastEnergy, 4, t) })
+      : t("widgets.metrics.plotIdle"));
 
   return (
     <WidgetCard
-      eyebrow="Live job metrics"
+      eyebrow={t("widgets.metrics.eyebrow")}
       eyebrowAs="h3"
       eyebrowId={headingId}
       chips={
         <>
           <Chip>R = {formatAngstrom(parsed.R)}</Chip>
-          <Chip>metric: energy</Chip>
+          <Chip>{t("widgets.metrics.metricChip")}</Chip>
           <span
             className={
               phase === "met"
@@ -360,7 +366,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               className="fill-warm-dark font-mono"
               aria-hidden="true"
             >
-              target energy
+              {t("widgets.metrics.targetEnergy")}
             </text>
 
             {/* faint preview when idle */}
@@ -410,7 +416,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               className="fill-(--text-secondary) font-mono"
               aria-hidden="true"
             >
-              iteration
+              {t("widgets.metrics.iteration")}
             </text>
             <text
               x={11}
@@ -421,7 +427,7 @@ export function MetricsExplorer({ source }: { source: string }) {
               className="fill-(--text-secondary) font-mono"
               aria-hidden="true"
             >
-              energy (Ha)
+              {t("widgets.common.energyHa")}
             </text>
           </svg>
         </div>
@@ -431,19 +437,19 @@ export function MetricsExplorer({ source }: { source: string }) {
           <LiveStatus>{streamStatus}</LiveStatus>
           <dl className="space-y-1.5 font-mono text-xs tabular-nums">
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-caption">iteration</dt>
+              <dt className="text-caption">{t("widgets.metrics.iteration")}</dt>
               <dd className="text-(--ink)">
                 {lastIndex} / {total - 1}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-accent-dark">energy</dt>
+              <dt className="text-accent-dark">{t("widgets.metrics.energy")}</dt>
               <dd className="text-(--ink)">
                 {formatHartree(lastEnergy)}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-caption">target</dt>
+              <dt className="text-caption">{t("widgets.metrics.target")}</dt>
               <dd className="text-(--ink)">
                 {formatHartree(threshold)}
               </dd>
@@ -464,14 +470,14 @@ export function MetricsExplorer({ source }: { source: string }) {
               aria-busy={streaming}
               className={`${primaryActionClass}${streaming ? " opacity-60" : ""}`}
             >
-              {streaming ? "Streaming…" : "Stream"}
+              {t(streaming ? "widgets.metrics.streamingButton" : "widgets.metrics.stream")}
             </button>
             <button
               type="button"
               onClick={onReset}
               className={secondaryActionClass}
             >
-              Reset
+              {t("widgets.common.reset")}
             </button>
           </div>
         </div>
@@ -480,21 +486,14 @@ export function MetricsExplorer({ source }: { source: string }) {
       {/* Caption */}
       <div className="border-t border-(--bd) px-4 py-3">
         <p className="text-xs leading-relaxed text-caption">
-          This is what <span className="font-mono">log_metric</span> &rarr;
-          CloudWatch shows while a Hybrid Job runs: each point is one optimizer
-          iteration the managed device reports back, and the dashed line is a
-          target energy your algorithm script can check each iteration to return
-          early once it is reached. That halt is your code —
-          Braket&apos;s{" "}
-          <span className="font-mono">stopping_condition</span> is a separate
-          wall-clock backstop and takes only{" "}
-          <span className="font-mono">maxRuntimeInSeconds</span>.
+          {rich(t("widgets.metrics.caption"), {
+            logMetric: <span className="font-mono">log_metric</span>,
+            stopping: <span className="font-mono">stopping_condition</span>,
+            maxRuntime: <span className="font-mono">maxRuntimeInSeconds</span>,
+          })}
         </p>
         <p className="mt-2 text-[11px] leading-relaxed text-caption">
-          Honesty note: the curve is a genuine single-qubit VQE optimization from
-          the verified chemistry kernel ({chemistryLesson}) &mdash; real
-          parameter-shift gradient descent on the tapered H&#8322; Hamiltonian.
-          Only the framing as job monitoring is illustrative; no AWS call is made.
+          {t("widgets.metrics.honesty", { lesson: chemistryLesson })}
         </p>
       </div>
     </WidgetCard>

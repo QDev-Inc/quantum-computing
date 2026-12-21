@@ -14,6 +14,7 @@ import {
 import { isPerShot, providerLabel, type Provider } from "./cost";
 import { dispatchableDevices } from "./devices";
 import { usePrefersReducedMotion } from "./use-display-caps";
+import { rich, useLocale } from "@/i18n";
 
 /**
  * Inline standalone-vs-hybrid job explorer rendered from a ```qjob fenced block
@@ -194,6 +195,7 @@ function CompareBar({
   note: string;
   reduced: boolean;
 }) {
+  const { t } = useLocale();
   // Reduced motion: also skip the JS-driven width transition entirely (the
   // motion-reduce:transition-none class covers CSS, this guards inline styles).
   const transition = reduced ? "none" : undefined;
@@ -211,18 +213,18 @@ function CompareBar({
       </div>
 
       <SubBar
-        title="wall-clock"
+        title={t("widgets.job.wall")}
         valueText={formatDuration(wallSec)}
         frac={wallFrac}
-        ariaLabel={`${label} wall-clock bar: ${formatDuration(wallSec)}.`}
+        ariaLabel={t("widgets.job.wallAria", { label, value: formatDuration(wallSec) })}
         barColor={barColor}
         transition={transition}
       />
       <SubBar
-        title="total cost"
+        title={t("widgets.job.totalCost")}
         valueText={formatUsd(cost)}
         frac={costFrac}
-        ariaLabel={`${label} cost bar: ${formatUsd(cost)}.`}
+        ariaLabel={t("widgets.job.costAria", { label, value: formatUsd(cost) })}
         barColor={barColor}
         transition={transition}
         className="mt-2.5"
@@ -329,6 +331,7 @@ function SelectField({
 // ---------------------------------------------------------------------------
 
 export function JobExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   const reduced = usePrefersReducedMotion();
@@ -381,15 +384,15 @@ export function JobExplorer({ source }: { source: string }) {
 
   return (
     <WidgetCard
-      eyebrow="Standalone vs Hybrid Job"
+      eyebrow={t("widgets.job.eyebrow")}
       eyebrowAs="h3"
       eyebrowId={headingId}
       chips={
         <>
-          <Chip>{iterations} iter</Chip>
+          <Chip>{t("widgets.paramCompile.iterChip", { n: iterations })}</Chip>
           {/* shots drives ~99.6% of every dollar on screen at the GUIDE's
               1000-shot default, so it cannot stay an invisible config value. */}
-          <Chip>{shots} shots</Chip>
+          <Chip>{t("widgets.shots.count", { n: shots })}</Chip>
           <Chip>{providerLabel(provider)}</Chip>
         </>
       }
@@ -407,15 +410,15 @@ export function JobExplorer({ source }: { source: string }) {
           {/* iterations slider */}
           <LabeledSlider
             labelAbove
-            label="iterations"
+            label={t("widgets.paramCompile.iterations")}
             value={iterations}
             min={ITER.min}
             max={ITER.max}
             step={1}
             parse={(s) => parseInt(s, 10)}
             onChange={setIterations}
-            ariaLabel="Number of iterations (quantum tasks)"
-            ariaValueText={`${iterations} iterations`}
+            ariaLabel={t("widgets.job.iterAria")}
+            ariaValueText={t("widgets.common.nIterations", { n: iterations })}
             display={iterations}
             rowClassName="flex flex-col gap-1"
             labelClassName="font-mono text-xs text-caption"
@@ -425,14 +428,14 @@ export function JobExplorer({ source }: { source: string }) {
           {/* queue wait slider */}
           <LabeledSlider
             labelAbove
-            label="queue wait / task"
+            label={t("widgets.job.queue")}
             value={queueWaitSec}
             min={QUEUE.min}
             max={QUEUE.max}
             step={1}
             onChange={setQueueWaitSec}
-            ariaLabel="Illustrative general-queue wait per standalone task, in seconds"
-            ariaValueText={`${queueWaitSec.toFixed(0)} seconds`}
+            ariaLabel={t("widgets.job.queueAria")}
+            ariaValueText={t("widgets.common.seconds", { value: queueWaitSec.toFixed(0) })}
             display={`${queueWaitSec.toFixed(0)}s`}
             rowClassName="flex flex-col gap-1"
             labelClassName="font-mono text-xs text-caption"
@@ -442,14 +445,14 @@ export function JobExplorer({ source }: { source: string }) {
           {/* iter compute slider */}
           <LabeledSlider
             labelAbove
-            label="compute / iteration"
+            label={t("widgets.job.compute")}
             value={iterSec}
             min={ITERSEC.min}
             max={ITERSEC.max}
             step={0.1}
             onChange={setIterSec}
-            ariaLabel="Per-iteration quantum compute time, in seconds"
-            ariaValueText={`${iterSec.toFixed(1)} seconds`}
+            ariaLabel={t("widgets.job.computeAria")}
+            ariaValueText={t("widgets.common.seconds", { value: iterSec.toFixed(1) })}
             display={`${iterSec.toFixed(1)}s`}
             rowClassName="flex flex-col gap-1"
             labelClassName="font-mono text-xs text-caption"
@@ -459,19 +462,19 @@ export function JobExplorer({ source }: { source: string }) {
           {/* provider + instance selects */}
           <div className="grid grid-cols-2 gap-3">
             <SelectField
-              label="provider"
+              label={t("widgets.job.provider")}
               value={provider}
               options={PROVIDERS}
               labelOf={(o) => providerLabel(o as Provider)}
               onChange={(v) => setProvider(v as Provider)}
-              ariaLabel="Quantum provider (per-shot QPU rates)"
+              ariaLabel={t("widgets.job.providerAria")}
             />
             <SelectField
-              label="instance"
+              label={t("widgets.job.instance")}
               value={instance}
               options={INSTANCE_KEYS}
               onChange={(v) => setInstance(v as InstanceType)}
-              ariaLabel="SageMaker ML instance for the Hybrid Job classical code"
+              ariaLabel={t("widgets.job.instanceAria")}
             />
           </div>
         </div>
@@ -479,17 +482,17 @@ export function JobExplorer({ source }: { source: string }) {
         {/* Compared cards */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <CompareBar
-            label="Standalone tasks"
+            label={t("widgets.job.standalone")}
             wallSec={result.standaloneWall}
             cost={result.standaloneCost}
             wallFrac={result.standaloneWall / result.maxWall}
             costFrac={result.standaloneCost / result.maxCost}
             accent={false}
-            note="general queue, no instance"
+            note={t("widgets.job.standaloneNote")}
             reduced={reduced}
           />
           <CompareBar
-            label="Hybrid Job"
+            label={t("widgets.job.hybrid")}
             wallSec={result.hybridWall}
             cost={result.hybridCost}
             wallFrac={result.hybridWall / result.maxWall}
@@ -498,37 +501,37 @@ export function JobExplorer({ source }: { source: string }) {
             // Naming the startup here is what makes the legitimate
             // "hybrid is slower" state (queue wait at 0, or very few
             // iterations) self-explanatory rather than looking broken.
-            note={`priority access, ${STARTUP_SEC}s startup + instance`}
+            note={t("widgets.job.hybridNote", { s: STARTUP_SEC })}
             reduced={reduced}
           />
         </div>
 
         {/* Delta line */}
         <p role="status" aria-live="polite" className="font-mono text-sm tabular-nums text-(--ink)">
-          priority access saves{" "}
-          <span className="font-semibold text-accent-dark">
-            {formatDuration(result.savedWall)}
-          </span>{" "}
-          of wall-clock; the managed instance adds{" "}
-          <span className="font-semibold text-accent-dark">
-            {formatUsd(result.addedCost)}
-          </span>
-          .
+          {rich(t("widgets.job.delta"), {
+            saved: (
+              <span className="font-semibold text-accent-dark">
+                {formatDuration(result.savedWall)}
+              </span>
+            ),
+            added: (
+              <span className="font-semibold text-accent-dark">
+                {formatUsd(result.addedCost)}
+              </span>
+            ),
+          })}
         </p>
 
         {/* Honesty notes */}
         <p className="text-xs leading-relaxed text-caption">
-          Two inputs are{" "}
-          <span className="font-medium text-(--ink)">illustrative</span>: the
-          queue wait (real device queue times vary widely with demand) and the
-          one-time {STARTUP_SEC}s container startup this model assumes for the
-          Hybrid Job — that startup is what sets the break-even, so a short run
-          can legitimately finish sooner standalone. The QPU per-task /
-          per-shot rates are{" "}
-          <span className="font-medium text-(--ink)">Braket&apos;s published</span>{" "}
-          rates; the ML-instance hourly rates are representative on-demand prices.
-          The teaching point: a Hybrid Job trades a small managed-instance charge
-          for a large wall-clock reduction via priority access.
+          {rich(t("widgets.job.honesty", { s: STARTUP_SEC }), {
+            illustrative: (
+              <span className="font-medium text-(--ink)">{t("widgets.job.illustrative")}</span>
+            ),
+            published: (
+              <span className="font-medium text-(--ink)">{t("widgets.job.published")}</span>
+            ),
+          })}
         </p>
       </div>
     </WidgetCard>

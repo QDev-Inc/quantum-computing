@@ -2,6 +2,7 @@ import type {
   DictNode,
   Locale,
   PluralForms,
+  TFunction,
   TranslateValues,
   TranslationDict,
 } from "./types";
@@ -89,6 +90,14 @@ export function translate(
     count !== undefined ? { count, ...values } : values;
   return interpolate(leaf, merged);
 }
+
+/**
+ * The English translator, for a pure helper called without a reader's
+ * language (a test, an authoring guard). A helper that words something for
+ * the learner takes a TFunction and defaults to this.
+ */
+export const translateEn: TFunction = (key, values, count) =>
+  translate(DEFAULT_LOCALE, key, values, count);
 
 /** Flatten every leaf key path for completeness tests. */
 export function flattenKeys(

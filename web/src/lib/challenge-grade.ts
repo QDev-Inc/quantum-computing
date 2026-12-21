@@ -13,6 +13,8 @@ import {
 import { firstHint, type ChallengeSpec } from "./challenge-schema";
 
 import type { PythonErrorInfo } from "./python-error";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 
 export type GradeStatus = "solved" | "wrong" | "error";
 
@@ -129,10 +131,18 @@ export function starterAlreadySolves(spec: ChallengeSpec): boolean {
   return statesApproxEqual(simulate(opsFor(starter, 0), resolved.n), resolved.state);
 }
 
-export function gradeTs(learnerSource: string, spec: ChallengeSpec): GradeResult {
-  const learner = parseProgram(learnerSource);
+/**
+ * `t` words the verdict in the reader's language. It defaults to English for
+ * the callers that only read the status (the authoring guards).
+ */
+export function gradeTs(
+  learnerSource: string,
+  spec: ChallengeSpec,
+  t: TFunction = translateEn,
+): GradeResult {
+  const learner = parseProgram(learnerSource, t);
   if (learner.error) {
-    return { status: "error", message: `Your circuit: ${learner.error}` };
+    return { status: "error", message: t("widgets.grade.yourCircuit", { error: learner.error }) };
   }
 
   if (learner.gates.length === 0) return EMPTY_PROGRAM;
@@ -141,9 +151,10 @@ export function gradeTs(learnerSource: string, spec: ChallengeSpec): GradeResult
   if (violation) {
     return {
       status: "error",
-      message: `The ${violation} gate isn't allowed for this challenge — try [${spec.allowedGates!.join(
-        ", "
-      )}].`,
+      message: t("widgets.grade.gateNotAllowedChallenge", {
+        gate: violation,
+        allowed: spec.allowedGates!.join(", "),
+      }),
     };
   }
 
@@ -157,7 +168,7 @@ export function gradeTs(learnerSource: string, spec: ChallengeSpec): GradeResult
   if (statesApproxEqual(learnerState, targetState)) {
     return {
       status: "solved",
-      message: "Correct — your circuit prepares the target state.",
+      message: t("widgets.grade.correctCircuit"),
       metrics: { gates: learner.gates.length, qubits: n },
     };
   }
@@ -165,7 +176,7 @@ export function gradeTs(learnerSource: string, spec: ChallengeSpec): GradeResult
     status: "wrong",
     // The first tier only. The widget adds the recipe when the learner asks
     // for it or misses again.
-    message: firstHint(spec) ?? "Not quite — the resulting state doesn't match the target yet.",
+    message: firstHint(spec) ?? t("widgets.grade.wrongCircuit"),
     states: { learner: learnerState, target: targetState, n },
   };
 }

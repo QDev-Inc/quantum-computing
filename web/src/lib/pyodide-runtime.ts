@@ -154,7 +154,8 @@ export class PythonRuntimeError extends Error {
   }
 }
 
-function timeoutMessage(ms: number): string {
+/** Exported so python-notice.ts can read it back in the reader's language. */
+export function timeoutMessage(ms: number): string {
   const seconds = Math.round(ms / 1000);
   return (
     `Execution stopped after ${seconds} second${seconds === 1 ? "" : "s"}, ` +
@@ -163,7 +164,15 @@ function timeoutMessage(ms: number): string {
   );
 }
 
-const RESET_MESSAGE =
+/** Both origins failed: the interpreter could not be fetched at all. */
+export const BOOT_UNREACHABLE_MESSAGE =
+  "couldn't load the Python runtime from this site or the CDN. " +
+  "A network block, proxy, or ad-blocker may be preventing it — " +
+  "check your connection and reload.";
+
+export const CRASH_MESSAGE = "The Python runtime crashed. Run again to restart it.";
+
+export const RESET_MESSAGE =
   "The Python environment was reset because an earlier run timed out. Run again to restart it.";
 
 // ---------------------------------------------------------------------------
@@ -207,7 +216,7 @@ export class Pyodide {
     // arrive as "error" replies) poisons the runtime: kill it so in-flight runs
     // reject and the next run boots fresh.
     worker.onerror = () => {
-      this.kill(new PythonRuntimeError("The Python runtime crashed. Run again to restart it."));
+      this.kill(new PythonRuntimeError(CRASH_MESSAGE));
     };
   }
 
@@ -351,11 +360,7 @@ export async function getPyodide(): Promise<Pyodide> {
       try {
         handle = await bootFrom(PYODIDE_CDN_BASE, PYODIDE_CDN_SRI);
       } catch {
-        throw new Error(
-          "couldn't load the Python runtime from this site or the CDN. " +
-            "A network block, proxy, or ad-blocker may be preventing it — " +
-            "check your connection and reload."
-        );
+        throw new Error(BOOT_UNREACHABLE_MESSAGE);
       }
     }
     currentHandle = handle;

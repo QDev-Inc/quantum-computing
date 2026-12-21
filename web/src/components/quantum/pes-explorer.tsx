@@ -7,6 +7,7 @@ import { H2, R_MAX, R_MIN, R_PITCH } from "./h2-data";
 import { h2Energies, oneQubitGroundEnergy } from "./chemistry";
 import { parseJsonObject, readNumberInRange } from "./parse-utils";
 import { formatFixed, formatHartree, formatAngstrom, hartreeSR, angstromSR } from "./format";
+import { rich, useLocale } from "@/i18n";
 
 /**
  * Inline potential-energy-surface explorer rendered from a ```qpes fenced block.
@@ -58,6 +59,7 @@ function snapR(R: number): number {
 // ---------------------------------------------------------------------------
 
 export function PesExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   // Geometry of the curves + axis bounds — keyed on the (static) fixture.
@@ -138,22 +140,25 @@ export function PesExplorer({ source }: { source: string }) {
   const markFciY = sy(readout.fci);
   const markHfY = sy(readout.hf);
 
-  const plotAria =
-    `STO-3G H2 potential energy surface. Bond length from ${angstromSR(rMin)} to ` +
-    `${angstromSR(rMax)} on the x axis, energy from ${hartreeSR(yHi, 2)} to ` +
-    `${hartreeSR(yLo, 2)} on the y axis. The FCI curve has its minimum near ` +
-    `${angstromSR(geom.eqR)}; at the marker ${angstromSR(mark)} the ` +
-    `FCI energy is ${hartreeSR(readout.fci, 3)}, the Hartree-Fock energy is ` +
-    `${hartreeSR(readout.hf, 3)}, and the correlation gap is ` +
-    `${hartreeSR(readout.gap, 3)}.`;
+  const plotAria = t("widgets.pes.plotAria", {
+    rMin: angstromSR(rMin, 2, t),
+    rMax: angstromSR(rMax, 2, t),
+    yHi: hartreeSR(yHi, 2, t),
+    yLo: hartreeSR(yLo, 2, t),
+    eq: angstromSR(geom.eqR, 2, t),
+    mark: angstromSR(mark, 2, t),
+    fci: hartreeSR(readout.fci, 3, t),
+    hf: hartreeSR(readout.hf, 3, t),
+    gap: hartreeSR(readout.gap, 3, t),
+  });
 
   return (
     <WidgetCard
-      eyebrow="Potential energy surface"
+      eyebrow={t("widgets.pes.eyebrow")}
       chips={
         <>
-          <Chip>H&#8322; dissociation</Chip>
-          <Chip tone="warn">STO-3G minimal basis</Chip>
+          <Chip>{t("widgets.pes.chip")}</Chip>
+          <Chip tone="warn">{t("widgets.ham.basisChip")}</Chip>
         </>
       }
     >
@@ -306,7 +311,7 @@ export function PesExplorer({ source }: { source: string }) {
               className="fill-(--text-secondary) font-mono"
               aria-hidden="true"
             >
-              bond length R (&#8491;)
+              {t("widgets.pes.xAxis")}
             </text>
             <text
               x={10}
@@ -317,7 +322,7 @@ export function PesExplorer({ source }: { source: string }) {
               className="fill-(--text-secondary) font-mono"
               aria-hidden="true"
             >
-              energy (Ha)
+              {t("widgets.common.energyHa")}
             </text>
           </svg>
 
@@ -341,7 +346,7 @@ export function PesExplorer({ source }: { source: string }) {
                   className="text-(--text-secondary)"
                 />
               </svg>
-              restricted HF
+              {t("widgets.pes.restrictedHf")}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-2 w-2 rounded-full border border-(--border-accent)" aria-hidden="true" />
@@ -349,7 +354,7 @@ export function PesExplorer({ source }: { source: string }) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-2 w-2 rounded-full bg-success-dark" aria-hidden="true" />
-              equilibrium
+              {t("widgets.pes.equilibrium")}
             </span>
           </div>
         </div>
@@ -367,8 +372,13 @@ export function PesExplorer({ source }: { source: string }) {
             // every 5 stops on a pure interpolant dressed up as a data point.
             step={R_PITCH}
             onChange={setMark}
-            ariaLabel="Bond length scrubber in angstrom"
-            ariaValueText={`${angstromSR(mark)}; FCI ${hartreeSR(readout.fci, 3)}, Hartree-Fock ${hartreeSR(readout.hf, 3)}, gap ${hartreeSR(readout.gap, 3)}`}
+            ariaLabel={t("widgets.pes.sliderAria")}
+            ariaValueText={t("widgets.pes.sliderValue", {
+              r: angstromSR(mark, 2, t),
+              fci: hartreeSR(readout.fci, 3, t),
+              hf: hartreeSR(readout.hf, 3, t),
+              gap: hartreeSR(readout.gap, 3, t),
+            })}
             display={formatAngstrom(mark)}
           />
 
@@ -383,7 +393,7 @@ export function PesExplorer({ source }: { source: string }) {
               <dd className="text-(--ink)">{formatHartree(readout.hf)}</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-caption">HF &minus; FCI gap</dt>
+              <dt className="text-caption">{t("widgets.pes.gap")}</dt>
               <dd className="font-semibold text-(--ink)">
                 {formatHartree(readout.gap)}
               </dd>
@@ -396,19 +406,19 @@ export function PesExplorer({ source }: { source: string }) {
                 sampled on a 0.05 A grid between 0.30 and 2.70 A, not converged
                 molecular constants. */}
             <div className="flex items-center justify-between gap-2">
-              <dt>lowest sampled R</dt>
+              <dt>{t("widgets.pes.lowestR")}</dt>
               <dd className="text-(--mut)">{formatAngstrom(geom.eqR)}</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt>min FCI</dt>
+              <dt>{t("widgets.pes.minFci")}</dt>
               <dd className="text-(--mut)">{formatHartree(geom.eqFci)}</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt>FCI at {formatAngstrom(rMax)}</dt>
+              <dt>{t("widgets.pes.fciAt", { r: formatAngstrom(rMax) })}</dt>
               <dd className="text-(--mut)">{formatHartree(geom.rightFci)}</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt>depth to {formatAngstrom(rMax)}</dt>
+              <dt>{t("widgets.pes.depthTo", { r: formatAngstrom(rMax) })}</dt>
               <dd className="text-(--mut)">{formatHartree(geom.rightDepth)}</dd>
             </div>
           </dl>
@@ -418,27 +428,10 @@ export function PesExplorer({ source }: { source: string }) {
       {/* Teaching callout */}
       <div className="border-t border-(--bd) px-4 py-3">
         <p className="text-xs leading-relaxed text-(--mut)">
-          As the bond breaks, the HF&minus;FCI gap (static correlation) widens:
-          restricted Hartree-Fock keeps both electrons paired in one spatial
-          orbital and cannot describe the two atoms pulling apart, so it fails to
-          dissociate. Full CI captures the multi-reference character and bends to
-          the correct asymptote. The VQE markers sit on the FCI curve because the
-          tapered single-qubit ansatz reaches the exact STO-3G ground energy.
+          {t("widgets.pes.callout")}
         </p>
         <p className="mt-2 text-[11px] leading-relaxed text-caption">
-          Honesty note: this is the STO-3G FCI curve, not the experimental exact
-          PES. A minimal basis recovers full correlation only within its own tiny
-          orbital space; the true potential energy surface needs a far larger
-          basis. Two limits are visible above. The molecule is not yet
-          dissociated at the right edge &mdash; the curve is still climbing, and
-          its own STO-3G limit 2&#183;E(H) = &minus;0.9332 Ha sits 1.4 mHa
-          <em> above</em> the reading at 2.70 &#8491;, so the dashed line and the
-          &ldquo;depth to 2.70 &#8491;&rdquo; figure are a lower bound rather
-          than a dissociation energy. And STO-3G overbinds: its full well depth
-          is 0.204 Ha (5.55 eV) against the measured 0.174 Ha (4.75 eV), with
-          its own minimum near 0.737 &#8491; against the measured 0.741 &#8491;
-          &mdash; the 0.75 &#8491; above is simply the lowest point on this
-          0.05 &#8491; grid.
+          {rich(t("widgets.pes.honesty"), { above: <em>{t("widgets.pes.above")}</em> })}
         </p>
       </div>
     </WidgetCard>

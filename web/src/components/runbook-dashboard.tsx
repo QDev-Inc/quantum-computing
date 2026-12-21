@@ -7,7 +7,7 @@ import { activeDays } from "@/lib/activity-log";
 import { completedCount } from "@/lib/progress-store";
 import { getSections } from "@/lib/sections";
 import { epochDay } from "@/lib/review-schedule";
-import { useLocale } from "@/i18n";
+import { localeCode, useLocale } from "@/i18n";
 import { ProgressBackup } from "@/components/progress-backup";
 import {
   streak,
@@ -102,6 +102,7 @@ function readLedger(today: number): Ledger {
 }
 
 export function RunbookDashboard() {
+  const { t } = useLocale();
   const snap = useSyncExternalStore(subscribe, snapshot, () => SERVER_SNAPSHOT);
   // `today` is read from the snapshot (computed in the store edge), so render
   // stays pure. The server / first paint gets SERVER_SNAPSHOT and the inert
@@ -120,14 +121,13 @@ export function RunbookDashboard() {
     <div className="max-w-4xl px-5 md:px-8 py-16">
       <header className="mb-10">
         <p className="eyebrow mb-3">
-          Mastery
+          {t("widgets.runbook.eyebrow")}
         </p>
         <h1 className="font-display text-display-xl tracking-tight text-(--ink)">
-          Runbook
+          {t("runbookUi.title")}
         </h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-(--mut)">
-          The record of what you have actually made durable — skills carried into
-          proven, spaced-repetition-verified retention, and the weeks you kept them there.
+          {t("widgets.runbook.intro")}
         </p>
       </header>
 
@@ -179,7 +179,7 @@ function Ledger({ data }: { data: Ledger }) {
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div>
             <p className="eyebrow eyebrow-mut">
-              Skills in proven retention
+              {t("runbookUi.skillsRetention")}
             </p>
             <p className="mt-1 flex items-baseline gap-3">
               <span className="font-mono text-display-2xl leading-none tracking-tight text-(--ink) tabular-nums">
@@ -187,13 +187,12 @@ function Ledger({ data }: { data: Ledger }) {
               </span>
               {data.reinforcedThisWeek > 0 && (
                 <span className="text-sm font-medium text-accent-dark">
-                  {data.reinforcedThisWeek} kept sharp this week
+                  {t("widgets.runbook.keptSharp", { n: data.reinforcedThisWeek })}
                 </span>
               )}
             </p>
             <p className="mt-2 max-w-[28rem] text-sm leading-relaxed text-caption">
-              Cards whose spacing interval has grown past {RETENTION_STABILITY} days —
-              knowledge that has survived being nearly forgotten and come back.
+              {t("widgets.runbook.retentionNote", { days: RETENTION_STABILITY })}
             </p>
           </div>
 
@@ -207,38 +206,38 @@ function Ledger({ data }: { data: Ledger }) {
 
       {/* A hairline-separated instrument strip — Linear/GitHub register. */}
       <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-(--bd) bg-(--bd) sm:grid-cols-4">
-        <Stat label={t("runbookUi.longestStreak")} value={data.longestWeeks} unit={data.longestWeeks === 1 ? "week" : "weeks"} />
+        <Stat label={t("runbookUi.longestStreak")} value={data.longestWeeks} unit={t("runbookUi.week", undefined, data.longestWeeks)} />
         <Stat
           label={t("runbookUi.activeThisWeek")}
           value={data.activeThisWeek}
-          unit={data.activeThisWeek === 1 ? "day" : "days"}
+          unit={t("widgets.runbook.day", undefined, data.activeThisWeek)}
         />
         <Stat
           label={t("runbookUi.modulesComplete")}
           value={data.sectionsDone}
-          unit={`of ${data.sectionsTotal}`}
+          unit={t("widgets.runbook.ofTotal", { total: data.sectionsTotal })}
         />
         <Stat
           label={t("runbookUi.dueToReview")}
           value={data.due}
-          unit={data.due === 1 ? "card" : "cards"}
+          unit={t("widgets.runbook.card", undefined, data.due)}
           href={data.due > 0 ? "/review" : undefined}
         />
       </dl>
 
       {/* The contribution graph — the visual record of showing up. */}
       <section
-        aria-label={`Activity over the last ${WEEKS} weeks`}
+        aria-label={t("widgets.runbook.activityAria", { weeks: WEEKS })}
         className="mt-4 rounded-card glass px-5 py-6 sm:px-6"
       >
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="eyebrow eyebrow-mut">
-            Last {WEEKS} weeks
+            {t("widgets.runbook.lastWeeks", { weeks: WEEKS })}
           </h2>
           <p className="text-xs tabular-nums text-caption">
             {hasActivity
-              ? `active ${data.activeInWindow} of the last ${WEEKS * 7} days`
-              : "no activity yet"}
+              ? t("widgets.runbook.activeDays", { n: data.activeInWindow, days: WEEKS * 7 })
+              : t("widgets.runbook.noActivityYet")}
           </p>
         </div>
         <ContributionGraph cells={data.cells} weeks={WEEKS} totalActive={data.activeInWindow} />
@@ -256,21 +255,22 @@ function StreakBadge({
   freezeHolding: boolean;
   freezesTotal: number;
 }) {
+  const { t } = useLocale();
   return (
     <div className="rounded-control border border-accent/25 bg-accent/[0.06] px-4 py-3">
       <p className="eyebrow">
-        Week streak
+        {t("widgets.runbook.weekStreak")}
       </p>
       <p className="mt-0.5 font-mono text-display-md leading-none tracking-tight text-accent-dark tabular-nums">
         {weeks}
-        <span className="ml-1 align-baseline text-sm font-sans">{weeks === 1 ? "week" : "weeks"}</span>
+        <span className="ml-1 align-baseline text-sm font-sans">{t("runbookUi.week", undefined, weeks)}</span>
       </p>
       <p className="mt-1.5 text-[0.7rem] leading-tight text-caption">
         {freezeHolding
-          ? "a freeze is holding a missed week"
+          ? t("widgets.runbook.freezeHolding")
           : freezesTotal > 0
-            ? `${freezesTotal} freeze${freezesTotal === 1 ? "" : "s"} earned, in reserve`
-            : "earn a freeze every 10 skills retained"}
+            ? t("widgets.runbook.freezes", undefined, freezesTotal)
+            : t("widgets.runbook.earnFreeze")}
       </p>
     </div>
   );
@@ -382,7 +382,7 @@ function ContributionGraph({
         {/* the cells */}
         <div
           role="img"
-          aria-label={`Activity heatmap for the last ${weeks} weeks: active on ${totalActive} of ${weeks * 7} days.`}
+          aria-label={t("widgets.runbook.heatmapAria", { weeks, active: totalActive, days: weeks * 7 })}
           className="col-start-2 row-start-2 flex gap-[3px]"
         >
           {columns.map((col, w) => (
@@ -411,17 +411,18 @@ function ContributionGraph({
 }
 
 function ActiveDayList({ cells }: { cells: ContributionCell[] }) {
+  const { t, locale } = useLocale();
   const active = cells.filter((c) => c.active && !c.future);
   if (active.length === 0) return null;
   return (
     <details className="mt-3 text-xs text-caption">
       <summary className="inline-flex cursor-pointer rounded-control px-1 py-0.5 focus-ring">
-        View active days
+        {t("widgets.runbook.viewDays")}
       </summary>
       <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-0.5 sm:grid-cols-3">
         {active.map((c) => (
           <li key={c.epochDay} className="tabular-nums">
-            {new Date(c.epochDay * 86_400_000).toLocaleDateString("en-US", {
+            {new Date(c.epochDay * 86_400_000).toLocaleDateString(localeCode(locale), {
               timeZone: "UTC",
               month: "short",
               day: "numeric",
@@ -435,7 +436,8 @@ function ActiveDayList({ cells }: { cells: ContributionCell[] }) {
 }
 
 function Cell({ cell }: { cell: ContributionCell }) {
-  const date = new Date(cell.epochDay * 86_400_000).toLocaleDateString("en-US", {
+  const { t, locale } = useLocale();
+  const date = new Date(cell.epochDay * 86_400_000).toLocaleDateString(localeCode(locale), {
     timeZone: "UTC",
     month: "short",
     day: "numeric",
@@ -454,7 +456,7 @@ function Cell({ cell }: { cell: ContributionCell }) {
   return (
     <span
       aria-hidden="true"
-      title={`${date}: ${cell.active ? "active" : "no activity"}`}
+      title={t(cell.active ? "widgets.runbook.cellActive" : "widgets.runbook.cellInactive", { date })}
       className={`${base} ${cls}`}
     />
   );

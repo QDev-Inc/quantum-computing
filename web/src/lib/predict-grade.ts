@@ -6,6 +6,8 @@
 import { simulate, probabilities, basisLabel, type Complex } from "@/components/quantum/math";
 import { parseProgram, opsFor, MAX_QUBITS } from "@/components/quantum/qsim-dsl";
 import type { PredictSpec, PredictMode } from "./predict-schema";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 
 // A basis state below this probability is treated as unreachable ("zero"), so a
 // numerically-tiny amplitude never counts toward the reachable set.
@@ -77,12 +79,16 @@ function ket(i: number, n: number): string {
 }
 
 /** A one-line recall answer for the /review card. */
-export function predictReviewAnswer(truth: PredictionTruth, mode: PredictMode): string {
+export function predictReviewAnswer(
+  truth: PredictionTruth,
+  mode: PredictMode,
+  t: TFunction = translateEn,
+): string {
   if (mode === "top-outcome") {
     const pct = Math.round(Math.max(...truth.probs) * 100);
-    const kets = truth.topIndices.map((i) => ket(i, truth.n)).join(" or ");
-    return `Most likely outcome: ${kets} (~${pct}%)`;
+    const kets = truth.topIndices.map((i) => ket(i, truth.n)).join(t("widgets.answer.or"));
+    return t("widgets.answer.topOutcome", { kets, pct });
   }
   const kets = truth.nonzeroIndices.map((i) => ket(i, truth.n)).join(", ");
-  return `Nonzero basis states: ${kets}`;
+  return t("widgets.answer.nonzero", { kets });
 }

@@ -13,6 +13,7 @@ import {
 } from "./widget-ui";
 import { formatPercent } from "./format";
 import type { Program } from "./qsim-dsl";
+import { useLocale } from "@/i18n";
 
 /**
  * Side-by-side entanglement-correlation demo rendered from a ```qcorr fenced
@@ -31,6 +32,7 @@ interface PanelProps {
 }
 
 function Panel({ label, program, tally, lastOutcome, measurements }: PanelProps) {
+  const { t } = useLocale();
   const total = tally.reduce((a, b) => a + b, 0);
   const LABELS = [0, 1, 2, 3].map((i) => basisLabel(i, 2));
 
@@ -45,10 +47,11 @@ function Panel({ label, program, tally, lastOutcome, measurements }: PanelProps)
       <div className="mb-3 font-mono text-sm text-caption">
         {lastOutcome !== null ? (
           <span>
-            Last: <span className="text-accent-dark font-semibold">|{basisLabel(lastOutcome, 2)}&rang;</span>
+            {t("widgets.correlation.last")}{" "}
+            <span className="text-accent-dark font-semibold">|{basisLabel(lastOutcome, 2)}&rang;</span>
           </span>
         ) : (
-          <span className="opacity-40">Last: &mdash;</span>
+          <span className="opacity-40">{t("widgets.correlation.last")} &mdash;</span>
         )}
       </div>
 
@@ -83,6 +86,7 @@ function Panel({ label, program, tally, lastOutcome, measurements }: PanelProps)
 }
 
 export function CorrelationDemo({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseCorrelation(source), [source]);
 
   const [entangledTally, setEntangledTally] = useState<number[]>(() => [0, 0, 0, 0]);
@@ -125,12 +129,12 @@ export function CorrelationDemo({ source }: { source: string }) {
 
   return (
     <WidgetCard
-      eyebrow="Correlation"
+      eyebrow={t("widgets.correlation.eyebrow")}
       className="my-8"
       headerRight={
         measurements > 0 ? (
           <span className="text-xs tabular-nums text-caption">
-            {measurements} measurement{measurements === 1 ? "" : "s"}
+            {t("widgets.correlation.measurements", undefined, measurements)}
           </span>
         ) : null
       }
@@ -139,7 +143,11 @@ export function CorrelationDemo({ source }: { source: string }) {
           competing tally-table live regions that read 8 rows on every click) */}
       <LiveStatus>
         {measurements > 0 && entangledLast !== null && productLast !== null
-          ? `Entangled measured ${basisLabel(entangledLast, 2)}, product measured ${basisLabel(productLast, 2)}; ${measurements} measurement${measurements === 1 ? "" : "s"} total.`
+          ? t("widgets.correlation.live", {
+              entangled: basisLabel(entangledLast, 2),
+              product: basisLabel(productLast, 2),
+              measurements: t("widgets.correlation.measurements", undefined, measurements),
+            })
           : ""}
       </LiveStatus>
 
@@ -153,7 +161,7 @@ export function CorrelationDemo({ source }: { source: string }) {
       {/* Two panels */}
       <div className="flex flex-col sm:flex-row gap-6 px-4 py-4">
         <Panel
-          label="Entangled"
+          label={t("widgets.correlation.entangled")}
           program={parsed.spec.entangled}
           tally={entangledTally}
           lastOutcome={entangledLast}
@@ -161,7 +169,7 @@ export function CorrelationDemo({ source }: { source: string }) {
         />
         <div className="hidden sm:block w-px bg-(--bd) self-stretch" />
         <Panel
-          label="Product"
+          label={t("widgets.correlation.product")}
           program={parsed.spec.product}
           tally={productTally}
           lastOutcome={productLast}
@@ -173,19 +181,19 @@ export function CorrelationDemo({ source }: { source: string }) {
       <div className="flex items-center gap-3 border-t border-(--bd) px-4 py-3">
         <button
           type="button"
-          aria-label="Measure"
+          aria-label={t("widgets.correlation.measure")}
           onClick={handleMeasure}
           className="rounded-control surface-accent px-3 py-1.5 text-sm font-medium interactive focus-ring"
         >
-          Measure
+          {t("widgets.correlation.measure")}
         </button>
         <button
           type="button"
-          aria-label="Reset"
+          aria-label={t("widgets.common.reset")}
           onClick={handleReset}
           className="rounded-control border border-(--bd) px-3 py-1.5 text-sm font-medium text-caption hover:bg-(--field) interactive focus-ring"
         >
-          Reset
+          {t("widgets.common.reset")}
         </button>
       </div>
     </WidgetCard>

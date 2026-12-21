@@ -143,7 +143,7 @@ luego entrega la matriz kernel a un SVM clásico. El mapa de características cu
 {"dataset": "circles", "map": "iqp"}
 ```
 
-**Entrenamiento variacional.** O entrena el circuito de extremo a extremo, como una red neuronal: codifica $x$, aplica el ansatz $U(\theta)$, mide $\langle Z_0\rangle$, calcula una pérdida y desciende el gradiente (parameter-shift). Presiona **Train** y observa cómo un clasificador minúsculo de 2 qubits talla su frontera de decisión mientras cae la pérdida:
+**Entrenamiento variacional.** O entrena el circuito de extremo a extremo, como una red neuronal: codifica $x$, aplica el ansatz $U(\theta)$, mide $\langle Z_0\rangle$, calcula una pérdida y desciende el gradiente (parameter-shift). Presiona **Entrenar** y observa cómo un clasificador minúsculo de 2 qubits talla su frontera de decisión mientras cae la pérdida:
 
 ```qvqc
 {"dataset": "blobs"}

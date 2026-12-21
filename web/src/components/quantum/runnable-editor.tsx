@@ -13,6 +13,7 @@ import {
 } from "@/lib/pyodide-runtime";
 import { useScrollRegion } from "@/hooks/use-scroll-region";
 import { useLocale } from "@/i18n";
+import { runtimeNotice } from "@/lib/python-notice";
 import { PythonErrorView, PythonTraceback } from "./python-error-view";
 import { sourceHash } from "@/lib/kept-work";
 import { useKeptSource } from "./use-kept-work";
@@ -119,20 +120,23 @@ export function RunnableEditor({
         : "idle";
   const showOutput = phase !== "idle";
 
-  const notice = booting
-    ? slow
-      ? PY_BOOT_SLOW_NOTICE
-      : PY_BOOT_NOTICE
-    : slow
-      ? PY_RUNNING_SLOW_NOTICE
-      : PY_RUNNING_NOTICE;
+  const notice = runtimeNotice(
+    t,
+    booting
+      ? slow
+        ? PY_BOOT_SLOW_NOTICE
+        : PY_BOOT_NOTICE
+      : slow
+        ? PY_RUNNING_SLOW_NOTICE
+        : PY_RUNNING_NOTICE,
+  );
 
   // Tracebacks and long print lines overflow horizontally, so the panel is a
   // scroll region: the house measure-then-expose hook adds the tab stop and
   // focus ring only when it actually overflows. It goes on a WRAPPER, not on
   // the <pre> — the <pre> is the live region (role="status") and cannot also
   // carry role="region".
-  const outputScroll = useScrollRegion<HTMLDivElement>("Python output");
+  const outputScroll = useScrollRegion<HTMLDivElement>(t("widgets.runnable.outputRegion"));
 
   return (
     <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
@@ -150,7 +154,7 @@ export function RunnableEditor({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-(--bd) px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
           <EyebrowLabel strong>
-            Run it yourself
+            {t("widgets.runnable.eyebrow")}
           </EyebrowLabel>
           <span className="rounded-chip border border-(--bd) bg-(--field) px-1.5 py-0.5 font-mono text-[10px] text-caption">
             python
@@ -173,12 +177,12 @@ export function RunnableEditor({
             {busy ? (
               <>
                 <Spinner />
-                Running…
+                {t("widgets.runnable.running")}
               </>
             ) : (
               <>
                 <PlayIcon />
-                Run
+                {t("widgets.runnable.run")}
               </>
             )}
           </button>
@@ -235,6 +239,7 @@ export function RunnableEditor({
 }
 
 function Output({ result }: { result: RunResult }) {
+  const { t } = useLocale();
   if (result.error) {
     return (
       <>
@@ -245,13 +250,13 @@ function Output({ result }: { result: RunResult }) {
         ) : (
           // Not a traceback (a watchdog stop, a boot failure): the message is
           // already written for the learner.
-          <pre className="m-0 whitespace-pre-wrap text-warm-dark">{result.error}</pre>
+          <pre className="m-0 whitespace-pre-wrap text-warm-dark">{runtimeNotice(t, result.error)}</pre>
         )}
       </>
     );
   }
   if (!result.output) {
-    return <span className="text-caption">(no output)</span>;
+    return <span className="text-caption">{t("widgets.runnable.noOutput")}</span>;
   }
   return <pre className="m-0 text-(--ink)">{result.output}</pre>;
 }

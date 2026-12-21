@@ -127,13 +127,13 @@ export function Challenge({
     if (spec && persist) {
       setCardContent(cardId, {
         prompt: spec.prompt,
-        answer: challengeReviewAnswer(spec.target.program),
+        answer: challengeReviewAnswer(spec.target.program, t),
         kind: "challenge",
         source,
         ...locate(),
       });
     }
-  }, [spec, cardId, source, persist, locate]);
+  }, [spec, cardId, source, persist, locate, t]);
 
   if (!spec) {
     return <ErrorCard label="challenge" message={parsed.error} className="my-8" />;
@@ -196,9 +196,9 @@ export function Challenge({
     // from `busy` instead, in the neutral tone (see the status region below).
     try {
       const { gradePy } = await import("@/lib/pyodide-grader");
-      apply(await gradePy(code, spec), code);
+      apply(await gradePy(code, spec, t), code);
     } catch (e) {
-      setResult({ status: "error", message: `Python grader failed: ${(e as Error).message}` });
+      setResult({ status: "error", message: t("widgets.grade.graderFailed", { error: (e as Error).message }) });
     } finally {
       setBusy(false);
     }
@@ -214,7 +214,7 @@ export function Challenge({
       void runPy();
       return;
     }
-    apply(gradeTs(code, spec), code);
+    apply(gradeTs(code, spec, t), code);
   };
 
   const onReset = () => {
@@ -247,10 +247,10 @@ export function Challenge({
     <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 py-3 sm:px-5">
         <EyebrowLabel strong>
-          Your turn
+          {t("widgets.challenge.eyebrow")}
         </EyebrowLabel>
         {showSolved && (
-          <VerdictBadge tone="accent">Solved</VerdictBadge>
+          <VerdictBadge tone="accent">{t("widgets.verdict.solved")}</VerdictBadge>
         )}
       </div>
 
@@ -261,7 +261,7 @@ export function Challenge({
 
         {hasAllowedGates && (
           <p id={gatesId} className="mt-2 text-xs text-caption">
-            Allowed gates:{" "}
+            {t("widgets.common.allowedGates")}{" "}
             <span className="font-mono text-(--mut)">
               {spec.allowedGates!.join(", ")}
             </span>
@@ -269,7 +269,7 @@ export function Challenge({
         )}
 
         <label htmlFor={editorId} className="sr-only">
-          Your circuit
+          {t("reps.yourCircuit")}
         </label>
         <textarea
           id={editorId}
@@ -330,7 +330,7 @@ export function Challenge({
             }`}
           >
             <CheckIcon />
-            Check
+            {t("widgets.common.check")}
           </button>
           <button
             type="button"
@@ -341,7 +341,7 @@ export function Challenge({
           </button>
           {spec.tier === "py" && (
             <span id={tierNoteId} className="text-xs text-caption">
-              graded with real qcsim in your browser
+              {t("widgets.challenge.tierNote")}
             </span>
           )}
         </div>
@@ -356,7 +356,7 @@ export function Challenge({
               className={`mt-3 rounded-control px-3.5 py-3 text-sm leading-relaxed ${VERDICT_STYLES[result.status]}`}
             >
               <EyebrowLabel strong className="mb-2 block">
-                {VERDICT_LABEL[result.status]}
+                {t(VERDICT_LABEL[result.status])}
               </EyebrowLabel>
               {result.reason === "empty" ? (
                 t("reps.emptyProgram")
@@ -391,7 +391,7 @@ export function Challenge({
             // Neutral tone, matching the runnable editor's identical copy. This
             // is a loading state, never a verdict — it must not be tinted warm.
             <p className="mt-3 text-sm text-caption">
-              Booting Python (first run takes a few seconds)…
+              {t("widgets.py.booting")}
             </p>
           )}
 

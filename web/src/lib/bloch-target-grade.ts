@@ -7,6 +7,8 @@ import { simulate, blochAngle, clamp, type Complex } from "@/components/quantum/
 import { parseProgram, opsFor } from "@/components/quantum/qsim-dsl";
 import { diracString } from "@/components/quantum/state-readout";
 import type { BlochTargetSpec } from "./bloch-target-schema";
+import { translateEn } from "@/i18n/translate";
+import type { TFunction } from "@/i18n/types";
 
 // The θ/φ sliders step in π/60 (3°), so one step moves the vector up to ~3° of
 // arc: a tolerance below 4° could make an off-grid target unreachable. 30° is
@@ -86,6 +88,6 @@ export function gradeBlochTarget(
 }
 
 /** A one-line recall answer for the /review card. */
-export function blochTargetReviewAnswer(targetState: Complex[]): string {
-  return `Target state: ${diracString(targetState, 1)}`;
+export function blochTargetReviewAnswer(targetState: Complex[], t: TFunction = translateEn): string {
+  return t("widgets.answer.blochTarget", { state: diracString(targetState, 1) });
 }

@@ -71,7 +71,7 @@ export function HardwarePanel({
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <CopyButton getText={() => (compiled.ok ? compiled.qasm : "")} label={t("playgroundUi.copyQasm")} />
             <button type="button" onClick={download} className={benchButtonClass}>
-              Download .qasm
+              {t("widgets.playground.download")}
             </button>
             <span
               className={`ml-auto text-xs tabular-nums ${
@@ -80,8 +80,10 @@ export function HardwarePanel({
                   : "text-caption"
               }`}
             >
-              {compiled.bytes.toLocaleString()} bytes — submit cap{" "}
-              {QASM_SUBMIT_BYTE_CAP.toLocaleString()} bytes
+              {t("widgets.playground.bytes", {
+                bytes: compiled.bytes.toLocaleString(),
+                cap: QASM_SUBMIT_BYTE_CAP.toLocaleString(),
+              })}
             </span>
           </div>
         </>
@@ -132,8 +134,7 @@ export function HardwarePanel({
         </div>
       ) : (
         <p className="mt-3 text-xs text-caption">
-          This export runs anywhere OpenQASM 3.0 is accepted — hardware submission is not
-          enabled on this build.
+          {t("widgets.playground.exportOnly")}
         </p>
       )}
     </Panel>

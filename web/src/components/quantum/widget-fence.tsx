@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import React, { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { cardShell, ErrorCard } from "./error-card";
 import { CodeBlock } from "../code-block";
+import { useLocale } from "@/i18n";
 
 /**
  * Client boundary that lazily resolves a GUIDE fenced block (```q*) to its
@@ -134,6 +135,12 @@ export const REGISTERED_WIDGET_LANGS = Object.keys(WIDGETS);
  * this — no new dependency. It sits at the single registry call site, so all
  * 36 widgets are covered at once.
  */
+/** The boundary's card. A function, so its fallback wording can follow the reader's language. */
+function BoundaryError({ label, message }: { label: string; message: string }) {
+  const { t } = useLocale();
+  return <ErrorCard label={label} message={message || t("widgets.error.failedToLoad")} />;
+}
+
 class WidgetErrorBoundary extends React.Component<
   { label: string; children: ReactNode },
   { message: string | null }
@@ -142,12 +149,13 @@ class WidgetErrorBoundary extends React.Component<
 
   static getDerivedStateFromError(error: unknown): { message: string } {
     const raw = error instanceof Error ? error.message : String(error);
-    return { message: raw || "failed to load" };
+    // Empty when the error carried no text: BoundaryError words that case.
+    return { message: raw };
   }
 
   render() {
     if (this.state.message !== null) {
-      return <ErrorCard label={this.props.label} message={this.state.message} />;
+      return <BoundaryError label={this.props.label} message={this.state.message} />;
     }
     return this.props.children;
   }

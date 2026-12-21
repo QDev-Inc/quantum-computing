@@ -34,9 +34,10 @@ const TRACEBACK =
   '  File "<string>", line 3, in <module>\n' +
   "AttributeError: 'Circuit' object has no attribute 'cx'\n";
 
-async function check() {
-  fireEvent.click(screen.getByRole("button", { name: /check/i }));
-  await screen.findByText("Could not check");
+// The button and the verdict word follow the reader's language.
+async function check(locale: "en" | "es" = "en") {
+  fireEvent.click(screen.getByRole("button", { name: locale === "es" ? "Comprobar" : "Check" }));
+  await screen.findByText(locale === "es" ? "No se pudo comprobar" : "Could not check");
 }
 
 beforeEach(() => {
@@ -133,7 +134,7 @@ describe("a Python challenge's errors", () => {
         <Challenge source={py} />
       </LocaleProvider>,
     );
-    await check();
+    await check("es");
     expect(
       screen.getByText("Línea 3: AttributeError: 'Circuit' object has no attribute 'cx'"),
     ).toBeInTheDocument();

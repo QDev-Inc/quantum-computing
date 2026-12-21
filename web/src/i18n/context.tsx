@@ -98,15 +98,18 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * What a tree with no provider gets: English only. One object for the life of
+ * the module, so `t` is as stable here as it is under the provider. A fresh
+ * function on every render made any memo keyed on `t` recompute each time.
+ */
+const NO_PROVIDER: LocaleContextValue = {
+  locale: DEFAULT_LOCALE,
+  setLocale: () => {},
+  t: (key, values, count) => translate(DEFAULT_LOCALE, key, values, count),
+};
+
 export function useLocale(): LocaleContextValue {
-  const ctx = useContext(LocaleContext);
-  if (!ctx) {
-    // Safe fallback for tests that render without the provider: English only.
-    return {
-      locale: DEFAULT_LOCALE,
-      setLocale: () => {},
-      t: (key, values, count) => translate(DEFAULT_LOCALE, key, values, count),
-    };
-  }
-  return ctx;
+  // Safe fallback for tests that render without the provider.
+  return useContext(LocaleContext) ?? NO_PROVIDER;
 }

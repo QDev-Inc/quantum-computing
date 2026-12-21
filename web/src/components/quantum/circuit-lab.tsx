@@ -14,6 +14,7 @@ import {
   WidgetCard,
 } from "./widget-ui";
 import { formatRadians, percentSR } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline, zero-boot quantum readout rendered from a ```qsim fenced block in a
@@ -24,6 +25,7 @@ import { formatRadians, percentSR } from "./format";
  */
 
 export function CircuitLab({ source }: { source: string }) {
+  const { t } = useLocale();
   const program = useMemo(() => parseProgram(source), [source]);
   const [theta, setTheta] = useState(Math.PI / 2);
 
@@ -44,8 +46,11 @@ export function CircuitLab({ source }: { source: string }) {
     if ("error" in sim || !sim.probs) return "";
     let top = 0;
     for (let i = 1; i < sim.probs.length; i++) if (sim.probs[i] > sim.probs[top]) top = i;
-    return `Most likely outcome ${basisLabel(top, program.n)} at ${percentSR(sim.probs[top] * 100)}.`;
-  }, [sim, program.n]);
+    return t("widgets.common.mostLikely", {
+      basis: basisLabel(top, program.n),
+      pct: percentSR(sim.probs[top] * 100, 1, t),
+    });
+  }, [sim, program.n, t]);
 
   // The shared failure card, same as ShotsSampler and WavefunctionScrubber
   // render for the identical parseProgram error. Previously a bare <p> inside
@@ -57,7 +62,7 @@ export function CircuitLab({ source }: { source: string }) {
 
   return (
     <WidgetCard
-      eyebrow="Live circuit"
+      eyebrow={t("widgets.lab.eyebrow")}
       chips={
         <div className="flex flex-wrap gap-1">
           <GateChips gates={program.gates} />
@@ -90,8 +95,8 @@ export function CircuitLab({ source }: { source: string }) {
           max={2 * Math.PI}
           step={Math.PI / 60}
           onChange={setTheta}
-          ariaLabel="Rotation angle theta in radians"
-          ariaValueText={`${theta.toFixed(2)} radians`}
+          ariaLabel={t("widgets.common.rotationAria")}
+          ariaValueText={t("widgets.common.radians", { value: theta.toFixed(2) })}
           display={formatRadians(theta)}
           rowClassName="flex items-center gap-3 border-t border-(--bd) px-4 py-3"
           labelClassName="font-mono text-sm text-caption"

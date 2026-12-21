@@ -269,7 +269,7 @@ export function Quiz({ source }: { source: string }) {
                   <div
                     id={hintId}
                     role="group"
-                    aria-label={`Hint for question ${i + 1}`}
+                    aria-label={t("widgets.quiz.hintFor", { n: i + 1 })}
                     className={`mt-3 rounded-control ${REVEAL_PANEL.warm} px-3.5 py-3`}
                   >
                     <EyebrowLabel strong tone="warm" className="block mb-1">
@@ -285,7 +285,7 @@ export function Quiz({ source }: { source: string }) {
                   <div
                     id={answerId}
                     role="group"
-                    aria-label={`Answer to question ${i + 1}`}
+                    aria-label={t("widgets.quiz.answerTo", { n: i + 1 })}
                     className="mt-3"
                   >
                     <AttemptCompare attempt={attempts.get(i) ?? ""}>

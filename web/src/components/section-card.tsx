@@ -43,7 +43,7 @@ export function SectionCard({
       href={`/learn/${slug}`}
       onClick={onClick}
       aria-haspopup={hasPopup ? "dialog" : undefined}
-      aria-label={`${title}, section ${String(index).padStart(2, "0")}`}
+      aria-label={t("widgets.sectionCard.aria", { title, n: String(index).padStart(2, "0") })}
       className={curriculumRow}
     >
       <span aria-hidden="true" className="mono-label">

@@ -10,6 +10,7 @@ import {
 } from "./widget-ui";
 import { djProbabilities, isConstant, ORACLES, type OracleKey } from "./deutsch-jozsa";
 import { percentSR } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Deutsch-Jozsa oracle demo rendered from a ```qdj fenced block. A single query
@@ -39,6 +40,7 @@ function parseSource(source: string): { n: number } | { error: string } {
 }
 
 export function DjDemo({ source }: { source: string }) {
+  const { t } = useLocale();
   const config = useMemo(() => parseSource(source), [source]);
   const [oracleKey, setOracleKey] = useState<OracleKey>("constant0");
   const selectId = useId();
@@ -63,7 +65,7 @@ export function DjDemo({ source }: { source: string }) {
     );
   }
 
-  const verdict = result.constant ? "Constant" : "Balanced";
+  const verdict = t(result.constant ? "widgets.dj.constant" : "widgets.dj.balanced");
 
   return (
     <WidgetCard
@@ -81,7 +83,7 @@ export function DjDemo({ source }: { source: string }) {
       }
     >
       <LiveStatus>
-        {`Verdict: ${verdict}. All-zeros probability ${percentSR(result.probs[0] * 100)}.`}
+        {t("widgets.dj.live", { verdict, pct: percentSR(result.probs[0] * 100, 1, t) })}
       </LiveStatus>
 
       <div className="px-4 py-4 space-y-4">
@@ -90,7 +92,7 @@ export function DjDemo({ source }: { source: string }) {
             htmlFor={selectId}
             className="eyebrow eyebrow-mut"
           >
-            Oracle
+            {t("widgets.dj.oracle")}
           </label>
           {/* The visible <label htmlFor> above is the accessible name; an
               aria-label here would redundantly override it. `fieldClass` is the
@@ -108,7 +110,7 @@ export function DjDemo({ source }: { source: string }) {
           >
             {ORACLE_KEYS.map((key) => (
               <option key={key} value={key}>
-                {ORACLES[key].label}
+                {t(`widgets.dj.oracles.${key}`)}
               </option>
             ))}
           </select>
@@ -121,8 +123,7 @@ export function DjDemo({ source }: { source: string }) {
         <ProbBars probs={result.probs} n={result.n} highlightIndex={0} />
 
         <p className="text-xs text-caption leading-relaxed">
-          One query decides it: all-zeros with certainty means the function never
-          varies; any other outcome means it splits its inputs evenly.
+          {t("widgets.dj.note")}
         </p>
       </div>
     </WidgetCard>

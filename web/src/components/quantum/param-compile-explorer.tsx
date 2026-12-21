@@ -6,6 +6,7 @@ import { paramSavedSec, paramTimeNaive, paramTimeReused } from "./hybrid";
 import { usePrefersReducedMotion } from "./use-display-caps";
 import { clamp, parseJsonObject, readNumber } from "./parse-utils";
 import { formatPercent } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline parametric-compilation explorer rendered from a ```qparam fenced block in
@@ -116,6 +117,7 @@ function TimeBar({
   tone: "naive" | "reused";
   reduced: boolean;
 }) {
+  const { t } = useLocale();
   const frac = maxSeconds > 0 ? clamp(seconds / maxSeconds, 0, 1) : 0;
   const fill =
     tone === "naive"
@@ -130,7 +132,7 @@ function TimeBar({
         width={BAR_W}
         height={BAR_H}
         role="img"
-        aria-label={`${label}: ${formatSec(seconds)} wall-clock.`}
+        aria-label={t("widgets.paramCompile.barAria", { label, seconds: formatSec(seconds) })}
         // min-w-0 so the to-scale bar is never squeezed by an intrinsically
         // wider sibling: at 375px the label wraps to its own line above, which
         // leaves the bar its full design width instead of a ~45px sliver.
@@ -201,6 +203,7 @@ function SliderRow({
 // ---------------------------------------------------------------------------
 
 export function ParamCompileExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   const reduced = usePrefersReducedMotion();
@@ -230,29 +233,27 @@ export function ParamCompileExplorer({ source }: { source: string }) {
 
   return (
     <WidgetCard
-      eyebrow="Parametric compilation"
+      eyebrow={t("widgets.paramCompile.eyebrow")}
       eyebrowAs="h3"
       eyebrowId={headingId}
-      chips={<Chip>{n} iter</Chip>}
+      chips={<Chip>{t("widgets.paramCompile.iterChip", { n })}</Chip>}
     >
       <LiveStatus>
-        {`Compile once and reuse saves ${formatSec(saved)} (${formatPercent(
-          percent
-        )} less wall-clock) over ${n} iterations.`}
+        {t("widgets.paramCompile.live", { saved: formatSec(saved), pct: formatPercent(percent), n })}
       </LiveStatus>
 
       <div className="px-4 py-4">
         {/* Time bars */}
         <div className="space-y-2.5">
           <TimeBar
-            label="recompile every iteration"
+            label={t("widgets.paramCompile.naive")}
             seconds={naive}
             maxSeconds={maxSeconds}
             tone="naive"
             reduced={reduced}
           />
           <TimeBar
-            label="compile once, reuse"
+            label={t("widgets.paramCompile.reused")}
             seconds={reused}
             maxSeconds={maxSeconds}
             tone="reused"
@@ -262,61 +263,58 @@ export function ParamCompileExplorer({ source }: { source: string }) {
 
         {/* Saved readout */}
         <p className="mt-4 text-sm text-(--ink)">
-          saved{" "}
+          {t("widgets.paramCompile.saved")}{" "}
           <span className="font-semibold tabular-nums text-accent-dark">
             {formatSec(saved)}
           </span>{" "}
           <span className="text-caption">
-            ({formatPercent(percent)} less wall-clock)
+            {t("widgets.paramCompile.less", { pct: formatPercent(percent) })}
           </span>
         </p>
 
         {/* Sliders */}
         <div className="mt-4">
           <SliderRow
-            label="iterations"
+            label={t("widgets.paramCompile.iterations")}
             unitLabel="iter"
             value={iterations}
             min={ITER_MIN}
             max={ITER_MAX}
             step={1}
             display={String(n)}
-            ariaLabel="Number of loop iterations"
-            ariaValueText={`${n} iterations`}
+            ariaLabel={t("widgets.paramCompile.iterAria")}
+            ariaValueText={t("widgets.paramCompile.iterValue", { n })}
             onChange={(v) => setIterations(clamp(Math.round(v), ITER_MIN, ITER_MAX))}
           />
           <SliderRow
-            label="compile / circuit"
+            label={t("widgets.paramCompile.compilePer")}
             unitLabel="s"
             value={compileSec}
             min={SEC_MIN}
             max={SEC_MAX}
             step={0.5}
             display={c.toFixed(1)}
-            ariaLabel="Per-circuit compile time in seconds"
-            ariaValueText={`${c.toFixed(1)} seconds`}
+            ariaLabel={t("widgets.paramCompile.compileAria")}
+            ariaValueText={t("widgets.common.seconds", { value: c.toFixed(1) })}
             onChange={(v) => setCompileSec(clamp(v, SEC_MIN, SEC_MAX))}
           />
           <SliderRow
-            label="run / circuit"
+            label={t("widgets.paramCompile.runPer")}
             unitLabel="s"
             value={runSec}
             min={SEC_MIN}
             max={SEC_MAX}
             step={0.5}
             display={r.toFixed(1)}
-            ariaLabel="Per-circuit run time in seconds"
-            ariaValueText={`${r.toFixed(1)} seconds`}
+            ariaLabel={t("widgets.paramCompile.runAria")}
+            ariaValueText={t("widgets.common.seconds", { value: r.toFixed(1) })}
             onChange={(v) => setRunSec(clamp(v, SEC_MIN, SEC_MAX))}
           />
         </div>
 
         {/* Note */}
         <p className="mt-4 text-xs leading-relaxed text-caption">
-          Braket compiles a FreeParameter circuit once and reuses it across
-          iterations on transpiled / superconducting QPUs. Per-circuit compile time
-          is an illustrative input that varies by device and circuit; the
-          compile-once-and-reuse behavior is a real Braket feature.
+          {t("widgets.paramCompile.note")}
         </p>
       </div>
     </WidgetCard>

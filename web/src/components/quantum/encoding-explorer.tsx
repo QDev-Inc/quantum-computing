@@ -8,6 +8,7 @@ import { angleState, amplitudeState, iqpState, reducedBloch } from "./encoding";
 import { Chip, ErrorCard, LabeledSlider, LiveStatus, ProbBars, WidgetCard, fieldClass } from "./widget-ui";
 import { parseJsonObject } from "./parse-utils";
 import { percentSR } from "./format";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline data-encoding explorer rendered from a ```qencode fenced block. Parses a
@@ -24,12 +25,6 @@ import { percentSR } from "./format";
 type Encoding = "angle" | "amplitude" | "iqp";
 
 const ENCODINGS: Encoding[] = ["angle", "amplitude", "iqp"];
-const ENCODING_LABEL: Record<Encoding, string> = {
-  angle: "Angle",
-  amplitude: "Amplitude",
-  iqp: "IQP / ZZ",
-};
-
 // ---------------------------------------------------------------------------
 // Parsing
 // ---------------------------------------------------------------------------
@@ -105,6 +100,7 @@ export function EncodingExplorer({ source }: { source: string }) {
 }
 
 function EncodingView({ config }: { config: Parsed }) {
+  const { t } = useLocale();
   const [x0, setX0] = useState(config.x[0]);
   const [x1, setX1] = useState(config.x[1]);
   const [encoding, setEncoding] = useState<Encoding>(config.encoding);
@@ -140,11 +136,15 @@ function EncodingView({ config }: { config: Parsed }) {
 
   return (
     <WidgetCard
-      eyebrow="Encoding"
-      chips={<Chip>{ENCODING_LABEL[encoding]}</Chip>}
+      eyebrow={t("widgets.encoding.eyebrow")}
+      chips={<Chip>{t(`widgets.encoding.labels.${encoding}`)}</Chip>}
     >
       <LiveStatus>
-        {`${ENCODING_LABEL[encoding]} feature map. Most probable basis state ${dominant.label} at ${percentSR(dominant.pct, 0)}.`}
+        {t("widgets.encoding.live", {
+          map: t(`widgets.encoding.labels.${encoding}`),
+          basis: dominant.label,
+          pct: percentSR(dominant.pct, 0, t),
+        })}
       </LiveStatus>
 
       <div className="flex flex-col gap-6 px-4 py-4 sm:flex-row">
@@ -152,17 +152,17 @@ function EncodingView({ config }: { config: Parsed }) {
         <div className="flex flex-col items-center gap-2">
           {encoding === "amplitude" ? (
             <>
-              <BlochDial state={state.slice(0, 2)} labelPrefix="Single qubit " />
-              <span className="text-[10px] text-caption font-mono">single qubit</span>
+              <BlochDial state={state.slice(0, 2)} labelPrefix={t("widgets.encoding.singlePrefix")} />
+              <span className="text-[10px] text-caption font-mono">{t("widgets.encoding.single")}</span>
             </>
           ) : (
             <div className="flex gap-3">
               <div className="flex flex-col items-center gap-1">
-                <BlochDial vector={reducedBloch(state, 0)} labelPrefix="Qubit 0 reduced " />
+                <BlochDial vector={reducedBloch(state, 0)} labelPrefix={t("widgets.encoding.reducedPrefix", { n: 0 })} />
                 <span className="text-[10px] text-caption font-mono">q0</span>
               </div>
               <div className="flex flex-col items-center gap-1">
-                <BlochDial vector={reducedBloch(state, 1)} labelPrefix="Qubit 1 reduced " />
+                <BlochDial vector={reducedBloch(state, 1)} labelPrefix={t("widgets.encoding.reducedPrefix", { n: 1 })} />
                 <span className="text-[10px] text-caption font-mono">q1</span>
               </div>
             </div>
@@ -174,18 +174,18 @@ function EncodingView({ config }: { config: Parsed }) {
           {/* encoding select */}
           <div className="flex items-center gap-3">
             <label htmlFor={encId} className="shrink-0 text-sm text-caption">
-              Map
+              {t("widgets.encoding.map")}
             </label>
             <select
               id={encId}
               value={encoding}
               onChange={(e) => setEncoding(e.target.value as Encoding)}
               className={`${fieldClass} px-2 py-1 text-sm`}
-              aria-label="Feature-map encoding"
+              aria-label={t("widgets.encoding.mapAria")}
             >
               {ENCODINGS.map((enc) => (
                 <option key={enc} value={enc}>
-                  {ENCODING_LABEL[enc]}
+                  {t(`widgets.encoding.labels.${enc}`)}
                 </option>
               ))}
             </select>
@@ -199,7 +199,7 @@ function EncodingView({ config }: { config: Parsed }) {
             max={PI}
             step={PI / 60}
             onChange={setX0}
-            ariaLabel="Feature x0"
+            ariaLabel={t("widgets.encoding.feature", { name: "x0" })}
             ariaValueText={`x0 = ${x0.toFixed(2)}`}
             display={x0.toFixed(2)}
             rowClassName="mt-3 flex items-center gap-3"
@@ -215,7 +215,7 @@ function EncodingView({ config }: { config: Parsed }) {
             max={PI}
             step={PI / 60}
             onChange={setX1}
-            ariaLabel="Feature x1"
+            ariaLabel={t("widgets.encoding.feature", { name: "x1" })}
             ariaValueText={`x1 = ${x1.toFixed(2)}`}
             display={x1.toFixed(2)}
             rowClassName="mt-2 flex items-center gap-3"

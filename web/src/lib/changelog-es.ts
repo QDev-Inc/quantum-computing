@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-20-spanish-widgets": {
+    title: "En español, los ejercicios y las figuras interactivas también están en español",
+    body: "Con el sitio en español, las partes prácticas de una lección seguían en inglés: los botones, los veredictos, los mensajes sobre tu circuito y las etiquetas que lee un lector de pantalla. Ahora siguen tu idioma en todas las lecciones, en la página de Repaso, en el Playground y en el Runbook. Los nombres de puertas, de Python y de Braket se quedan como se escriben en el código. Los cuadernos siguen en inglés. En inglés no cambia nada.",
+  },
   "2026-12-20-checks-and-review-pages": {
     title: "Mira qué comprobaciones has intentado, y repasa lo pendiente por páginas",
     body: "Al pie de cada capítulo, sus comprobaciones aparecen ahora como cuadrados: rellenos por cada una que has respondido, huecos para el resto, y un cuadrado hueco te lleva a su comprobación. La barra lateral y el espacio de trabajo las cuentan por sección, por ejemplo comprobaciones 9/20 y retenidas 3. Intentada significa que tu respuesta se calificó. Retenida significa que el intervalo de repaso de la comprobación llegó a tres semanas. Una sección sigue marcándose como completada cuando lees sus capítulos. En Repasar, las tarjetas pendientes llegan ahora ordenadas por lo atrasada que va cada una respecto a su intervalo, mezcladas entre lecciones, de 15 en 15, con un tiempo aproximado y un botón Siguientes.",

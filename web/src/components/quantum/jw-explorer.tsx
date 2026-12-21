@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { Chip, ErrorCard, EyebrowLabel, LiveStatus, WidgetCard } from "./widget-ui";
 import { hfOccupation, jwTransform } from "./jw";
 import { clampInt, parseJsonObject } from "./parse-utils";
+import { useLocale } from "@/i18n";
 
 /**
  * Inline Jordan-Wigner explorer rendered from a ```qjw fenced block. Parses an
@@ -116,6 +117,7 @@ const FACTOR_GLYPH: Record<FactorKind, string> = {
 // ---------------------------------------------------------------------------
 
 export function JwExplorer({ source }: { source: string }) {
+  const { t } = useLocale();
   const parsed = useMemo(() => parseSource(source), [source]);
 
   const config = parsed.ok ? parsed.config : DEFAULT_CONFIG;
@@ -164,15 +166,15 @@ export function JwExplorer({ source }: { source: string }) {
   const ket = occupation.join("");
   const opName = dagger ? `a${activeMode}†` : `a${activeMode}`; // a_p^dagger / a_p
   const sign = image.ySign < 0 ? "−" : "+"; // minus / plus
-  const ariaLabel = `Jordan-Wigner image of ${
-    dagger ? "creation" : "annihilation"
-  } operator on mode ${activeMode} of ${config.modes}: ${
-    image.zChain.length
-  } Z factors on the lower modes, an X or Y factor on mode ${activeMode}, identity above.`;
+  const ariaLabel = t(dagger ? "widgets.jw.ariaCreation" : "widgets.jw.ariaAnnihilation", {
+    mode: activeMode,
+    modes: config.modes,
+    z: image.zChain.length,
+  });
 
   return (
     <WidgetCard
-      eyebrow="Jordan-Wigner mapping"
+      eyebrow={t("widgets.jw.eyebrow")}
       eyebrowAs="h3"
       chips={
         <>
@@ -182,17 +184,17 @@ export function JwExplorer({ source }: { source: string }) {
       }
     >
       <LiveStatus>
-        {`${dagger ? "Creation" : "Annihilation"} operator ${opName}: X-string ${
-          image.xString
-        }, ${image.zChain.length} Z parity factor${
-          image.zChain.length === 1 ? "" : "s"
-        }.`}
+        {t(dagger ? "widgets.jw.liveCreation" : "widgets.jw.liveAnnihilation", {
+          op: opName,
+          x: image.xString,
+          z: t("widgets.jw.zFactors", undefined, image.zChain.length),
+        })}
       </LiveStatus>
 
       <div className="flex flex-col gap-6 px-4 py-4">
         {/* Hartree-Fock occupation ket */}
         <div>
-          <EyebrowLabel className="block">Hartree-Fock reference</EyebrowLabel>
+          <EyebrowLabel className="block">{t("widgets.jw.reference")}</EyebrowLabel>
           <div className="mt-2 flex items-center gap-2">
             <span className="font-mono text-lg text-(--mut)">
               |
@@ -200,7 +202,7 @@ export function JwExplorer({ source }: { source: string }) {
             <div
               className="flex gap-1.5"
               role="img"
-              aria-label={`Hartree-Fock occupation ket for ${config.electrons} electrons in ${config.modes} spin-orbitals: ${ket}, qubit 0 leftmost.`}
+              aria-label={t("widgets.jw.ketAria", { e: config.electrons, m: config.modes, ket })}
             >
               {occupation.map((bit, q) => (
                 <div key={q} className="flex flex-col items-center gap-1">
@@ -227,7 +229,7 @@ export function JwExplorer({ source }: { source: string }) {
         <div className="flex flex-col gap-3">
           <div>
             <EyebrowLabel id={groupId} className="block">
-              Operator mode
+              {t("widgets.jw.mode")}
             </EyebrowLabel>
             <div
               className="mt-2 flex flex-wrap gap-1.5"
@@ -242,7 +244,7 @@ export function JwExplorer({ source }: { source: string }) {
                     type="button"
                     onClick={() => setMode(q)}
                     aria-pressed={selected}
-                    aria-label={`Select spin-orbital ${q}`}
+                    aria-label={t("widgets.jw.select", { q })}
                     className={`h-8 w-9 rounded-control font-mono text-sm tabular-nums focus-ring transition-colors motion-reduce:transition-none ${
                       selected ? "chip-selected" : UNSELECTED_TOGGLE
                     }`}
@@ -259,7 +261,7 @@ export function JwExplorer({ source }: { source: string }) {
               dagger, toggle button, pressed" with no statement of what the
               choice governs and no relationship between the two buttons. */}
           <p id={typeGroupId} className="sr-only">
-            Operator type
+            {t("widgets.jw.type")}
           </p>
           <div
             className="flex items-center gap-2"
@@ -274,7 +276,7 @@ export function JwExplorer({ source }: { source: string }) {
                 dagger ? "chip-selected" : UNSELECTED_TOGGLE
               }`}
             >
-              creation a&#8202;<sup>&#8224;</sup>
+              {t("widgets.jw.creation")} a&#8202;<sup>&#8224;</sup>
             </button>
             <button
               type="button"
@@ -284,7 +286,7 @@ export function JwExplorer({ source }: { source: string }) {
                 !dagger ? "chip-selected" : UNSELECTED_TOGGLE
               }`}
             >
-              annihilation a
+              {t("widgets.jw.annihilation")} a
             </button>
           </div>
         </div>
@@ -302,7 +304,7 @@ export function JwExplorer({ source }: { source: string }) {
             {image.zChain.length > 0 && (
               <span className="text-caption">
                 {" "}
-                &middot; Z-string on q0&hellip;q{activeMode - 1}
+                {t("widgets.jw.zString", { last: activeMode - 1 })}
               </span>
             )}
           </p>
@@ -332,7 +334,7 @@ export function JwExplorer({ source }: { source: string }) {
           </div>
 
           <p className="mt-2 font-mono text-[11px] text-caption">
-            X-string {image.xString} &middot; Y-string {image.yString}
+            {t("widgets.jw.strings", { x: image.xString, y: image.yString })}
           </p>
         </div>
 
@@ -340,21 +342,14 @@ export function JwExplorer({ source }: { source: string }) {
         <p className="text-xs leading-relaxed text-caption">
           {image.zChain.length > 0 ? (
             <>
-              The trailing Z-string counts the parity of every lower-index
-              orbital (q0 through q{activeMode - 1}). That product of Z operators
-              is what encodes fermionic antisymmetry: flipping occupation on mode{" "}
-              {activeMode} must respect the sign of how many electrons sit below
-              it.{" "}
+              {t("widgets.jw.withChain", { last: activeMode - 1, mode: activeMode })}{" "}
             </>
           ) : (
             <>
-              Mode 0 has no lower-index orbitals, so there is no trailing
-              Z-string — the operator is just (X {sign} iY) / 2 on q0. The parity
-              bookkeeping appears only for higher modes.{" "}
+              {t("widgets.jw.noChain", { sign })}{" "}
             </>
           )}
-          The mapping is exact and deterministic — pure combinatorics, big-endian
-          with qubit 0 on the left.
+          {t("widgets.jw.tail")}
         </p>
       </div>
     </WidgetCard>
