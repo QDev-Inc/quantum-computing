@@ -107,6 +107,9 @@ const RATING_TONES: Record<Rating, string> = {
   good: RATING_TONE,
   easy: RATING_TONE,
 };
+// The rating last given to a question stays visibly chosen (filled, the one
+// form a selection takes) and is announced as pressed.
+const RATING_CHOSEN = "border-(--accent) bg-(--accent) text-(--text-on-accent)";
 const RATING_ORDER: Rating[] = ["again", "hard", "good", "easy"];
 
 type GradeOutcome =
@@ -123,6 +126,8 @@ export function Quiz({ source }: { source: string }) {
   const [outcomes, setOutcomes] = useState<ReadonlyMap<string, GradeOutcome>>(
     () => new Map(),
   );
+  // The rating given to each question this visit, so its button reads as pressed.
+  const [ratings, setRatings] = useState<ReadonlyMap<string, Rating>>(() => new Map());
   // What the learner wrote before revealing, by question. Held here and
   // nowhere else (see AttemptField): not stored, not sent, gone on reload.
   const [attempts, setAttempts] = useState<ReadonlyMap<number, string>>(() => new Map());
@@ -172,6 +177,7 @@ export function Quiz({ source }: { source: string }) {
   // longer due must not advance the schedule.
   const onGrade = (questionId: string, rating: Rating) => {
     const next = gradeCardIfDue(quizCardId(questionId), rating);
+    setRatings((prev) => new Map(prev).set(questionId, rating));
     setOutcomes((prev) => {
       const map = new Map(prev);
       map.set(
@@ -183,13 +189,18 @@ export function Quiz({ source }: { source: string }) {
   };
 
   return (
-    <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
+    // A group named by its heading, each question a group named by the
+    // heading and its question: an agent or a screen reader reaches "Show
+    // answer" and the ratings of one question by name.
+    <div role="group" aria-labelledby={`${baseId}-title`} className={`not-prose my-8 overflow-hidden ${cardShell}`}>
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 sm:px-5 py-3">
         {/* Section-neutral: the same fence is a placement test in 00-prereqs
             and an end-of-module retention check in the other four sections,
             whose own headings say "check yourself" — a hardcoded "Placement
             quiz" contradicted the heading directly above it in 4 of 5 sites. */}
-        <EyebrowLabel strong>{t("quiz.eyebrow")}</EyebrowLabel>
+        <EyebrowLabel as="h3" id={`${baseId}-title`} strong>
+          {t("quiz.eyebrow")}
+        </EyebrowLabel>
         {/* No aria-pressed: the label already flips, and "Hide all answers,
             pressed" announces a state opposite to what the label names. The
             per-question controls use aria-expanded for the same reason. */}
@@ -219,7 +230,7 @@ export function Quiz({ source }: { source: string }) {
                 {String(i + 1).padStart(2, "0")}
               </span>
 
-              <div className="flex-1 min-w-0">
+              <div role="group" aria-labelledby={`${baseId}-title ${baseId}-q-${i}`} className="flex-1 min-w-0">
                 <p id={`${baseId}-q-${i}`} className="text-[0.95rem] leading-relaxed text-(--ink)">
                   {renderInline(item.q)}
                 </p>
@@ -227,10 +238,10 @@ export function Quiz({ source }: { source: string }) {
                 {!answerOpen && (
                   <AttemptField
                     id={`${baseId}-attempt-${i}`}
-                    question={i + 1}
-                    // The question first, so a field reached by Tab says
-                    // what it answers; then where the writing goes.
-                    describedBy={`${baseId}-q-${i} ${baseId}-attempt-note`}
+                    // Named by its question, so a field reached by Tab says
+                    // what it answers; described by where the writing goes.
+                    promptId={`${baseId}-q-${i}`}
+                    describedBy={`${baseId}-attempt-note`}
                     value={attempts.get(i) ?? ""}
                     onChange={(value) => setAttempts((prev) => new Map(prev).set(i, value))}
                   />
@@ -311,7 +322,10 @@ export function Quiz({ source }: { source: string }) {
                             key={rating}
                             type="button"
                             onClick={() => onGrade(item.id, rating)}
-                            className={`rounded-control border px-3 py-1.5 text-sm font-medium interactive focus-ring ${RATING_TONES[rating]}`}
+                            aria-pressed={ratings.get(item.id) === rating}
+                            className={`rounded-control border px-3 py-1.5 text-sm font-medium interactive focus-ring ${
+                              ratings.get(item.id) === rating ? RATING_CHOSEN : RATING_TONES[rating]
+                            }`}
                           >
                             {t(`quiz.${rating}`)}
                           </button>
@@ -322,18 +336,16 @@ export function Quiz({ source }: { source: string }) {
                   </div>
                 )}
 
-                {outcome && (
-                  <p
-                    role="status"
-                    className="mt-3 text-sm text-caption"
-                  >
-                    {outcome.kind === "noop"
+                {/* Present before anything is rated, so the schedule line is announced
+                    when it appears: a live region inserted with its text often is not. */}
+                <p role="status" className={outcome ? "mt-3 text-sm text-caption" : "sr-only"}>
+                  {outcome &&
+                    (outcome.kind === "noop"
                       ? t("quiz.outcomeNoop")
                       : t("quiz.outcomeScheduled", {
                           phrase: reviewDayPhrase(nextIntervalDays(outcome.state), t),
-                        })}
-                  </p>
-                )}
+                        }))}
+                </p>
               </div>
             </li>
           );

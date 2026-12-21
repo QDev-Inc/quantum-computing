@@ -6,6 +6,7 @@ import {
   costEstimateTruth,
   gradeCostEstimate,
   costEstimateReviewAnswer,
+  fillCostHint,
   fmtUsd,
 } from "@/lib/cost-estimate-grade";
 import { cardIdFor, ratingForPrediction } from "@/lib/challenge-review";
@@ -147,10 +148,7 @@ export function CostEstimateWidget({
   const perShot = "perShot" in rates ? rates.perShot : 0;
   // Hints may reference the live rates via placeholders so authored prose can
   // never drift from the pricing table the grading actually uses.
-  const hintText = spec.hint
-    ?.replaceAll("{perTask}", fmtUsd(perTask))
-    .replaceAll("{perShot}", `$${perShot}`)
-    .replaceAll("{shots}", spec.shots.toLocaleString("en-US"));
+  const hintText = spec.hint ? fillCostHint(spec.hint, spec) : undefined;
 
   // What is on screen: this visit's commit, or the kept answer from an
   // earlier one. A kept answer is shown as it was; nothing is graded again.

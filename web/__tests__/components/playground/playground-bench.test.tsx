@@ -268,6 +268,34 @@ describe("PlaygroundBench", () => {
     );
   });
 
+  it("announces the copied link in a status, as selectable text", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    render(<PlaygroundBench />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy share link" }));
+    });
+    const status = screen.getByTestId("share-link-status");
+    expect(status).toHaveAttribute("role", "status");
+    expect(status).toHaveTextContent(`Link copied: ${writeText.mock.calls[0][0]}`);
+    // A new circuit makes the old link stale, so it goes.
+    fireEvent.change(sourceBox(), { target: { value: "X 0" } });
+    expect(status).toHaveTextContent("");
+  });
+
+  it("shows the link when the clipboard refuses it", async () => {
+    const writeText = jest.fn().mockRejectedValue(new Error("denied"));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    render(<PlaygroundBench />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy share link" }));
+    });
+    expect(screen.getByTestId("share-link-status")).toHaveTextContent(
+      /^The clipboard is not available here\. The link: http.*#c=/,
+    );
+    expect(screen.getByRole("button", { name: "Copy share link" })).toBeInTheDocument();
+  });
+
   it("copies a share link that carries the tuned theta", async () => {
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });

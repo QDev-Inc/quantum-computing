@@ -51,6 +51,32 @@ function tex(node) {
 const escapeText = (text) => text.replace(/[\\`*_[\]<>]/g, (ch) => `\\${ch}`);
 const escapeLineStart = (line) => line.replace(/^(#{1,6}\s|>|[-+]\s|\d+[.)]\s)/, (m) => `\\${m}`);
 
+/**
+ * Append one child's inline text to a run. Two ELEMENT siblings that meet with no whitespace between them are
+ * separate boxes on the page (flex and grid children, chips, adjacent links: "Powered by" then "Amazon Braket"),
+ * so a space goes between them, or the words run together. A text node beside an element is joined as written:
+ * "H<sub>2</sub>" and "<span>free</span>." stay whole.
+ */
+function appendInline(run, piece, isElement, prevWasElement) {
+  if (isElement && prevWasElement && run && piece && /\S$/.test(run) && /^\S/.test(piece)) return `${run} ${piece}`;
+  return run + piece;
+}
+
+/** The inline text of a node's children, joined by appendInline. */
+function inlineChildren(node, base) {
+  let out = '';
+  let prevElement = false;
+  for (const child of node.childNodes ?? []) {
+    if (child.nodeName === '#comment') continue;
+    const piece = inline(child, base);
+    const isElement = Boolean(child.tagName);
+    if (isElement && !piece) continue;
+    out = appendInline(out, piece, isElement, prevElement);
+    prevElement = isElement;
+  }
+  return out;
+}
+
 function inline(node, base) {
   if (node.nodeName === '#text') return escapeText(node.value.replace(/\s+/g, ' '));
   if (!node.tagName || isSkipped(node)) return '';
@@ -59,7 +85,7 @@ function inline(node, base) {
     return source === null ? '' : `$${source}$`;
   }
   if (node.tagName === 'br') return '\n';
-  const inner = (node.childNodes ?? []).map((child) => inline(child, base)).join('');
+  const inner = inlineChildren(node, base);
   const text = inner.trim();
   if (!text) return inner;
   const pad = (wrapped) => `${/^\s/.test(inner) ? ' ' : ''}${wrapped}${/\s$/.test(inner) ? ' ' : ''}`;
@@ -77,27 +103,33 @@ function inline(node, base) {
 
 const tidy = (text) => text.split('\n').map((line) => line.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n');
 const indent = (text, by) => text.split('\n').map((line, i) => (i === 0 || !line ? line : `${by}${line}`)).join('\n');
-const inlineOf = (node, base) => tidy((node.childNodes ?? []).map((child) => inline(child, base)).join('')).replace(/\n/g, ' ');
+const inlineOf = (node, base) => tidy(inlineChildren(node, base)).replace(/\n/g, ' ');
 
 // The node's content as markdown blocks. Text and inline elements that sit directly in a container, between its
 // blocks, become a paragraph of their own.
 export function blocks(node, base) {
   const out = [];
   let run = '';
+  let prevElement = false;
   const flush = () => {
     const text = tidy(run);
     if (text) out.push(escapeLineStart(text));
     run = '';
+    prevElement = false;
   };
   for (const child of node.childNodes ?? []) {
     if (child.nodeName === '#text') {
-      run += inline(child, base);
+      run = appendInline(run, inline(child, base), false, prevElement);
+      prevElement = false;
       continue;
     }
     if (!child.tagName || isSkipped(child)) continue;
     const display = classes(child).includes('katex-display');
     if (!display && !BLOCKS.has(child.tagName)) {
-      run += inline(child, base);
+      const piece = inline(child, base);
+      if (!piece) continue;
+      run = appendInline(run, piece, true, prevElement);
+      prevElement = true;
       continue;
     }
     flush();

@@ -7,6 +7,9 @@ import { hintTiers, parseChallenge } from "@/lib/challenge-schema";
 import { parseDebugCircuit } from "@/lib/debug-circuit-schema";
 import { parseQuiz } from "@/lib/quiz-schema";
 import { parseCard } from "@/lib/card-schema";
+import { parsePredict } from "@/lib/predict-schema";
+import { parseExpectation } from "@/lib/expectation-schema";
+import { parseBlochTarget } from "@/lib/bloch-target-schema";
 import { GUIDES, WIDGET_FENCES } from "../../_support/guides";
 
 it("reads sixteen guides and finds their widgets", () => {
@@ -60,16 +63,45 @@ describe.each(WIDGET_FENCES.map((f) => [`${f.guide.file}:${f.start + 1} ${f.lang
       }
     });
 
-    it("lists hints in the order the widget shows them", () => {
+    it("lists hints in the order the widget shows them, and when", () => {
       if (f.lang === "qchallenge" || f.lang === "qdebug") {
+        // The widget shows a nudge and a recipe only after a wrong answer.
         const spec = (f.lang === "qchallenge" ? parseChallenge(f.body) : parseDebugCircuit(f.body)).spec!;
         const { nudge, recipe } = hintTiers(spec);
-        expect(ft.hints).toEqual([nudge, recipe].filter(Boolean));
+        expect(ft.hints).toEqual([]);
+        expect(ft.hintsAfterMiss).toEqual([nudge, recipe].filter(Boolean));
+      }
+      if (f.lang === "qblochtarget") {
+        const hint = parseBlochTarget(f.body).spec!.hint;
+        expect(ft.hints).toEqual([]);
+        expect(ft.hintsAfterMiss ?? []).toEqual(hint ? [hint] : []);
       }
       if (f.lang === "quiz") {
         const qs = parseQuiz(f.body).questions;
         expect(ft.questions!.map((q) => q.hints)).toEqual(qs.map((q) => (q.hint ? [q.hint] : [])));
       }
+    });
+
+    it("keeps a predict or expect card's explanation, shown only after a commit, out of the question layer", () => {
+      if (f.lang !== "qpredict" && f.lang !== "qexpect") return;
+      const hint = (f.lang === "qpredict" ? parsePredict(f.body) : parseExpectation(f.body)).spec!.hint;
+      expect(ft.hints).toEqual([]);
+      if (!hint) return;
+      const md = fenceMarkdown(ft, "https://learn.quantumdev.io/learn/x", f.guide.locale, "https://learn.quantumdev.io/a.json");
+      expect(JSON.stringify(ft).includes(JSON.stringify(hint).slice(1, -1))).toBe(false);
+      expect(md.includes(hint)).toBe(false);
+    });
+
+    it("leaves no unfilled {placeholder} in a hint", () => {
+      const all = [...ft.hints, ...(ft.hintsAfterMiss ?? []), ...(ft.questions ?? []).flatMap((q) => q.hints)];
+      expect(all.filter((h) => /\{[a-zA-Z]+\}/.test(h))).toEqual([]);
+    });
+
+    it("labels an after-a-miss hint as such in markdown", () => {
+      if (!ft.hintsAfterMiss?.length) return;
+      const md = fenceMarkdown(ft, "https://learn.quantumdev.io/learn/x", f.guide.locale, "https://learn.quantumdev.io/a.json");
+      const label = f.guide.locale === "es" ? "tras una respuesta incorrecta" : "shown after a wrong answer";
+      expect(md.split(label).length - 1).toBe(ft.hintsAfterMiss.length);
     });
 
     it("writes markdown that quotes every line and links a check to its answer", () => {

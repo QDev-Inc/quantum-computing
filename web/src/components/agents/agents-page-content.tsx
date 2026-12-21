@@ -7,15 +7,17 @@
  */
 import type { ReactNode } from "react";
 import type { Locale } from "@/i18n/types";
-import { translate } from "@/i18n/translate";
+import { agentT } from "@/lib/agent/agent-dict";
 import { sectionTitle } from "@/i18n/section-title";
 import { getSections } from "@/lib/sections";
 import { GATE_NAMES, MAX_QUBITS } from "@/components/quantum/qsim-dsl";
 import { MAX_SHARE_NAME, encodeShareHash } from "@/lib/circuit-url";
 import { unavailableLines } from "@/lib/agent/availability";
 import { TOOL_PATHS } from "@/lib/agent/llms";
+import { PLAYGROUND_TO_QCSIM } from "@/lib/agent/qcsim-python";
 import {
   LLMS_TXT_PATH,
+  QCSIM_USAGE,
   SCHEMA_FILES,
   SITE_JSON_PATH,
   SITEMAP_PATH,
@@ -78,7 +80,7 @@ function Code({ children }: { children: string }) {
 }
 
 export function AgentsPageContent({ locale }: { locale: Locale }) {
-  const t = (key: string, values?: Record<string, string | number>) => translate(locale, key, values);
+  const t = (key: string, values?: Record<string, string | number>) => agentT(locale, key, values);
   const p = (key: string, values?: Record<string, string | number>) => t(`agentsPage.${key}`, values);
   const unavailable = unavailableLines(locale);
   const sectionHeading: Record<(typeof AGENTS_SECTIONS)[number], string> = {
@@ -157,11 +159,14 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
             ))}
           </ol>
           <p>{p("teaching.decision")}</p>
+          <p>{t("agent.pageLanguage")}</p>
         </Section>
 
         <Section id="run-locally" title={sectionHeading["run-locally"]}>
           <p>{p("run.wheel")}</p>
           <Code>{pipInstallLine()}</Code>
+          <p>{withCode(p("run.usage"))}</p>
+          <Code>{QCSIM_USAGE}</Code>
           <p>{p("run.notebooks")}</p>
           <p>
             {p("run.check")}{" "}
@@ -170,7 +175,7 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
             </a>
           </p>
           <Code>{"python scripts/check_notebook.py 01-foundations/notebooks/01-first-circuit.ipynb"}</Code>
-          <p>{p("run.checkJson")}</p>
+          <p>{withCode(p("run.checkJson"))}</p>
           <p>{p("run.noAws")}</p>
         </Section>
 
@@ -193,6 +198,27 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
             </a>
           </p>
           <p>{p("playground.qasm")}</p>
+          <p>{withCode(p("playground.qcsim"))}</p>
+          <table className="w-full border-collapse text-left font-mono text-[13px] text-(--text-primary)">
+            <thead>
+              <tr className="border-b border-(--bd)">
+                <th scope="col" className="py-1.5 pr-4 font-normal text-(--text-secondary)">
+                  {p("playground.qcsimInstruction")}
+                </th>
+                <th scope="col" className="py-1.5 font-normal text-(--text-secondary)">
+                  {p("playground.qcsimCall")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {PLAYGROUND_TO_QCSIM.map(([instruction, call]) => (
+                <tr key={instruction} className="border-b border-(--border-hairline)">
+                  <td className="py-1.5 pr-4">{instruction}</td>
+                  <td className="py-1.5">{call}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Section>
 
         <Section id="browser-only" title={sectionHeading["browser-only"]}>

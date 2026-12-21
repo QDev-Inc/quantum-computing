@@ -32,7 +32,8 @@
         "url",
         "llmsTxt",
         "siteJson",
-        "agentsPage"
+        "agentsPage",
+        "pageLanguage"
       ],
       "additionalProperties": false,
       "properties": {
@@ -54,6 +55,9 @@
         "agentsPage": {
           "type": "string",
           "format": "uri"
+        },
+        "pageLanguage": {
+          "type": "string"
         }
       }
     },
@@ -62,6 +66,8 @@
       "required": [
         "wheel",
         "install",
+        "usage",
+        "note",
         "api"
       ],
       "additionalProperties": false,
@@ -71,6 +77,12 @@
           "format": "uri"
         },
         "install": {
+          "type": "string"
+        },
+        "usage": {
+          "type": "string"
+        },
+        "note": {
           "type": "string"
         },
         "api": {
@@ -310,7 +322,15 @@
                   "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "description": "Hints the page offers before an attempt, in order."
+                },
+                "hintsAfterMiss": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Hints the page shows only after a wrong attempt, in tier order."
                 },
                 "grading": {
                   "type": "object",

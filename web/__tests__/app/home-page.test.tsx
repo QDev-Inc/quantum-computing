@@ -175,9 +175,9 @@ describe("HomePage (welcome page)", () => {
       "href",
       "/playground"
     );
-    expect(screen.getByRole("link", { name: /read the hardware runbook/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /read the hardware lesson/i })).toHaveAttribute(
       "href",
-      "/runbook"
+      "/learn/02-hardware"
     );
     expect(screen.getByRole("link", { name: /spaced-repetition review/i })).toHaveAttribute(
       "href",

@@ -14,8 +14,8 @@ describe("EncodingExplorer", () => {
   });
   it("switches encoding without crashing", () => {
     render(<EncodingExplorer source={""} />);
-    fireEvent.change(screen.getByLabelText(/encoding/i), { target: { value: "iqp" } });
-    expect(screen.getByText(/encoding/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: /encoding/i }), { target: { value: "iqp" } });
+    expect(screen.getByRole("group", { name: "Encoding" })).toBeInTheDocument();
   });
   /**
    * The live region announces the map plus the dominant basis outcome — one

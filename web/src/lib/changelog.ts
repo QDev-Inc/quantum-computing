@@ -64,7 +64,7 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     shipped: "2026-12-21",
     kind: "improved",
     title: "Exercises can be read and answered without a mouse, and before they load",
-    body: "Each check now shows its question as text while it loads, so a screen reader, a text-only browser or an assistant can read it. The Python editors have a Plain text switch that keeps your indentation exactly as typed, and a screen reader now reads the code in them. Angle sliders take an exact value, Runbook backups can be copied and pasted as text, and a link to a check opens it ready to answer.",
+    body: "Each check now shows its question as text while it loads, so a screen reader, a text-only browser or an assistant can read it. The Python editors have a Plain text switch that keeps your indentation exactly as typed, and a screen reader now reads the code in them. The Bloch sphere's angle sliders take an exact value in degrees, Runbook backups can be copied and pasted as text, and a link to a check opens it ready to answer. A screen reader now hears each recall card, quiz and figure by name, the rating you chose is marked as chosen, and copying a Playground share link says so and shows the link. The home page's hardware link now opens the hardware lesson.",
   },
   {
     id: "2026-12-20-spanish-widgets",

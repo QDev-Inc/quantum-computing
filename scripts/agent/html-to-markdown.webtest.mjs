@@ -67,3 +67,21 @@ test('a page with no main fails', () => {
 test('linksIn lists every href and src', () => {
   assert.deepEqual(linksIn('<a href="/a">a</a><img src="/b.png"><link href="/c.css">'), ['/a', '/b.png', '/c.css']);
 });
+
+test('adjacent inline boxes keep a space between them; text beside an element is joined as written', () => {
+  const doc = pageDocument(
+    page(
+      '<h1>S</h1><div><span>Powered by</span><span>Amazon Braket</span><span>PennyLane</span></div>' +
+        '<p><span>1 credit = $0.01</span><span>Top up from $5</span></p>' +
+        '<p><span>$19</span><span>/ month</span></p>' +
+        '<div><a href="/learn">Start the first lesson</a><a href="/curriculum">Explore the curriculum</a></div>' +
+        '<p>The learning is <span>free</span>. H<sub>2</sub> and <strong>bold</strong>.</p>',
+    ),
+    'https://learn.quantumdev.io/',
+  );
+  assert.match(doc.text, /Powered by Amazon Braket PennyLane/);
+  assert.match(doc.text, /1 credit = \$0\.01 Top up from \$5/);
+  assert.match(doc.text, /\$19 \/ month/);
+  assert.match(doc.text, /\[Start the first lesson\]\(https:\/\/learn\.quantumdev\.io\/learn\) \[Explore the curriculum\]/);
+  assert.match(doc.text, /The learning is free\. H2 and \*\*bold\*\*\./);
+});

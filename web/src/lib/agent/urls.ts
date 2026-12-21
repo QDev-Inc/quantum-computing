@@ -40,6 +40,18 @@ export const schemaPath = (name: SchemaName): string => `${SCHEMAS_PATH}${SCHEMA
 /** The browser simulator's wheel, as the lab serves it. */
 export const wheelPath = (): string => `/lab/files/wheels/${getWheelName()}`;
 export const pipInstallLine = (): string => `pip install ${abs(wheelPath())} numpy`;
+/**
+ * The first lines to run after installing it. `import qcsim` is what
+ * registers the braket.* module names; without it a check's own starter
+ * (`from braket.circuits import Circuit`) raises ModuleNotFoundError.
+ */
+export const QCSIM_USAGE = [
+  "import qcsim  # registers the braket.* module names",
+  "from braket.circuits import Circuit",
+  "",
+  "circuit = Circuit().h(0).cnot(0, 1)",
+  "print(circuit.state_vector())",
+].join("\n");
 
 export const repoUrl = (): string => getRepoUrl();
 export const qcsimApiUrl = (): string => `${getRepoUrl()}/blob/main/qcsim/API.md`;

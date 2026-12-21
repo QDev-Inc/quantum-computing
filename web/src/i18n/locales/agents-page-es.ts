@@ -34,7 +34,9 @@ export const agentsPageEs: TranslationDict = {
     notebooks:
       "Cada tarjeta de cuaderno de una lección tiene un enlace Descargar .ipynb, y curriculum.json lista las direcciones de descarga y de código fuente de cada cuaderno.",
     check: "Desde una copia del repositorio, esto revisa los ejercicios de un cuaderno e imprime una línea por ejercicio:",
-    checkJson: "Añade --json para obtener una lista de resultados con un estado correct, not_yet, not_attempted o error.",
+    usage: "Después importa qcsim antes que nada. Registra los nombres de módulo braket.*, de modo que el código de partida de cada comprobación en Python, `from braket.circuits import Circuit`, se ejecuta con él:",
+    checkJson:
+      "Añade --json para obtener un informe JSON cuya lista `checks` da el estado de cada ejercicio: correct, not_yet, not_attempted, error o missing.",
     noAws: "No hace falta una cuenta de AWS.",
   },
   playground: {
@@ -46,10 +48,15 @@ export const agentsPageEs: TranslationDict = {
     fields: "v es 1, src es el circuito, name es un título opcional de hasta {{name}} caracteres y t es un ángulo opcional del deslizador en radianes.",
     example: "Este enlace abre un par de Bell, H 0 y luego CNOT 0 1:",
     qasm: "El playground también puede exportar un circuito como OpenQASM 3.",
+    qcsim:
+      "Para calificar tú mismo un circuito del playground, escríbelo como Python de qcsim. Cada instrucción es una llamada sobre un Circuit, y el vector de estado da las amplitudes en el orden de la base con el cúbit 0 como bit de la izquierda, como hace el sitio. El archivo de respuestas da así también la referencia de cada reto y de cada depuración, en `python`, con sus `amplitudes` exactas.",
+    qcsimInstruction: "Playground",
+    qcsimCall: "qcsim",
   },
   browserOnly: {
     heading: "Herramientas que guardan su estado en este navegador",
-    intro: "Estas páginas funcionan con lo que este navegador tiene guardado y no tienen interfaz para agentes.",
+    intro:
+      "Estas páginas funcionan con lo que este navegador tiene guardado, sin servidor detrás. Cada una se maneja a través del árbol de accesibilidad como las lecciones: un elemento de la cola de repaso es el mismo grupo de comprobación con nombre que en su lección.",
     backup:
       "El progreso se puede trasladar como copia de seguridad desde el Runbook: descárgala como archivo, o cópiala como texto y vuelve a pegarla. Su formato:",
   },

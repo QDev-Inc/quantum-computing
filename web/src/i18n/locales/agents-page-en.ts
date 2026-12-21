@@ -34,7 +34,9 @@ export const agentsPageEn: TranslationDict = {
     notebooks:
       "Every notebook card in a lesson has a Download .ipynb link, and curriculum.json lists each notebook's download and source URLs.",
     check: "From a clone of the repository, this checks a notebook's exercises and prints one line per exercise:",
-    checkJson: "Add --json for a list of results with a status of correct, not_yet, not_attempted or error.",
+    usage: "Then import qcsim before anything else. It registers the braket.* module names, so every Python check's starter, `from braket.circuits import Circuit`, runs against it:",
+    checkJson:
+      "Add --json for a JSON report whose `checks` list gives each exercise's status: correct, not_yet, not_attempted, error or missing.",
     noAws: "No AWS account is needed.",
   },
   playground: {
@@ -46,10 +48,15 @@ export const agentsPageEn: TranslationDict = {
     fields: "v is 1, src is the circuit, name is an optional title of up to {{name}} characters, and t is an optional slider angle in radians.",
     example: "This link opens a Bell pair, H 0 then CNOT 0 1:",
     qasm: "The playground can also export a circuit as OpenQASM 3.",
+    qcsim:
+      "To grade a learner's playground circuit yourself, write it as qcsim Python. Each instruction is one call on a Circuit, and the state vector lists amplitudes in basis order with qubit 0 as the leftmost bit, as the site does. The answers file gives each challenge's and debug's reference this way too, under `python`, with its exact `amplitudes`.",
+    qcsimInstruction: "Playground",
+    qcsimCall: "qcsim",
   },
   browserOnly: {
     heading: "Tools that keep their state in this browser",
-    intro: "These pages work from what this browser has stored and have no interface for agents.",
+    intro:
+      "These pages work from what this browser has stored, with no server behind them. Each is operable through the accessibility tree like the lessons: an item on the review queue is the same named check group as on its lesson.",
     backup:
       "Progress can be moved as a backup from the Runbook: download it as a file, or copy it as text and paste it back. Its format:",
   },

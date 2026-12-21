@@ -61,15 +61,15 @@ export function curriculumSchema(): Schema {
       lang,
       site: {
         type: "object",
-        required: ["name", "url", "llmsTxt", "siteJson", "agentsPage"],
+        required: ["name", "url", "llmsTxt", "siteJson", "agentsPage", "pageLanguage"],
         additionalProperties: false,
-        properties: { name: str, url, llmsTxt: url, siteJson: url, agentsPage: url },
+        properties: { name: str, url, llmsTxt: url, siteJson: url, agentsPage: url, pageLanguage: str },
       },
       simulator: {
         type: "object",
-        required: ["wheel", "install", "api"],
+        required: ["wheel", "install", "usage", "note", "api"],
         additionalProperties: false,
-        properties: { wheel: url, install: str, api: url },
+        properties: { wheel: url, install: str, usage: str, note: str, api: url },
       },
       answers: url,
       teachingOrder: { ...strings, minItems: 1 },
@@ -137,7 +137,11 @@ export function curriculumSchema(): Schema {
                   facts: strings,
                   code: { type: "array", items: code },
                   options: strings,
-                  hints: strings,
+                  hints: { ...strings, description: "Hints the page offers before an attempt, in order." },
+                  hintsAfterMiss: {
+                    ...strings,
+                    description: "Hints the page shows only after a wrong attempt, in tier order.",
+                  },
                   grading,
                 },
               },
@@ -193,8 +197,12 @@ export function answersSchema(): Schema {
           additionalProperties: false,
           properties: {
             kind: { enum: CHECK_KINDS },
-            reference: { anyOf: [str, { type: "object" }] },
-            explanation: str,
+            reference: {
+              anyOf: [str, { type: "object" }],
+              description:
+                "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit.",
+            },
+            explanation: { ...str, description: "What the page shows once the learner commits: it explains the answer." },
           },
         },
       },

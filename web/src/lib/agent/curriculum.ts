@@ -19,7 +19,7 @@
  * Grading parameters are read from the graders, never retyped.
  */
 import type { Locale } from "@/i18n/types";
-import { translate } from "@/i18n/translate";
+import { agentT } from "@/lib/agent/agent-dict";
 import { sectionTitle } from "@/i18n/section-title";
 import { getSections } from "@/lib/sections";
 import { getContent } from "@/lib/content";
@@ -46,11 +46,12 @@ import { expectationTruth, EXPECTATION_DECIMALS } from "@/lib/expectation-grade"
 import { blochTargetTruth, clampToleranceDeg } from "@/lib/bloch-target-grade";
 import { costEstimateTruth } from "@/lib/cost-estimate-grade";
 import { PRICING } from "@/components/quantum/cost";
-import { STATE_TOLERANCE, basisLabel, blochVector } from "@/components/quantum/math";
+import { STATE_TOLERANCE, basisLabel, blochVector, type Complex } from "@/components/quantum/math";
 import { MAX_QUBITS } from "@/components/quantum/qsim-dsl";
 import { diracString } from "@/components/quantum/state-readout";
 import { fenceText, type FenceCode } from "./fence-text";
 import { guideFences } from "./guide-fences";
+import { QCSIM_IMPORT, qcsimPython } from "./qcsim-python";
 import {
   AGENTS_PAGE_PATH,
   LLMS_TXT_PATH,
@@ -65,6 +66,7 @@ import {
   notebookLabPath,
   notebookRawUrl,
   notebookSourceUrl,
+  QCSIM_USAGE,
   pipInstallLine,
   qcsimApiUrl,
   wheelPath,
@@ -127,28 +129,37 @@ export interface Grading {
 
 const RECALL_RATINGS = ["again", "hard", "good", "easy"];
 
-/** The grading method and its parameters for one check fence, read from the graders. */
-export function gradingFor(lang: string, source: string): Grading {
+/**
+ * The grading method and its parameters for one check fence, read from the
+ * graders. Parameter names, `method` and `mode` are fixed identifiers; every
+ * value that is a sentence is in the file's language (`agent.grading.*`).
+ */
+export function gradingFor(lang: string, source: string, locale: Locale = "en"): Grading {
+  const g = (key: string) => agentT(locale, `agent.grading.${key}`);
   const m = METHOD_BY_KIND[lang];
   const method = typeof m === "function" ? m(source) : m;
   const stateCompare = {
     tolerance: STATE_TOLERANCE,
     upToGlobalPhase: true,
-    comparison: "every amplitude within tolerance once the global phases are aligned",
+    comparison: g("comparison"),
+    bitOrder: g("bitOrder"),
     maxQubits: MAX_QUBITS,
   };
   switch (lang) {
     case "qchallenge": {
       const spec = parseChallenge(source).spec!;
       if (spec.tier === "py") {
-        return { method, params: { ...stateCompare, binds: "circuit", state: "circuit.state_vector()" } };
+        return {
+          method,
+          params: { ...stateCompare, binds: "circuit", state: "circuit.state_vector()", setup: QCSIM_IMPORT },
+        };
       }
       return {
         method,
         params: {
           ...stateCompare,
           ...(spec.allowedGates?.length ? { allowedGates: spec.allowedGates } : {}),
-          emptyCircuit: "not graded",
+          emptyCircuit: g("notGraded"),
         },
       };
     }
@@ -159,7 +170,7 @@ export function gradingFor(lang: string, source: string): Grading {
         params: {
           ...stateCompare,
           ...(spec.allowedGates?.length ? { allowedGates: spec.allowedGates } : {}),
-          unchangedBrokenCircuit: "not graded",
+          unchangedBrokenCircuit: g("notGraded"),
         },
       };
     }
@@ -169,23 +180,20 @@ export function gradingFor(lang: string, source: string): Grading {
         method,
         params: {
           mode: spec.mode,
-          rule:
-            spec.mode === "nonzero-states"
-              ? "the set of basis states with probability above zeroProbability, exactly"
-              : "any basis state tied for the highest probability",
+          rule: g(spec.mode === "nonzero-states" ? "predictNonzero" : "predictTop"),
           zeroProbability: ZERO_PROB_EPS,
           tie: TIE_EPS,
-          bitOrder: "qubit 0 leftmost",
+          bitOrder: g("bitOrder"),
         },
       };
     }
     case "qexpect":
-      return { method, params: { decimals: EXPECTATION_DECIMALS, rule: "the option equal to the exact value at that many decimals" } };
+      return { method, params: { decimals: EXPECTATION_DECIMALS, rule: g("expect") } };
     case "qblochtarget": {
       const spec = parseBlochTarget(source).spec!;
       return {
         method,
-        params: { toleranceDeg: clampToleranceDeg(spec.toleranceDeg), rule: "great-circle angle on the Bloch sphere at most toleranceDeg" },
+        params: { toleranceDeg: clampToleranceDeg(spec.toleranceDeg), rule: g("bloch") },
       };
     }
     case "qcostestimate": {
@@ -199,13 +207,13 @@ export function gradingFor(lang: string, source: string): Grading {
           perShot: rates.perShot,
           tasks: spec.tasks,
           shots: spec.shots,
-          formula: "tasks × perTask + tasks × shots × perShot, each part rounded to the cent",
-          rates: "the provider's public list rates in US dollars",
+          formula: g("costFormula"),
+          rates: g("costRates"),
         },
       };
     }
     default:
-      return { method, params: { ratings: RECALL_RATINGS, rule: "the learner compares their recall with the answer and rates it" } };
+      return { method, params: { ratings: RECALL_RATINGS, rule: g("recall") } };
   }
 }
 
@@ -222,6 +230,8 @@ export interface CurriculumCheck {
   code?: FenceCode[];
   options?: string[];
   hints: string[];
+  /** Hints the page shows only after a wrong attempt, in tier order. */
+  hintsAfterMiss?: string[];
   grading: Grading;
 }
 
@@ -232,6 +242,21 @@ export interface ReferenceAnswer {
 }
 
 const round = (x: number, places = 6) => Number(x.toFixed(places));
+/** A state's amplitudes as [re, im] pairs, basis index order (qubit 0 the leftmost bit). 0 rather than -0. */
+const amplitudes = (state: Complex[]): Array<[number, number]> =>
+  state.map(([re, im]) => [round(re, 12) || 0, round(im, 12) || 0]);
+
+/** The exact reference state of a challenge or debug, with the reference as qcsim Python. */
+function stateReference(program: string, state: Complex[], n: number) {
+  return {
+    program,
+    python: qcsimPython(program, n),
+    state: diracString(state, n),
+    qubits: n,
+    amplitudes: amplitudes(state),
+    oneOfMany: true,
+  };
+}
 
 /** The reference answer for each card a check fence makes. */
 export function answersFor(lang: string, source: string): Record<string, ReferenceAnswer> {
@@ -241,15 +266,13 @@ export function answersFor(lang: string, source: string): Record<string, Referen
     case "qchallenge": {
       const spec = parseChallenge(source).spec!;
       const resolved = resolveTarget(spec, spec.qubits ?? 0);
-      const state = "error" in resolved ? undefined : diracString(resolved.state, resolved.n);
-      return { [id]: { kind, reference: { program: spec.target.program, state: state ?? "", oneOfMany: true } } };
+      if ("error" in resolved) throw new Error(`answersFor: ${id}: ${resolved.error}`);
+      return { [id]: { kind, reference: stateReference(spec.target.program, resolved.state, resolved.n) } };
     }
     case "qdebug": {
       const spec = parseDebugCircuit(source).spec!;
       const truth = debugTruth(spec);
-      return {
-        [id]: { kind, reference: { program: spec.target.program, state: diracString(truth.targetState, truth.n), oneOfMany: true } },
-      };
+      return { [id]: { kind, reference: stateReference(spec.target.program, truth.targetState, truth.n) } };
     }
     case "qpredict": {
       const spec = parsePredict(source).spec!;
@@ -265,13 +288,21 @@ export function answersFor(lang: string, source: string): Record<string, Referen
             ),
             ...(spec.mode === "top-outcome" && truth.topIndices.length > 1 ? { anyOf: true } : {}),
           },
+          // The widget shows the fence's hint after the learner commits: it explains the answer.
+          ...(spec.hint?.trim() ? { explanation: spec.hint } : {}),
         },
       };
     }
     case "qexpect": {
       const spec = parseExpectation(source).spec!;
       const truth = expectationTruth(spec).truth!;
-      return { [id]: { kind, reference: { value: truth.value, pPlus: truth.pPlus } } };
+      return {
+        [id]: {
+          kind,
+          reference: { value: truth.value, pPlus: truth.pPlus },
+          ...(spec.hint?.trim() ? { explanation: spec.hint } : {}),
+        },
+      };
     }
     case "qblochtarget": {
       const spec = parseBlochTarget(source).spec!;
@@ -306,7 +337,7 @@ export function answersFor(lang: string, source: string): Record<string, Referen
 }
 
 function teachingOrder(locale: Locale): string[] {
-  return [1, 2, 3, 4, 5].map((n) => translate(locale, `agent.teaching.step${n}`));
+  return [1, 2, 3, 4, 5].map((n) => agentT(locale, `agent.teaching.step${n}`));
 }
 
 /**
@@ -341,8 +372,8 @@ export const outlineChapters: ChapterReader = async (markdown) => {
 export interface Curriculum {
   version: 1;
   lang: Locale;
-  site: { name: string; url: string; llmsTxt: string; siteJson: string; agentsPage: string };
-  simulator: { wheel: string; install: string; api: string };
+  site: { name: string; url: string; llmsTxt: string; siteJson: string; agentsPage: string; pageLanguage: string };
+  simulator: { wheel: string; install: string; usage: string; note: string; api: string };
   answers: string;
   teachingOrder: string[];
   sections: Array<Record<string, unknown>>;
@@ -351,7 +382,7 @@ export interface Curriculum {
 
 /** curriculum.json in one language. */
 export async function curriculum(locale: Locale, readChapters: ChapterReader): Promise<Curriculum> {
-  const t = (key: string) => translate(locale, key);
+  const t = (key: string) => agentT(locale, key);
   const sections = [];
   for (const section of getSections()) {
     const content = (await getContent(section.slug))!;
@@ -363,7 +394,7 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
     for (const f of guideFences(guide)) {
       if (!isCheckFence(f.lang)) continue;
       const ft = fenceText(f.lang, f.body, locale);
-      const grading = gradingFor(f.lang, f.body);
+      const grading = gradingFor(f.lang, f.body, locale);
       const anchor = ft.anchor!;
       const common = { kind: KIND_NAME[f.lang], anchor, url: `${url}#${anchor}`, title: ft.title, grading };
       if (f.lang === "quiz") {
@@ -382,6 +413,7 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
         ...(ft.code?.length ? { code: ft.code } : {}),
         ...(ft.options?.length ? { options: ft.options } : {}),
         hints: ft.hints,
+        ...(ft.hintsAfterMiss?.length ? { hintsAfterMiss: ft.hintsAfterMiss } : {}),
       });
     }
     sections.push({
@@ -421,8 +453,15 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
       llmsTxt: abs(LLMS_TXT_PATH),
       siteJson: abs(SITE_JSON_PATH),
       agentsPage: abs(locale === "es" ? `/es${AGENTS_PAGE_PATH}` : AGENTS_PAGE_PATH),
+      pageLanguage: t("agent.pageLanguage"),
     },
-    simulator: { wheel: abs(wheelPath()), install: pipInstallLine(), api: qcsimApiUrl() },
+    simulator: {
+      wheel: abs(wheelPath()),
+      install: pipInstallLine(),
+      usage: QCSIM_USAGE,
+      note: t("agent.simulatorNote"),
+      api: qcsimApiUrl(),
+    },
     answers: abs(answersPath(locale)),
     teachingOrder: teachingOrder(locale),
     sections,

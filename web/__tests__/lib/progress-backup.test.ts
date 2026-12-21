@@ -12,6 +12,8 @@ import {
 } from "@/lib/progress-backup";
 import { resetLocalDeletions } from "@/lib/progress-merge";
 import { epochDay } from "@/lib/review-schedule";
+import { sectionCheckIds } from "@/lib/check-map";
+import { checkAnchorId } from "@/lib/lesson-checks";
 
 const today = epochDay(Date.now());
 const card = (lastEpochDay: number, reps = 2) =>
@@ -25,6 +27,9 @@ function restore(text: string): number {
   if (!parsed.ok) throw new Error(`refused: ${parsed.reason}`);
   return restoreBackup(parsed);
 }
+
+/** A card with a review behind it counts as tried. */
+const markTried = (id: string) => localStorage.setItem(`qc:card:${id}`, card(today - 1));
 
 const stored = () => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]));
 
@@ -362,7 +367,19 @@ describe("the backup's summary", () => {
     expect(s.chaptersRead).toBe(2);
     expect(s.checksTotal).toBeGreaterThan(0);
     expect(s.checksTried).toBe(0);
-    expect(s.next?.url).toMatch(/\/learn\/01-foundations$/);
+    // The check's own deep link, which mounts it ready to answer.
+    expect(s.next?.url).toBe(`https://learn.quantumdev.io/learn/01-foundations#${checkAnchorId(s.next!.checkId)}`);
+  });
+
+  it("links a later quiz question to its quiz's anchor, the first question of the run", () => {
+    const ids = sectionCheckIds("00-prereqs");
+    const quiz = ids.findIndex((id) => id.startsWith("quiz:"));
+    expect(quiz).toBeGreaterThanOrEqual(0);
+    // Every check before the second quiz question is tried, so it is next.
+    for (const id of ids.slice(0, quiz + 1)) markTried(id);
+    const s = buildBackup().summary!["00-prereqs"];
+    expect(s.next?.checkId).toBe(ids[quiz + 1]);
+    expect(s.next?.url).toBe(`https://learn.quantumdev.io/learn/00-prereqs#${checkAnchorId(ids[quiz])}`);
   });
 
   it("is ignored on restore: a file with it restores the same as one without", () => {

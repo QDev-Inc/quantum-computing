@@ -26,12 +26,14 @@ const source = JSON.stringify({
 describe("Quiz", () => {
   beforeEach(() => localStorage.clear());
 
-  it("describes each answer field by its question", () => {
+  it("names each answer field by its question, and describes it by the privacy note alone", () => {
     render(<Quiz source={source} />);
     const fields = screen.getAllByRole("textbox");
     expect(fields).toHaveLength(2);
-    expect(fields[0]).toHaveAccessibleDescription(/difference between M @ v and M \* v/);
-    expect(fields[1]).toHaveAccessibleDescription(/conjugate transpose of M/);
+    expect(fields[0]).toHaveAccessibleName(/difference between M @ v and M \* v/);
+    expect(fields[1]).toHaveAccessibleName(/conjugate transpose of M/);
+    expect(fields[0]).toHaveAccessibleDescription(/stays on this page/);
+    expect(fields[0]).not.toHaveAccessibleDescription(/difference between/);
   });
 
   it("renders every question with a zero-padded number", () => {
@@ -127,7 +129,8 @@ describe("Quiz", () => {
     // A named role="region" IS a landmark: two questions would put four of them
     // in the rotor, and the 10-question 00-prereqs quiz twenty.
     expect(screen.queryAllByRole("region")).toHaveLength(0);
-    expect(screen.getAllByRole("group")).toHaveLength(4);
+    // Groups: the quiz, one per question, and per question a hint and an answer.
+    expect(screen.getAllByRole("group")).toHaveLength(7);
   });
 
   it("omits the Hint control for a question with no hint (the documented-optional branch)", () => {

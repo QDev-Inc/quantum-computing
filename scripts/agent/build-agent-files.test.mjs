@@ -9,12 +9,14 @@ import {
   documentId,
   expandEntry,
   htmlFileFor,
+  lessonDescription,
   markdownFileFor,
   pathOf,
   sectionLines,
   served,
   siteUrlsIn,
   spanishPath,
+  withNote,
 } from './build-agent-files.mjs';
 
 function fixture(files) {
@@ -55,13 +57,17 @@ test('URLs reduce to the path they name', () => {
   );
 });
 
-test('a page, a file and a directory are served; a missing file is not', () => {
-  const out = fixture(['index.html', 'pricing.html', 'llms.txt', 'schemas/site.v1.schema.json']);
+test('a page, a file and a folder with an index are served; a bare folder and a missing file are not', () => {
+  const out = fixture(['index.html', 'pricing.html', 'llms.txt', 'schemas/site.v1.schema.json', 'learn/index.html', 'docs.html']);
   try {
     assert.equal(served(out, '/'), true);
     assert.equal(served(out, '/pricing'), true);
     assert.equal(served(out, '/llms.txt'), true);
-    assert.equal(served(out, '/schemas/'), true);
+    assert.equal(served(out, '/schemas/site.v1.schema.json'), true);
+    assert.equal(served(out, '/learn/'), true);
+    assert.equal(served(out, '/docs/'), true);
+    // A static host lists no directories: /schemas/ holds files but no index, so it is a 404.
+    assert.equal(served(out, '/schemas/'), false);
     assert.equal(served(out, '/site.json'), false);
   } finally {
     rmSync(out, { recursive: true });
@@ -115,4 +121,19 @@ test('sectionLines reads the lines under a heading', () => {
   const md = '# T\n\n## A\n\n- one\n- two\n\n## B\n\n- three\n';
   assert.deepEqual(sectionLines(md, 'A'), ['- one', '- two']);
   assert.deepEqual(sectionLines(md, 'C'), []);
+});
+
+test('a lesson description skips the header paragraph in either language', () => {
+  const es = '# Fundamentos\n\nDirección canónica: https://learn.quantumdev.io/learn/01-foundations\nIdioma: es\nOtro idioma: https://learn.quantumdev.io/learn/01-foundations/index.md\nLas páginas se muestran en inglés.\n\n## Primero\n\nEn los prerrequisitos aprendiste a describir un cúbit.\n';
+  const en = '# Foundations\n\nCanonical: https://learn.quantumdev.io/learn/01-foundations\nLanguage: en\nOther language: x\n\nIn the prerequisites you learned.\n';
+  assert.equal(lessonDescription(es), 'En los prerrequisitos aprendiste a describir un cúbit.');
+  assert.equal(lessonDescription(en), 'In the prerequisites you learned.');
+});
+
+test('a page note goes under the canonical line, in the copy\'s language', () => {
+  const text = '# Pricing\n\nCanonical: https://learn.quantumdev.io/es/pricing\n\nFree to learn.\n';
+  const note = { en: 'Not on sale.', es: 'No está a la venta.' };
+  assert.equal(withNote(text, note, 'es'), '# Pricing\n\nCanonical: https://learn.quantumdev.io/es/pricing\n\nNo está a la venta.\n\nFree to learn.\n');
+  assert.equal(withNote(text, undefined, 'en'), text);
+  assert.throws(() => withNote('# T\n\nbody\n', note, 'en'), /Canonical/);
 });

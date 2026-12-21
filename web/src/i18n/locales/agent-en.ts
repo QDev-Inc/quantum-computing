@@ -2,9 +2,11 @@ import type { TranslationDict } from "../types";
 
 /**
  * The words the agent layer writes: the static text form of every widget
- * (lib/agent/fence-text.ts), the placeholder that shows it before a widget
- * loads, and the markdown copy of a lesson. Merged into en.ts under `agent`;
- * agent-es.ts holds the same keys in Spanish.
+ * (lib/agent/fence-text.ts), the curriculum files, llms.txt and the markdown
+ * copy of a lesson. Server-only: read through lib/agent/agent-dict.ts, never
+ * merged into en.ts, so none of it ships to the browser. The placeholder's
+ * own strings live in en.ts under `agent.placeholder`. agent-es.ts holds the
+ * same keys in Spanish.
  *
  * `widget.<kind>.summary` is one sentence per widget kind saying what the
  * figure lets a reader do. `widget.<kind>.title` exists only for a kind whose
@@ -77,25 +79,39 @@ export const agentEn: TranslationDict = {
     beat: "Step {{n}}: {{caption}}",
     unparsed: "This activity could not be read: {{error}}",
   },
-  placeholder: {
-    load: "Load activity",
-    caption: "Loads as you reach it. Works with a keyboard and a screen reader.",
-    hint: "Hint {{n}}",
-    options: "Options",
-    question: "Question {{n}}",
-  },
   teaching: {
-    step1: "Ask the learner to commit an answer before you show anything.",
-    step2: "If they are stuck or wrong, give hint 1, then hint 2, in order.",
-    step3: "Grade their answer with the method in `grading`. qcsim reproduces the site's simulator. A circuit can be right without matching the reference.",
-    step4: "Show the reference only after an attempt, and say it is one correct answer among many.",
-    step5: "Send them to the check on the site (its url) so it joins their review schedule. Spaced review is where retention comes from.",
+    step1:
+      "Send the learner to the check on the site first (its `url`; no account, nothing to install) and have them commit an answer there, with Sure or Guessing when it asks. The site records that first attempt and schedules the check's spaced review from it.",
+    step2:
+      "If they are stuck before answering, give the `hints` one at a time. After a wrong answer the page shows the `hintsAfterMiss` itself; help them reason through those rather than past them.",
+    step3:
+      "Then grade or discuss their answer with the method in `grading`. qcsim runs the same state-vector math (import it first; the playground-to-qcsim mapping is on the For AI agents page). A circuit can be right without matching the reference.",
+    step4: "Show the reference answer last, after their own attempt, and say it is one correct answer among many.",
+    step5:
+      "If you show an answer before they have answered on the site, tell them to leave that check until it comes back in review: an answer copied from you would be scheduled as if they had recalled it, and spaced review is where retention comes from.",
   },
+  grading: {
+    comparison: "every amplitude within tolerance once the global phases are aligned",
+    bitOrder: "qubit 0 is the leftmost bit of a basis label and the most significant bit of an amplitude's index",
+    notGraded: "not graded",
+    predictNonzero: "the set of basis states with probability above zeroProbability, exactly",
+    predictTop: "any basis state tied for the highest probability",
+    expect: "the option equal to the exact value at that many decimals",
+    bloch: "great-circle angle on the Bloch sphere at most toleranceDeg",
+    costFormula: "tasks × perTask + tasks × shots × perShot, each part rounded to the cent",
+    costRates: "the provider's public list rates in US dollars",
+    recall: "the learner compares their recall with the answer and rates it",
+  },
+  simulatorNote:
+    "Import qcsim before anything else: it registers the braket.* module names, so code written `from braket.circuits import Circuit`, like every Python check's starter, runs against it.",
+  pageLanguage:
+    "Lesson pages show English unless Español is chosen in the Language menu in the header; the choice is kept in this browser.",
   md: {
     canonical: "Canonical",
     language: "Language",
     otherLanguage: "Other language",
     check: "Check",
+    hintAfterMiss: "Hint {{n}}, shown after a wrong answer",
     answerOnPage: "Answer it on the page",
     reference: "Reference answer, for after an attempt",
     notebooks: "Notebooks",
@@ -114,18 +130,19 @@ export const agentEn: TranslationDict = {
     tutor: "The lesson tutor does not answer questions.",
     reviewEmails: "Review reminder emails are not sent.",
     billing: "Nothing is for sale: there are no plans, credits or payments.",
-    hardware: "Circuits do not run on quantum hardware; the simulator in your browser runs them.",
+    hardware:
+      "This site does not run circuits on quantum hardware; the simulator in your browser runs them. The notebooks can, from your own AWS account and at your own cost.",
   },
   tools: {
     playground:
       "The circuit playground: write a circuit one instruction per line and see its state, probabilities and diagram. A circuit can be shared as a link; the format is on the For AI agents page.",
     review:
-      "The review queue: the checks you have answered come back on a spaced schedule. It keeps its state in this browser and has no interface for agents.",
+      "The review queue: the checks you have answered come back on a spaced schedule. Each due item is the same named check group as on its lesson, answered the same way through the accessibility tree. Its schedule stays in this browser and moves with the Runbook backup.",
     runbook:
       "The Runbook: what you have carried into long-term retention, your weekly streak and the days you practised, with a backup of your progress you can download, copy as text or paste back. It keeps its state in this browser.",
     workspace:
-      "The workspace: your progress laid out as a map of the course, with your records and what is within reach next. It keeps its state in this browser and has no interface for agents.",
+      "The workspace: your progress laid out as a map of the course, with your records and what is within reach next. Its sections are a named radio group and its records named links. It reads this browser's progress.",
     credentials:
-      "Credentials: medals earned in this browser for lessons finished and checks remembered. They keep their state in this browser and have no interface for agents.",
+      "Credentials: medals earned in this browser for lessons finished and checks remembered, set out as a readable list. They are worked out from this browser's progress.",
   },
 };

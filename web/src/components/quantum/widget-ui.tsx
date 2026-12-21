@@ -441,24 +441,31 @@ export function WidgetCard({
   className?: string;
 }) {
   const hasHeader = header !== undefined || eyebrow !== undefined;
+  // A card with an eyebrow is a group named by it, so an agent or a screen
+  // reader can find "Circuit lab" or "Grover search" by role and name and
+  // scope its controls to that card. An activity names itself by heading and
+  // prompt instead (`labelledBy`).
+  const autoId = useId();
+  const nameId = eyebrowId ?? `${autoId}-eyebrow`;
+  const groupLabel = labelledBy ?? (header === undefined && eyebrow !== undefined ? nameId : undefined);
   let headerNode: ReactNode = header;
   if (headerNode === undefined && eyebrow !== undefined) {
     headerNode = headerRight !== undefined ? (
       <div className="flex items-center justify-between gap-2 border-b border-(--bd) px-4 py-2">
-        <EyebrowLabel as={eyebrowAs} id={eyebrowId}>{eyebrow}</EyebrowLabel>
+        <EyebrowLabel as={eyebrowAs} id={nameId}>{eyebrow}</EyebrowLabel>
         {headerRight}
       </div>
     ) : (
       <div className="flex flex-wrap items-center gap-2 border-b border-(--bd) px-4 py-2">
-        <EyebrowLabel as={eyebrowAs} id={eyebrowId}>{eyebrow}</EyebrowLabel>
+        <EyebrowLabel as={eyebrowAs} id={nameId}>{eyebrow}</EyebrowLabel>
         {chips}
       </div>
     );
   }
   return (
     <div
-      role={labelledBy ? "group" : undefined}
-      aria-labelledby={labelledBy}
+      role={groupLabel ? "group" : undefined}
+      aria-labelledby={groupLabel}
       className={`not-prose ${className} ${cardShell}${hasHeader ? " overflow-hidden" : ""}`}
     >
       {headerNode}

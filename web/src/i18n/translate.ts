@@ -60,6 +60,33 @@ function resolveLeaf(
 }
 
 /**
+ * A lookup in a given pair of dictionaries, or undefined when neither holds
+ * the key. Fallback: locale dict, then English. `translate` is this over the
+ * shipped dictionaries; lib/agent/agent-dict.ts uses it over the server-only
+ * agent dictionaries, so their keys never reach the client bundle.
+ */
+export function translateIn(
+  dicts: Record<Locale, TranslationDict>,
+  locale: Locale,
+  key: string,
+  values?: TranslateValues,
+  count?: number,
+): string | undefined {
+  const primary = dicts[locale] ?? dicts[DEFAULT_LOCALE];
+  let leaf = resolveLeaf(lookup(primary, key), count, locale);
+
+  if (leaf === undefined && locale !== DEFAULT_LOCALE) {
+    leaf = resolveLeaf(lookup(dicts[DEFAULT_LOCALE], key), count, DEFAULT_LOCALE);
+  }
+  if (leaf === undefined) return undefined;
+
+  // Always inject count into values when provided so {{count}} works.
+  const merged =
+    count !== undefined ? { count, ...values } : values;
+  return interpolate(leaf, merged);
+}
+
+/**
  * Pure translation lookup.
  *
  * Fallback chain: locale dict → English dict → key itself (dev warn).
@@ -71,24 +98,14 @@ export function translate(
   values?: TranslateValues,
   count?: number,
 ): string {
-  const primary = DICTS[locale] ?? DICTS[DEFAULT_LOCALE];
-  let leaf = resolveLeaf(lookup(primary, key), count, locale);
-
-  if (leaf === undefined && locale !== DEFAULT_LOCALE) {
-    leaf = resolveLeaf(lookup(DICTS[DEFAULT_LOCALE], key), count, DEFAULT_LOCALE);
-  }
-
-  if (leaf === undefined) {
+  const out = translateIn(DICTS, locale, key, values, count);
+  if (out === undefined) {
     if (process.env.NODE_ENV !== "production") {
       console.warn(`[i18n] missing key: ${key}`);
     }
     return key;
   }
-
-  // Always inject count into values when provided so {{count}} works.
-  const merged =
-    count !== undefined ? { count, ...values } : values;
-  return interpolate(leaf, merged);
+  return out;
 }
 
 /**

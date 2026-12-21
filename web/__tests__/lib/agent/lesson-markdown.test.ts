@@ -32,6 +32,12 @@ describe.each(GUIDES.map((g) => [g.file, g] as const))("%s", (_file, guide) => {
     expect(head).toContain(other);
   });
 
+  it("tells a Spanish reader that the lesson page shows English until Español is chosen", () => {
+    const header = md.split("\n\n").slice(0, 2).join("\n\n");
+    if (guide.locale === "es") expect(header).toMatch(/Español/);
+    else expect(header).not.toMatch(/Español/);
+  });
+
   it("has one quoted block per check, anchored as the page anchors it, with the section's card ids in order", () => {
     const fences = guideFences(guide.text).filter((f) => isCheckFence(f.lang));
     const anchors = [...md.matchAll(/^<a id="(check-[^"]+)"><\/a>$/gm)].map((m) => m[1]);
@@ -63,8 +69,12 @@ describe.each(GUIDES.map((g) => [g.file, g] as const))("%s", (_file, guide) => {
     for (const f of fences.filter((x) => WIDGET_LANGS.has(x.lang))) {
       stripped = stripped.replace(fenceMarkdown(fenceText(f.lang, f.body, guide.locale), lessonUrl, guide.locale, answersUrl), "");
     }
-    // The header and the two closing lists are this file's own.
-    const body = stripped.split("\n").slice(5).join("\n").replace(/\n## (Notebooks|Glossary terms in this lesson|Términos del glosario en esta lección)\n[\s\S]*$/, "");
+    // The header and the two closing lists are this file's own. The header
+    // is the title and one paragraph (a Spanish copy adds the page-language
+    // line to it), so it ends at the first blank line after the title.
+    const all = stripped.split("\n");
+    const headerEnd = all.indexOf("", 2);
+    const body = all.slice(headerEnd).join("\n").replace(/\n## (Notebooks|Glossary terms in this lesson|Términos del glosario en esta lección)\n[\s\S]*$/, "");
     const lines = guide.text.split("\n");
     const kept: string[] = [];
     let at = lines.findIndex((l) => /^# /.test(l)) + 1;

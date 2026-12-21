@@ -135,9 +135,17 @@ export function ReviewCard({ source }: { source: string }) {
   const streak = state !== null && outcome?.kind !== "graded" ? state.reps : 0;
 
   return (
-    <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
+    // A group named by its heading and its prompt, like every activity card
+    // (WidgetCard's labelledBy): a screen reader or an agent finds "Show
+    // answer" and the ratings by the card's own name, even with two cards in
+    // one chapter.
+    <div
+      role="group"
+      aria-labelledby={`${answerId}-title ${answerId}-prompt`}
+      className={`not-prose my-8 overflow-hidden ${cardShell}`}
+    >
       <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 sm:px-5 py-3">
-        <EyebrowLabel strong>
+        <EyebrowLabel as="h3" id={`${answerId}-title`} strong>
           {t("reviewCard.eyebrow")}
         </EyebrowLabel>
         {streak > 0 && (
@@ -209,18 +217,16 @@ export function ReviewCard({ source }: { source: string }) {
           </>
         )}
 
-        {outcome && (
-          <p
-            role="status"
-            className="mt-3 text-sm text-caption"
-          >
-            {outcome.kind === "noop"
+        {/* Present before anything is rated, so the schedule line is announced
+            when it appears: a live region inserted with its text often is not. */}
+        <p role="status" className={outcome ? "mt-3 text-sm text-caption" : "sr-only"}>
+          {outcome &&
+            (outcome.kind === "noop"
               ? t("reviewCard.outcomeNoop")
               : t("reviewCard.outcomeScheduled", {
                   phrase: reviewDayPhrase(nextIntervalDays(outcome.state), t),
-                })}
-          </p>
-        )}
+                }))}
+        </p>
       </div>
     </div>
   );

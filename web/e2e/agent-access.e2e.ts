@@ -68,3 +68,31 @@ test("the page for agents names the files and what is not available", async ({ p
   await expect(page.getByRole("link", { name: /llms\.txt/ }).first()).toBeVisible();
   await expect(page.getByText(/not available on this site/i).first()).toBeVisible();
 });
+
+test("a challenge's after-a-miss hints stay out of the page until a wrong answer", async ({ request }) => {
+  const curriculum = await (await request.get("/curriculum.json")).json();
+  const check = curriculum.sections
+    .flatMap((s: { checks: Array<{ id: string }> }) => s.checks)
+    .find((c: { id: string }) => c.id === "challenge:c6omjbc");
+  expect(check.hints).toEqual([]);
+  expect(check.hintsAfterMiss.length).toBeGreaterThan(0);
+  const page = visibleText(await (await request.get("/learn/01-foundations.html")).text());
+  for (const hint of check.hintsAfterMiss as string[]) expect(page).not.toContain(hint.slice(0, 60));
+});
+
+test("every file robots.txt names resolves", async ({ request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  const paths = [...robots.matchAll(/^#\s+(https:\/\/\S+)/gm)].map((m) => new URL(m[1]).pathname);
+  expect(paths).toContain("/schemas/curriculum.v1.schema.json");
+  expect(paths.filter((p) => p.endsWith("/"))).toEqual([]);
+  for (const p of paths) expect([p, (await request.get(p)).status()]).toEqual([p, 200]);
+});
+
+test("a recall card is a named group an agent can work by role and name", async ({ page }) => {
+  await page.goto("/learn/00-linear-algebra.html#check-linalg-linear-equation-shape");
+  const card = page.getByRole("group", { name: /^Recall What makes an equation linear/ });
+  await expect(card).toBeVisible({ timeout: 5_000 });
+  await card.getByRole("button", { name: "Show answer" }).click();
+  await card.getByRole("button", { name: "Good" }).click();
+  await expect(card.getByRole("status")).toContainText(/review/i);
+});

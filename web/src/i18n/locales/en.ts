@@ -1,14 +1,21 @@
 import type { TranslationDict } from "../types";
-import { agentEn } from "./agent-en";
-import { agentsPageEn } from "./agents-page-en";
 
 /**
  * English dictionary — canonical source of truth for Phase 1 UI strings.
  * Every key here must exist in es.ts (completeness test).
  */
 export const en: TranslationDict = {
-  agent: agentEn,
-  agentsPage: agentsPageEn,
+  // The placeholder a widget shows until it loads (widget-fence.tsx). Every other
+  // agent-layer string is server-only: lib/agent/agent-dict.ts.
+  agent: {
+    placeholder: {
+      load: "Load activity",
+      caption: "Loads as you reach it. Works with a keyboard and a screen reader.",
+      hint: "Hint {{n}}",
+      options: "Options",
+      question: "Question {{n}}",
+    },
+  },
   nav: {
     brand: "Quantum Learner",
     product: "Learn",
@@ -100,7 +107,6 @@ export const en: TranslationDict = {
   },
   attempt: {
     label: "Your answer (optional)",
-    labelQuestion: ", question {{n}}",
     note: "What you write in Your answer stays on this page. It is not saved or sent.",
     yours: "Your answer",
     rateNote: "Rate only what you tried first.",
@@ -283,7 +289,7 @@ export const en: TranslationDict = {
     bandHardwareTitle: "Graduate from simulator to real QPUs",
     bandHardwareBody:
       "When an algorithm is ready, the notebooks send it to real quantum processors through Amazon Braket, from your own AWS account. Every run prints its estimated cost before it is submitted, and per-device shot ceilings keep spending in check.",
-    bandHardwareCta: "Read the hardware runbook",
+    bandHardwareCta: "Read the hardware lesson",
     bandCurriculumKicker: "Curriculum",
     bandCurriculumTitle: "Learn by running real notebooks",
     bandCurriculumBody:
@@ -731,6 +737,8 @@ export const en: TranslationDict = {
     saved: "Saved circuits",
     circuitName: "Circuit name",
     copyShare: "Copy share link",
+    linkCopied: "Link copied:",
+    linkNotCopied: "The clipboard is not available here. The link:",
     copyQasm: "Copy OpenQASM",
     openQasm: "OpenQASM 3.0",
   },

@@ -51,11 +51,15 @@ export function pathOf(urlOrPath) {
   return path || '/';
 }
 
-/** Whether out/ serves a path: a file, a directory for a trailing slash, or a page exported as <path>.html. */
+/**
+ * Whether out/ serves a path, the way Amplify serves the export: a file, a page exported as <path>.html, or for a
+ * trailing slash <path>/index.html or <path-without-slash>.html. A bare directory is NOT served: a static host
+ * lists no directories, so /schemas/ with only schema files inside answers 404.
+ */
 export function served(outDir, path) {
   if (path === '/') return existsSync(join(outDir, 'index.html'));
   const rel = path.slice(1);
-  if (path.endsWith('/')) return existsSync(join(outDir, rel)) && statSync(join(outDir, rel)).isDirectory();
+  if (path.endsWith('/')) return existsSync(join(outDir, rel, 'index.html')) || existsSync(join(outDir, `${rel.slice(0, -1)}.html`));
   const file = join(outDir, rel);
   if (existsSync(file) && statSync(file).isFile()) return true;
   return existsSync(`${file}.html`);
@@ -117,6 +121,29 @@ const firstParagraph = (markdown) =>
     ?.replace(/\s+/g, ' ') ?? '';
 const clip = (s, n = 300) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
 
+/**
+ * A lesson's description from its markdown copy: the first paragraph of prose after the header. The header is the
+ * paragraph right after the "# title" (its canonical URL, language and other-language lines, in the copy's own
+ * language: "Canonical:" or "Dirección canónica:"), so it is skipped by position, never by matching its labels.
+ */
+export function lessonDescription(markdown) {
+  const parts = markdown.split(/\n\n+/);
+  const at = parts.findIndex((p) => /^# /.test(p.trim()));
+  return clip(firstParagraph(parts.slice(at + 2).join('\n\n')));
+}
+
+/**
+ * A page copy with a reader's note under its "Canonical:" line (pages.json `note`), in the copy's language.
+ * The note is what makes the rest true to read: a price list where nothing is on sale, a dated history.
+ */
+export function withNote(text, note, lang) {
+  const line = note?.[lang] ?? note?.en;
+  if (!line) return text;
+  const at = text.indexOf('\n\n', text.indexOf('\nCanonical: ') + 1);
+  if (text.indexOf('\nCanonical: ') < 0 || at < 0) throw new Error('withNote: the copy has no "Canonical:" line');
+  return `${text.slice(0, at)}\n\n${line}${text.slice(at)}`;
+}
+
 export async function run(outDir, { requireLab = false, log = console.log, warn = console.warn } = {}) {
   const requireWeb = createRequire(join(WEB, 'package.json'));
   const { pageDocument, linksIn } = await import(pathToFileURL(join(HERE, 'html-to-markdown.mjs')).href);
@@ -133,7 +160,8 @@ export async function run(outDir, { requireLab = false, log = console.log, warn 
     for (const { path, lang, en } of covered) {
       const file = htmlFileFor(path);
       if (!existsSync(join(outDir, file))) throw new Error(`pages.json ${entry.path}: ${file} is not in the export`);
-      const doc = pageDocument(read(outDir, file), absUrl(path));
+      const page = pageDocument(read(outDir, file), absUrl(path));
+      const doc = { ...page, text: withNote(page.text, entry.note, lang) };
       const md = markdownFileFor(path);
       mkdirSync(dirname(join(outDir, md)), { recursive: true });
       writeFileSync(join(outDir, md), doc.text);
@@ -168,7 +196,7 @@ export async function run(outDir, { requireLab = false, log = console.log, warn 
           title,
           url: absUrl(en),
           markdownUrl: `${ORIGIN}/${md}`,
-          description: lang === 'en' && meta.description ? meta.description : clip(firstParagraph(text)),
+          description: lang === 'en' && meta.description ? meta.description : lessonDescription(text),
           alternates: { en: absUrl(en) },
           text,
         });

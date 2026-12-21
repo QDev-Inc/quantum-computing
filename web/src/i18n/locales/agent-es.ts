@@ -62,30 +62,44 @@ export const agentEs: TranslationDict = {
     tolerance: "Tolerancia: {{deg}}° de arco en la esfera de Bloch",
     target: "Estado objetivo: {{ket}}",
     fromMemory: "Objetivo oculto: llega a él solo con el enunciado",
-    language: "Lenguaje: el lenguaje de circuitos del entorno de pruebas, una puerta por línea",
+    language: "Lenguaje: el lenguaje de circuitos del playground, una puerta por línea",
     pythonTier: "Respuesta: Python al estilo de Braket que construye un circuito llamado circuit",
     beat: "Paso {{n}}: {{caption}}",
     unparsed: "No se pudo leer esta actividad: {{error}}",
   },
-  placeholder: {
-    load: "Cargar actividad",
-    caption: "Se carga al llegar a ella. Funciona con teclado y con lector de pantalla.",
-    hint: "Pista {{n}}",
-    options: "Opciones",
-    question: "Pregunta {{n}}",
-  },
   teaching: {
-    step1: "Pide a quien aprende que se comprometa con una respuesta antes de mostrarle nada.",
-    step2: "Si se atasca o se equivoca, dale la pista 1 y después la pista 2, en ese orden.",
-    step3: "Califica su respuesta con el método de `grading`. qcsim reproduce el simulador del sitio. Un circuito puede ser correcto sin coincidir con el de referencia.",
-    step4: "Muestra la referencia solo después de un intento, y di que es una respuesta correcta entre muchas.",
-    step5: "Llévale a la comprobación en el sitio (su url) para que entre en su calendario de repaso. La retención sale del repaso espaciado.",
+    step1:
+      "Lleva primero a quien aprende a la comprobación en el sitio (su `url`; sin cuenta ni instalación) y pídele que responda allí, con Seguro o Adivinando cuando se lo pregunte. El sitio registra ese primer intento y programa a partir de él el repaso espaciado de la comprobación.",
+    step2:
+      "Si se atasca antes de responder, dale las `hints` de una en una. Tras una respuesta incorrecta la página muestra por sí misma las `hintsAfterMiss`; ayúdale a razonar con ellas en lugar de saltárselas.",
+    step3:
+      "Después califica o comenta su respuesta con el método de `grading`. qcsim hace los mismos cálculos de vector de estado (impórtalo primero; la correspondencia entre el playground y qcsim está en la página Para agentes de IA). Un circuito puede ser correcto sin coincidir con el de referencia.",
+    step4: "Muestra la respuesta de referencia al final, después de su propio intento, y di que es una respuesta correcta entre muchas.",
+    step5:
+      "Si le muestras una respuesta antes de que haya respondido en el sitio, dile que deje esa comprobación hasta que vuelva en el repaso: una respuesta copiada de ti se programaría como si la hubiera recordado, y la retención sale del repaso espaciado.",
   },
+  grading: {
+    comparison: "cada amplitud dentro de la tolerancia una vez alineadas las fases globales",
+    bitOrder: "el cúbit 0 es el bit de la izquierda en la etiqueta de un estado base y el más significativo en el índice de una amplitud",
+    notGraded: "no se califica",
+    predictNonzero: "exactamente el conjunto de estados base con probabilidad mayor que zeroProbability",
+    predictTop: "cualquier estado base empatado en la probabilidad más alta",
+    expect: "la opción igual al valor exacto con ese número de decimales",
+    bloch: "ángulo de círculo máximo en la esfera de Bloch de como mucho toleranceDeg",
+    costFormula: "tasks × perTask + tasks × shots × perShot, cada parte redondeada al centavo",
+    costRates: "las tarifas públicas del proveedor, en dólares estadounidenses",
+    recall: "quien aprende compara lo que recordó con la respuesta y lo califica",
+  },
+  simulatorNote:
+    "Importa qcsim antes que nada: registra los nombres de módulo braket.*, de modo que el código escrito `from braket.circuits import Circuit`, como el de partida de cada comprobación en Python, se ejecuta con él.",
+  pageLanguage:
+    "Las páginas de las lecciones se muestran en inglés salvo que se elija Español en el menú Idioma de la cabecera (Idioma → Español); la elección se guarda en este navegador.",
   md: {
     canonical: "Dirección canónica",
     language: "Idioma",
     otherLanguage: "Otro idioma",
     check: "Comprobación",
+    hintAfterMiss: "Pista {{n}}, tras una respuesta incorrecta",
     answerOnPage: "Respóndela en la página",
     reference: "Respuesta de referencia, para después de intentarlo",
     notebooks: "Notebooks",
@@ -104,18 +118,19 @@ export const agentEs: TranslationDict = {
     tutor: "El tutor de las lecciones no responde preguntas.",
     reviewEmails: "No se envían correos de recordatorio de repaso.",
     billing: "No hay nada a la venta: no hay planes, créditos ni pagos.",
-    hardware: "Los circuitos no se ejecutan en hardware cuántico; los ejecuta el simulador de tu navegador.",
+    hardware:
+      "Este sitio no ejecuta circuitos en hardware cuántico; los ejecuta el simulador de tu navegador. Los notebooks pueden hacerlo desde tu propia cuenta de AWS y a tu cargo.",
   },
   tools: {
     playground:
       "El playground de circuitos: escribe un circuito con una instrucción por línea y ve su estado, sus probabilidades y su diagrama. Un circuito se puede compartir como enlace; el formato está en la página Para agentes de IA.",
     review:
-      "La cola de repaso: las comprobaciones que respondiste vuelven en un calendario espaciado. Guarda su estado en este navegador y no tiene interfaz para agentes.",
+      "La cola de repaso: las comprobaciones que respondiste vuelven en un calendario espaciado. Cada elemento pendiente es el mismo grupo de comprobación con nombre que en su lección, y se responde igual a través del árbol de accesibilidad. Su calendario se queda en este navegador y viaja con la copia de seguridad del Runbook.",
     runbook:
       "El Runbook: lo que llevaste a la retención a largo plazo, tu racha semanal y los días que practicaste, con una copia de seguridad de tu progreso que puedes descargar, copiar como texto o volver a pegar. Guarda su estado en este navegador.",
     workspace:
-      "El espacio de trabajo: tu progreso como un mapa del curso, con tus marcas y lo que tienes al alcance a continuación. Guarda su estado en este navegador y no tiene interfaz para agentes.",
+      "El espacio de trabajo: tu progreso como un mapa del curso, con tus marcas y lo que tienes al alcance a continuación. Sus secciones son un grupo de opciones con nombre y sus marcas, enlaces con nombre. Lee el progreso de este navegador.",
     credentials:
-      "Credenciales: medallas ganadas en este navegador por lecciones terminadas y comprobaciones recordadas. Guardan su estado en este navegador y no tienen interfaz para agentes.",
+      "Credenciales: medallas ganadas en este navegador por lecciones terminadas y comprobaciones recordadas, presentadas como una lista legible. Se calculan a partir del progreso de este navegador.",
   },
 };

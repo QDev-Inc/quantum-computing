@@ -8,7 +8,7 @@
  * the backends.
  */
 import type { Locale } from "@/i18n/types";
-import { translate } from "@/i18n/translate";
+import { agentT } from "@/lib/agent/agent-dict";
 import { isAuthConfigured } from "@/lib/auth-config";
 import { isSyncConfigured, isTutorConfigured } from "@/lib/live-features";
 import { isBillingConfigured } from "@/lib/billing-client";
@@ -34,5 +34,5 @@ export function unavailable(): Unavailable[] {
 
 /** The same, as sentences in a language. */
 export function unavailableLines(locale: Locale): string[] {
-  return unavailable().map((k) => translate(locale, `agent.unavailable.${k}`));
+  return unavailable().map((k) => agentT(locale, `agent.unavailable.${k}`));
 }

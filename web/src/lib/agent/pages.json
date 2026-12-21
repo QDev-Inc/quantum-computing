@@ -1,13 +1,12 @@
 {
-  "$comment": "Every public route and how an agent reads it (rule R5 in docs/agent-access.md). markdown: html = converted from the exported page by scripts/agent/build-agent-files.mjs; source = written from the lesson's GUIDE by a route handler; none = a browser tool with no text to convert. A /* path covers every page under it. page-coverage.test.ts fails on a page.tsx with no entry here.",
+  "$comment": "Every public route and how an agent reads it (rule R5 in docs/agent-access.md). markdown: html = converted from the exported page by scripts/agent/build-agent-files.mjs; source = written from the lesson's GUIDE by a route handler; none = a browser tool with no text to convert. note = a paragraph the build puts under the canonical line of the page's copy, for a page whose text is true only read a certain way (a price list with nothing on sale, a dated history). A /* path covers every page under it. page-coverage.test.ts fails on a page.tsx with no entry here.",
   "pages": [
     { "path": "/", "kind": "page", "es": true, "markdown": "html" },
-    { "path": "/pricing", "kind": "page", "es": true, "markdown": "html" },
-    { "path": "/privacy", "kind": "page", "es": true, "markdown": "html" },
-    { "path": "/changelog", "kind": "page", "es": true, "markdown": "html" },
+    { "path": "/pricing", "kind": "page", "es": true, "markdown": "html", "note": { "en": "Not on sale. Billing has not launched on this site, so nothing on this page can be bought today; the plans and rates below describe how paid use is planned to work.", "es": "No está a la venta. La facturación no se ha abierto en este sitio, así que hoy no se puede comprar nada de esta página; los planes y tarifas que siguen describen cómo está previsto que funcione el uso de pago." } },
+    { "path": "/privacy", "kind": "page", "es": true, "markdown": "html", "note": { "en": "Accounts, sync, the lesson tutor, reminder emails and hardware runs are not open on this site. The sections about them say how their data would be handled; with them off, lesson progress stays in this browser.", "es": "Las cuentas, la sincronización, el tutor de las lecciones, los correos de recordatorio y las ejecuciones en hardware no están abiertos en este sitio. Las secciones sobre ellos dicen cómo se tratarían sus datos; con ellos desactivados, el progreso de las lecciones se queda en este navegador." } },
+    { "path": "/changelog", "kind": "page", "es": true, "markdown": "html", "note": { "en": "A dated history. Each entry describes the site as it was on its date, so an older entry can name an address, a feature or a provider that is no longer current. llms.txt describes the site as it is now.", "es": "Un historial con fechas. Cada entrada describe el sitio tal como era en su fecha, así que una entrada antigua puede nombrar una dirección, una función o un proveedor que ya no está vigente. llms.txt describe el sitio tal como es hoy." } },
     { "path": "/glossary", "kind": "page", "es": true, "markdown": "html" },
     { "path": "/glossary/*", "kind": "term", "es": true, "markdown": "html" },
-    { "path": "/founding-ten", "kind": "page", "es": false, "markdown": "html" },
     { "path": "/agents", "kind": "page", "es": true, "markdown": "html" },
     { "path": "/learn/*", "kind": "lesson", "es": true, "markdown": "source" },
     { "path": "/playground", "kind": "tool", "es": false, "markdown": "none" },
@@ -20,6 +19,7 @@
     "/login": "Sign-in is not open on this site; the page only says so.",
     "/auth/callback": "The sign-in return address; it has no content of its own.",
     "/e2e-fixtures/*": "Test pages for the browser suite, never linked and marked noindex.",
+    "/founding-ten": "It describes membership tiers conferred by joining and subscribing, and both are off on this site. Kept out of site.json and the markdown copies until the founder decides what it says with accounts and billing off.",
     "/founding-ten/*": "One person's credential, not course content."
   }
 }

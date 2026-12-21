@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CodeEditor } from "@/components/code-editor";
 import { PlainCodeArea, PlainTextSwitch, useEditorPlain } from "@/components/plain-code-area";
 import { runPython, type RunResult } from "@/lib/pyodide-run";
@@ -140,9 +140,12 @@ export function RunnableEditor({
   // the <pre> — the <pre> is the live region (role="status") and cannot also
   // carry role="region".
   const outputScroll = useScrollRegion<HTMLDivElement>(t("widgets.runnable.outputRegion"));
+  // The card is a group named by its eyebrow, like every widget card, so an
+  // agent can scope "Run" and the output to this cell when a lesson has several.
+  const titleId = `${useId()}-title`;
 
   return (
-    <div className={`not-prose my-8 overflow-hidden ${cardShell}`}>
+    <div role="group" aria-labelledby={titleId} className={`not-prose my-8 overflow-hidden ${cardShell}`}>
       {/* Live-cell accent ribbon — marks this as runnable, not a static block. */}
       <div
         aria-hidden="true"
@@ -156,7 +159,7 @@ export function RunnableEditor({
           instead of squeezing the eyebrow into three. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-(--bd) px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
-          <EyebrowLabel strong>
+          <EyebrowLabel strong id={titleId}>
             {t("widgets.runnable.eyebrow")}
           </EyebrowLabel>
           <span className="rounded-chip border border-(--bd) bg-(--field) px-1.5 py-0.5 font-mono text-[10px] text-caption">

@@ -35,6 +35,7 @@
 
 import { notifyReadChange, parseRead, readSnapshot } from "./chapter-store";
 import { checkMarks } from "./check-progress";
+import { checkAnchorId } from "./lesson-checks";
 import { sectionCheckIds } from "./check-map";
 import { getCardState } from "./review-store";
 import { getSections } from "./sections";
@@ -298,6 +299,18 @@ export function buildBackup(nowMs: number = Date.now()): BackupFile {
   };
 }
 
+/**
+ * The link that opens a check ready to answer: its lesson plus the anchor the
+ * check's widget is wrapped in. A quiz's questions share one widget, anchored
+ * at its first question, so a later question links to the run of quiz ids it
+ * starts from (a section carries one quiz, so the run is that quiz).
+ */
+function checkUrl(slug: string, ids: string[], at: number): string {
+  let first = at;
+  if (ids[at].startsWith("quiz:")) while (first > 0 && ids[first - 1].startsWith("quiz:")) first -= 1;
+  return `${SITE_URL}/learn/${slug}#${checkAnchorId(ids[first])}`;
+}
+
 /** The digest `summary` carries, read from this browser's storage. */
 export function backupSummary(nowMs: number = Date.now()): Record<string, BackupSectionSummary> {
   const today = epochDay(nowMs);
@@ -314,7 +327,7 @@ export function backupSummary(nowMs: number = Date.now()): Record<string, Backup
         const state = getCardState(id);
         return state !== null && isDue(state, today);
       }).length,
-      next: firstUntried < 0 ? null : { checkId: ids[firstUntried], url: `${SITE_URL}/learn/${section.slug}` },
+      next: firstUntried < 0 ? null : { checkId: ids[firstUntried], url: checkUrl(section.slug, ids, firstUntried) },
     };
   }
   return out;

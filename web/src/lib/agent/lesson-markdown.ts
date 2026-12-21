@@ -20,7 +20,7 @@ import { getRepoUrl, notebookPathFilename } from "@/lib/manifest";
 import { termSlug, termsInSection, type SectionSlug } from "@/lib/glossary";
 import { GLOSSARY_TERM_ES } from "@/lib/glossary-es";
 import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
-import { translate } from "@/i18n/translate";
+import { agentT } from "@/lib/agent/agent-dict";
 import { fenceMarkdown, fenceText } from "./fence-text";
 import { guideFences } from "./guide-fences";
 import {
@@ -85,7 +85,7 @@ export async function lessonMarkdown(slug: string, locale: Locale, opts: LessonM
   const content = await getContent(slug);
   if (!content) return null;
   const guide = opts.guide ?? (locale === "es" ? content.markdownEs : content.markdown);
-  const t = (key: string) => translate(locale, key);
+  const t = (key: string) => agentT(locale, key);
   const other: Locale = locale === "es" ? "en" : "es";
   const lessonUrl = abs(lessonPath(slug));
   const answersUrl = abs(answersPath(locale));
@@ -125,6 +125,10 @@ export async function lessonMarkdown(slug: string, locale: Locale, opts: LessonM
     `${t("agent.md.canonical")}: ${lessonUrl}`,
     `${t("agent.md.language")}: ${locale}`,
     `${t("agent.md.otherLanguage")}: ${abs(lessonMarkdownPath(slug, other))}`,
+    // A lesson has one URL; it renders in the language chosen in its header
+    // menu, never the OS's. A Spanish reader sent there needs to know.
+    // It closes the header paragraph, which site.json's description skips.
+    ...(locale === "es" ? [t("agent.pageLanguage")] : []),
   ];
 
   const notebooks = content.notebooks.map((nb) => {

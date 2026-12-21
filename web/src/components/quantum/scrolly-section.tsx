@@ -63,6 +63,12 @@ function Explorable({ beats }: { beats: Beat[] }) {
   const { t } = useLocale();
   const sectionRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
+  // Set once the reader steps with Previous or Next. From then on scrolling
+  // does not move the beat while the walkthrough is on screen: loading another
+  // activity above it, or a PageDown to read, would otherwise jump the step
+  // the reader chose (an agent saw "Next beat" disabled at 4 / 4 after
+  // loading activities). It clears once the walkthrough leaves the viewport.
+  const stepped = useRef(false);
 
   useEffect(() => {
     let raf = 0;
@@ -71,6 +77,10 @@ function Explorable({ beats }: { beats: Beat[] }) {
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
+      if (stepped.current) {
+        if (rect.bottom > 0 && rect.top < window.innerHeight) return;
+        stepped.current = false;
+      }
       const span = rect.height - window.innerHeight;
       // Progress 0 when the section top reaches the viewport top; 1 when its
       // bottom reaches the viewport bottom. Linked to native scroll only.
@@ -97,6 +107,7 @@ function Explorable({ beats }: { beats: Beat[] }) {
   const goTo = (i: number) => {
     const el = sectionRef.current;
     if (!el || beats.length < 2) return;
+    stepped.current = true;
     const rect = el.getBoundingClientRect();
     const span = rect.height - window.innerHeight;
     const top = window.scrollY + rect.top + Math.max(0, span) * (i / (beats.length - 1));
@@ -108,6 +119,10 @@ function Explorable({ beats }: { beats: Beat[] }) {
   return (
     <div
       ref={sectionRef}
+      // Named like the static fallback's card, so an agent finds the
+      // walkthrough, its beat status and its Previous/Next by one name.
+      role="group"
+      aria-label={t("widgets.scrolly.eyebrow")}
       className="not-prose relative my-10"
       style={{ height: `${beats.length * 85}vh` }}
     >

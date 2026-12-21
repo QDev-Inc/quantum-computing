@@ -24,8 +24,16 @@ describe("robots.txt", () => {
       `${SITE_URL}/curriculum.json`,
       `${SITE_URL}/es/curriculum.json`,
       `${SITE_URL}/curriculum-answers.json`,
-      `${SITE_URL}/schemas/`,
+      `${SITE_URL}/schemas/curriculum.v1.schema.json`,
+      `${SITE_URL}/schemas/curriculum-answers.v1.schema.json`,
+      `${SITE_URL}/schemas/site.v1.schema.json`,
+      `${SITE_URL}/schemas/progress-backup.v1.schema.json`,
+      `${SITE_URL}/schemas/playground-share.v1.schema.json`,
     ]);
+  });
+
+  it("names no folder: /schemas/ has no index page, so each schema is named by its file", () => {
+    expect(ROBOTS_ENTRIES.every(([url]) => !url.endsWith("/"))).toBe(true);
   });
 
   it("publishes no licence or content signal until the founder decides", () => {

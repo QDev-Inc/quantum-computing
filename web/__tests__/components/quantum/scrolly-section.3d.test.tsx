@@ -36,6 +36,13 @@ describe("ScrollySection (Explorable 3D branch)", () => {
     expect(screen.getByText(/bloch vector/i).closest('[aria-live]')).toBeNull();
   });
 
+  it("is a group named Walkthrough, holding its beat status and its buttons", () => {
+    render(<ScrollySection source={SOURCE} />);
+    const group = screen.getByRole("group", { name: "Walkthrough" });
+    expect(group).toContainElement(screen.getByRole("status"));
+    expect(group).toContainElement(screen.getByRole("button", { name: /next beat/i }));
+  });
+
   it("lists every caption in order, none hidden, with the shown one as the current step", () => {
     render(<ScrollySection source={SOURCE} />);
     const items = screen.getAllByRole("listitem");
@@ -60,5 +67,32 @@ describe("ScrollySection (Explorable 3D branch)", () => {
     expect(next).toBeDisabled();
     fireEvent.click(prev);
     expect(screen.getAllByRole("listitem")[0]).toHaveAttribute("aria-current", "step");
+  });
+
+  it("keeps the stepped beat while the walkthrough is on screen, and follows scroll again once it has left", () => {
+    window.scrollTo = jest.fn() as unknown as typeof window.scrollTo;
+    // Run the frame at once; returning 0 leaves the component free to ask for the next one.
+    const raf = jest.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      cb(0);
+      return 0;
+    });
+    render(<ScrollySection source={SOURCE} />);
+    const section = screen.getByRole("status").closest("[style]") as HTMLElement;
+    let rect = { top: -100, bottom: 600, height: 700 } as DOMRect;
+    section.getBoundingClientRect = () => rect;
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 500 });
+    // Stepped to beat 2; a scroll that would put the reader back at beat 1 is ignored on screen.
+    fireEvent.click(screen.getByRole("button", { name: "Next beat" }));
+    rect = { top: 0, bottom: 700, height: 700 } as DOMRect;
+    fireEvent.scroll(window);
+    expect(screen.getByRole("status")).toHaveTextContent("Beat 2 / 2");
+    // Scrolled past the walkthrough: the step is released...
+    rect = { top: -900, bottom: -200, height: 700 } as DOMRect;
+    fireEvent.scroll(window);
+    // ...and scrolling back to its top follows the scroll again.
+    rect = { top: 0, bottom: 700, height: 700 } as DOMRect;
+    fireEvent.scroll(window);
+    expect(screen.getByRole("status")).toHaveTextContent("Beat 1 / 2");
+    raf.mockRestore();
   });
 });

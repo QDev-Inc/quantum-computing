@@ -171,17 +171,28 @@ describe("WidgetFence placeholder: the activity as text before it mounts", () =>
     delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
   });
 
-  it("renders a group named by its title and prompt, with hints behind details and a Load button", () => {
+  it("renders a group named by its title and prompt, with no after-a-miss hint, and a Load button", () => {
     const { container } = render(<WidgetFence language="qchallenge" source={SOURCE} text={text} />);
     const group = screen.getByRole("group", { name: "Your turn Prepare the Bell state." });
     expect(group).toBeInTheDocument();
+    // The widget shows a challenge's hints only after a wrong answer, so the
+    // text that stands in before it loads shows none of them.
+    expect(text.hints).toEqual([]);
+    expect(text.hintsAfterMiss).toEqual(["Look at superposition first.", "H on 0, then CNOT 0 1."]);
+    expect(container.querySelectorAll("details")).toHaveLength(0);
+    expect(container.textContent).not.toContain("Look at superposition first.");
+    expect(container.textContent).not.toContain("CNOT 0 1\n");
+    expect(screen.getByRole("button", { name: "Load activity" })).toBeInTheDocument();
+    expect(container.querySelector("[aria-hidden]")).toBeNull();
+  });
+
+  it("puts a hint the widget shows before an attempt behind a closed details", () => {
+    const withHints = { ...text, hints: ["First tier.", "Second tier."] };
+    const { container } = render(<WidgetFence language="qchallenge" source={SOURCE} text={withHints} />);
     const details = container.querySelectorAll("details");
     expect(details).toHaveLength(2);
     expect(details[0].querySelector("summary")!.textContent).toBe("Hint 1");
     expect(details[0]).not.toHaveAttribute("open");
-    expect(container.textContent).not.toContain("CNOT 0 1\n");
-    expect(screen.getByRole("button", { name: "Load activity" })).toBeInTheDocument();
-    expect(container.querySelector("[aria-hidden]")).toBeNull();
   });
 
   it("mounts the widget when Load activity is pressed", () => {
@@ -219,7 +230,7 @@ describe("WidgetFence placeholder: the activity as text before it mounts", () =>
   });
 
   it("words its controls in the lesson's language", () => {
-    const es = fenceText("qchallenge", SOURCE, "es");
+    const es = { ...fenceText("qchallenge", SOURCE, "es"), hints: ["Una pista."] };
     render(<WidgetFence language="qchallenge" source={SOURCE} text={es} locale="es" />);
     expect(screen.getByRole("button", { name: "Cargar actividad" })).toBeInTheDocument();
     expect(screen.getByText("Pista 1")).toBeInTheDocument();

@@ -23,7 +23,7 @@ export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
   },
   "2026-12-21-exercises-without-a-mouse": {
     title: "Los ejercicios se pueden leer y responder sin ratón, y antes de que carguen",
-    body: "Cada comprobación muestra ahora su pregunta como texto mientras carga, así que un lector de pantalla, un navegador de solo texto o un asistente pueden leerla. Los editores de Python tienen un interruptor Texto sin formato que conserva la sangría tal como la escribes, y un lector de pantalla ya lee el código que contienen. Los deslizadores de ángulo aceptan un valor exacto, las copias de seguridad del Runbook se pueden copiar y pegar como texto, y un enlace a una comprobación la abre lista para responder.",
+    body: "Cada comprobación muestra ahora su pregunta como texto mientras carga, así que un lector de pantalla, un navegador de solo texto o un asistente pueden leerla. Los editores de Python tienen un interruptor Texto sin formato que conserva la sangría tal como la escribes, y un lector de pantalla ya lee el código que contienen. Los deslizadores de ángulo de la esfera de Bloch aceptan un valor exacto en grados, las copias de seguridad del Runbook se pueden copiar y pegar como texto, y un enlace a una comprobación la abre lista para responder. Un lector de pantalla oye ahora cada tarjeta de repaso, cuestionario y figura por su nombre, la valoración que eliges queda marcada como elegida, y copiar un enlace para compartir del Playground lo confirma y muestra el enlace. El enlace de hardware de la página de inicio abre ahora la lección de hardware.",
   },
   "2026-12-20-spanish-widgets": {
     title: "En español, los ejercicios y las figuras interactivas también están en español",

@@ -101,6 +101,19 @@ describe("llms.txt", () => {
     expect(r3Hits(text, "llms.txt")).toEqual([]);
   });
 
+  it("catches an offer of sign-in, sync, the tutor or reminder emails, in either language, but not a negation", () => {
+    const offer = "Sign in to sync your progress across devices, and ask the AI tutor any question. We send review reminder emails.";
+    const hits = claimHits(offer, "mutation");
+    for (const k of ["auth", "sync", "tutor", "reviewEmails"]) expect(hits.join("\n")).toContain(`offers ${k}`);
+    const oferta = "Inicia sesión para sincronizar tu progreso entre dispositivos, pregúntale al tutor y recibe correos de recordatorio.";
+    expect(claimHits(oferta, "mutation:es").length).toBeGreaterThanOrEqual(4);
+    // The same words, negated in their clause, are not an offer.
+    expect(claimHits("Progress does not sync between devices. No reminder emails are sent. You cannot sign in.", "negated")).toEqual([]);
+    // And the generated file carries none of them outside its list (the mutation once passed this suite).
+    const text = llmsTxt();
+    expect(claimHits(text.replace("## Browser-only tools", `${offer}\n\n## Browser-only tools`).split("## Not available")[0], "llms.txt+mutation")).not.toEqual([]);
+  });
+
   it("lists every backend that is off as a negation", () => {
     const section = llmsTxt().split("## Not available on this site\n\n")[1].split("\n\n")[0].split("\n");
     expect(section).toHaveLength(6);

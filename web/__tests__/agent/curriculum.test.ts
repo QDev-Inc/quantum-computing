@@ -97,6 +97,47 @@ describe.each(LOCALES)("curriculum (%s)", (locale) => {
     }
   });
 
+  it("writes every grading sentence in the file's language, and states the bit order", () => {
+    const checks = (data[locale].c.sections as Array<{ checks: Array<{ id: string; grading: { method: string; params: Record<string, unknown> } }> }>).flatMap((s) => s.checks);
+    const sentences = checks.flatMap((c) =>
+      Object.entries(c.grading.params).filter(([k, v]) => typeof v === "string" && !["mode", "binds", "state", "setup"].includes(k)).map(([, v]) => v as string),
+    );
+    expect(sentences.length).toBeGreaterThan(50);
+    expect(sentences.filter((v) => /^agent\./.test(v))).toEqual([]);
+    const other = LOCALES.find((l) => l !== locale)!;
+    const otherSentences = new Set(
+      (data[other].c.sections as Array<{ checks: Array<{ grading: { params: Record<string, unknown> } }> }>).flatMap((s) =>
+        s.checks.flatMap((c) => Object.values(c.grading.params).filter((v): v is string => typeof v === "string")),
+      ),
+    );
+    // No prose sentence is shared verbatim between the two languages.
+    expect(sentences.filter((v) => v.includes(" ") && otherSentences.has(v))).toEqual([]);
+    for (const c of checks) {
+      if (c.grading.method === "state-vector" || "comparison" in c.grading.params) {
+        expect([c.id, typeof c.grading.params.bitOrder]).toEqual([c.id, "string"]);
+      }
+      if (c.grading.params.binds === "circuit") expect(c.grading.params.setup).toMatch(/^import qcsim\b/);
+    }
+  });
+
+  it("names the simulator's first line and the page's language rule", () => {
+    const c = data[locale].c as unknown as { site: { pageLanguage: string }; simulator: { usage: string; note: string } };
+    expect(c.simulator.usage.split("\n")[0]).toMatch(/^import qcsim\b/);
+    expect(c.simulator.note).toMatch(/qcsim/);
+    expect(c.site.pageLanguage).toMatch(/Español/);
+  });
+
+  it("publishes a predict or expect card's explanation in the answers file only", () => {
+    const answers = data[locale].a.answers as Record<string, { kind: string; explanation?: string }>;
+    const withExplanation = Object.values(answers).filter((a) => a.explanation);
+    expect(withExplanation.length).toBeGreaterThan(5);
+    const question = JSON.stringify(data[locale].c);
+    for (const a of withExplanation) {
+      expect(["predict", "expect"]).toContain(a.kind);
+      expect(question.includes(JSON.stringify(a.explanation).slice(1, -1))).toBe(false);
+    }
+  });
+
   it("has exactly one answer per check, and none for a check it does not carry", () => {
     const ids = (data[locale].c.sections as Section[]).flatMap((s) => s.checks.map((c) => c.id));
     expect(new Set(ids).size).toBe(ids.length);

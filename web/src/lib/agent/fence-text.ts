@@ -8,19 +8,24 @@
  * built on and its hints, in the lesson's own language.
  *
  * THE QUESTION LAYER. A value is in a FenceText exactly when the page shows
- * it before an attempt: a challenge's starter, a debug's broken program, a
- * predict or expect program and observable, a Bloch target's ket unless the
- * card is blind, quiz and recall-card question text. Never: a target program,
- * a quiz or card answer, a blind Bloch target, or which option is correct.
- * The reference answers are published apart, for after an attempt
- * (lib/agent/curriculum.ts, `answersFile`).
+ * it before an attempt, or, in `hintsAfterMiss` and labelled so, after a
+ * wrong one. Before an attempt: a challenge's starter, a debug's broken
+ * program, a predict or expect program and observable, a Bloch target's ket
+ * unless the card is blind, quiz and recall-card question text, a quiz hint
+ * (on request) and a cost-estimate hint. After a miss: a challenge's or
+ * debug's nudge and recipe, a Bloch target's hint. Never: a target program,
+ * a quiz or card answer, a blind Bloch target, which option is correct, or
+ * a predict or expect card's `hint`, which the widget shows only after the
+ * learner commits, as the explanation of the answer. The reference answers
+ * and those explanations are published apart, for after an attempt
+ * (lib/agent/curriculum.ts, `curriculumAnswers`).
  *
  * Plain module: no "use client", no React. The lesson renderer calls it on
  * the server and hands the result to the client gate as a prop, so none of
  * the kernels it reads ship to the browser for it.
  */
 import type { Locale } from "@/i18n/types";
-import { translate } from "@/i18n/translate";
+import { agentT } from "@/lib/agent/agent-dict";
 import { checkAnchorId, fenceCardIds, isCheckFence } from "@/lib/lesson-checks";
 import { parseChallenge, hintTiers } from "@/lib/challenge-schema";
 import { parseDebugCircuit } from "@/lib/debug-circuit-schema";
@@ -32,7 +37,7 @@ import { parseQuiz } from "@/lib/quiz-schema";
 import { parseCard } from "@/lib/card-schema";
 import { predictionTruth } from "@/lib/predict-grade";
 import { expectationTruth, fmtExpectation } from "@/lib/expectation-grade";
-import { costEstimateTruth, fmtUsd } from "@/lib/cost-estimate-grade";
+import { costEstimateTruth, fillCostHint, fmtUsd } from "@/lib/cost-estimate-grade";
 import { blochTargetTruth, clampToleranceDeg } from "@/lib/bloch-target-grade";
 import { basisLabel } from "@/components/quantum/math";
 import { diracString } from "@/components/quantum/state-readout";
@@ -67,8 +72,14 @@ export interface FenceText {
   /** The choices the widget offers, in its order, where they are deterministic. */
   options?: string[];
   questions?: FenceQuestion[];
-  /** Hint tiers in the order the widget shows them. */
+  /** Hints the page offers before an attempt, in the order it shows them. */
   hints: string[];
+  /**
+   * Hints the page shows only after a wrong attempt, in tier order: a
+   * challenge's or debug's nudge then recipe, a Bloch target's hint. Never
+   * rendered in the placeholder, which stands in before any attempt.
+   */
+  hintsAfterMiss?: string[];
   /** The id of the element a check is wrapped in (checkAnchorId). */
   anchor?: string;
   /** The review cards the fence makes, in widget order. */
@@ -173,7 +184,7 @@ const single = (hint: string | undefined): string[] => (hint && hint.trim() ? [h
 /** The static text of one widget fence, in a lesson's language. */
 export function fenceText(lang: string, source: string, locale: Locale): FenceText {
   const t = (key: string, values?: Record<string, string | number>, count?: number) =>
-    translate(locale, key, values, count);
+    agentT(locale, key, values, count);
   const cardIds = fenceCardIds(lang, source);
   const base: FenceText = {
     kind: lang,
@@ -206,7 +217,8 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
         code: spec.starter.trim()
           ? [{ label: t("agent.fence.starter"), language: py ? "python" : "qsim", text: spec.starter }]
           : undefined,
-        hints: tiers(spec),
+        hints: [],
+        hintsAfterMiss: tiers(spec),
       };
     }
     case "qdebug": {
@@ -221,7 +233,8 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
         prompt: spec.prompt,
         facts,
         code: [{ label: t("agent.fence.broken"), language: "qsim", text: spec.broken.program }],
-        hints: tiers(spec),
+        hints: [],
+        hintsAfterMiss: tiers(spec),
       };
     }
     case "qpredict": {
@@ -237,7 +250,9 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
         options: truth
           ? Array.from({ length: 1 << truth.n }, (_, i) => `|${basisLabel(i, truth.n)}⟩`)
           : undefined,
-        hints: single(spec.hint),
+        // spec.hint is the explanation the widget shows after the learner
+        // commits: it states the answer, so it is in the answers file only.
+        hints: [],
       };
     }
     case "qexpect": {
@@ -250,7 +265,8 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
         facts: [t("agent.fence.observable", { observable: spec.observable }), t("agent.fence.answerValue")],
         code: [{ label: t("agent.fence.circuit"), language: "qsim", text: spec.program }],
         options: truth ? truth.options.map(fmtExpectation) : undefined,
-        hints: single(spec.hint),
+        // As for predict: the hint is the post-commit explanation (answers file only).
+        hints: [],
       };
     }
     case "qblochtarget": {
@@ -260,7 +276,8 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
       const facts = [t("agent.fence.tolerance", { deg: clampToleranceDeg(spec.toleranceDeg) })];
       if (spec.blind) facts.push(t("agent.fence.fromMemory"));
       else if (truth) facts.push(t("agent.fence.target", { ket: diracString(truth.targetState, 1) }));
-      return { ...base, prompt: spec.prompt, facts, hints: single(spec.hint) };
+      // The widget shows the hint only after a wrong attempt.
+      return { ...base, prompt: spec.prompt, facts, hints: [], hintsAfterMiss: single(spec.hint) };
     }
     case "qcostestimate": {
       const { spec, error } = parseCostEstimate(source);
@@ -279,7 +296,8 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
         ],
         // The order is a fixed per-card shuffle (seededOrder), so it is the order the page shows.
         options: truth ? truth.options.map(fmtUsd) : undefined,
-        hints: single(spec.hint),
+        // Shown before an attempt, with the live rates filled in as the widget fills them.
+        hints: single(spec.hint ? fillCostHint(spec.hint, spec) : undefined),
       };
     }
     case "quiz": {
@@ -374,7 +392,7 @@ export function fenceMarkdown(
   locale: Locale,
   answersUrl: string,
 ): string {
-  const t = (key: string, values?: Record<string, string | number>) => translate(locale, key, values);
+  const t = (key: string, values?: Record<string, string | number>) => agentT(locale, key, values);
   const out: string[] = [];
   const head = ft.isCheck
     ? `**${t("agent.md.check")} · ${ft.title}**${ft.cardIds[0] ? ` (\`${ft.cardIds[0]}\`)` : ""}`
@@ -397,6 +415,9 @@ export function fenceMarkdown(
   });
   ft.hints.forEach((h, n) =>
     body.push("", `<details><summary>${t("agent.placeholder.hint", { n: n + 1 })}</summary>`, "", h, "", "</details>"),
+  );
+  (ft.hintsAfterMiss ?? []).forEach((h, n) =>
+    body.push("", `<details><summary>${t("agent.md.hintAfterMiss", { n: n + 1 })}</summary>`, "", h, "", "</details>"),
   );
   if (ft.isCheck && ft.anchor) {
     const ids = ft.questions?.length ? ft.questions.map((q) => q.id) : ft.cardIds;

@@ -114,7 +114,9 @@ export function HomePageContent({
       kicker: t("home.bandHardwareKicker"),
       title: t("home.bandHardwareTitle"),
       body: t("home.bandHardwareBody"),
-      href: "/runbook",
+      // The hardware lesson, not /runbook: the Runbook is the progress page
+      // (retention, streak, backup), and has nothing on hardware.
+      href: "/learn/02-hardware",
       linkLabel: t("home.bandHardwareCta"),
       visual: <SceneFrame kind="fridge" label={t("home.sceneFridgeAlt")} />,
       flip: true,

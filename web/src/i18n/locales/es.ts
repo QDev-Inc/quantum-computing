@@ -1,14 +1,21 @@
 import type { TranslationDict } from "../types";
-import { agentEs } from "./agent-es";
-import { agentsPageEs } from "./agents-page-es";
 
 /**
  * Spanish (es) dictionary — Phase 1 UI strings.
  * Completeness test requires every en.ts key to exist here.
  */
 export const es: TranslationDict = {
-  agent: agentEs,
-  agentsPage: agentsPageEs,
+  // The placeholder a widget shows until it loads (widget-fence.tsx). Every other
+  // agent-layer string is server-only: lib/agent/agent-dict.ts.
+  agent: {
+    placeholder: {
+      load: "Cargar actividad",
+      caption: "Se carga al llegar a ella. Funciona con teclado y con lector de pantalla.",
+      hint: "Pista {{n}}",
+      options: "Opciones",
+      question: "Pregunta {{n}}",
+    },
+  },
   nav: {
     brand: "Quantum Learner",
     product: "Learn",
@@ -100,7 +107,6 @@ export const es: TranslationDict = {
   },
   attempt: {
     label: "Tu respuesta (opcional)",
-    labelQuestion: ", pregunta {{n}}",
     note: "Lo que escribes en Tu respuesta se queda en esta página. No se guarda ni se envía.",
     yours: "Tu respuesta",
     rateNote: "Califica solo lo que intentaste antes.",
@@ -284,7 +290,7 @@ export const es: TranslationDict = {
     bandHardwareTitle: "Pasa del simulador a QPUs reales",
     bandHardwareBody:
       "Cuando un algoritmo esté listo, los cuadernos lo envían a procesadores cuánticos reales a través de Amazon Braket, desde tu propia cuenta de AWS. Cada ejecución muestra su costo estimado antes de enviarse, y los límites de shots por dispositivo mantienen el gasto bajo control.",
-    bandHardwareCta: "Leer el runbook de hardware",
+    bandHardwareCta: "Leer la lección de hardware",
     bandCurriculumKicker: "Currículo",
     bandCurriculumTitle: "Aprende ejecutando cuadernos reales",
     bandCurriculumBody:
@@ -715,6 +721,8 @@ export const es: TranslationDict = {
     saved: "Circuitos guardados",
     circuitName: "Nombre del circuito",
     copyShare: "Copiar enlace para compartir",
+    linkCopied: "Enlace copiado:",
+    linkNotCopied: "El portapapeles no está disponible aquí. El enlace:",
     copyQasm: "Copiar OpenQASM",
     openQasm: "OpenQASM 3.0",
   },

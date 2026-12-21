@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { PRICING, Provider, estimateCost, isPerShot, isRetired, providerLabel } from "./cost";
-import { EyebrowLabel, WidgetCard, fieldClass } from "./widget-ui";
+import { WidgetCard, fieldClass } from "./widget-ui";
 import { useLocale } from "@/i18n";
 
 const PROVIDERS = Object.keys(PRICING) as Provider[];
@@ -78,13 +78,7 @@ export function CostCalculator({ source }: { source: string }) {
   }
 
   return (
-    <WidgetCard
-      header={
-        <div className="flex items-center gap-2 border-b border-(--bd) px-4 py-2">
-          <EyebrowLabel>{t("widgets.calc.eyebrow")}</EyebrowLabel>
-        </div>
-      }
-    >
+    <WidgetCard eyebrow={t("widgets.calc.eyebrow")}>
       <div className="px-4 py-4 space-y-4">
         {/* Controls */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
