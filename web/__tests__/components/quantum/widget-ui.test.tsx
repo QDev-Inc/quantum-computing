@@ -416,3 +416,57 @@ describe("LabeledSlider", () => {
     expect(row.children[1].tagName).toBe("LABEL");
   });
 });
+
+describe("LabeledSlider exact field", () => {
+  function Harness({ initial = Math.PI / 2 }: { initial?: number }) {
+    const [v, setV] = require("react").useState(initial);
+    return (
+      <>
+        <LabeledSlider
+          value={v}
+          min={0}
+          max={Math.PI}
+          step={Math.PI / 60}
+          onChange={setV}
+          ariaLabel="theta in radians"
+          display={v.toFixed(3)}
+          exact={{ label: "theta in degrees", scale: 180 / Math.PI }}
+        />
+        <output data-testid="v">{v}</output>
+      </>
+    );
+  }
+
+  it("is absent unless asked for", () => {
+    render(<LabeledSlider value={1} min={0} max={2} step={1} onChange={() => {}} ariaLabel="x" display="1" />);
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+  });
+
+  it("shows the slider's value in the field's unit and follows the slider", () => {
+    render(<Harness />);
+    const field = screen.getByRole("spinbutton", { name: "theta in degrees" });
+    expect(field).toHaveValue(90);
+    fireEvent.change(screen.getByRole("slider"), { target: { value: String(Math.PI / 4) } });
+    expect(field).toHaveValue(45);
+  });
+
+  it("commits a typed value on Enter, snapped to the step and clamped to the range", () => {
+    render(<Harness />);
+    const field = screen.getByRole("spinbutton", { name: "theta in degrees" });
+    fireEvent.change(field, { target: { value: "46" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(field).toHaveValue(45); // nearest 3° step
+    expect(Number(screen.getByTestId("v").textContent)).toBeCloseTo(Math.PI / 4);
+    fireEvent.change(field, { target: { value: "400" } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue(180);
+  });
+
+  it("ignores a value that is not a number", () => {
+    render(<Harness />);
+    const field = screen.getByRole("spinbutton", { name: "theta in degrees" });
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue(90);
+  });
+});

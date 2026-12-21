@@ -38,6 +38,8 @@ export interface Program {
   gates: ParsedGate[];
   hasTheta: boolean;
   error?: string;
+  /** The 1-based source line the error is on; absent for a whole-program error. */
+  errorLine?: number;
 }
 
 // Single-qubit gate names come straight from the math kernel's NAMED_GATES so
@@ -96,10 +98,13 @@ function expectArity(parts: string[], arity: number, what: string, tr: TFunction
  * author's to read.
  */
 export function parseProgram(source: string, tr: TFunction = translateEn): Program {
+  // Each instruction keeps its 1-based line in the source, so an error can
+  // name where it is.
   const lines = source
     .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith("#"));
+    .map((l, i) => ({ text: l.trim(), at: i + 1 }))
+    .filter((l) => l.text.length > 0 && !l.text.startsWith("#"));
+  let at: number | undefined;
 
   const gates: ParsedGate[] = [];
   let n = 0;
@@ -107,7 +112,8 @@ export function parseProgram(source: string, tr: TFunction = translateEn): Progr
 
   try {
     for (const line of lines) {
-      const parts = line.split(/\s+/);
+      at = line.at;
+      const parts = line.text.split(/\s+/);
       const head = parts[0].toLowerCase();
 
       if (head === "qubits") {
@@ -160,11 +166,18 @@ export function parseProgram(source: string, tr: TFunction = translateEn): Progr
       }
     }
 
+    at = undefined;
     if (n < 1) n = 1;
     if (n > MAX_QUBITS) throw new Error(tr("widgets.dsl.maxQubits", { max: MAX_QUBITS }));
     return { n, gates, hasTheta };
   } catch (e) {
-    return { n: 1, gates: [], hasTheta: false, error: (e as Error).message };
+    return {
+      n: 1,
+      gates: [],
+      hasTheta: false,
+      error: (e as Error).message,
+      ...(at !== undefined ? { errorLine: at } : {}),
+    };
   }
 }
 

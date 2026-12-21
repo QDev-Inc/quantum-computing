@@ -1148,6 +1148,8 @@ export const es: TranslationDict = {
       copyPython: "Copiar el estado como Python ejecutable",
       thetaAria: "Ángulo polar theta en radianes",
       phiAria: "Ángulo azimutal phi en radianes",
+      thetaDegrees: "Ángulo polar theta en grados",
+      phiDegrees: "Ángulo azimutal phi en grados",
       radians: "{{value}} radianes",
       mostLikely: "Resultado más probable {{basis}}, con {{pct}}.",
       rotationAria: "Ángulo de rotación theta en radianes",
@@ -1207,6 +1209,7 @@ export const es: TranslationDict = {
       unreachable: "no se pudo cargar el entorno de Python desde este sitio ni desde la CDN. Puede que un bloqueo de red, un proxy o un bloqueador de anuncios lo impida. Revisa tu conexión y recarga.",
     },
     dsl: {
+      atLine: "línea {{line}}: {{message}}",
       extraToken: "{{what}}: sobra \"{{token}}\". Va una instrucción por línea",
       qubitsCount: "la directiva qubits necesita un número no negativo",
       cnotNeeds: "{{gate}} necesita un cúbit de control y uno objetivo, como en {{gate}} 0 1 (control 0, objetivo 1)",
@@ -1304,6 +1307,7 @@ export const es: TranslationDict = {
         other: "Circuito cuántico: {{count}} cúbits, profundidad {{depth}}. {{list}}. Se miden todos los cúbits.",
       },
       region: "Diagrama del circuito, desplazable",
+      lastValid: "Último circuito válido: {{sentence}}",
     },
     lab: {
       eyebrow: "Circuito en vivo",

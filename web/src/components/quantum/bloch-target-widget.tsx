@@ -226,6 +226,7 @@ export function BlochTargetWidget({
         step={Math.PI / 60}
         onChange={onTheta}
         ariaLabel={t("widgets.common.thetaAria")}
+        exact={{ label: t("widgets.common.thetaDegrees"), scale: 180 / Math.PI }}
         ariaValueText={t("widgets.common.radians", { value: theta.toFixed(2) })}
         display={formatRadians(theta)}
         rowClassName={SLIDER_ROW}
@@ -239,6 +240,7 @@ export function BlochTargetWidget({
         step={Math.PI / 60}
         onChange={onPhi}
         ariaLabel={t("widgets.common.phiAria")}
+        exact={{ label: t("widgets.common.phiDegrees"), scale: 180 / Math.PI }}
         ariaValueText={t("widgets.common.radians", { value: phi.toFixed(2) })}
         display={formatRadians(phi)}
         rowClassName={SLIDER_ROW}

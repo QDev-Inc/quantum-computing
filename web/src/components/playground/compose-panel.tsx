@@ -164,7 +164,11 @@ export function ComposePanel({
 
       <p role="status" className="mt-2 min-h-4 text-xs">
         {parsed.error ? (
-          <span className="font-mono text-danger-dark">{parsed.error}</span>
+          <span className="font-mono text-danger-dark">
+            {parsed.errorLine !== undefined
+              ? t("widgets.dsl.atLine", { line: parsed.errorLine, message: parsed.error })
+              : parsed.error}
+          </span>
         ) : (
           <span className="tabular-nums text-caption">{statusText}</span>
         )}

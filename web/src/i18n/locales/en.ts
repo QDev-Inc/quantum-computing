@@ -1241,6 +1241,8 @@ export const en: TranslationDict = {
       copyPython: "Copy state as runnable Python",
       thetaAria: "Polar angle theta in radians",
       phiAria: "Azimuthal angle phi in radians",
+      thetaDegrees: "Polar angle theta in degrees",
+      phiDegrees: "Azimuthal angle phi in degrees",
       radians: "{{value}} radians",
       mostLikely: "Most likely outcome {{basis}} at {{pct}}.",
       rotationAria: "Rotation angle theta in radians",
@@ -1300,6 +1302,7 @@ export const en: TranslationDict = {
       unreachable: "couldn't load the Python runtime from this site or the CDN. A network block, proxy, or ad-blocker may be preventing it — check your connection and reload.",
     },
     dsl: {
+      atLine: "line {{line}}: {{message}}",
       extraToken: "{{what}}: unexpected extra token \"{{token}}\" — one instruction per line",
       qubitsCount: "qubits directive needs a non-negative count",
       cnotNeeds: "{{gate}} needs a control and a target qubit, as in {{gate}} 0 1 (control 0, target 1)",
@@ -1397,6 +1400,7 @@ export const en: TranslationDict = {
         other: "Quantum circuit: {{count}} qubits, depth {{depth}}. {{list}}. All qubits measured.",
       },
       region: "Circuit diagram, scrollable",
+      lastValid: "Last valid circuit: {{sentence}}",
     },
     lab: {
       eyebrow: "Live circuit",

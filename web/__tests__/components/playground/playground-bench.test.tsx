@@ -96,6 +96,16 @@ describe("PlaygroundBench", () => {
     expect(within(stateRegion()).getAllByText("25.0%")).toHaveLength(4);
   });
 
+  it("names the line of a parse error, and marks the diagram as the last valid circuit", () => {
+    render(<PlaygroundBench />);
+    fireEvent.change(sourceBox(), { target: { value: "H 0\n# a comment\nFLURB 1" } });
+    expect(screen.getByText(/^line 3: unknown gate "FLURB"/)).toBeInTheDocument();
+    const diagram = screen.getByRole("img", { name: /^Last valid circuit: / });
+    expect(diagram.closest("[data-stale]")!.className).toContain("border-dashed");
+    fireEvent.change(sourceBox(), { target: { value: "H 0\nH 1" } });
+    expect(screen.queryByRole("img", { name: /^Last valid circuit: / })).not.toBeInTheDocument();
+  });
+
   it("updates the outcome bars per keystroke and follows the end as gates are added", () => {
     render(<PlaygroundBench />);
     // 2 gates -> 3 gates: the scrubber was at the end, so it follows to the new end

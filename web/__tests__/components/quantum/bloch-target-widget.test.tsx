@@ -30,7 +30,7 @@ const plusTarget = JSON.stringify({
 });
 
 const setTheta = (value: number) =>
-  fireEvent.change(screen.getByLabelText(/polar angle theta/i), {
+  fireEvent.change(screen.getByLabelText(/polar angle theta in radians/i), {
     target: { value: String(value) },
   });
 const check = () => fireEvent.click(screen.getByRole("button", { name: /check position/i }));
@@ -49,8 +49,8 @@ describe("BlochTargetWidget", () => {
     const { container } = render(<BlochTargetWidget source={plusTarget} />);
     expect(screen.getByText(/drive the bloch vector/i)).toBeInTheDocument();
     expect(screen.getByText(/within 5\.0°/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/polar angle theta/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/azimuthal angle phi/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/polar angle theta in radians/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/azimuthal angle phi in radians/i)).toBeInTheDocument();
     expect(ghostMarkers(container)).toBeGreaterThan(0);
   });
 
