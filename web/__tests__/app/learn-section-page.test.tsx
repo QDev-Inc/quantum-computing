@@ -12,6 +12,10 @@ jest.mock("@/components/markdown-renderer", () => ({
   MarkdownRenderer: () => null,
 }));
 
+// The chapter reader runs the same ESM pipeline; the JSON-LD it feeds is
+// tested in __tests__/agent/json-ld.test.ts.
+jest.mock("@/lib/agent/chapters", () => ({ __esModule: true, renderChapters: async () => [] }));
+
 import { generateMetadata, generateStaticParams } from "@/app/learn/[section]/page";
 import { getSections } from "@/lib/sections";
 

@@ -10,6 +10,8 @@ import { extractHeadings, lineSlugMapFrom } from "@/lib/extract-headings";
 import { SITE_NAME } from "@/lib/site";
 import { LESSON_CONTENT_ID } from "@/lib/layout-regions";
 import { lessonMarkdownPath } from "@/lib/agent/urls";
+import { renderChapters } from "@/lib/agent/chapters";
+import { jsonLdScript, lessonJsonLd } from "@/lib/agent/json-ld";
 
 interface PageProps {
   params: Promise<{ section: string }>;
@@ -70,10 +72,21 @@ export default async function SectionPage({ params }: PageProps) {
   // deriving both from one scan per locale keeps the two from drifting apart.
   const headingsEn = extractHeadings(content.markdown);
   const headingsEs = extractHeadings(content.markdownEs);
+  // The same chapter reading curriculum.json uses, so the two agree on minutes.
+  const chapters = await renderChapters(content.markdown, section.dirName, "en");
+  const jsonLd = lessonJsonLd({
+    slug,
+    title: section.title,
+    description: (await getContentSummary(slug)) ?? section.title,
+    minutes: chapters.reduce((n, c) => n + c.minutes, 0),
+    dirName: section.dirName,
+    notebooks: content.notebooks,
+  });
 
   return (
     <div className="flex">
       <link rel="alternate" type="text/markdown" hrefLang="es" href={lessonMarkdownPath(slug, "es")} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       {/* Reading-progress rail — its width tracks scroll depth through the lesson
           (pure CSS scroll-driven animation; collapsed/invisible where unsupported). */}
       <div

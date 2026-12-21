@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { getSections } from "@/lib/sections";
-import { getContentSummary } from "@/lib/content";
 import { SITE_NAME, OG_IMAGE } from "@/lib/site";
 import { languageAlternates } from "@/lib/seo";
-import { HomePageContent } from "@/components/welcome/home-page-content";
+import { homePage } from "@/components/welcome/home-page";
 
 const HOME_TITLE = SITE_NAME;
 const HOME_DESCRIPTION =
@@ -33,22 +31,6 @@ export const metadata: Metadata = {
   },
 };
 
-/**
- * Server shell: load curriculum numbers once at build time, then hand them to
- * the client HomePageContent so the language selector can re-render all copy.
- */
 export default async function HomePage() {
-  const sections = getSections();
-  const summaries = (
-    await Promise.all(sections.map((s) => getContentSummary(s.slug)))
-  ).map((s) => s ?? "");
-  const notebookTotal = sections.reduce((n, s) => n + s.notebookCount, 0);
-
-  return (
-    <HomePageContent
-      sections={sections}
-      summaries={summaries}
-      notebookTotal={notebookTotal}
-    />
-  );
+  return homePage("en");
 }

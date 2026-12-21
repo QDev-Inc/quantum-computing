@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_NAME, OG_IMAGE } from "@/lib/site";
 import { OG_LOCALE, languageAlternates } from "@/lib/seo";
-import HomePage from "../page";
+import { homePage } from "@/components/welcome/home-page";
 
 // The Spanish home page, at /es. The body is the same component as the English
 // one: everything under /es renders in Spanish because LocaleProvider takes the
@@ -35,4 +35,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default HomePage;
+export default async function EsHomePage() {
+  return homePage("es");
+}
