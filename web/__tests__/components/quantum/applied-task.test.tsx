@@ -55,7 +55,7 @@ describe("an applied task", () => {
   it("opens for a learner who is stuck and writes where they stopped", () => {
     render(<Quiz source={source} />);
     write(STUCK);
-    expect(screen.getAllByRole("status")[0]).toHaveTextContent(/ready to open/);
+    expect(screen.getByText(/ready to open/)).toHaveAttribute("role", "status");
     expect(show()).not.toHaveAttribute("aria-disabled");
     fireEvent.click(show());
     expect(screen.getByRole("group", { name: "One worked example" })).toHaveTextContent("The claim does not hold.");
@@ -92,6 +92,56 @@ describe("an applied task", () => {
     fireEvent.click(hide);
     expect(box()).toHaveValue(OWN);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("goes to the example when it opens, and back to the button when it closes", () => {
+    const scrolled = jest.fn();
+    Element.prototype.scrollIntoView = function (this: Element, how) {
+      scrolled(this, how);
+    };
+    try {
+      render(<Quiz source={source} />);
+      write(OWN);
+      expect(scrolled).not.toHaveBeenCalled();
+      fireEvent.click(show());
+      const example = screen.getByRole("group", { name: "One worked example" });
+      expect(example).toHaveFocus();
+      expect(scrolled.mock.calls).toEqual([[example, { block: "start" }]]);
+      fireEvent.click(screen.getByRole("button", { name: "Hide the worked example" }));
+      expect(show()).toHaveFocus();
+      expect(scrolled).toHaveBeenLastCalledWith(show(), { block: "center" });
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  it("says so when the browser refuses to store the text, also after the card is mounted again", () => {
+    const refuse = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      const first = render(<Quiz source={source} />);
+      expect(screen.getByText(/a reload does not lose it/)).toBeInTheDocument();
+      write(OWN);
+      expect(screen.getByText(/This browser is not storing your text/)).toHaveAttribute("role", "status");
+      expect(screen.queryByText(/a reload does not lose it/)).not.toBeInTheDocument();
+      first.unmount();
+      render(<Quiz source={source} />);
+      expect(box()).toHaveValue(OWN);
+      expect(screen.getByText(/This browser is not storing your text/)).toBeInTheDocument();
+    } finally {
+      refuse.mockRestore();
+    }
+    write(OWN + " More.");
+    expect(screen.getByText(/a reload does not lose it/)).toBeInTheDocument();
+  });
+
+  it("says when the box is full", () => {
+    render(<Quiz source={source} />);
+    write("x".repeat(MAX_KEPT_CODE - 1));
+    expect(screen.queryByText(/This box is full/)).not.toBeInTheDocument();
+    write("x".repeat(MAX_KEPT_CODE));
+    expect(screen.getByText(/This box is full\. It holds 12,000 characters/)).toHaveAttribute("role", "status");
   });
 
   it("keeps the text over a reload, and never the opened example", () => {

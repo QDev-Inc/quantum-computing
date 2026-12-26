@@ -1,13 +1,13 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cardShell, EyebrowLabel, REVEAL_PANEL } from "./error-card";
 import { exampleBlocks, type ExampleBlock } from "./example-blocks";
 import { renderInline } from "./inline-code";
 import { RATING_CHOSEN, RATING_ORDER, RATING_TONE } from "./rating-row";
 import { useKeptSource } from "./use-kept-work";
 import { quizCardId, type AppliedTaskQuestion } from "@/lib/quiz-schema";
-import { fitHash, MAX_KEPT_CODE } from "@/lib/kept-work";
+import { MAX_KEPT_CODE, taskFit } from "@/lib/kept-work";
 import { gradeCardIfDue } from "@/lib/review-store";
 import { nextIntervalDays, reviewDayPhrase, type Rating } from "@/lib/review-schedule";
 import { useScrollRegion } from "@/hooks/use-scroll-region";
@@ -27,13 +27,15 @@ import { useLocale } from "@/i18n";
  *      the answer box. A learner who is stuck opens it by writing what they
  *      tried and where they stopped, and the card tells them so. The gate asks
  *      for an attempt; it cannot and does not judge one.
- *   3. After it, their text and the example are on screen together and each
+ *   3. After it, their text stays on the page above the example and each
  *      line of the list takes a tick. The ticks are for the learner: nothing
  *      is scored, stored or sent.
  *   4. The rating is the quiz's own, and schedules the card's short question.
  *
  * The answer is kept in this browser (kept-work, kind "task") as it is typed,
- * so a reload does not lose it.
+ * so a reload does not lose it, and goes into the progress backup. The card
+ * says so only while it is true: when the browser refuses to store the text,
+ * or the box is full, it says that instead.
  */
 
 /** Characters of the learner's own before the example opens: about one short sentence. */
@@ -100,23 +102,39 @@ function Block({ block }: { block: ExampleBlock }) {
 export function AppliedTask({ item }: { item: AppliedTaskQuestion }) {
   const { t } = useLocale();
   const id = useId();
-  const answer = useKeptSource({ kind: "task", id: item.id, fit: fitHash(item.id), starter: "", enabled: true });
+  const answer = useKeptSource({ kind: "task", id: item.id, fit: taskFit(item.id), starter: "", enabled: true });
   const [asked, setAsked] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
   const [ticked, setTicked] = useState<ReadonlySet<number>>(new Set());
   const [rating, setRating] = useState<Rating | null>(null);
   const [outcome, setOutcome] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const example = useRef<HTMLDivElement>(null);
+  const toggled = useRef(false);
   const blocks = useMemo(() => exampleBlocks(item.example), [item.example]);
 
   const written = answer.code.trim();
   const ready = written.length >= TASK_MIN_ANSWER;
   const open = asked && ready;
+  const full = answer.code.length >= MAX_KEPT_CODE;
 
   const onExample = () => {
-    if (ready) setAsked(!open);
-    else field.current?.focus();
+    if (ready) {
+      toggled.current = true;
+      setAsked(!open);
+    } else field.current?.focus();
   };
+  // Opening swaps the list and the box above the button for the learner's own
+  // text, whole, so everything below moves by up to a screen or more. Go to
+  // what was asked for: the example when it opens, the button when it closes.
+  useEffect(() => {
+    if (!toggled.current) return;
+    toggled.current = false;
+    const target = open ? example.current : toggle.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: open ? "start" : "center" });
+  }, [open]);
   const onRate = (next: Rating) => {
     const graded = gradeCardIfDue(quizCardId(item.id), next);
     setRating(next);
@@ -189,8 +207,16 @@ export function AppliedTask({ item }: { item: AppliedTaskQuestion }) {
               aria-describedby={`${id}-q ${id}-note ${id}-gate`}
               className="w-full resize-y rounded-control border border-(--bd) bg-(--field) px-3 py-2 text-sm leading-relaxed text-(--ink) focus-ring"
             />
-            <p id={`${id}-note`} className="mt-1 text-xs text-caption">
-              {t("task.note")}
+            <p
+              id={`${id}-note`}
+              role="status"
+              className={answer.stored && !full ? "mt-1 text-xs text-caption" : "mt-1 text-sm text-(--text-primary)"}
+            >
+              {!answer.stored
+                ? t("task.notStored")
+                : full
+                  ? t("task.full", { max: MAX_KEPT_CODE.toLocaleString("en-US") })
+                  : t("task.note")}
             </p>
           </div>
         )}
@@ -209,6 +235,7 @@ export function AppliedTask({ item }: { item: AppliedTaskQuestion }) {
               </button>
             )}
             <button
+              ref={toggle}
               type="button"
               onClick={onExample}
               aria-expanded={open}
@@ -245,10 +272,13 @@ export function AppliedTask({ item }: { item: AppliedTaskQuestion }) {
         {open && (
           <>
             <div
+              ref={example}
               id={`${id}-example`}
               role="group"
               aria-labelledby={`${id}-example-title`}
-              className={`space-y-3 rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3 text-sm leading-relaxed text-(--mut)`}
+              tabIndex={-1}
+              // Clears the chapter heading pinned under the nav, as a check's anchor does.
+              className={`scroll-mt-[calc(var(--chapter-head-h,4.5rem)-0.75rem)] space-y-3 rounded-control focus-ring ${REVEAL_PANEL.accent} px-3.5 py-3 text-sm leading-relaxed text-(--mut)`}
             >
               <EyebrowLabel strong id={`${id}-example-title`} className="block">
                 {t("task.example")}

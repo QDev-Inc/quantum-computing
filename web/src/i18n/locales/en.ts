@@ -115,7 +115,9 @@ export const en: TranslationDict = {
     eyebrow: "Applied task",
     intro: "Write your reply to the request above. Work in an answer to this question, which is the part that comes back in review:",
     lookFor: "What a good answer does",
-    note: "Kept in this browser as you type, so a reload does not lose it. It is not sent anywhere.",
+    note: "Kept in this browser as you type, so a reload does not lose it. It goes into the backup you can download from the Runbook, and nowhere else.",
+    notStored: "This browser is not storing your text, so a reload will lose it. Copy it somewhere safe before you leave the page.",
+    full: "This box is full. It holds {{max}} characters, and anything typed or pasted past that is left out. Keep the rest somewhere else.",
     locked:
       "The worked example opens once you have written an answer of your own, at least a sentence. Stuck? Write what you tried and where you stopped. That is enough to open it.",
     ready: "The worked example is ready to open. Your answer stays on the page above it.",
@@ -782,7 +784,7 @@ export const en: TranslationDict = {
     goToReview: "Go to review",
     backupHeading: "Backup",
     backupLocalOnly: "Your progress is stored in this browser and nowhere else.",
-    backupBody: "Download a copy to keep it safe, or to move it to another browser.",
+    backupBody: "Download a copy to keep it safe, or to move it to another browser. It includes your answers to applied tasks. Text in the lessons' code editors is not included.",
     backupDownload: "Download my progress",
     backupRestore: "Restore from file",
     backupRestoreNote:

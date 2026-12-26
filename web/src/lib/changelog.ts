@@ -56,7 +56,7 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     shipped: "2026-12-26",
     kind: "new",
     title: "Three lessons now end in a piece of real work",
-    body: "Foundations, Hardware and Hybrid Jobs have a new chapter, Put it to work. Someone writes to you with a problem: a demo that may not do what its README says, a choice between three machines on a fixed budget, a job that ended with a bill and no results. You write your own reply first, with a list of what a good one does beside you, and then open one worked example to compare. If you get stuck, writing down where you stopped is enough to open it. Your text stays in your browser over a reload. Each task has a new notebook exercise whose check runs your own circuit, function or script, and the lessons gained the short explanations the tasks rely on.",
+    body: "Foundations, Hardware and Hybrid Jobs have a new chapter, Put it to work. Someone writes to you with a problem: a demo that may not do what its README says, a choice between three machines on a fixed budget, a job that ended with a bill and no results. You write your own reply first, with a list of what a good one does beside you, and then open one worked example to compare. If you get stuck, writing down where you stopped is enough to open it. Your text stays in your browser over a reload, and your progress backup now carries it. Each task has a new notebook exercise whose check runs your own circuit, function or script, and the lessons gained the short explanations the tasks rely on.",
     href: "/learn/01-foundations",
   },
   {

@@ -11,7 +11,7 @@ export function renderInline(text: string): ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark"
+          className="break-words rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark"
         >
           {part.slice(1, -1)}
         </code>
