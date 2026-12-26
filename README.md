@@ -607,7 +607,7 @@ Rates below are what **AWS charges us**, verified 2026-09-04 against the Braket 
 | Backend | Status | Price (on-demand) |
 |---|---|---|
 | **Local simulator** (`LocalSimulator`) | always available | **Free** |
-| SV1 (state vector, 34q) / DM1 (density matrix, 17q) | ONLINE | $0.075 / minute |
+| SV1 (state vector, 34q) / DM1 (density matrix, 17q) | ONLINE | $0.075 / minute, 3-second minimum per task |
 | TN1 (tensor-network, 50q) | **RETIRED** in every region — kept in the curriculum as the ladder's top rung, and `run_circuit` refuses to dispatch to it | $0.275 / minute |
 | IonQ Forte 1 (36q, all-to-all) | **OFFLINE** — a reversible calibration state, not a retirement | $0.30 / task + $0.08 / shot |
 | IonQ Forte Enterprise 1 (36q, all-to-all) | ONLINE — same qubit count, gate set and rate as Forte 1 | $0.30 / task + $0.08 / shot |
