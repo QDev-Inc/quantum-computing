@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-26-applied-tasks": {
+    title: "Tres lecciones terminan ahora con un trabajo de verdad",
+    body: "Fundamentos, Hardware y Hybrid Jobs tienen un capítulo nuevo, Ponlo en práctica. Alguien te escribe con un problema: una demo que quizá no hace lo que dice su README, una elección entre tres máquinas con un presupuesto fijo, un job que terminó con una factura y sin resultados. Primero escribes tu propia respuesta, con una lista al lado de lo que hace una buena, y después abres un ejemplo resuelto para comparar. Si te atascas, basta con escribir dónde te detuviste para abrirlo. Tu texto se queda en tu navegador aunque recargues. Cada encargo tiene un ejercicio nuevo en un cuaderno, en inglés, cuya comprobación ejecuta tu propio circuito, función o script, y las lecciones incluyen las explicaciones breves en las que se apoyan los encargos.",
+  },
   "2026-12-26-course-corrections": {
     title: "Correcciones a lo que el curso dice sobre entrelazamiento, límites de costo y conjugados",
     body: "Varias afirmaciones eran incorrectas. Que los conteos sean solo 00 y 11 no prueba el entrelazamiento, porque una moneda copiada también los da: el primer cuaderno de Fundamentos ahora ejecuta los dos casos y muestra la prueba que los separa. En Hybrid Jobs, un límite de tiempo de ejecución pone tope al tiempo, no a lo que cuestan las tareas cuánticas, y la calculadora de la lección y su cuaderno ahora multiplican por las tareas que envía cada iteración. La lección también explica los program sets, que en algunos dispositivos llevan hasta 100 circuitos en una sola tarea con una sola tarifa de tarea. El cargo mínimo de 3 segundos por tarea de SV1 se explica y se incluye en las estimaciones, un costo local debe tener el mismo mínimo que la meta real, y tres comprobaciones de Prerrequisitos ahora notan cuando falta un conjugado complejo, así que esos ejercicios piden un poco más que antes.",
