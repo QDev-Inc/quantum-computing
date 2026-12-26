@@ -2,6 +2,7 @@
 
 import pytest
 from lib.utils.cost import (
+    MIN_SIMULATOR_SECONDS,
     PRICING,
     RETIRED_PROVIDERS,
     estimate_cost,
@@ -76,9 +77,22 @@ class TestEstimateCost:
         cost = estimate_cost("IonQ", shots=0)
         assert cost == 0.30
 
-    def test_zero_minutes_simulator(self):
-        cost = estimate_cost("SV1", shots=1000, estimated_minutes=0)
-        assert cost == 0.0
+    @pytest.mark.parametrize("provider", ["SV1", "DM1"])
+    @pytest.mark.parametrize("seconds", [0, 0.004, 1, 3])
+    def test_short_simulator_task_bills_the_three_second_minimum(self, provider, seconds):
+        # The Braket developer guide's own example: a 4 ms SV1 run, billed 3 s, $0.00375.
+        cost = estimate_cost(provider, shots=1000, estimated_minutes=seconds / 60)
+        assert cost == pytest.approx(0.00375)
+
+    def test_the_minimum_stops_applying_above_three_seconds(self):
+        assert estimate_cost("SV1", estimated_minutes=0.1) == pytest.approx(0.0075)
+
+    def test_the_minimum_costs_nothing_on_the_free_local_simulator(self):
+        assert estimate_cost("LocalSimulator", estimated_minutes=0) == 0.0
+
+    def test_minimum_matches_the_sdk_tracker(self):
+        tracker = pytest.importorskip("braket.tracking.tracker")
+        assert tracker.MIN_SIMULATOR_DURATION.total_seconds() == MIN_SIMULATOR_SECONDS
 
     def test_nonfinite_shots_raises(self):
         # NaN/inf must fail loudly: a NaN cost makes any `cost > budget` gate check False.
@@ -108,10 +122,11 @@ class TestFormatCostWarning:
         assert "SV1" in warning
 
     def test_zero_minute_simulator_not_labeled_local(self):
-        # SV1 at 0 minutes costs $0 but is NOT local execution — don't mislabel it.
+        # SV1 at 0 minutes is NOT local execution, and it is not free either.
         warning = format_cost_warning("SV1", shots=1000, estimated_minutes=0)
         assert "local execution" not in warning
         assert "SV1" in warning
+        assert "3 s minimum per task" in warning
 
     def test_per_minute_warning_omits_shots_and_shows_rate(self):
         # Per-minute pricing ignores shots; the warning must not quote a misleading shots count.

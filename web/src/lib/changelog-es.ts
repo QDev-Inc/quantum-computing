@@ -41,6 +41,10 @@ export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
     title: "Una celda que ejecutas antes de que Python esté listo ahora espera, en vez de no hacer nada",
     body: "Si pulsabas Ejecutar mientras un cuaderno aún arrancaba, el laboratorio descartaba la ejecución sin avisar, sobre todo con una conexión lenta. Ahora la celda muestra [*] y se ejecuta cuando Python está listo. La lista de cuadernos también dice cuánto descarga el primer arranque, unos 25 MB, antes de que abras uno.",
   },
+  "2026-12-26-course-corrections": {
+    title: "Correcciones a lo que el curso dice sobre entrelazamiento, límites de costo y conjugados",
+    body: "Varias afirmaciones eran incorrectas. Que los conteos sean solo 00 y 11 no prueba el entrelazamiento, porque una moneda copiada también los da: el primer cuaderno de Fundamentos ahora ejecuta los dos casos y muestra la prueba que los separa. En Hybrid Jobs, un límite de tiempo de ejecución pone tope al tiempo, no a lo que cuestan las tareas cuánticas, y la calculadora de la lección y su cuaderno ahora multiplican por las tareas que envía cada iteración. La lección también explica los program sets, que en algunos dispositivos llevan hasta 100 circuitos en una sola tarea con una sola tarifa de tarea. El cargo mínimo de 3 segundos por tarea de SV1 se explica y se incluye en las estimaciones, un costo local debe tener el mismo mínimo que la meta real, y tres comprobaciones de Prerrequisitos ahora notan cuando falta un conjugado complejo, así que esos ejercicios piden un poco más que antes.",
+  },
   "2026-12-21-for-ai-agents": {
     title: "Una página para agentes de IA, y cada lección como archivo de texto",
     body: "Una página nueva, Para agentes de IA, explica qué puede leer aquí un asistente y cómo usar el curso con quien aprende: cada lección como archivo markdown en inglés y en español, el temario con cada comprobación como datos, las respuestas de referencia en un archivo aparte pensado para después de intentarlo, y cómo ejecutar los cuadernos en tu propia computadora sin cuenta de AWS.",

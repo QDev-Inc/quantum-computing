@@ -416,7 +416,7 @@ export const en: TranslationDict = {
       title: "Quantum Machine Learning",
       short: "Machine Learning",
       summary:
-        "Variational circuits as models: encode data, train parameterized gates, and judge when a quantum model earns its keep.",
+        "Variational circuits as models: encode data, train parameterized gates, and learn what limits a quantum model.",
     },
     "05-quantum-chemistry": {
       title: "Quantum Chemistry & Biochemistry",
@@ -438,13 +438,13 @@ export const en: TranslationDict = {
     "00-prereqs":
       "Every piece of math the curriculum uses, built from zero: complex numbers, vectors and matrices, probability, and the Python you need to drive it all. No physics degree assumed — finish this section and nothing later will feel like a leap.",
     "01-foundations":
-      "Qubits, superposition, entanglement, and measurement — taught by running circuits, not by staring at equations. You will build your first Bell state in the browser and understand exactly why it cannot be explained classically.",
+      "Qubits, superposition, entanglement, and measurement — taught by running circuits, not by staring at equations. You will build your first Bell state in the browser and run the test that tells it apart from a pair of matched coins.",
     "02-hardware":
       "What a qubit physically is: superconducting circuits, trapped ions, and neutral atoms, and how each trades speed against fidelity. You will explore Braket's real device catalog, see how noise shapes what each machine can run, and learn what QPU time actually costs before you ever spend a cent.",
     "03-algorithms":
       "The canon, hands-on: Deutsch-Jozsa, Grover search, the quantum Fourier transform, and phase estimation. Each notebook builds the algorithm gate by gate so you see where the quantum advantage comes from — and where it does not.",
     "04-quantum-ml":
-      "Variational circuits as machine-learning models: encode data into quantum states, train parameterized gates with PennyLane, and judge honestly when a quantum model earns its keep against a classical baseline.",
+      "Variational circuits as machine-learning models: encode data into quantum states, train parameterized gates with PennyLane, and learn what decides whether a quantum model can help at all: the encoding, the cost of its gradients, and barren plateaus.",
     "05-quantum-chemistry":
       "The application quantum computers were invented for. Map molecular Hamiltonians onto qubits, run VQE to find ground-state energies, and simulate real molecules with OpenFermion — the largest section in the curriculum.",
     "06-hybrid-jobs":
@@ -1855,11 +1855,18 @@ export const en: TranslationDict = {
     },
     job: {
       eyebrow: "Standalone vs Hybrid Job",
-      iterAria: "Number of iterations (quantum tasks)",
-      queue: "queue wait / task",
-      queueAria: "Illustrative general-queue wait per standalone task, in seconds",
-      compute: "compute / iteration",
-      computeAria: "Per-iteration quantum compute time, in seconds",
+      iterAria: "Number of iterations",
+      tasks: "tasks / iteration",
+      tasksAria: "Quantum tasks each iteration submits",
+      tasksValue: {
+        one: "{{count}} task per iteration",
+        other: "{{count}} tasks per iteration",
+      },
+      product: "quantum tasks: {{n}} iterations × {{per}} per iteration = {{tasks}}, at {{shots}} shots each",
+      queue: "queue wait / iteration",
+      queueAria: "Illustrative general-queue wait per standalone iteration, in seconds",
+      compute: "run time / task",
+      computeAria: "Illustrative device run time per quantum task, in seconds",
       provider: "provider",
       providerAria: "Quantum provider (per-shot QPU rates)",
       instance: "instance",
@@ -1873,7 +1880,7 @@ export const en: TranslationDict = {
       wallAria: "{{label}} wall-clock bar: {{value}}.",
       costAria: "{{label}} cost bar: {{value}}.",
       delta: "priority access saves {{saved}} of wall-clock; the managed instance adds {{added}}.",
-      honesty: "Two inputs are {{illustrative}}: the queue wait (real device queue times vary widely with demand) and the one-time {{s}}s container startup this model assumes for the Hybrid Job — that startup is what sets the break-even, so a short run can legitimately finish sooner standalone. The QPU per-task / per-shot rates are {{published}} rates; the ML-instance hourly rates are representative on-demand prices. The teaching point: a Hybrid Job trades a small managed-instance charge for a large wall-clock reduction via priority access.",
+      honesty: "Three inputs are {{illustrative}}: the queue wait (real device queue times vary widely with demand), the run time per task (it depends on the device, the circuit and the shots), and the one-time {{s}}s container startup this model assumes for the Hybrid Job — that startup is what sets the break-even, so a short run can legitimately finish sooner standalone. An iteration's tasks are assumed to wait in the queue once and then run one after another, each submitted and billed as its own task. On AQT, IQM and Rigetti devices a program set can pack up to 100 circuits into one task with one task fee; this model does not include that. The QPU per-task / per-shot rates are {{published}} rates; the ML-instance hourly rates are representative on-demand prices. The teaching point: a Hybrid Job trades a small managed-instance charge for a large wall-clock reduction via priority access.",
       illustrative: "illustrative",
       published: "Braket's published",
     },

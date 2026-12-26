@@ -37,7 +37,9 @@ WORKED_EXAMPLES = [
     estimate_cost("QuEra", shots=100),  # $1.30 — 04-quera-analog notebook (QuEra $0.01/shot)
     estimate_cost("IonQ", shots=1000),  # $80.30 — 02-hardware worked example (Forte $0.08/shot)
     estimate_cost("IonQ", shots=2000),  # $160.30 — the qcostestimate Rep
-    50 * estimate_cost("IonQ", shots=1000),  # $4,015 — 06 production-patterns job total
+    50 * 8 * estimate_cost("IonQ", shots=1000),  # $32,120 — 06 production-patterns job total
+    estimate_cost("SV1", estimated_minutes=0),  # $0.00375 — the 3-second minimum per task
+    30 * 36 * estimate_cost("SV1", estimated_minutes=0),  # $4.05 — 04 hybrid-ml-job on SV1
     # Rep-corpus hint arithmetic (the qcostestimate Reps' worked sub-totals);
     # each is derived from PRICING so a repricing invalidates the prose.
     4 * PRICING["IonQ"]["per_task"],  # $1.20 — 02-hardware split-run: 4 saved task fees
@@ -247,6 +249,42 @@ WITHDRAWN_CLAIMS = [
     (re.compile(r"platform pays\b", re.I), "the platform pays for nothing"),
     (re.compile(r"la plataforma (?:le )?paga\b", re.I), "the platform pays for nothing (Spanish)"),
 ]
+
+
+def test_hybrid_ml_job_submits_the_tasks_its_cost_note_counts(tmp_path, monkeypatch):
+    """The $4.05 in 04-quantum-ml/07 is 30 steps x 36 tasks; count both from the notebook."""
+    from braket.devices import LocalSimulator
+
+    from lib.jobs import SimulatedJob
+
+    path = REPO_ROOT / "04-quantum-ml" / "notebooks" / "07-hybrid-ml-job.ipynb"
+    cells = ["".join(c["source"]) for c in json.loads(path.read_text(encoding="utf-8"))["cells"]]
+    submit = next(src for src in cells if src.startswith("RUN_ON_AWS = False"))
+    assert '"steps": 30' in submit
+
+    namespace: dict = {}
+    exec(next(src for src in cells if "entry_point_source = " in src), namespace)
+    script = tmp_path / "vqc_job.py"
+    script.write_text(namespace["entry_point_source"], encoding="utf-8")
+
+    runs = []
+    real_run = LocalSimulator.run
+    monkeypatch.setattr(
+        LocalSimulator,
+        "run",
+        lambda self, *args, **kwargs: runs.append(1) or real_run(self, *args, **kwargs),
+    )
+    monkeypatch.chdir(tmp_path)
+    job = SimulatedJob.create(
+        device="local:braket/braket.local.qubit",
+        source_module=str(script),
+        entry_point="vqc_job:main",
+        job_name="count-tasks",
+        hyperparameters={"steps": 1, "shots": 10},
+        wait_until_complete=True,
+    )
+    assert job.state() == "COMPLETED"
+    assert len(runs) == 36
 
 
 def test_no_withdrawn_hardware_promise_in_learner_facing_prose():

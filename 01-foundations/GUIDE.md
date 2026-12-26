@@ -10,7 +10,7 @@ quantum computing — and you will have watched, on screen, the thing Einstein c
 "spooky." Everything here runs live in your browser; no install, no AWS account, no cost.
 
 > **You'll come away able to** place any single-qubit state on the Bloch sphere, drive it
-> with gates, reason about measurement as sampling, and prepare and verify entanglement on
+> with gates, reason about measurement as sampling, and prepare and test entangled pairs on
 > the Amazon Braket SDK. **You'll want first:** the prerequisites module (Dirac notation,
 > unit vectors in $\mathbb{C}^2$, the Born rule, basic NumPy). If $\ket{\psi} = \alpha\ket{0} + \beta\ket{1}$
 > reads cleanly, you're ready.
@@ -334,7 +334,7 @@ is the definition of **entanglement**: a correlation with no classical analogue.
 {"id":"found-entanglement-1","prompt":"What makes the Bell state `|Φ+⟩ = (|00⟩ + |11⟩)/√2` entangled rather than a product of two single-qubit states?","answer":"There is no way to write it as (something for qubit 0) tensor (something for qubit 1); the qubits have no individual states, only the pair does. That correlation with no classical analogue is entanglement."}
 ```
 
-Here is the spooky part, made undeniable. Measure qubit 0 of a Bell pair and you instantly know
+Here is the part that looks spooky. Measure qubit 0 of a Bell pair and you instantly know
 qubit 1, every time, no matter how far apart they are. Measure the two panels below many times:
 the entangled circuit yields only `00` and `11` (perfect correlation), while a mere product of
 two superpositions — the same gates, no CNOT — scatters across all four outcomes (total
@@ -347,6 +347,14 @@ independence):
   "product": "H 0\nH 1"
 }
 ```
+
+Matching outcomes alone are not proof of entanglement. Flip one coin, write the result on two
+slips of paper, and the slips are also random one by one and always equal. The difference shows
+in a second basis: put a Hadamard on both qubits before measuring and the Bell pair still agrees
+every time, while the copied coin agrees only about half the time. Notebook 1 runs both. If you
+trust that these are two qubits and that each measurement does what it says, passing both tests does
+show entanglement: no unentangled pair can agree more than 75% of the time, averaged over the two.
+Without that trust, answers prepared in advance could still pass; ruling those out takes a CHSH test.
 
 Predict before you run. You have seen the recipe and the correlation — now commit to an answer *before* the simulator reveals it: which measurement outcomes can the entangling circuit actually produce?
 
@@ -518,7 +526,7 @@ Complete these notebooks in order:
 
 2. **`notebooks/02-single-qubit-gates.ipynb`** — Apply X, Z, H, S, T and Ry and observe their effects on |0> and |1>. Visualize state transformations on the Bloch sphere.
 
-3. **`notebooks/03-multi-qubit-gates.ipynb`** — Create Bell states with CNOT. Verify entanglement by checking measurement correlations. Explore SWAP and Toffoli gates.
+3. **`notebooks/03-multi-qubit-gates.ipynb`** — Create Bell states with CNOT. Check the correlations they must show, and see why those counts alone do not prove entanglement. Explore SWAP and Toffoli gates.
 
 4. **`notebooks/04-measurement-statistics.ipynb`** — Run circuits with varying shot counts. Observe how statistical accuracy improves with more shots. Compute expectation values from counts.
 

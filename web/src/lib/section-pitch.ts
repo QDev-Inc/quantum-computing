@@ -14,13 +14,13 @@ const PITCHES: Record<string, string> = {
   "00-prereqs":
     "Every piece of math the curriculum uses, built from zero: complex numbers, vectors and matrices, probability, and the Python you need to drive it all. No physics degree assumed — finish this section and nothing later will feel like a leap.",
   "01-foundations":
-    "Qubits, superposition, entanglement, and measurement — taught by running circuits, not by staring at equations. You will build your first Bell state in the browser and understand exactly why it cannot be explained classically.",
+    "Qubits, superposition, entanglement, and measurement — taught by running circuits, not by staring at equations. You will build your first Bell state in the browser and run the test that tells it apart from a pair of matched coins.",
   "02-hardware":
     "What a qubit physically is: superconducting circuits, trapped ions, and neutral atoms, and how each trades speed against fidelity. You will explore Braket's real device catalog, see how noise shapes what each machine can run, and learn what QPU time actually costs before you ever spend a cent.",
   "03-algorithms":
     "The canon, hands-on: Deutsch-Jozsa, Grover search, the quantum Fourier transform, and phase estimation. Each notebook builds the algorithm gate by gate so you see where the quantum advantage comes from — and where it does not.",
   "04-quantum-ml":
-    "Variational circuits as machine-learning models: encode data into quantum states, train parameterized gates with PennyLane, and judge honestly when a quantum model earns its keep against a classical baseline.",
+    "Variational circuits as machine-learning models: encode data into quantum states, train parameterized gates with PennyLane, and learn what decides whether a quantum model can help at all: the encoding, the cost of its gradients, and barren plateaus.",
   "05-quantum-chemistry":
     "The application quantum computers were invented for. Map molecular Hamiltonians onto qubits, run VQE to find ground-state energies, and simulate real molecules with OpenFermion — the largest section in the curriculum.",
   "06-hybrid-jobs":
