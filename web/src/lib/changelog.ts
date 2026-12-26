@@ -550,6 +550,11 @@ export interface SilentChange {
  */
 export const SILENT: readonly SilentChange[] = [
   {
+    pr: 318,
+    reason:
+      "Signing in with a QDEV account is built but not switched on, so nobody sees the new sign-in page or its notices yet. The one live difference is the privacy page's wording, which carries its own new date. Switching sign-in on gets its own announcement.",
+  },
+  {
     pr: 317,
     reason:
       "Groundwork for paid plans. The store is closed and no billing backend or sign-in is configured on the live site, so the plan, renewal and billing controls this adds are not shown to anyone, and the pricing and workspace pages render as before. Opening the store gets its own announcement.",
