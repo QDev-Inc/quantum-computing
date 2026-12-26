@@ -13,6 +13,8 @@ import { SceneFrame } from "@/components/welcome/scene-frame";
 import { TutorMock } from "@/components/welcome/tutor-mock";
 import { PlaygroundMock } from "@/components/welcome/playground-mock";
 import { ContinueReading } from "@/components/welcome/continue-reading";
+import { WhereToStart } from "@/components/welcome/where-to-start";
+import { WHERE_TO_START_ID } from "@/lib/start-here";
 import { useLocale } from "@/i18n";
 import type { Section } from "@/lib/sections";
 
@@ -33,9 +35,12 @@ const FIRST_LESSON_HREF = "/learn/00-prereqs";
 
 function AuthCtas({
   align = "start",
+  secondary = "curriculum",
   t,
 }: {
   align?: "start" | "center";
+  /** The text link beside the button: the learning path, or the block that picks a starting lesson. */
+  secondary?: "curriculum" | "whereToStart";
   t: (key: string) => string;
 }) {
   const configured = isAuthConfigured();
@@ -64,9 +69,15 @@ function AuthCtas({
             {t("home.startFirstLesson")}
           </Link>
         )}
-        <a href="#curriculum" className="text-action focus-ring rounded-xs">
-          {t("home.exploreCurriculum")}
-        </a>
+        {secondary === "whereToStart" ? (
+          <a href={`#${WHERE_TO_START_ID}`} className="text-action focus-ring rounded-xs">
+            {t("home.findStart")}
+          </a>
+        ) : (
+          <a href="#curriculum" className="text-action focus-ring rounded-xs">
+            {t("home.exploreCurriculum")}
+          </a>
+        )}
       </div>
     </div>
   );
@@ -173,7 +184,7 @@ export function HomePageContent({
         subtitle={t(tutor ? "home.subtitleWithTutor" : "home.subtitle")}
         ctas={
           <>
-            <AuthCtas align="start" t={t} />
+            <AuthCtas align="start" secondary="whereToStart" t={t} />
             <ContinueReading />
           </>
         }
@@ -255,6 +266,10 @@ export function HomePageContent({
           <p className="mt-8 text-sm text-(--text-secondary)">{t(accounts ? "home.accountReassurance" : "home.accountReassuranceNoAccount")}</p>
         </div>
       </section>
+
+      <WhereToStart
+        title={<SectionTitle id={`${WHERE_TO_START_ID}-heading`}>{t("home.startHeading")}</SectionTitle>}
+      />
 
       <section id="curriculum">
         <div className="max-w-[1200px] px-5 py-24 md:px-8">

@@ -21,6 +21,8 @@ export const es: TranslationDict = {
     product: "Learn",
     site: "Sitio",
     qdev: "QDEV",
+    lessons: "Lecciones",
+    progress: "Tu progreso",
     playground: "Playground",
     runbook: "Runbook",
     credentials: "Credenciales",
@@ -166,8 +168,6 @@ export const es: TranslationDict = {
     },
     nextPageNote: "Las tarjetas que dejes sin responder vuelven después del resto.",
     sessionCompleteTitle: "Sesión completa — todas las tarjetas pendientes repasadas.",
-    sessionCompleteSub:
-      "Las nuevas reseñas aparecerán aquí a medida que sus horarios venzan.",
     sessionRevisitTitle: {
       one: "Sesión terminada, {{count}} por repasar",
       other: "Sesión terminada, {{count}} por repasar",
@@ -183,8 +183,16 @@ export const es: TranslationDict = {
     emptyUpToDate: "Nada pendiente — estás al día",
     emptyNoCardsHint:
       "Trabaja una lección y califica sus tarjetas de recuerdo para empezar a armar un horario de repaso.",
-    emptyUpToDateHint:
-      "Vuelve cuando haya más tarjetas pendientes, o sigue leyendo nuevas lecciones.",
+    nextDue: {
+      one: "Próximo repaso: {{date}}, {{count}} tarjeta.",
+      other: "Próximo repaso: {{date}}, {{count}} tarjetas.",
+    },
+    addReminder: "Añadir un recordatorio a mi calendario",
+    reminderTitle: "Repaso de Quantum Learner",
+    reminderBody: {
+      one: "Tienes {{count}} tarjeta pendiente de repaso.",
+      other: "Tienes {{count}} tarjetas pendientes de repaso.",
+    },
     dueLabel: "Pendiente",
     reviewedLabel: "Repasado",
     itemSr: "Elemento de repaso {{i}} de {{n}} — {{kind}}{{done}}",
@@ -258,7 +266,7 @@ export const es: TranslationDict = {
       one: "Repasar {{count}} tarjeta",
       other: "Repasar {{count}} tarjetas",
     },
-    ctaStart: "Comenzar el curso",
+    ctaStart: "Ver por dónde empezar",
     ctaContinue: "Continuar con {{title}}",
     ctaLab: "Abrir el laboratorio",
     headlineNoTracked: "Aún no has calificado un ejercicio.",
@@ -270,7 +278,11 @@ export const es: TranslationDict = {
   },
   home: {
     continueReading: "Continuar: {{title}}",
-    continueReview: "Leer de nuevo: {{title}}",
+    nextLesson: "Siguiente: {{title}}",
+    reviewFirst: {
+      one: "Repasa primero {{count}} tarjeta pendiente",
+      other: "Repasa primero {{count}} tarjetas pendientes",
+    },
     eyebrow: "Aprende computación cuántica, de forma práctica",
     headlineLead: "Domina la computación cuántica",
     headlineDimPre: "de",
@@ -284,6 +296,17 @@ export const es: TranslationDict = {
     signUpSoon: "Registro próximamente",
     startFirstLesson: "Empezar la primera lección",
     exploreCurriculum: "Explorar el currículo",
+    findStart: "Ver por dónde empezar",
+    startHeading: "Por dónde empezar",
+    startIntro: "Lee la lista desde arriba y quédate en la primera línea que te describa.",
+    startRows: {
+      "0": "Multiplicar a mano una matriz por una columna de números es nuevo para mí, o ya no lo recuerdo.",
+      "1": "Eso sí sé hacerlo. Aún no sé decir qué tan probable es obtener un 1 al medir 0.6|0⟩ + 0.8|1⟩.",
+      "2": "Sé hacer las dos cosas.",
+    },
+    startWith: "Empieza por {{section}}",
+    startUnsure: "¿No lo tienes claro? El cuestionario de ubicación tiene diez preguntas. Si aciertas siete sin consultar nada, puedes empezar por Fundamentos.",
+    startQuiz: "Hacer el cuestionario de ubicación",
     sceneFridgeAlt:
       "Un refrigerador de dilución, la etapa de enfriamiento de una computadora cuántica superconductora: cinco placas apiladas unidas por postes, con bobinas y cables entre ellas",
     sceneBlochAlt:
@@ -370,6 +393,11 @@ export const es: TranslationDict = {
     tutorMockAnswer:
       "Cada iteración de Grover rota el estado un ángulo fijo hacia el elemento marcado, de modo que su amplitud — no solo su probabilidad — crece en cada paso. Las amplitudes se elevan al cuadrado y se convierten en probabilidades: ahí vive la aceleración cuadrática, unas π/4·√N iteraciones en lugar de N/2 comprobaciones.",
   },
+  nextStep: {
+    start: "Ver por dónde empezar",
+    allRead: "Has leído todas las lecciones.",
+    seeProgress: "Ver tu progreso",
+  },
   sections: {
     "00-linear-algebra": {
       title: "Álgebra lineal: la matemática detrás de la computación cuántica",
@@ -381,7 +409,7 @@ export const es: TranslationDict = {
       title: "Prerrequisitos: de cero a listo para lo cuántico",
       short: "Prerrequisitos",
       summary:
-        "El módulo de entrada. Si no tienes base en cuántica, empieza aquí. Al terminar tendrás la matemática, el código y la intuición para leer el resto del currículo.",
+        "Números complejos, vectores, probabilidad, notación de Dirac y el NumPy para trabajar con ellos, explicados desde cero. La matemática, el código y la intuición sobre los que se construye el resto del currículo.",
     },
     "01-foundations": {
       title: "Fundamentos de computación cuántica",
@@ -422,7 +450,7 @@ export const es: TranslationDict = {
   },
   pitches: {
     "00-linear-algebra":
-      "Antes de los cúbits, las cuadrículas de números. Cuatro cuadernos te llevan de resolver dos ecuaciones a mano a multiplicar matrices, transponerlas y extraer una submatriz de otra mayor — sin cálculo, sin números complejos y sin nada cuántico. Si `A @ B` te resulta desconocido, empieza aquí; todo lo que hay en Prerrequisitos se construye sobre esto.",
+      "Antes de los cúbits, las cuadrículas de números. Cuatro cuadernos te llevan de resolver dos ecuaciones a mano a multiplicar matrices, transponerlas y extraer una submatriz de otra mayor — sin cálculo, sin números complejos y sin nada cuántico. Todo lo que hay en Prerrequisitos se construye sobre esto.",
     "00-prereqs":
       "Toda la matemática que usa el currículo, construida desde cero: números complejos, vectores y matrices, probabilidad y el Python que necesitas para manejarlo. Sin título en física — termina esta sección y nada de lo que sigue se sentirá como un salto.",
     "01-foundations":
@@ -468,7 +496,8 @@ export const es: TranslationDict = {
     checksHelp:
       "Intentada: la respondiste y se calificó. Retenida: su intervalo de repaso llegó a tres semanas.",
     learningPath: "Ruta de aprendizaje",
-    toggleNav: "Alternar navegación",
+    openMenu: "Menú de lecciones",
+    closeMenu: "Cerrar el menú de lecciones",
     ofComplete: "{{completed}} de {{total}} completadas",
     progressLabel: "Progreso de la ruta de aprendizaje",
     completed: "completada",
@@ -484,7 +513,30 @@ export const es: TranslationDict = {
     chapterOf: "Capítulo {{n}} de {{total}}",
     equationRegion: "Ecuación, se desplaza de lado",
     continueChapter: "Marcar como leído y continuar",
+    continueTo: "Marcar como leído y continuar: {{title}}",
     finishChapter: "Marcar como leído",
+    finishThen: "Marcar como leído, siguiente: {{title}}",
+    goOnTo: "Continuar: {{title}}",
+    minutesAfter: "quedan cerca de {{count}} min después de este",
+    aboutMinutes: "cerca de {{count}} min",
+    aboutHours: "cerca de {{count}} h",
+    lengthTotal: "Cerca de {{count}} min para recorrerla",
+    lengthLeft: "Quedan cerca de {{count}} min",
+    lengthDone: "Los {{count}} capítulos leídos",
+    lengthComplete: "Completada · cerca de {{count}} min",
+    lengthNotebooks: {
+      one: "{{count}} cuaderno para practicar",
+      other: "{{count}} cuadernos para practicar",
+    },
+    chaptersUnread: {
+      one: "{{count}} capítulo sin leer",
+      other: "{{count}} capítulos sin leer",
+    },
+    practice: "Practica en un cuaderno",
+    practiceLocal: "se ejecuta en tu propia máquina",
+    exerciseCount: { one: "{{count}} ejercicio", other: "{{count}} ejercicios" },
+    notebookCount: { one: "{{count}} cuaderno", other: "{{count}} cuadernos" },
+    glossaryLink: "Glosario: {{term}}",
     checksTried: {
       one: "{{tried}} de {{count}} comprobación intentada",
       other: "{{tried}} de {{count}} comprobaciones intentadas",
@@ -511,6 +563,8 @@ export const es: TranslationDict = {
     downloadNotebookAria: "Descargar {{label}} como archivo de cuaderno",
     openOnGithubAria: "Abrir en GitHub: {{label}}",
     notebooksLargerScreen: "Los cuadernos se usan mejor en una pantalla más grande.",
+    labFirstStart:
+      "El primer cuaderno que ejecutas en el navegador descarga unos {{mb}} MB. Puede tardar medio minuto, o más con una conexión lenta. Los siguientes arrancan más rápido.",
     notebooksInEnglish: "Los cuadernos están en inglés. Las explicaciones están en esta lección.",
     notebookLanguageBadge: "EN",
     notebookLanguageName: "En inglés",
@@ -676,13 +730,43 @@ export const es: TranslationDict = {
     pageTitle: "Glosario",
     pageBody:
       "Una referencia de la A a la Z de términos de computación cuántica, desde cúbits y puertas hasta VQE y QAOA, cada uno enlazado a la lección que lo enseña.",
-    workspaceCta: "Abrir tu espacio de trabajo",
     allTerms: "Todos los términos",
     moreIn: "Más en {{section}}",
+    onwardHeading: "Sigue por aquí",
+    learnIt: "Apréndelo en {{section}}: {{chapter}}",
+    openLesson: "Abrir la lección {{section}}",
+    tryIt: "Pruébalo en el playground",
   },
   workspaceUi: {
     title: "Espacio de trabajo",
+    titleLocal: "Tu progreso",
     loading: "Cargando tu espacio de trabajo",
+    redirecting: "Redirigiendo al inicio de sesión…",
+    noAccounts: "Este sitio aún no tiene cuentas. Lo que ves aquí se guarda en este navegador. El Runbook permite descargar una copia.",
+    fullLedger: "Registro completo →",
+    noSkills: "Aún no hay habilidades registradas. Responde una comprobación en una lección y aparecerá aquí.",
+    days: "{{count}} d",
+    recordsTitle: "Récords",
+    recordsSub: "las soluciones más cortas que has encontrado",
+    gates: {
+      one: "{{count}} puerta",
+      other: "{{count}} puertas",
+    },
+    modulesComplete: "{{done}} de {{total}} módulos completados",
+    runInBrowser: "{{count}} cuadernos se ejecutan en el navegador",
+    notebookCounts: "{{total}} cuad. · {{runnable}} en navegador",
+    openNotebook: "Abrir ↗",
+    openNotebookAria: "Abrir {{label}} en el laboratorio del navegador",
+    noRunnable: "Este módulo no tiene cuadernos que se ejecuten en el navegador.",
+    viewOnGithub: "Ver en GitHub ↗",
+    spectrumHeading: "Espectro de retención: habilidades por estabilidad de memoria",
+    spectrumLabel: {
+      one: "Espectro de retención: {{count}} habilidad registrada. {{maturing}} madurando (intervalo de menos de {{days}} días), {{retained}} retenidas ({{days}} días o más). Por intervalo: {{bins}}.",
+      other: "Espectro de retención: {{count}} habilidades registradas. {{maturing}} madurando (intervalo de menos de {{days}} días), {{retained}} retenidas ({{days}} días o más). Por intervalo: {{bins}}.",
+    },
+    spectrumTracked: "registradas",
+    viewDistribution: "Ver la distribución",
+    distributionCaption: "Habilidades registradas por intervalo de estabilidad de memoria, divididas en el umbral de retención de {{days}} días",
     localOnly: "Solo en este dispositivo — el progreso se guarda localmente",
     syncFailed: "Error de sincronización",
     notYetSynced: "Aún no sincronizado",
@@ -1168,6 +1252,7 @@ export const es: TranslationDict = {
       check: "Comprobar",
       lockPrediction: "Fijar predicción",
       allowedGates: "Puertas permitidas:",
+      openPlayground: "Abrir en el Playground",
       qubits: {
         one: "{{count}} cúbit",
         other: "{{count}} cúbits",

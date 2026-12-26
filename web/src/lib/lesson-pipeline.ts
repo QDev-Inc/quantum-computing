@@ -13,6 +13,7 @@ import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
 import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
 import { rehypeChapters } from "@/lib/rehype-chapters";
+import { rehypeGlossaryLinks } from "@/lib/rehype-glossary-links";
 import { rehypeNotebookLinks } from "@/lib/rehype-notebook-links";
 import { rehypeLessonLinks } from "@/lib/rehype-lesson-links";
 import { rehypeMathDisplay } from "@/lib/rehype-math-display";
@@ -50,7 +51,10 @@ export function lessonRehypePlugins(sectionDir: string | undefined, locale: Loca
     // where it overflows (math-display.tsx).
     rehypeMathDisplay,
     [rehypeHighlight, HIGHLIGHT_OPTIONS],
-    // Last, so each chapter's reading estimate sees the rendered text.
+    // After everything that draws text, so each chapter's reading estimate
+    // sees the text as rendered.
     rehypeChapters,
+    // Last: it needs the chapters, and the text it splits is already counted.
+    [rehypeGlossaryLinks, { locale, dirName: sectionDir }],
   ];
 }

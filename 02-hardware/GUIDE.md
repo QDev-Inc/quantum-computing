@@ -137,9 +137,10 @@ machines: **Forte Enterprise 1** (Basel), which is online, and **Forte 1** (Mary
 offline for maintenance as this is written. Their predecessor *Aria* (25 qubits) is retired for
 good. Native gates on Forte are GPi, GPi2, and the ZZ entangler. (Aria's entangler was the
 Mølmer–Sørensen, MS, gate; the two differ only by single-qubit rotations.) Their superpower is
-**all-to-all connectivity** (no SWAP tax) and high fidelity (single-qubit >99.5%, two-qubit
->97%) with coherence measured in *seconds*. The cost: slow, microsecond-scale gates, and fewer
-qubits. Best for circuits where connectivity and fidelity matter more than raw speed.
+**all-to-all connectivity** (no SWAP tax) and high fidelity (single-qubit above 99.5%,
+two-qubit above 97%) with coherence measured in *seconds*. The cost: slow, microsecond-scale
+gates, and fewer qubits. Best for circuits where connectivity and fidelity matter more than raw
+speed.
 
 A second trapped-ion vendor sits in the same family: **AQT** (Innsbruck) runs *IBEX Q1*, 12
 qubits, native PRx, XX and RZ, fully connected. Twelve qubits is small, but it is the same

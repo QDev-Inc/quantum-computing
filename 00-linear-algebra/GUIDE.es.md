@@ -414,68 +414,6 @@ el vocabulario.
 
 ---
 
-## Ejercicios prácticos
-
-Completa estos notebooks en orden. Cada uno toma 20-40 minutos.
-
-1. **`notebooks/01-linear-equations.ipynb`** — Qué hace lineal a una ecuación, resolver un
-   sistema de dos ecuaciones por eliminación y por sustitución, la tricotomía
-   una/ninguna/infinitas, y reducir un sistema a su cuadrícula de coeficientes para luego
-   sustituir una solución de vuelta con NumPy.
-
-2. **`notebooks/02-matrices-add-subtract.ipynb`** — La forma como lo primero que revisas.
-   Suma y resta entrada por entrada, multiplicación por un escalar, la matriz de ceros, y
-   los errores de forma que NumPy lanza cuando se rompe la regla.
-
-3. **`notebooks/03-matrix-multiplication.ipynb`** — La regla de filas por columnas a mano, y
-   después `@`. Compatibilidad de formas, `@` frente a `*`, la matriz identidad, la no
-   conmutatividad, y una matriz aplicada a un vector columna leída como transformación.
-
-4. **`notebooks/04-transpose-submatrix-properties.ipynb`** — La transpuesta y sus cinco
-   identidades verificadas numéricamente, por qué `(A @ B).T` invierte el orden, las matrices
-   simétricas y las dos construcciones que siempre producen una, y cómo sacar submatrices de
-   una cuadrícula mayor borrando una fila y una columna o rebanando un bloque.
-
----
-
-## Autoevaluación
-
-Cuando termines, deberías poder responder las cinco preguntas de **Compruébate** al final de
-esta GUIDE sin consultar nada. Si dos o más te dan problemas, repasa el notebook
-correspondiente antes de empezar `00-prereqs`.
-
-Una lista corta de cómo se ve "estar listo":
-
-- Vas por `.shape` antes de ir por un operador
-- Puedes multiplicar en papel una matriz 2 por 2 y un vector columna 2 por 1, bien, al primer intento
-- Nunca escribes `*` cuando quieres decir `@`, y sabes decir qué habría calculado el operador equivocado
-- Puedes enunciar la regla de formas de la multiplicación sin titubear
-- Escribes `(A @ B).T` como `B.T @ A.T` de forma automática, y puedes explicar por qué se invierte el orden siguiendo una entrada, no contando formas
-- Puedes construir una matriz simétrica a partir de cualquier matriz cuadrada en una línea
-
-Si eso se siente rutinario, avanza a [00-prereqs](../00-prereqs/GUIDE.md).
-
----
-
-## Referencias
-
-### Visual e intuición primero
-
-- [3Blue1Brown — Essence of Linear Algebra](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab) — Quince episodios cortos que hacen sentir a las matrices como transformaciones en vez de cuadrículas. Los episodios 1-4 acompañan a los notebooks 01 y 03.
-- [Immersive Linear Algebra](https://immersivemath.com/ila/index.html) — Un libro gratuito cuyas figuras puedes arrastrar. Los capítulos 1-4 cubren el terreno de este módulo.
-
-### Práctica y ejercitación
-
-- [Khan Academy — Systems of Equations](https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:systems-of-equations) — Eliminación y sustitución, con práctica generada sin límite.
-- [Khan Academy — Matrices](https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:matrices) — Suma, multiplicación y las reglas de formas, al ritmo de una primera pasada.
-
-### Referencia
-
-- [MIT 18.06 Linear Algebra](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/) — Las clases de Gilbert Strang. Las lecciones 1-3 van bastante más allá de este módulo; trátalas como el siguiente paso, no como un prerrequisito.
-- [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html) — El recorrido oficial por arreglos, formas y broadcasting.
-
----
-
 ## Compruébate
 
 Cinco preguntas que amarran el módulo. Intenta cada una antes de revelar la pista o la
@@ -519,3 +457,66 @@ habilidad regrese cuando estés a punto de olvidarla.
   ]
 }
 ```
+
+---
+
+## Ejercicios prácticos
+
+Completa estos notebooks en orden. Reserva de 45 a 75 minutos para cada uno: tienen entre
+seis y doce ejercicios cortos.
+
+1. **`notebooks/01-linear-equations.ipynb`** — Qué hace lineal a una ecuación, resolver un
+   sistema de dos ecuaciones por eliminación y por sustitución, la tricotomía
+   una/ninguna/infinitas, y reducir un sistema a su cuadrícula de coeficientes para luego
+   sustituir una solución de vuelta con NumPy.
+
+2. **`notebooks/02-matrices-add-subtract.ipynb`** — La forma como lo primero que revisas.
+   Suma y resta entrada por entrada, multiplicación por un escalar, la matriz de ceros, y
+   los errores de forma que NumPy lanza cuando se rompe la regla.
+
+3. **`notebooks/03-matrix-multiplication.ipynb`** — La regla de filas por columnas a mano, y
+   después `@`. Compatibilidad de formas, `@` frente a `*`, la matriz identidad, la no
+   conmutatividad, y una matriz aplicada a un vector columna leída como transformación.
+
+4. **`notebooks/04-transpose-submatrix-properties.ipynb`** — La transpuesta y sus cinco
+   identidades verificadas numéricamente, por qué `(A @ B).T` invierte el orden, las matrices
+   simétricas y las dos construcciones que siempre producen una, y cómo sacar submatrices de
+   una cuadrícula mayor borrando una fila y una columna o rebanando un bloque.
+
+---
+
+## Autoevaluación
+
+Cuando termines, deberías poder responder las cinco preguntas de
+[Compruébate](#compruébate) sin consultar nada. Si dos o más te dan problemas, repasa el
+notebook correspondiente antes de empezar `00-prereqs`.
+
+Una lista corta de cómo se ve "estar listo":
+
+- Vas por `.shape` antes de ir por un operador
+- Puedes multiplicar en papel una matriz 2 por 2 y un vector columna 2 por 1, bien, al primer intento
+- Nunca escribes `*` cuando quieres decir `@`, y sabes decir qué habría calculado el operador equivocado
+- Puedes enunciar la regla de formas de la multiplicación sin titubear
+- Escribes `(A @ B).T` como `B.T @ A.T` de forma automática, y puedes explicar por qué se invierte el orden siguiendo una entrada, no contando formas
+- Puedes construir una matriz simétrica a partir de cualquier matriz cuadrada en una línea
+
+Si eso se siente rutinario, avanza a [00-prereqs](../00-prereqs/GUIDE.md).
+
+---
+
+## Referencias
+
+### Visual e intuición primero
+
+- [3Blue1Brown — Essence of Linear Algebra](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab) — Quince episodios cortos que hacen sentir a las matrices como transformaciones en vez de cuadrículas. Los episodios 1-4 acompañan a los notebooks 01 y 03.
+- [Immersive Linear Algebra](https://immersivemath.com/ila/index.html) — Un libro gratuito cuyas figuras puedes arrastrar. Los capítulos 1-4 cubren el terreno de este módulo.
+
+### Práctica y ejercitación
+
+- [Khan Academy — Systems of Equations](https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:systems-of-equations) — Eliminación y sustitución, con práctica generada sin límite.
+- [Khan Academy — Matrices](https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:matrices) — Suma, multiplicación y las reglas de formas, al ritmo de una primera pasada.
+
+### Referencia
+
+- [MIT 18.06 Linear Algebra](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/) — Las clases de Gilbert Strang. Las lecciones 1-3 van bastante más allá de este módulo; trátalas como el siguiente paso, no como un prerrequisito.
+- [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html) — El recorrido oficial por arreglos, formas y broadcasting.

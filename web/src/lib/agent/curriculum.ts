@@ -26,11 +26,10 @@ import { getContent } from "@/lib/content";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { GLOSSARY, readableText, termSlug } from "@/lib/glossary";
 import { GLOSSARY_ES, GLOSSARY_TERM_ES } from "@/lib/glossary-es";
+import { practiceIn } from "@/lib/lesson-outline";
 import { fenceCardIds, isCheckFence } from "@/lib/lesson-checks";
 import { buildLineSlugMap } from "@/lib/extract-headings";
 import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
-import fs from "fs";
-import path from "path";
 import { parseChallenge } from "@/lib/challenge-schema";
 import { parseDebugCircuit } from "@/lib/debug-circuit-schema";
 import { parsePredict } from "@/lib/predict-schema";
@@ -401,6 +400,8 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
     const chapters = await readChapters(guide, section.dirName, locale);
     const chapterOf = (id: string) => chapters.find((c) => c.checks.includes(id))?.anchor ?? "";
     const url = abs(lessonPath(section.slug));
+    // The chapter each notebook practises, by its heading's id in this language.
+    const practice = practiceIn(section.dirName, content.markdown, guide);
     const checks: CurriculumCheck[] = [];
     for (const f of guideFences(guide)) {
       if (!isCheckFence(f.lang)) continue;
@@ -453,7 +454,9 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
         file: nb.filename,
         title: nb.title ?? nb.filename,
         browserRunnable: nb.browserRunnable,
-        exercises: exercisesIn(section.dirName, nb.filename),
+        exercises: nb.exercises ?? 0,
+        minutes: nb.minutes ?? 0,
+        chapter: practice.get(nb.filename) ?? "",
         lab: abs(notebookLabPath(section.dirName, nb.filename)),
         download: abs(notebookDownloadPath(section.dirName, nb.filename)),
         source: notebookSourceUrl(section.dirName, nb.filename),
@@ -497,20 +500,6 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
       };
     }),
   };
-}
-
-/** How many exercises a notebook carries (`### Exercise N` prompt cells). */
-function exercisesIn(dirName: string, file: string): number {
-  try {
-    const nb = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "..", dirName, "notebooks", file), "utf8")) as {
-      cells: Array<{ cell_type: string; source: string | string[] }>;
-    };
-    return nb.cells.filter(
-      (c) => c.cell_type === "markdown" && /^###\s+Exercise\s+\d+/m.test(Array.isArray(c.source) ? c.source.join("") : c.source),
-    ).length;
-  } catch {
-    return 0;
-  }
 }
 
 export interface CurriculumAnswers {

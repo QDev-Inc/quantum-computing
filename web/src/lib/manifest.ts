@@ -14,6 +14,12 @@ export interface ManifestNotebook {
   /** The notebook's own H1, read at manifest generation. */
   title: string;
   runnable: boolean;
+  /** How many exercises it asks for, counted from its `# Exercise N:` cells. */
+  exercises: number;
+  /** About how long it takes, estimated from its content, to the nearest five minutes. */
+  minutes: number;
+  /** The heading (English GUIDE.md) of the lesson chapter it practises. */
+  chapter: string;
 }
 
 export interface ManifestSection {
@@ -102,11 +108,14 @@ export function humanizeNotebook(filename: string): { index: string; label: stri
   return { index, label };
 }
 
+/** A notebook's manifest entry, or undefined for an unknown notebook. */
+export function manifestNotebook(dirName: string, filename: string): ManifestNotebook | undefined {
+  return manifest.sections.find((s) => s.dirName === dirName)?.notebooks.find((n) => n.filename === filename);
+}
+
 /** The notebook's own H1 from the manifest, or undefined for an unknown notebook. */
 export function notebookTitle(dirName: string, filename: string): string | undefined {
-  return manifest.sections
-    .find((s) => s.dirName === dirName)
-    ?.notebooks.find((n) => n.filename === filename)?.title;
+  return manifestNotebook(dirName, filename)?.title;
 }
 
 /**

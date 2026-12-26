@@ -4,7 +4,9 @@
 import "@testing-library/jest-dom";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ChaptersProvider, LessonChapter, LessonResume } from "@/components/lesson-chapters";
+import { ChaptersProvider, LessonChapter, LessonLength, LessonResume } from "@/components/lesson-chapters";
+import type { OutlineChapter, PracticeNotebook } from "@/lib/lesson-outline";
+import type { ChapterCheck } from "@/lib/lesson-checks";
 import { LocaleProvider } from "@/i18n";
 import { resetArrivalForTests } from "@/lib/lesson-position";
 
@@ -393,5 +395,199 @@ describe("closed chapters in the static page", () => {
     window.location.hash = "#check-quiz-x";
     render(<WithCheck />);
     expect(openOnes()).toEqual([2]);
+  });
+});
+
+describe("how long, and what comes next", () => {
+  const notebook = (over: Partial<PracticeNotebook> = {}): PracticeNotebook => ({
+    filename: "04-stats.ipynb",
+    title: "Measurement & Statistics",
+    runnable: true,
+    exercises: 2,
+    minutes: 25,
+    href: "/lab/lab/index.html?path=04-stats.ipynb",
+    ...over,
+  });
+  const outline: OutlineChapter[] = [
+    { anchor: "c0", title: "The qubit", minutes: 4, practice: [] },
+    {
+      anchor: "c1",
+      title: "Measurement",
+      minutes: 6,
+      practice: [notebook(), notebook({ filename: "09-local.ipynb", title: "Local one", runnable: false, exercises: 1, minutes: 150 })],
+    },
+    { anchor: "c2", title: "Gates", minutes: 10, practice: [] },
+  ];
+  const untried: ChapterCheck[] = [{ id: "predict:p1", anchor: "predict:p1" }];
+  function Sized({ notebooks = 0, checks = [] }: { notebooks?: number; checks?: ChapterCheck[] }) {
+    return (
+      <LocaleProvider>
+        <ChaptersProvider lesson="test-lesson" outline={outline} notebooks={{ count: 5, minutes: 180 }}>
+          <LessonLength />
+          {outline.map((c, i) => (
+            <LessonChapter key={c.anchor} index={i} total={3} minutes={c.minutes} widgets={0} notebooks={i === 2 ? notebooks : 0} checks={checks} slug={c.anchor} title={c.title}>
+              <p>Body</p>
+            </LessonChapter>
+          ))}
+        </ChaptersProvider>
+      </LocaleProvider>
+    );
+  }
+  const length = () => document.querySelector("[data-lesson-length]")!;
+  const button = (i: number) => chapter(i).querySelector<HTMLElement>("[data-chapter-continue]")!;
+
+  it("gives the lesson's length to a new reader, then what is left", async () => {
+    const user = userEvent.setup();
+    render(<Sized />);
+    expect(length()).toHaveTextContent("About 20 min to work through · 5 notebooks to practice in");
+    await user.click(button(0));
+    expect(length()).toHaveTextContent("About 16 min left");
+    await user.click(button(1));
+    await user.click(button(2));
+    expect(length()).toHaveTextContent("All 3 chapters read");
+  });
+
+  it("says it in Spanish", () => {
+    window.localStorage.setItem("qc:locale", "es");
+    render(<Sized />);
+    expect(length()).toHaveTextContent("Cerca de 20 min para recorrerla · 5 cuadernos para practicar");
+    expect(button(0)).toHaveTextContent("Marcar como leído y continuar: Measurement");
+  });
+
+  it("names the next chapter on the continue button, and the last chapter's only marks it read", () => {
+    render(<Sized />);
+    expect(button(0)).toHaveTextContent(/^Mark read and continue: Measurement$/);
+    expect(button(1)).toHaveTextContent(/^Mark read and continue: Gates$/);
+    expect(button(2)).toHaveTextContent(/^Mark read$/);
+  });
+
+  it.each([
+    ["en", /^Mark read, next: Measurement$/, /^Mark read$/],
+    ["es", /^Marcar como leído, siguiente: Measurement$/, /^Marcar como leído$/],
+  ])("words the button as a mark, and still names the chapter, while a check is untried (%s)", (locale, first, last) => {
+    window.localStorage.setItem("qc:locale", locale);
+    render(<Sized checks={untried} />);
+    expect(button(0)).toHaveTextContent(first);
+    expect(button(2)).toHaveTextContent(last);
+  });
+
+  it("goes past a chapter already read to the next one that is not", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("ql-read:test-lesson", "1");
+    render(<Sized />);
+    expect(button(0)).toHaveTextContent(/^Mark read and continue: Gates$/);
+    await user.click(button(0));
+    expect(openOnes()).toEqual([2]);
+  });
+
+  it("opens no finished chapter when the one just read was the last left", async () => {
+    // A learner who had read everything but a chapter in the middle.
+    const user = userEvent.setup();
+    window.localStorage.setItem("ql-read:test-lesson", "0,2");
+    render(<Sized />);
+    expect(openOnes()).toEqual([1]);
+    expect(button(1)).toHaveTextContent(/^Mark read$/);
+    await user.click(button(1));
+    expect(window.localStorage.getItem("qc:section:test-lesson")).toBe("1");
+    expect(openOnes()).toEqual([]);
+    expect((Element.prototype.scrollIntoView as jest.Mock).mock.contexts).toEqual([chapter(1)]);
+  });
+
+  it.each([
+    ["en", /^Continue: Measurement$/],
+    ["es", /^Continuar: Measurement$/],
+  ])("leads a reader going over a finished lesson from chapter to chapter (%s)", async (locale, label) => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("qc:locale", locale);
+    window.localStorage.setItem("ql-read:test-lesson", "0,1,2");
+    render(<Sized checks={untried} />);
+    expect(button(0)).toHaveTextContent(label);
+    await user.click(button(0));
+    expect(openOnes()).toEqual([1]);
+  });
+
+  it("says at a chapter's foot how much is unread after it, and not what is unread before it", () => {
+    render(<Sized />);
+    expect(chapter(0)).toHaveTextContent("Chapter 1 of 3 · about 16 min left after this one");
+    expect(chapter(1)).toHaveTextContent("Chapter 2 of 3 · about 10 min left after this one");
+    // A reader who jumped to the last chapter has nothing after it, whatever they skipped.
+    expect(chapter(2)).toHaveTextContent(/Chapter 3 of 3$/);
+  });
+
+  it("leaves a chapter already read out of what is left after this one", () => {
+    window.localStorage.setItem("ql-read:test-lesson", "2");
+    render(<Sized />);
+    expect(chapter(0)).toHaveTextContent("Chapter 1 of 3 · about 6 min left after this one");
+    expect(chapter(1)).toHaveTextContent(/Chapter 2 of 3$/);
+  });
+
+  it.each([
+    ["en", "Completed · about 20 min · 5 notebooks to practice in"],
+    ["es", "Completada · cerca de 20 min · 5 cuadernos para practicar"],
+  ])("tells a learner who marked the lesson complete how long it is, not what is left (%s)", (locale, line) => {
+    window.localStorage.setItem("qc:locale", locale);
+    window.localStorage.setItem("qc:section:test-lesson", "1");
+    render(<Sized />);
+    expect(length()).toHaveTextContent(line);
+    expect(chapter(0)).toHaveTextContent(locale === "en" ? /Chapter 1 of 3$/ : /Capítulo 1 de 3$/);
+  });
+
+  it("links the notebooks that practise a chapter at its foot, with their size", () => {
+    render(<Sized />);
+    expect(chapter(0).querySelector("[data-chapter-practice]")).toBeNull();
+    const items = [...chapter(1).querySelectorAll("[data-chapter-practice] li")];
+    expect(items.map((li) => li.textContent)).toEqual([
+      "Measurement & Statistics2 exercises · about 25 min",
+      // Hours once minutes stop being easy to picture, and where it runs.
+      "Local one1 exercise · about 3 h · runs on your own machine",
+    ]);
+    expect(items[0].querySelector("a")).toHaveAttribute("href", "/lab/lab/index.html?path=04-stats.ipynb");
+    // It comes before the control that ends the chapter.
+    expect(
+      items[0].compareDocumentPosition(button(1)) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("counts notebooks, not a minute of reading, on the row that lists them all", () => {
+    const { rerender } = render(<Sized notebooks={5} />);
+    expect(chapter(2).querySelector("[data-chapter-meta]")).toHaveTextContent(/^5 notebooks · about 3 h$/);
+    // A setup chapter links one notebook: it is still reading.
+    rerender(<Sized notebooks={1} />);
+    expect(chapter(2).querySelector("[data-chapter-meta]")).toHaveTextContent(/^10 min$/);
+  });
+
+  it("shows the minutes on every row at any width, inside the control's name", () => {
+    render(<Sized />);
+    const meta = chapter(1).querySelector("[data-chapter-meta]")!;
+    expect(meta.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(meta.closest("button")).toHaveAccessibleName(/Measurement.*6 min.*Not read yet/);
+  });
+});
+
+describe("the pinned heading", () => {
+  const head = (i: number) => chapter(i).querySelector<HTMLElement>("[data-chapter-heading]")!;
+  const scroll = () => act(() => void window.dispatchEvent(new Event("scroll")));
+
+  it("is marked while its chapter is scrolled behind it, and keeps its height so the text does not jump", () => {
+    render(<Lesson />);
+    expect(head(0)).not.toHaveAttribute("data-pinned");
+    pin(0, -1600);
+    scroll();
+    expect(head(0)).toHaveAttribute("data-pinned");
+    expect(head(0).style.height).toBe("60px");
+    pin(0, 117);
+    scroll();
+    expect(head(0)).not.toHaveAttribute("data-pinned");
+    expect(head(0).style.height).toBe("");
+  });
+
+  it("is let go when its chapter closes", async () => {
+    const user = userEvent.setup();
+    render(<Lesson />);
+    pin(0, -1600);
+    scroll();
+    await user.click(screen.getByRole("button", { name: /The qubit/ }));
+    expect(head(0)).not.toHaveAttribute("data-pinned");
+    expect(head(0).style.height).toBe("");
   });
 });

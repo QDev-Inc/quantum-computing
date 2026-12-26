@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GLOSSARY, getTermBySlug, termSlug } from "@/lib/glossary";
-import { GlossaryTermView, termMetadata } from "@/components/glossary/term-page-view";
+import { glossaryTermView, termMetadata } from "@/components/glossary/term-page-view";
 
 interface PageProps {
   params: Promise<{ term: string }>;
@@ -21,10 +21,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 // The Spanish page of each term is /es/glossary/[term]; both render
-// GlossaryTermView, which holds the markup and the schema.org data.
+// glossaryTermView, which holds the markup and the schema.org data.
 export default async function GlossaryTermPage({ params }: PageProps) {
   const { term: slug } = await params;
   const term = getTermBySlug(slug);
   if (!term) notFound();
-  return <GlossaryTermView term={term} locale="en" />;
+  return glossaryTermView(term, "en");
 }

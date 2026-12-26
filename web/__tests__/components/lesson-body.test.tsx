@@ -20,6 +20,11 @@ const readStatuses = readNotebookStatuses as jest.MockedFunction<typeof readNote
 const EN = "Notebooks are easiest on a larger screen.";
 const ES = "Los cuadernos se usan mejor en una pantalla más grande.";
 
+const OUTLINE = (title: string) => [
+  { anchor: "qubit", title: "Qubit", minutes: 4, practice: [] },
+  { anchor: "measurement", title, minutes: 6, practice: [] },
+];
+
 function renderBody(notebooks: NotebookEntry[], locale: "en" | "es" = "en") {
   cleanup();
   localStorage.setItem("qc:locale", locale);
@@ -30,6 +35,8 @@ function renderBody(notebooks: NotebookEntry[], locale: "en" | "es" = "en") {
         sectionDir="01-foundations"
         bodyEn={<p>English body</p>}
         bodyEs={<p>Cuerpo en español</p>}
+        outlineEn={OUTLINE("Measurement")}
+        outlineEs={OUTLINE("Medición")}
         headingsEn={[]}
         headingsEs={[]}
         notebooks={notebooks}
@@ -316,5 +323,59 @@ describe("LessonBody under a language the notebooks are not written in", () => {
     });
     expect(document.title).toBe(EN_TITLE);
     expect(screen.queryByText(NOTE_ES)).not.toBeInTheDocument();
+  });
+});
+
+describe("LessonBody progress", () => {
+  const rail = () => document.querySelector<HTMLElement>("[data-lesson-rail]")!;
+  const unread = () => document.querySelector<HTMLAnchorElement>("[data-chapters-unread]");
+
+  it("fills the line under the header by chapters read, not by scrolling", () => {
+    renderBody([]);
+    expect(rail()).toHaveAttribute("data-lesson-rail", "0/2");
+    expect(rail().style.width).toBe("0%");
+    expect(rail()).toHaveAttribute("aria-hidden", "true");
+    localStorage.setItem("ql-read:01-foundations", "0,7"); // 7 is past this lesson's end
+    renderBody([]);
+    expect(rail().style.width).toBe("50%");
+  });
+
+  it("says beside Mark as complete how many chapters are unread, and links to the first", () => {
+    renderBody([]);
+    expect(unread()).toHaveTextContent("2 chapters not read yet");
+    expect(unread()).toHaveAttribute("href", "#qubit");
+    localStorage.setItem("ql-read:01-foundations", "0");
+    renderBody([], "es");
+    expect(unread()).toHaveTextContent("1 capítulo sin leer");
+    expect(unread()).toHaveAttribute("href", "#measurement");
+    localStorage.setItem("ql-read:01-foundations", "0,1");
+    renderBody([]);
+    expect(unread()).toBeNull();
+  });
+
+  it("asks nothing more of a learner who has marked the lesson complete", () => {
+    localStorage.setItem("qc:section:01-foundations", "1");
+    renderBody([]);
+    expect(unread()).toBeNull();
+  });
+
+  it("gives the notebook cards an id, for the links to them", () => {
+    renderBody([{ filename: "01-first-circuit.ipynb", browserRunnable: true, exercises: 2, minutes: 20 }]);
+    expect(document.getElementById("lesson-notebooks")).toHaveTextContent("Notebooks");
+    expect(document.querySelector("[data-notebook-size]")).toHaveTextContent("2 exercises · about 20 min");
+  });
+});
+
+describe("LessonBody as the reader's place", () => {
+  it("makes the lesson the one to come back to as soon as it is opened", () => {
+    renderBody([]);
+    expect(localStorage.getItem("ql-last")).toBe("01-foundations");
+  });
+
+  it("leaves the place alone when the reader arrives at a point inside the lesson", () => {
+    window.history.replaceState(null, "", "/learn/01-foundations#entanglement");
+    renderBody([]);
+    window.history.replaceState(null, "", "/");
+    expect(localStorage.getItem("ql-last")).toBeNull();
   });
 });

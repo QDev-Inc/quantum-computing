@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+import { readSnapshot } from "@/lib/chapter-store";
 import {
   BACKUP_FORMAT,
   MAX_BACKUP_BYTES,
@@ -124,6 +125,15 @@ describe("restoreBackup", () => {
     expect(localStorage.getItem("qc:measure:bell")).toBe('{"gates":2}');
     expect(localStorage.getItem("qc:section:00-prereqs")).toBe("1");
     expect(localStorage.getItem("qc:section:01-foundations")).toBe("1");
+  });
+
+  it("reads a file from before Linear Algebra's quiz moved as the chapters it meant", () => {
+    // Downloaded when the quiz was chapter 11 of 0-11 and Hands-On chapter 8.
+    localStorage.setItem("ql-read:00-linear-algebra", "8");
+    restore(file({}, { "ql-read:00-linear-algebra": "0,11" }));
+    expect(localStorage.getItem("ql-read:00-linear-algebra")).toBe("0,8,11");
+    // On the page: Learning Objectives, the quiz at 8, Hands-On at 9.
+    expect(readSnapshot("00-linear-algebra")).toBe("0,8,9");
   });
 
   it("joins the chapters read, and lets this browser's own bookmarks stand", () => {

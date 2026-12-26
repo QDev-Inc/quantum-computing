@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { parseProgram, type Program } from "@/components/quantum/qsim-dsl";
 import { decodeShareHash, encodeShareHash } from "@/lib/circuit-url";
 import type { SavedCircuit } from "@/lib/circuit-store";
+import { arrivedByHistory } from "@/lib/lesson-position";
 import { ComposePanel } from "./compose-panel";
 import { StatePanel } from "./state-panel";
 import { SamplingPanel } from "./sampling-panel";
@@ -44,14 +45,23 @@ export function PlaygroundBench() {
   const [program, setProgram] = useState<Program>(parsed);
   if (!parsed.error && parsed !== program) setProgram(parsed);
 
+  const byHistory = useRef<boolean | null>(null);
   // First mount only: a #c= share payload replaces the default. This MUST be a
   // post-hydration effect — the server can't see the fragment, so reading it
   // during render (or in a state initializer) would be a hydration mismatch on
   // every shared link. One deliberate cascade, on mount, only when a payload
   // exists (the un-shared page never re-renders from this).
+  //
+  // The router takes the fragment for an element's id, finds no such element,
+  // and leaves the page at the scroll position of the lesson the link was in,
+  // which puts the editor off screen. So a circuit that arrives by a link
+  // starts at the top. Back, forward and reload keep the browser's own place.
   useEffect(() => {
+    // Asked once per mount: the answer is used up by asking.
+    byHistory.current ??= arrivedByHistory();
     const payload = decodeShareHash(window.location.hash);
     if (payload) {
+      if (!byHistory.current) window.scrollTo(0, 0);
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSource(payload.src);
       if (payload.name) setName(payload.name);

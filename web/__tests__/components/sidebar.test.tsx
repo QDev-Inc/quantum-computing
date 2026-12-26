@@ -3,11 +3,14 @@
  */
 import "@testing-library/jest-dom";
 import { render, screen, act, fireEvent } from "@testing-library/react";
-import { Sidebar } from "@/components/sidebar";
+import { Sidebar as Drawer } from "@/components/sidebar";
+import { LessonMenuButton } from "@/components/lesson-menu-button";
+import { setLessonMenuOpen } from "@/lib/lesson-menu";
 import { sectionCheckIds } from "@/lib/check-map";
 import {
   DRAWER_INERT_REGION_IDS,
   SITE_HEADER_ID,
+  SITE_LINKS_ROW_ID,
   LESSON_CONTENT_ID,
   SITE_FOOTER_ID,
   TUTOR_TRIGGER_ID,
@@ -56,13 +59,27 @@ jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
 }));
 
+/** The drawer with the button that opens it, which the site header renders. */
+function Sidebar() {
+  return (
+    <>
+      <LessonMenuButton />
+      <Drawer />
+    </>
+  );
+}
+
 /** The drawer alongside stand-ins for every layout region it must inert. */
 function renderWithChrome() {
   return render(
     <>
       <header id={SITE_HEADER_ID}>
+        <LessonMenuButton />
         <a href="#brand">brand</a>
       </header>
+      <nav id={SITE_LINKS_ROW_ID}>
+        <a href="#site">site link</a>
+      </nav>
       <div id={LESSON_CONTENT_ID}>
         <a href="#lesson">lesson link</a>
       </div>
@@ -70,13 +87,18 @@ function renderWithChrome() {
         <a href="#footer-link">footer link</a>
       </footer>
       <button id={TUTOR_TRIGGER_ID}>Ask</button>
-      <Sidebar />
+      <Drawer />
     </>
   );
 }
 
 function getToggle() {
-  return screen.getByRole("button", { name: "Toggle navigation" });
+  return screen.getByRole("button", { name: "Lesson menu" });
+}
+
+/** The X the open drawer carries. */
+function getClose() {
+  return screen.getByRole("button", { name: "Close lesson menu" });
 }
 
 async function openDrawer() {
@@ -96,6 +118,7 @@ describe("Sidebar", () => {
     mockPathname = "/learn/01-foundations";
     localStorage.clear();
     document.body.style.overflow = "";
+    act(() => setLessonMenuOpen(false));
   });
 
   it("should render the 'Learning Path' heading", () => {
@@ -320,6 +343,7 @@ describe("Sidebar", () => {
       expect(DRAWER_INERT_REGION_IDS).toEqual(
         expect.arrayContaining([
           SITE_HEADER_ID,
+          SITE_LINKS_ROW_ID,
           LESSON_CONTENT_ID,
           SITE_FOOTER_ID,
           TUTOR_TRIGGER_ID,
@@ -347,6 +371,61 @@ describe("Sidebar", () => {
       expect(document.activeElement).toBe(getToggle());
     });
 
+    it("leaves visibility out of the opening transition, so the browser accepts that focus", async () => {
+      const { container } = renderWithChrome();
+      const classes = () => container.querySelector("aside")!.className.split(/\s+/);
+      expect(classes()).toContain("transition-[transform,visibility]");
+      await openDrawer();
+      expect(classes()).toContain("transition-transform");
+      expect(classes()).not.toContain("transition-[transform,visibility]");
+    });
+
+    it("closes when the screen grows to where the sidebar is always shown", async () => {
+      const original = window.matchMedia;
+      const listeners = new Set<() => void>();
+      const query = {
+        matches: false,
+        addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+        removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+      };
+      window.matchMedia = jest.fn((media: string) => {
+        expect(media).toBe("(min-width: 64rem)");
+        return query as unknown as MediaQueryList;
+      });
+      try {
+        renderWithChrome();
+        await openDrawer();
+        expect(document.getElementById(LESSON_CONTENT_ID)).toHaveAttribute("inert");
+        query.matches = true;
+        await act(async () => listeners.forEach((fn) => fn()));
+        expect(document.getElementById(LESSON_CONTENT_ID)).not.toHaveAttribute("inert");
+        expect(document.body.style.overflow).toBe("");
+        expect(listeners.size).toBe(0);
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
+    it("closes from its own X, which covers the inert menu button", async () => {
+      const { container } = renderWithChrome();
+      expect(screen.queryByRole("button", { name: "Close lesson menu" })).toBeNull();
+      await openDrawer();
+      await act(async () => {
+        getClose().click();
+      });
+      expect(container.querySelector("aside")!.className).toContain("-translate-x-full");
+      // Focus is refused inside inert content, so it moves after the header is live again.
+      expect(document.activeElement).toBe(getToggle());
+    });
+
+    it("does not stay open for the next lesson when the page is left with it open", async () => {
+      const { unmount } = render(<Sidebar />);
+      await openDrawer();
+      unmount();
+      const { container } = render(<Sidebar />);
+      expect(container.querySelector("aside")!.className).toContain("-translate-x-full");
+    });
+
     it("wraps Tab from the last drawer link back to the X close button", async () => {
       const { container } = renderWithChrome();
       await openDrawer();
@@ -361,7 +440,7 @@ describe("Sidebar", () => {
       });
 
       // The visible X close affordance is INSIDE the Tab cycle.
-      expect(document.activeElement).toBe(getToggle());
+      expect(document.activeElement).toBe(getClose());
     });
 
     it("wraps Shift+Tab from the X close button to the last drawer link", async () => {
@@ -371,7 +450,7 @@ describe("Sidebar", () => {
       const lastLink = links[links.length - 1];
 
       await act(async () => {
-        getToggle().focus();
+        getClose().focus();
       });
       await act(async () => {
         document.dispatchEvent(

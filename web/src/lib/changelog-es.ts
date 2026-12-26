@@ -21,6 +21,30 @@ export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
     title: "Tres lecciones terminan ahora con un trabajo de verdad",
     body: "Fundamentos, Hardware y Hybrid Jobs tienen un capítulo nuevo, Ponlo en práctica. Alguien te escribe con un problema: una demo que quizá no hace lo que dice su README, una elección entre tres máquinas con un presupuesto fijo, un job que terminó con una factura y sin resultados. Primero escribes tu propia respuesta, con una lista al lado de lo que hace una buena, y después abres un ejemplo resuelto para comparar. Si te atascas, basta con escribir dónde te detuviste para abrirlo. Tu texto se queda en tu navegador aunque recargues, y la copia de tu progreso ahora lo incluye. Cada encargo tiene un ejercicio nuevo en un cuaderno, en inglés, cuya comprobación ejecuta tu propio circuito, función o script, y las lecciones incluyen las explicaciones breves en las que se apoyan los encargos.",
   },
+  "2026-12-26-lesson-length-and-practice": {
+    title: "Las lecciones dicen cuánto duran, qué sigue y dónde practicar",
+    body: "Cada lección muestra cerca de cuántos minutos toma y, a medida que marcas capítulos como leídos, cerca de cuántos quedan; el botón al final de un capítulo nombra el siguiente. Un capítulo enlaza los cuadernos que lo practican, con su número de ejercicios y un tiempo aproximado. La primera mención de un término de otra lección enlaza a su página del glosario.",
+  },
+  "2026-12-26-lesson-chapters-on-phones": {
+    title: "Más espacio para el texto en el teléfono, y el cuestionario de Álgebra lineal en su lugar",
+    body: "Mientras lees un capítulo en un teléfono o en una ventana baja, su encabezado ocupa una línea en vez de hasta cuatro, y los capítulos cerrados muestran sus minutos. En Álgebra lineal, Compruébate viene justo después de los conceptos y no después de las referencias. Los capítulos que ya habías marcado como leídos siguen marcados.",
+  },
+  "2026-12-26-find-your-way": {
+    title: "Encuentra por dónde empezar, y qué hacer cuando vuelves",
+    body: "La página de inicio tiene un bloque Por dónde empezar: tres líneas sobre lo que ya sabes hacer, cada una con la lección por la que comenzar, y un enlace al cuestionario de ubicación. Cuando vuelves, la página de inicio pone primero las tarjetas de repaso pendientes y después la lección y el capítulo en los que estabas, o la lección siguiente si terminaste una. Cuando no hay nada pendiente, Repasar te da la fecha de tus próximas tarjetas y un recordatorio para ese día que puedes añadir a tu propio calendario, sin cuenta. Las medallas de Credenciales abren sus lecciones.",
+  },
+  "2026-12-26-menu-and-glossary-links": {
+    title: "Las lecciones, el glosario y tu progreso están en el menú, y en el móvil hay más espacio para leer",
+    body: "El menú de arriba tiene ahora Lecciones, Glosario y Tu progreso, una página con lo que está pendiente, lo que sigue y lo que has retenido. En el móvil, al desplazarte solo se queda en pantalla la barra superior, y el botón que abre la lista de lecciones está en esa barra en lugar de encima del texto. Cada término del glosario enlaza al capítulo que lo enseña, si hay uno, y muchas puertas y estados se abren en el Playground con un circuito cargado.",
+  },
+  "2026-12-26-open-in-playground": {
+    title: "Abre el circuito de una lección en el Playground, y lee todas las etiquetas de la esfera de Bloch",
+    body: "Las tarjetas de circuito en vivo y de paso a paso de una lección tienen ahora un enlace Abrir en el Playground, que lleva el circuito, con el ángulo que elegiste, a una página donde puedes cambiarlo. Las tarjetas de predicción, de reto y de corregir el circuito muestran el enlace cuando ya has respondido. En la esfera de Bloch, las seis etiquetas de estado tienen ahora el mismo tamaño y se ven enteras mientras la giras, y la esfera que sigue tu desplazamiento en Fundamentos ya no queda detrás del título del capítulo.",
+  },
+  "2026-12-26-lab-first-run": {
+    title: "Una celda que ejecutas antes de que Python esté listo ahora espera, en vez de no hacer nada",
+    body: "Si pulsabas Ejecutar mientras un cuaderno aún arrancaba, el laboratorio descartaba la ejecución sin avisar, sobre todo con una conexión lenta. Ahora la celda muestra [*] y se ejecuta cuando Python está listo. La lista de cuadernos también dice cuánto descarga el primer arranque, unos 25 MB, antes de que abras uno.",
+  },
   "2026-12-26-course-corrections": {
     title: "Correcciones a lo que el curso dice sobre entrelazamiento, límites de costo y conjugados",
     body: "Varias afirmaciones eran incorrectas. Que los conteos sean solo 00 y 11 no prueba el entrelazamiento, porque una moneda copiada también los da: el primer cuaderno de Fundamentos ahora ejecuta los dos casos y muestra la prueba que los separa. En Hybrid Jobs, un límite de tiempo de ejecución pone tope al tiempo, no a lo que cuestan las tareas cuánticas, y la calculadora de la lección y su cuaderno ahora multiplican por las tareas que envía cada iteración. La lección también explica los program sets, que en algunos dispositivos llevan hasta 100 circuitos en una sola tarea con una sola tarifa de tarea. El cargo mínimo de 3 segundos por tarea de SV1 se explica y se incluye en las estimaciones, un costo local debe tener el mismo mínimo que la meta real, y tres comprobaciones de Prerrequisitos ahora notan cuando falta un conjugado complejo, así que esos ejercicios piden un poco más que antes.",

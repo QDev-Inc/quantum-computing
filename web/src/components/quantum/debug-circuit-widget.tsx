@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { parseDebugCircuit } from "@/lib/debug-circuit-schema";
 import { hintTiers } from "@/lib/challenge-schema";
 import { debugTruth, gradeDebug } from "@/lib/debug-circuit-grade";
-import type { GradeResult } from "@/lib/challenge-grade";
+import { gradedQubits, type GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
 import { markPeeked, wasPeeked } from "@/lib/review-peek";
@@ -16,6 +16,7 @@ import { usePersistentSolved } from "./use-persistent-solved";
 import { fitHash } from "@/lib/kept-work";
 import { useKeptSource } from "./use-kept-work";
 import { useLocale } from "@/i18n";
+import { PlaygroundLink } from "./playground-link";
 import {
   BestGatesNote,
   CheckIcon,
@@ -339,6 +340,12 @@ export function DebugCircuitWidget({
           />
         )}
         {missed && result.states && <StateCompare {...result.states} />}
+        {/* The circuit just checked. Editing it clears `result`, and the link. */}
+        {surface === "lesson" && result && result.status !== "error" && (
+          <p className="mt-3">
+            <PlaygroundLink source={code} qubits={gradedQubits(result)} />
+          </p>
+        )}
 
         <div role="status">
           {scheduled !== null && (

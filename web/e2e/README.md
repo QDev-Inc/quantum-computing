@@ -2,7 +2,7 @@
 
 Real in-browser smoke tests that drive Chromium against the built static export.
 Separate from the Jest unit suite (`npm test`) — these are slower and exercise the
-actual deployed surfaces, not mocks. Seven specs, documented one section each below.
+actual deployed surfaces, not mocks. The specs are documented one section each below.
 
 `_support/instrument.ts` holds the shared harness: `instrument(page, baseURL,
 label)` installs the request/response/console/pageerror listeners and returns
@@ -148,6 +148,21 @@ browser, Delete) removes the copy and brings the card back to the course
 notebook. The spec ages the copy by editing the stored stamp itself; the site
 never writes to that storage.
 
+## `playground-link.e2e.ts`
+
+Follows "Open in Playground" from deep inside a lesson, by pointer and by
+keyboard, and asserts the circuit is loaded **and the editor is on screen**. The
+router reads the `#c=` fragment as an element id and leaves the scroll position
+alone, which no jsdom test can see. Also holds Back in both directions, and that
+a circuit using fewer qubits than its card opens at the card's size.
+
+## `lesson-touch.e2e.ts`
+
+A thumb that lands on a "Run in browser" link and scrolls downloads none of the
+Python runtime (real touch input, so the browser itself decides it is a scroll).
+And the scroll-driven Bloch sphere in Foundations stays wholly between the pinned
+chapter heading and the foot of the screen at every beat, from 320 to 1280px.
+
 ## `display-math.e2e.ts`
 
 Opens every lesson at 360px wide, in English and in Spanish, and fails if any
@@ -215,3 +230,14 @@ local repro, ask for one:
 npx playwright test runnable-editor.e2e.ts --trace on
 npx playwright show-report
 ```
+
+## `lesson-progress.e2e.ts`
+
+A lesson's chapters against a real layout and a real store. It seeds
+`localStorage` with what the page wrote before Linear Algebra's quiz moved and
+checks that every mark sits on the chapter it was made on (`chapter-order.ts`);
+that a chapter's heading folds to one line when pinned on a phone and in a short
+window without moving the text; that glossary links appear in prose only, at most
+four to a chapter; that Back from a glossary page returns the reader to the link
+they followed, deep in a later chapter; and that no lesson scrolls sideways at
+320px in either language. It boots no kernel.

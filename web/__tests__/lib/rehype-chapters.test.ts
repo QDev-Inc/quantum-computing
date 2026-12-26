@@ -79,6 +79,18 @@ describe("chapterMeta", () => {
     expect(out[0].properties).toMatchObject({ dataMinutes: 50 });
   });
 
+  it("gives a quiz time for each of its questions, not for the one widget it is", () => {
+    const quiz = (n: number) => {
+      const questions = Array.from({ length: n }, (_, i) => ({ id: `q${i}`, q: "?", a: "!" }));
+      return el("pre", [el("code", [text(JSON.stringify({ questions }))], { className: ["language-quiz"] })]);
+    };
+    const card = el("pre", [el("code", [text('{"id":"c","prompt":"?","answer":"!"}')], { className: ["language-qcard"] })]);
+    expect(chapterMeta([quiz(10)])).toEqual({ minutes: 15, widgets: 1 });
+    expect(chapterMeta([quiz(1)]).minutes).toBe(chapterMeta([card]).minutes);
+    // Ten questions in one fence are as much work as ten cards.
+    expect(chapterMeta([quiz(10)]).minutes).toBe(chapterMeta(Array.from({ length: 10 }, () => card)).minutes);
+  });
+
   it("counts an equation once, not once per KaTeX rendering", () => {
     const katex = el("span", [el("span", [text(Array.from({ length: 400 }, () => "x").join(" "))])], { className: ["katex"] });
     expect(chapterMeta([el("p", [katex])]).minutes).toBe(1);

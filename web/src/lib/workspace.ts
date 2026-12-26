@@ -16,11 +16,14 @@ import {
   getCardState,
   getCardContent,
   KIND_LABELS,
+  kindLabel,
   type CardKind,
 } from "./review-store";
 import { isDue, type CardState } from "./review-schedule";
 import { activeDays } from "./activity-log";
 import { isSectionComplete } from "./progress-store";
+import { readNextLesson } from "./next-step";
+import { WHERE_TO_START_HREF } from "./start-here";
 import { checkCounts, type CheckCounts } from "./check-progress";
 import { sectionCheckIds } from "./check-map";
 import { parseProgress, progressSnapshot } from "./chapter-store";
@@ -57,10 +60,11 @@ export const SPARSE_THRESHOLD = 5;
  *  (which owns the manifest-derived link helpers) rather than spelled out twice. */
 export const LAB_HREF = LAB_INDEX_HREF;
 
-/** Where "start the curriculum" goes: the FIRST section in the manifest, never a
- *  hardcoded slug. A new first module (00-linear-algebra, 2026-09-07) moved this
- *  once already; deriving it means the next one moves nothing. */
-export const START_HREF = `/learn/${getManifestSections()[0].slug}`;
+/** Where a reader who has opened nothing goes: the home page's "Where to start",
+ *  which sends them to Linear Algebra, Prerequisites or Foundations by what they
+ *  can already do. It was the first module for everyone, whether or not they
+ *  needed it. */
+export const START_HREF = WHERE_TO_START_HREF;
 
 export interface WorkspaceNotebook {
   filename: string;
@@ -153,15 +157,19 @@ export interface WorkspaceModel {
  *   1. due > 0               → "Review N cards"                         → /review
  *   2. due = 0, modules left  → "Nothing is due. Next Rep in N days."   → /learn/{next}
  *   3. due = 0, all complete  → same line                              → open the lab
- *   4. tracked = 0            → "You have not graded a Rep yet."        → START_HREF
- * (4 is checked before 2/3: a learner who has graded nothing is sent to start, not
- * "continue", even though the first module is also their first incomplete one.)
+ *   4. no lesson started      → same line, or "not graded a Rep yet"   → START_HREF
+ * (4 is checked before 2/3: a learner who has started no lesson is sent to "Where to
+ * start", not "continue", even though the first module is also their first incomplete
+ * one, and whether or not they have cards. One who has a lesson to go back to and has
+ * graded nothing goes back to it.)
  */
 export function resolveValve(input: {
   due: number;
   tracked: number;
   daysUntilNext: number | null;
   firstIncomplete: { slug: string; title: string } | null;
+  /** Whether the reader has a lesson to go on from (lib/next-step). Left out, having cards says so. */
+  started?: boolean;
   /** Optional translator; defaults to English so pure unit tests stay deterministic. */
   t?: TFunction;
 }): ValveAction {
@@ -177,19 +185,21 @@ export function resolveValve(input: {
       external: false,
     };
   }
-  if (tracked === 0) {
+  const nextLine =
+    tracked === 0
+      ? t("workspace.headlineNoTracked")
+      : daysUntilNext !== null
+      ? t("workspace.headlineNextDue", { count: daysUntilNext }, daysUntilNext)
+      : t("workspace.headlineNothingDue");
+  if (!(input.started ?? tracked > 0)) {
     return {
       kind: "start",
-      headline: t("workspace.headlineNoTracked"),
+      headline: nextLine,
       cta: t("workspace.ctaStart"),
       href: START_HREF,
       external: false,
     };
   }
-  const nextLine =
-    daysUntilNext !== null
-      ? t("workspace.headlineNextDue", { count: daysUntilNext }, daysUntilNext)
-      : t("workspace.headlineNothingDue");
   if (firstIncomplete) {
     return {
       kind: "continue",
@@ -288,15 +298,16 @@ export function readWorkspace(
   });
   const sectionsDone = sections.reduce((n, s) => (s.done ? n + 1 : n), 0);
   const runnableTotal = sections.reduce((n, s) => n + s.runnableCount, 0);
-  const firstIncompleteSec = sections.find((s) => !s.done) ?? null;
+  // The same answer the home page and /review give (lib/next-step).
+  const next = readNextLesson();
+  const nextSection = next ? sections.find((s) => s.slug === next.slug) : undefined;
 
   const valve = resolveValve({
     due,
     tracked: spectrum.tracked,
     daysUntilNext: daysUntilNextDue(states, today),
-    firstIncomplete: firstIncompleteSec
-      ? { slug: firstIncompleteSec.slug, title: firstIncompleteSec.title }
-      : null,
+    firstIncomplete: nextSection ? { slug: nextSection.slug, title: nextSection.title } : null,
+    started: next?.kind !== "start",
     t,
   });
 
@@ -305,8 +316,8 @@ export function readWorkspace(
     spectrum.tracked < SPARSE_THRESHOLD
       ? cards.map(({ state, content }) => ({
           label:
-            (content?.kind ? `${KIND_LABELS[content.kind]} · ` : "") +
-            (content?.prompt ?? "Recall card"),
+            (content?.kind ? `${kindLabel(content.kind, t)} · ` : "") +
+            (content?.prompt ?? t("review.recallKind")),
           days: state.stability,
         }))
       : null;

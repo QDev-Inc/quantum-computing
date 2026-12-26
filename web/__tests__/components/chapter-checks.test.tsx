@@ -176,7 +176,7 @@ describe("the pinned heading's height", () => {
     const offsetHeight = jest.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(() => height);
     render(<Lesson />);
     expect(chapter(0).style.getPropertyValue("--chapter-head-h")).toBe("66px");
-    const mine = observers.find((o) => o.target === chapter(0).querySelector("[data-chapter-heading]"))!;
+    const mine = observers.find((o) => o.target === chapter(0).querySelector("[data-chapter-row]"))!;
     height = 96;
     act(() => mine.run());
     expect(chapter(0).style.getPropertyValue("--chapter-head-h")).toBe("96px");

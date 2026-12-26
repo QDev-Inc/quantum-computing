@@ -9,7 +9,11 @@
  * Kept OUTSIDE `qc:*`, like the rest of chapter-store: it is a bookmark for
  * one browser and does not sync. A block is named by its chapter and its place
  * among that chapter's blocks, so the record holds across a language switch.
+ * In storage a chapter goes by the number it was first stored under, as in
+ * chapter-store (chapter-order.ts); in the code it is a place on the page.
  */
+
+import { chapterPosition, chapterPositions, storedChapter } from "./chapter-order";
 
 const KEY_PREFIX = "ql-pos:";
 const memory = new Map<string, string>();
@@ -65,13 +69,18 @@ export function readPosition(lesson: string): LessonPosition | null {
   } catch {
     raw = memory.get(lesson);
   }
-  return parsePosition(raw);
+  const stored = parsePosition(raw);
+  if (!stored) return null;
+  const chapter = chapterPosition(lesson, stored.chapter);
+  // The chapter they were in is no longer part of the lesson: no place to offer.
+  if (chapter === null) return null;
+  return { ...stored, open: chapterPositions(lesson, stored.open), chapter };
 }
 
 export function writePosition(lesson: string, position: LessonPosition): void {
   const raw = JSON.stringify({
-    open: [...position.open].sort((a, b) => a - b),
-    chapter: position.chapter,
+    open: position.open.map((n) => storedChapter(lesson, n)).sort((a, b) => a - b),
+    chapter: storedChapter(lesson, position.chapter),
     block: position.block,
     offset: Math.round(Math.min(MAX_OFFSET, Math.max(MIN_OFFSET, position.offset))),
   });
@@ -103,19 +112,18 @@ function blocksOf(section: HTMLElement): HTMLElement[] {
 }
 
 /**
- * The reading line: the bottom edge of the site header, in viewport pixels.
- * Chapters carry it as their scroll margin, so it is read from one of them.
+ * The reading line: the bottom edge of the site header, in viewport pixels
+ * (`--site-nav-h`, which globals.css sets in px for each width).
  */
-export function readingLine(root: ParentNode = document): number {
-  const first = root.querySelector<HTMLElement>("[data-chapter-index]");
-  const margin = first ? parseFloat(getComputedStyle(first).scrollMarginTop) : NaN;
-  return Number.isFinite(margin) ? margin : 0;
+export function readingLine(): number {
+  const height = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--site-nav-h"));
+  return Number.isFinite(height) ? height : 0;
 }
 
 /** What sits at the reading line right now, or null where there are no chapters. */
 export function measurePosition(
   root: ParentNode = document,
-  line: number = readingLine(root),
+  line: number = readingLine(),
 ): Omit<LessonPosition, "open"> | null {
   const all = sections(root);
   if (all.length === 0) return null;
@@ -145,7 +153,7 @@ export function measurePosition(
 export function positionTop(
   position: Pick<LessonPosition, "chapter" | "block" | "offset">,
   root: ParentNode = document,
-  line: number = readingLine(root),
+  line: number = readingLine(),
 ): number | null {
   const section = sections(root).find((s) => Number(s.dataset.chapterIndex) === position.chapter);
   if (!section) return null;

@@ -105,6 +105,9 @@ export const agentEs: TranslationDict = {
     answerOnPage: "Respóndela en la página",
     reference: "Respuesta de referencia, para después de intentarlo",
     notebooks: "Notebooks",
+    exercises: "ejercicios",
+    about: "cerca de",
+    practises: "práctica de",
     runsInBrowser: "se ejecuta en el navegador",
     yes: "sí",
     no: "no",
@@ -127,11 +130,11 @@ export const agentEs: TranslationDict = {
     playground:
       "El playground de circuitos: escribe un circuito con una instrucción por línea y ve su estado, sus probabilidades y su diagrama. Un circuito se puede compartir como enlace; el formato está en la página Para agentes de IA.",
     review:
-      "La cola de repaso: las comprobaciones que respondiste vuelven en un calendario espaciado. Cada elemento pendiente es el mismo grupo de comprobación con nombre que en su lección, y se responde igual a través del árbol de accesibilidad. Su calendario se queda en este navegador y viaja con la copia de seguridad del Runbook.",
+      "La cola de repaso: las comprobaciones que respondiste vuelven en un calendario espaciado. Cada elemento pendiente es el mismo grupo de comprobación con nombre que en su lección, y se responde igual a través del árbol de accesibilidad. Cuando no hay nada pendiente, la página da la fecha de las próximas tarjetas, la lección con la que seguir y un archivo de calendario (.ics) para esa fecha, cuyo texto completo está en la dirección del enlace. Su calendario se queda en este navegador y viaja con la copia de seguridad del Runbook.",
     runbook:
       "El Runbook: lo que llevaste a la retención a largo plazo, tu racha semanal y los días que practicaste, con una copia de seguridad de tu progreso que puedes descargar, copiar como texto o volver a pegar. Guarda su estado en este navegador.",
     workspace:
-      "El espacio de trabajo: tu progreso como un mapa del curso, con tus marcas y lo que tienes al alcance a continuación. Sus secciones son un grupo de opciones con nombre y sus marcas, enlaces con nombre. Lee el progreso de este navegador.",
+      "Tu progreso, enlazado con ese nombre en el menú del sitio: lo pendiente, la lección con la que seguir, un mapa del curso, tus marcas y lo que tienes al alcance a continuación. Sus secciones son un grupo de opciones con nombre y sus marcas, enlaces con nombre. Lee el progreso de este navegador.",
     credentials:
       "Credenciales: medallas ganadas en este navegador por lecciones terminadas y comprobaciones recordadas, presentadas como una lista legible. Se calculan a partir del progreso de este navegador.",
   },

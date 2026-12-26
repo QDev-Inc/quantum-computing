@@ -134,7 +134,12 @@ describe("a lapsed card on /review", () => {
     await screen.findByText("What does CNOT do?");
     rate(firstItem(), "Again");
     expect(document.querySelector('[data-session="revisit"]')).not.toBeNull();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    // The only links are the page's own "what next" ones: nothing from the card.
+    const fromCard = screen
+      .queryAllByRole("link")
+      .filter((link) => !link.closest("[data-review-next]"));
+    expect(fromCard).toHaveLength(0);
+    expect(document.querySelector("[data-reread]")).toBeNull();
   });
 
   it("names the lesson when the chapter's title was not recorded", async () => {

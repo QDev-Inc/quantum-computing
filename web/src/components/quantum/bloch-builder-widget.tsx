@@ -41,7 +41,17 @@ export function BlochBuilder() {
       eyebrow={t("widgets.bloch.buildEyebrow")}
       chips={
         <div className="flex flex-wrap gap-1">
-          <GateChip label="|ψ⟩ = cos(θ/2)|0⟩ + e^{iφ}sin(θ/2)|1⟩" />
+          <GateChip
+            label={
+              <>
+                <span aria-hidden="true">
+                  |ψ⟩ = cos(θ/2)|0⟩ + e<sup>iφ</sup> sin(θ/2)|1⟩
+                </span>
+                {/* Read as text, a superscript runs into its base ("eiφ"). */}
+                <span className="sr-only">|ψ⟩ = cos(θ/2)|0⟩ + e^(iφ) sin(θ/2)|1⟩</span>
+              </>
+            }
+          />
         </div>
       }
     >

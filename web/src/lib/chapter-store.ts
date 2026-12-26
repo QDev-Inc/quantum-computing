@@ -4,8 +4,15 @@
  * Kept OUTSIDE the `qc:*` namespace on purpose. Everything under `qc:*` is
  * progress: it syncs across devices and has merge rules. This is a reading
  * position, like a bookmark, and it stays with the browser it was made in.
- * Chapters are stored by index, so the record holds across a language switch.
+ * Chapters are stored by number, so the record holds across a language switch.
+ *
+ * Everything outside this file and lesson-position.ts speaks in places on the
+ * page, 0 for the first chapter. What is written to storage is the number the
+ * chapter was first stored under (chapter-order.ts), which stays the same when
+ * a chapter moves.
  */
+
+import { chapterPositions, storedChapter } from "./chapter-order";
 
 const KEY_PREFIX = "ql-read:";
 const TOTAL_PREFIX = "ql-total:";
@@ -33,9 +40,11 @@ function write(lesson: string, value: string): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT));
 }
 
-/** The stored snapshot: a comma list of chapter indexes, stable for useSyncExternalStore. */
+const listOf = (numbers: Iterable<number>): string => [...numbers].sort((a, b) => a - b).join(",");
+
+/** The chapters read, as a comma list of places on the page: a string, so stable for useSyncExternalStore. */
 export function readSnapshot(lesson: string): string {
-  return read(lesson);
+  return listOf(chapterPositions(lesson, parseRead(read(lesson))));
 }
 
 export function parseRead(snapshot: string): Set<number> {
@@ -49,11 +58,14 @@ export function parseRead(snapshot: string): Set<number> {
 
 export function setChapterRead(lesson: string, index: number, isRead: boolean): void {
   const set = parseRead(read(lesson));
-  if (isRead) set.add(index);
-  else set.delete(index);
-  // The lesson being read is the one to offer on the way back in.
-  if (isRead) setRaw(LAST_KEY, lesson);
-  write(lesson, [...set].sort((a, b) => a - b).join(","));
+  const stored = storedChapter(lesson, index);
+  const already = set.has(stored);
+  if (isRead) set.add(stored);
+  else set.delete(stored);
+  // The lesson being read is the one to offer on the way back in. Marking a
+  // chapter that was already read is a second look, and moves nothing.
+  if (isRead && !already) setRaw(LAST_KEY, lesson);
+  write(lesson, listOf(set));
 }
 
 function getRaw(k: string): string {
@@ -87,7 +99,7 @@ export function noteChapterTotal(lesson: string, total: number): void {
 export function progressSnapshot(lesson: string): string {
   const total = Number(getRaw(`${TOTAL_PREFIX}${lesson}`));
   if (!Number.isInteger(total) || total <= 0) return "";
-  const done = [...parseRead(read(lesson))].filter((i) => i < total).length;
+  const done = [...parseRead(readSnapshot(lesson))].filter((i) => i < total).length;
   return `${done}/${total}`;
 }
 
@@ -96,7 +108,17 @@ export function parseProgress(snapshot: string): { read: number; total: number }
   return snapshot && Number.isInteger(done) && Number.isInteger(total) ? { read: done, total } : null;
 }
 
-/** The lesson this reader last marked a chapter in, or "". */
+/**
+ * Make a lesson the reader's place without a chapter marked read. When an
+ * opened lesson earns that is decided in lib/next-step (noteLessonOpened).
+ */
+export function setLastLesson(lesson: string): void {
+  if (getRaw(LAST_KEY) === lesson) return;
+  setRaw(LAST_KEY, lesson);
+  notifyReadChange();
+}
+
+/** The reader's place: the lesson they last marked a chapter in, or began by opening. "" for none. */
 export function lastLessonSnapshot(): string {
   return getRaw(LAST_KEY);
 }

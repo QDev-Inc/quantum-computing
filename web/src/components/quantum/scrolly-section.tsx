@@ -126,7 +126,11 @@ function Explorable({ beats }: { beats: Beat[] }) {
       className="not-prose relative my-10"
       style={{ height: `${beats.length * 85}vh` }}
     >
-      <div className="sticky top-24 flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-10">
+      {/* Pinned below everything already pinned: the site header and the
+          chapter's own heading, whose height the chapter publishes. A fixed
+          offset hid |0⟩ and the arrow's tip behind them. Tight on a phone, so
+          sphere, caption and buttons fit under the two at once. */}
+      <div className="sticky top-[calc(var(--site-nav-h)+var(--chapter-head-h,0px))] flex flex-col items-center gap-2 pt-1 sm:flex-row sm:gap-10 sm:pt-4">
         <div className="shrink-0">
           <BlochSphere3D state={state} />
           {/* the 3D canvas is aria-hidden; keep the vector readout AT-visible
@@ -178,7 +182,7 @@ function Explorable({ beats }: { beats: Beat[] }) {
             </button>
           </div>
           {/* progress rail */}
-          <div className="mt-6 h-0.5 w-full max-w-xs overflow-hidden bg-(--track)">
+          <div className="mt-4 h-0.5 w-full max-w-xs overflow-hidden bg-(--track)">
             <div
               className="h-full bar-fill"
               style={{ width: `${(progress * 100).toFixed(1)}%` }}

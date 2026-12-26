@@ -187,6 +187,8 @@
                 "title",
                 "browserRunnable",
                 "exercises",
+                "minutes",
+                "chapter",
                 "lab",
                 "download",
                 "source",
@@ -206,6 +208,13 @@
                 "exercises": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "minutes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "chapter": {
+                  "type": "string"
                 },
                 "lab": {
                   "type": "string",

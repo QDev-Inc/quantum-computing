@@ -73,8 +73,10 @@ for (const { path, id, minutes } of LESSONS) {
         // Its first line is on screen, below everything pinned to the top.
         const pinned = page.locator('[data-open="true"] > [data-chapter-heading]').filter({ hasText: "Put it to work" });
         if (width > 640) await expect(pinned).toContainText(minutes);
+        // The row is what shows: once folded, the heading's own box runs on below it, unseen.
+        const row = pinned.locator("[data-chapter-row]");
         const place = async () => {
-          const [head, body] = [(await pinned.boundingBox())!, (await example.boundingBox())!];
+          const [head, body] = [(await row.boundingBox())!, (await example.boundingBox())!];
           return { clear: body.y >= head.y + head.height, high: body.y < 400 };
         };
         await expect.poll(place).toEqual({ clear: true, high: true });

@@ -407,68 +407,6 @@ the gate." Nothing new has to be learned about the arithmetic. Only the vocabula
 
 ---
 
-## Hands-On Exercises
-
-Complete these notebooks in order. Each takes 20-40 minutes.
-
-1. **`notebooks/01-linear-equations.ipynb`** — What makes an equation linear, solving a
-   two-equation system by elimination and by substitution, the one/none/infinite trichotomy,
-   and stripping a system down to its grid of coefficients, then substituting a solution
-   back with NumPy.
-
-2. **`notebooks/02-matrices-add-subtract.ipynb`** — Shape as the first thing you check.
-   Entrywise addition and subtraction, scalar multiplication, the zero matrix, and the
-   shape errors NumPy raises when the rule is broken.
-
-3. **`notebooks/03-matrix-multiplication.ipynb`** — The rows-times-columns rule by hand,
-   then `@`. Shape compatibility, `@` versus `*`, the identity matrix, non-commutativity,
-   and a matrix applied to a column vector read as a transformation.
-
-4. **`notebooks/04-transpose-submatrix-properties.ipynb`** — Transpose and its five
-   identities verified numerically, why `(A @ B).T` flips the order, symmetric matrices and
-   the two constructions that always produce one, and pulling submatrices out of a larger
-   grid by deleting a row and a column or by slicing a block.
-
----
-
-## Self-Assessment
-
-When you finish, you should be able to answer all five questions in **Check yourself** at
-the bottom of this GUIDE without looking anything up. If two or more give you trouble,
-replay the matching notebook before starting `00-prereqs`.
-
-A short list of what "ready" looks like:
-
-- You reach for `.shape` before you reach for an operator
-- You can multiply a 2-by-2 matrix and a 2-by-1 column vector on paper, correctly, first try
-- You never type `*` when you mean `@`, and you can say what the wrong one would have computed
-- You can state the shape rule for multiplication without hedging
-- You write `(A @ B).T` as `B.T @ A.T` automatically, and you can say why the order flips by following one entry, not by counting shapes
-- You can build a symmetric matrix from any square matrix in one line
-
-If those feel routine, move on to [00-prereqs](../00-prereqs/GUIDE.md).
-
----
-
-## References
-
-### Visual and intuition-first
-
-- [3Blue1Brown — Essence of Linear Algebra](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab) — Fifteen short episodes that make matrices feel like transformations rather than grids. Episodes 1-4 pair with notebooks 01 and 03.
-- [Immersive Linear Algebra](https://immersivemath.com/ila/index.html) — A free book whose figures you can drag. Chapters 1-4 cover this module's ground.
-
-### Practice and drill
-
-- [Khan Academy — Systems of Equations](https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:systems-of-equations) — Elimination and substitution, with unlimited generated practice.
-- [Khan Academy — Matrices](https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:matrices) — Addition, multiplication, and the shape rules, paced for a first pass.
-
-### Reference
-
-- [MIT 18.06 Linear Algebra](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/) — Gilbert Strang's lectures. Lectures 1-3 go well beyond this module; treat them as the next step, not a prerequisite.
-- [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html) — The official tour of arrays, shapes, and broadcasting.
-
----
-
 ## Check yourself
 
 Five questions that tie the module together. Try each before revealing the hint or the
@@ -512,3 +450,66 @@ forget it.
   ]
 }
 ```
+
+---
+
+## Hands-On Exercises
+
+Complete these notebooks in order. Allow 45 to 75 minutes for each: they have six to twelve
+short exercises.
+
+1. **`notebooks/01-linear-equations.ipynb`** — What makes an equation linear, solving a
+   two-equation system by elimination and by substitution, the one/none/infinite trichotomy,
+   and stripping a system down to its grid of coefficients, then substituting a solution
+   back with NumPy.
+
+2. **`notebooks/02-matrices-add-subtract.ipynb`** — Shape as the first thing you check.
+   Entrywise addition and subtraction, scalar multiplication, the zero matrix, and the
+   shape errors NumPy raises when the rule is broken.
+
+3. **`notebooks/03-matrix-multiplication.ipynb`** — The rows-times-columns rule by hand,
+   then `@`. Shape compatibility, `@` versus `*`, the identity matrix, non-commutativity,
+   and a matrix applied to a column vector read as a transformation.
+
+4. **`notebooks/04-transpose-submatrix-properties.ipynb`** — Transpose and its five
+   identities verified numerically, why `(A @ B).T` flips the order, symmetric matrices and
+   the two constructions that always produce one, and pulling submatrices out of a larger
+   grid by deleting a row and a column or by slicing a block.
+
+---
+
+## Self-Assessment
+
+When you finish, you should be able to answer all five questions in
+[Check yourself](#check-yourself) without looking anything up. If two or more give you
+trouble, replay the matching notebook before starting `00-prereqs`.
+
+A short list of what "ready" looks like:
+
+- You reach for `.shape` before you reach for an operator
+- You can multiply a 2-by-2 matrix and a 2-by-1 column vector on paper, correctly, first try
+- You never type `*` when you mean `@`, and you can say what the wrong one would have computed
+- You can state the shape rule for multiplication without hedging
+- You write `(A @ B).T` as `B.T @ A.T` automatically, and you can say why the order flips by following one entry, not by counting shapes
+- You can build a symmetric matrix from any square matrix in one line
+
+If those feel routine, move on to [00-prereqs](../00-prereqs/GUIDE.md).
+
+---
+
+## References
+
+### Visual and intuition-first
+
+- [3Blue1Brown — Essence of Linear Algebra](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab) — Fifteen short episodes that make matrices feel like transformations rather than grids. Episodes 1-4 pair with notebooks 01 and 03.
+- [Immersive Linear Algebra](https://immersivemath.com/ila/index.html) — A free book whose figures you can drag. Chapters 1-4 cover this module's ground.
+
+### Practice and drill
+
+- [Khan Academy — Systems of Equations](https://www.khanacademy.org/math/algebra/x2f8bb11595b61c86:systems-of-equations) — Elimination and substitution, with unlimited generated practice.
+- [Khan Academy — Matrices](https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:matrices) — Addition, multiplication, and the shape rules, paced for a first pass.
+
+### Reference
+
+- [MIT 18.06 Linear Algebra](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/) — Gilbert Strang's lectures. Lectures 1-3 go well beyond this module; treat them as the next step, not a prerequisite.
+- [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html) — The official tour of arrays, shapes, and broadcasting.

@@ -11,7 +11,9 @@ import { GLOSSARY_TERM_ES } from "@/lib/glossary-es";
 import { CategoryChip } from "./category-chip";
 import { SeeAlsoLinks } from "./see-also-links";
 import { CopyLinkButton } from "./copy-link-button";
+import { TermOnward } from "./term-onward";
 import { WorkspaceCta } from "./workspace-cta";
+import type { TermOnward as Onward } from "@/lib/glossary-lessons";
 import { useLocale } from "@/i18n";
 
 /**
@@ -33,12 +35,18 @@ export function TermDetail({
   term,
   definitionEn,
   definitionEs,
+  onwardEn,
+  onwardEs,
 }: {
   term: GlossaryTerm;
   /** Server-rendered English definition (markdown + KaTeX already resolved). */
   definitionEn: ReactNode;
   /** Server-rendered Spanish definition; falls back to English at the call site. */
   definitionEs: ReactNode;
+  /** Where the page leads on to, resolved from the English guides at build. */
+  onwardEn: Onward;
+  /** The same from the Spanish guides, whose chapters have their own ids. */
+  onwardEs: Onward;
 }) {
   const { locale, t } = useLocale();
   const related = termsInSection(term.section, term.term);
@@ -86,6 +94,8 @@ export function TermDetail({
       </div>
 
       <SeeAlsoLinks refs={term.seeAlso} labels={seeAlsoLabels} />
+
+      <TermOnward onward={locale === "es" ? onwardEs : onwardEn} />
 
       {related.length > 0 ? (
         <section className="mt-10">

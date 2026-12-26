@@ -11,9 +11,12 @@ invariants that keep the four former hand-maintained copies from drifting.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -113,3 +116,58 @@ def test_check_flag_exits_zero_when_manifests_are_in_sync():
         text=True,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_exercise_counts_match_the_notebooks():
+    """Counted from the scaffold cells, and every scaffold has its prompt and its check."""
+    for section in vr.build_content_manifest()["sections"]:
+        for nb in section["notebooks"]:
+            path = REPO_ROOT / section["dirName"] / "notebooks" / nb["filename"]
+            data = json.loads(path.read_text(encoding="utf-8"))
+            sources = [(c["cell_type"], "".join(c["source"])) for c in data["cells"]]
+            prompts = sum(
+                1
+                for kind, source in sources
+                if kind == "markdown" and re.search(r"^### Exercise \d+", source, re.M)
+            )
+            checks = sum(
+                1
+                for kind, source in sources
+                if kind == "code" and re.search(r"^# Check Exercise \d+", source, re.M)
+            )
+            assert nb["exercises"] == prompts == checks > 0, path
+
+
+def _notebook(*cells: tuple[str, str]) -> dict:
+    return {"cells": [{"cell_type": kind, "source": source} for kind, source in cells]}
+
+
+def test_minutes_are_computed_from_the_notebook():
+    words = ("markdown", "word " * 180 * 10)
+    assert vr.estimate_minutes(_notebook(words)) == 10
+    # 100 lines of worked code: five minutes more.
+    code = ("code", "x = 1\n" * 100)
+    assert vr.estimate_minutes(_notebook(words, code)) == 15
+    # An exercise costs its own time; its scaffold and check are not worked code.
+    exercise = ("code", "# Exercise 1: try it\n" + "x = None\n" * 200)
+    check = ("code", "# Check Exercise 1\n" + "assert x\n" * 200)
+    assert vr.estimate_minutes(_notebook(words, exercise, check)) == 15
+    # Folded hints are not reading.
+    folded = ("markdown", "<details><summary>Hint</summary>" + "word " * 5000 + "</details>")
+    assert vr.estimate_minutes(_notebook(words, folded)) == 10
+    assert vr.estimate_minutes(_notebook()) == 5
+
+
+def test_every_notebook_practises_a_chapter_of_its_guide():
+    for section in vr.build_content_manifest()["sections"]:
+        headings = vr._guide_headings(REPO_ROOT / section["dirName"])
+        listed = {nb["filename"] for nb in section["notebooks"]}
+        assert set(vr.PRACTICE_CHAPTERS[section["slug"]]) == listed
+        assert {nb["chapter"] for nb in section["notebooks"]} <= headings
+
+
+def test_a_stale_practice_chapter_stops_the_manifest():
+    with pytest.raises(SystemExit, match="no heading"):
+        vr.practice_chapter("01-foundations", "01-first-circuit.ipynb", {"Something else"})
+    with pytest.raises(SystemExit, match="add its chapter"):
+        vr.practice_chapter("01-foundations", "99-new.ipynb", {"Something else"})
