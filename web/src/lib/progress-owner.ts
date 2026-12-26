@@ -23,9 +23,14 @@
 // knowable there — and it already appears inside the live server rows, so apply
 // receives it on the first sync of every existing user.
 
+import { markKeyFor, markKeys } from "./browser-marks";
 import { PROGRESS_EVENT_NAME } from "./progress-event";
 
-const OWNER_KEY = "qc-owner:active"; // outside qc:* so it is never synced
+// In sessionStorage, because a session is a tab's own (session-tabs.ts): a new,
+// signed-out tab must neither show the bucket of the member signed in next to it
+// nor clear the note that tab reads on its next load. Outside qc:* so it is
+// never synced.
+const OWNER_KEY = "qc-owner:active";
 const SCOPE_PREFIX = "qc:o:";
 const CANONICAL_PREFIX = "qc:";
 
@@ -50,7 +55,7 @@ let owner: string | null = null;
 
 function readPersistedOwner(): string {
   try {
-    return localStorage.getItem(OWNER_KEY) || ANON_OWNER;
+    return sessionStorage.getItem(OWNER_KEY) || ANON_OWNER;
   } catch {
     return ANON_OWNER;
   }
@@ -75,8 +80,8 @@ export function setCurrentOwner(sub: string | null): void {
   const changed = currentOwner() !== next;
   owner = next;
   try {
-    if (sub) localStorage.setItem(OWNER_KEY, sub);
-    else localStorage.removeItem(OWNER_KEY);
+    if (sub) sessionStorage.setItem(OWNER_KEY, sub);
+    else sessionStorage.removeItem(OWNER_KEY);
   } catch {
     /* storage unavailable — the in-memory owner still scopes this session */
   }
@@ -151,7 +156,8 @@ export function anonBucketSize(): number {
 /**
  * Move the anonymous bucket into an account's bucket, on explicit consent only.
  * Existing account values WIN: this is additive adoption of unowned work, never
- * an overwrite of what the account already did.
+ * an overwrite of what the account already did. The marks kept beside the
+ * progress (last answers, checks tried) move with it.
  */
 export function claimAnonBucket(sub: string): number {
   let claimed = 0;
@@ -166,6 +172,13 @@ export function claimAnonBucket(sub: string): number {
       }
       localStorage.removeItem(anonKey);
     }
+    for (const key of markKeys(ANON_OWNER)) {
+      const target = markKeyFor(key, ANON_OWNER, sub);
+      if (localStorage.getItem(target) === null) {
+        localStorage.setItem(target, localStorage.getItem(key) ?? "");
+      }
+      localStorage.removeItem(key);
+    }
   } catch {
     /* storage unavailable */
   }
@@ -176,7 +189,7 @@ export function claimAnonBucket(sub: string): number {
 export function discardAnonBucket(): number {
   const keys = ownedLocalKeys(ANON_OWNER);
   try {
-    keys.forEach((k) => localStorage.removeItem(k));
+    [...keys, ...markKeys(ANON_OWNER)].forEach((k) => localStorage.removeItem(k));
   } catch {
     /* storage unavailable */
   }

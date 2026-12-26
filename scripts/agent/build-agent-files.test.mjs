@@ -1,7 +1,7 @@
 // Dependency-free: run by CI's `find scripts -name '*.test.mjs'` with no node_modules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -11,14 +11,15 @@ import {
   htmlFileFor,
   lessonDescription,
   markdownFileFor,
+  noteFor,
   pathOf,
   sectionLines,
   served,
   siteUrlsIn,
   spanishPath,
-  noteFor,
   withNote,
 } from './build-agent-files.mjs';
+import { isSalesOpen, isTutorMetered } from '../lib/site-switches.mjs';
 
 function fixture(files) {
   const dir = mkdtempSync(join(tmpdir(), 'agent-out-'));
@@ -131,8 +132,9 @@ test('a lesson description skips the header paragraph in either language', () =>
   assert.equal(lessonDescription(en), 'In the prerequisites you learned.');
 });
 
-test('the note follows the settings the build runs with', () => {
-  const entry = { note: 'plain', noteTutorMetered: 'metered', noteSalesOpen: 'open' };
+test("the pricing note changes on exactly the settings that open the tutor and the store", () => {
+  const pages = JSON.parse(readFileSync(new URL('../../web/src/lib/agent/pages.json', import.meta.url), 'utf8')).pages;
+  const entry = pages.find((p) => p.path === '/pricing');
   const signIn = {
     NEXT_PUBLIC_COGNITO_USER_POOL_ID: 'us-east-2_Pool',
     NEXT_PUBLIC_COGNITO_CLIENT_ID: 'client',
@@ -141,14 +143,18 @@ test('the note follows the settings the build runs with', () => {
   };
   const tutor = { ...signIn, NEXT_PUBLIC_TUTOR_URL: 'https://t.example/', NEXT_PUBLIC_TUTOR_METERED: '1' };
   const store = { ...signIn, NEXT_PUBLIC_BILLING_URL: 'https://b.example/', NEXT_PUBLIC_SALES_OPEN: '1' };
-  assert.equal(noteFor(entry, {}), 'plain');
-  assert.equal(noteFor(entry, { NEXT_PUBLIC_TUTOR_URL: 'https://t.example/' }), 'plain');
-  assert.equal(noteFor(entry, tutor), 'metered');
-  assert.equal(noteFor(entry, { ...tutor, ...store }), 'open');
-  // The site needs every one of these before it opens a store or shows a tutor, so
-  // the note about it does too.
-  for (const name of Object.keys(tutor)) assert.equal(noteFor(entry, { ...tutor, [name]: '' }), 'plain', name);
-  for (const name of Object.keys(store)) assert.equal(noteFor(entry, { ...store, [name]: '' }), 'plain', name);
+  const says = { metered: 'The AI tutor is open', open: 'can be bought. For agents' };
+  assert.equal(noteFor(entry, {}), entry.note);
+  // The site needs every one of these before it opens a store or shows a tutor, and
+  // the note asks the same questions (scripts/lib/site-switches.mjs).
+  for (const base of [tutor, store, { ...tutor, ...store }]) {
+    for (const off of [undefined, ...Object.keys(base)]) {
+      const env = off ? { ...base, [off]: '' } : base;
+      const { en } = noteFor(entry, env);
+      assert.equal(en.includes(says.open), isSalesOpen(env), `store, without ${off}`);
+      assert.equal(en.includes(says.metered), isTutorMetered(env) && !isSalesOpen(env), `tutor, without ${off}`);
+    }
+  }
   // A page with one note keeps it.
   assert.equal(noteFor({ note: 'plain' }, { ...tutor, ...store }), 'plain');
   assert.equal(noteFor({}, {}), undefined);
@@ -160,4 +166,48 @@ test('a page note goes under the canonical line, in the copy\'s language', () =>
   assert.equal(withNote(text, note, 'es'), '# Pricing\n\nCanonical: https://learn.quantumdev.io/es/pricing\n\nNo está a la venta.\n\nFree to learn.\n');
   assert.equal(withNote(text, undefined, 'en'), text);
   assert.throws(() => withNote('# T\n\nbody\n', note, 'en'), /Canonical/);
+});
+
+test('a page note follows the settings of the build', () => {
+  const entry = {
+    note: { en: 'off' },
+    noteWhen: [
+      { if: ['SALES=1'], en: 'open' },
+      { if: ['BILLING', 'OTHER'], en: 'closed' },
+    ],
+  };
+  assert.equal(noteFor(entry, {}).en, 'off');
+  assert.equal(noteFor(entry, { SALES: '0', BILLING: '' }).en, 'off');
+  assert.equal(noteFor(entry, { OTHER: 'x' }).en, 'closed');
+  assert.equal(noteFor(entry, { SALES: '1', BILLING: 'x' }).en, 'open');
+  assert.equal(noteFor({}, { SALES: '1' }), undefined);
+
+  const both = { note: { en: 'off' }, noteWhen: [{ all: ['SALES=1', 'BILLING'], en: 'open' }] };
+  assert.equal(noteFor(both, { SALES: '1' }).en, 'off');
+  assert.equal(noteFor(both, { BILLING: 'x' }).en, 'off');
+  assert.equal(noteFor(both, { SALES: '1', BILLING: 'x' }).en, 'open');
+});
+
+test('the price list says what can be bought only where the store is really open', () => {
+  const { pages } = JSON.parse(readFileSync(new URL('../../web/src/lib/agent/pages.json', import.meta.url), 'utf8'));
+  const pricing = pages.find((p) => p.path === '/pricing');
+  const note = (env) => noteFor(pricing, env).en;
+  // The settings isSalesOpen() needs: the switch, the billing address and the four of sign-in.
+  const billing = {
+    NEXT_PUBLIC_BILLING_URL: 'https://billing.example',
+    NEXT_PUBLIC_COGNITO_USER_POOL_ID: 'pool',
+    NEXT_PUBLIC_COGNITO_CLIENT_ID: 'client',
+    NEXT_PUBLIC_COGNITO_DOMAIN: 'auth.example',
+    NEXT_PUBLIC_AWS_REGION: 'us-east-2',
+  };
+  const open = { ...billing, NEXT_PUBLIC_SALES_OPEN: '1' };
+  assert.match(note({}), /^Not on sale\. Billing has not launched/);
+  assert.match(note(billing), /^Not on sale\. The store is closed/);
+  assert.match(note(open), /can be bought/);
+  for (const missing of Object.keys(billing)) {
+    assert.match(note({ ...open, [missing]: '' }), /^Not on sale\. Billing has not launched/, `without ${missing}`);
+  }
+  for (const p of pages) for (const n of p.noteWhen ?? []) {
+    assert.ok(n.en && n.es && (n.if ?? n.all)?.length && !(n.if && n.all), p.path);
+  }
 });

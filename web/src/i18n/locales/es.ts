@@ -271,9 +271,7 @@ export const es: TranslationDict = {
       "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, cuadernos que se ejecutan en tu navegador y un camino hacia el hardware cuántico real. Gratis, sin instalar nada.",
     subtitleWithTutor:
       "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, un camino hacia el hardware cuántico real y un tutor de IA al margen. Las lecciones son gratis, en tu navegador.",
-    signUpFree: "Regístrate gratis",
     signIn: "Iniciar sesión",
-    signUpSoon: "Registro próximamente",
     startFirstLesson: "Empezar la primera lección",
     exploreCurriculum: "Explorar el currículo",
     findStart: "Ver por dónde empezar",
@@ -345,8 +343,7 @@ export const es: TranslationDict = {
       "Tu progreso se queda en este navegador",
     accountBodyLocal:
       "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Borrar los datos de este sitio los elimina, y algunos navegadores los borran por su cuenta tras un tiempo sin visitas, así que descarga una copia desde el Runbook.",
-    accountReassurance:
-      "Correo o Google. Sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
+    accountReassurance: "Sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
     accountReassuranceNoAccount:
       "Sin cuenta y sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
     learningPath: "Ruta de aprendizaje",
@@ -462,7 +459,6 @@ export const es: TranslationDict = {
     confirm: "¿Confirmar?",
     save: "Guardar",
     cancel: "Cancelar",
-    signedIn: "Sesión iniciada",
     notFound: "No encontrado",
   },
   theme: {
@@ -560,8 +556,6 @@ export const es: TranslationDict = {
   gate: {
     sectionPreview: "Vista previa de la sección",
     continueToSection: "Continuar a la sección",
-    createFreeAccount: "Crear una cuenta gratuita",
-    signIn: "Iniciar sesión",
     notebookLine: {
       one: "{{count}} cuaderno práctico — {{runNote}}",
       other: "{{count}} cuadernos prácticos — {{runNote}}",
@@ -576,87 +570,77 @@ export const es: TranslationDict = {
   },
   auth: {
     signIn: "Iniciar sesión",
-    signUp: "Crea tu cuenta",
-    confirmEmail: "Confirma tu correo",
-    confirmBtn: "Confirmar",
-    forgotPassword: "Restablece tu contraseña",
-    resetPassword: "Establece una nueva contraseña",
-    email: "Correo electrónico",
-    password: "Contraseña",
-    confirmPassword: "Confirmar contraseña",
-    newPassword: "Nueva contraseña",
-    confirmNewPassword: "Confirmar nueva contraseña",
-    confirmationCode: "Código de confirmación",
-    resetCode: "Código de restablecimiento",
-    signingIn: "Iniciando sesión…",
-    creating: "Creando…",
-    confirming: "Confirmando…",
-    sending: "Enviando…",
-    saving: "Guardando…",
-    createAccount: "Crear cuenta",
-    forgotLink: "¿Olvidaste tu contraseña?",
-    alreadyHaveAccount: "¿Ya tienes una cuenta? Inicia sesión",
-    enterCode: "Ingresa el código de 6 dígitos que enviamos a {{email}}.",
-    yourAddress: "tu dirección",
-    resendCode: "Reenviar código",
-    resendCodeCooldown: "Reenviar código ({{seconds}}s)",
-    codeOnWay: "Un nuevo código está en camino.",
-    sendResetCode: "Enviar código de restablecimiento",
-    backToSignIn: "Volver a iniciar sesión",
-    setNewPassword: "Establecer nueva contraseña",
-    continueWithGoogle: "Continuar con Google",
-    googleFailed: "El inicio de sesión con Google no se completó. Inténtalo de nuevo.",
-    signInTimedOut:
-      "El inicio de sesión está tardando más de lo habitual. Si en un momento no has entrado, inténtalo de nuevo.",
+    signInOrCreate: "Inicia sesión o crea una cuenta",
+    panelBody:
+      "Quantum Learner usa tu cuenta de QDEV. La página de QDEV te pide la contraseña y luego te trae de vuelta aquí.",
+    signInWithQdev: "Iniciar sesión con tu cuenta de QDEV",
+    opening: "Abriendo la página de inicio de sesión de QDEV…",
+    noAccountYet: "¿Aún no tienes una cuenta de QDEV?",
+    createAccount: "Crea una en quantumdev.io",
+    comeBack: "Después vuelve a esta página para iniciar sesión.",
+    lessonsOpen:
+      "Las lecciones, el playground y el progreso de este navegador no necesitan cuenta.",
+    signingIn: "Iniciando tu sesión…",
+    startAgain: "Empezar de nuevo",
     checkingAccess: "Comprobando tu acceso…",
     accountMenu: "Cuenta",
+    yourAccount: "Tu cuenta de QDEV",
     workspace: "Espacio de trabajo",
     signOut: "Cerrar sesión",
-    passwordsMatch: "Las contraseñas coinciden",
-    passwordMeetsAll: "La contraseña cumple todos los requisitos.",
-    criterionMet: "cumplido",
-    criterionNotMet: "no cumplido",
-    pwLength: "Al menos 8 caracteres",
-    pwUpper: "Una letra mayúscula",
-    pwLower: "Una letra minúscula",
-    pwNumber: "Un número",
     errors: {
-      incorrectCredentials: "Correo o contraseña incorrectos.",
-      confirmEmailFirst:
-        "Primero confirma tu correo — acabamos de enviarte un código nuevo.",
-      emailExists: "Ya existe una cuenta con ese correo.",
-      codeMismatch: "Ese código no coincide. Revísalo e inténtalo de nuevo.",
-      codeExpired: "Ese código ha expirado. Solicita uno nuevo.",
-      invalidPassword:
-        "La contraseña debe tener al menos 8 caracteres con mayúscula, minúscula y un número.",
-      tooManyAttempts: "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
-      resetRequired:
-        "Debes establecer una contraseña nueva antes de iniciar sesión: solicita un código de restablecimiento.",
-      googleSessionActive:
-        "Ya has iniciado sesión con Google. Recarga esta página para continuar.",
-      generic: "Algo salió mal. Inténtalo de nuevo.",
+      cancelled: "El inicio de sesión se canceló en la página de QDEV. Puedes intentarlo de nuevo.",
+      failed: "QDEV no pudo iniciar tu sesión. Inténtalo de nuevo.",
+      expired: "Ese inicio de sesión había caducado o ya se había usado. Inténtalo de nuevo.",
+      incomplete: "Ese inicio de sesión no terminó. Inténtalo de nuevo.",
+      timeout: "QDEV tardó demasiado en responder, así que se detuvo el inicio de sesión. Inténtalo de nuevo.",
+      notStarted:
+        "No se pudo abrir la página de inicio de sesión de QDEV. Revisa tu conexión e inténtalo de nuevo.",
     },
   },
+  accountNotice: {
+    claimLabel: "Progreso sin asignar en este dispositivo",
+    claimItems: { one: "elemento sin asignar", other: "elementos sin asignar" },
+    claimTitle: "Este navegador tiene progreso hecho sin iniciar sesión.",
+    claimBody:
+      "Tu cuenta todavía no lo muestra. Añádelo, o quítalo de este navegador si no es tuyo.",
+    claimAdd: "Añadir a mi cuenta",
+    claimDiscard: "No es mío, quitarlo",
+    claimLater: "Ahora no",
+    elsewhereLabel: "Sin sesión en esta pestaña",
+    elsewhere:
+      "Tienes la sesión de Learn iniciada en otra pestaña, pero no en esta. Lo que hagas aquí se guarda en este navegador y no en tu cuenta.",
+    elsewhereSignIn: "Iniciar sesión aquí",
+  },
   deleteAccount: {
-    ariaLabel: "Eliminar cuenta",
-    title: "Eliminar cuenta",
-    intro: "Esto elimina permanentemente:",
-    itemProgress: "tu progreso sincronizado en el servidor (incluido tu correo)",
+    title: "Eliminar tus datos de Learn",
+    blurb: "Elimina el progreso de aprendizaje que Quantum Learner guarda de ti. Pide confirmación primero.",
+    intro: "Esto elimina de forma permanente:",
+    itemProgress: "tu progreso sincronizado en el servidor",
     itemPrefs: "tu preferencia de recordatorios por correo",
-    itemAccount: "tu cuenta e inicio de sesión",
-    itemLocal: "la copia local de tu progreso en este dispositivo",
+    itemLocal:
+      "la copia de tu progreso en este navegador, con tus últimas respuestas, los capítulos que has leído y tu lugar en cada lección",
+    alsoSignedOut: {
+      one: "Eliminar también el {{count}} elemento de progreso hecho en este navegador sin iniciar sesión. Deja esto sin marcar si es de otra persona: entonces se queda en este navegador.",
+      other:
+        "Eliminar también los {{count}} elementos de progreso hechos en este navegador sin iniciar sesión. Deja esto sin marcar si son de otra persona: entonces se quedan en este navegador.",
+    },
+    keeps: "Tu cuenta de QDEV sigue abierta. Al terminar se cierra tu sesión.",
+    keepsBilling:
+      "Tu cuenta de QDEV, tu plan, tus créditos y tus registros de pago se quedan como están. Al terminar se cierra tu sesión.",
+    noUndo: "No se puede deshacer y no hay periodo de recuperación.",
     confirmLabel: "Escribe la palabra de abajo para confirmar:",
-    noUndo: "No hay deshacer ni periodo de recuperación.",
-    blurb: "Elimina permanentemente tu cuenta y todos los datos. Pide confirmación primero.",
     deleting: "Eliminando…",
-    submit: "Eliminar mi cuenta",
-    partialPrefs:
-      "Se eliminó tu progreso sincronizado, pero no se pudo eliminar tu preferencia de correo.",
-    prefsFailed: "No se pudo eliminar tu preferencia de correo.",
-    partialAccount:
-      "Se eliminaron tus datos del servidor, pero no se pudo eliminar la cuenta.",
-    accountFailed: "No se pudo eliminar la cuenta.",
-    tryAgain: " Inténtalo de nuevo.",
+    submit: "Eliminar mis datos de Learn",
+    closeIntro: "Tu cuenta es de QDEV. Elimina primero tus datos de Learn y después",
+    closeLink: "cierra tu cuenta de QDEV en quantumdev.io",
+    closeEndsPlan:
+      "Al cerrarla, un plan de Learn termina de inmediato, sin reembolso por el tiempo restante, y pierdes los créditos sin usar, también los que compraste.",
+    progressFailed:
+      "No se pudo eliminar tu progreso sincronizado del servidor. No se eliminó nada. Inténtalo de nuevo.",
+    prefsFailed:
+      "No se pudo eliminar tu preferencia de recordatorios por correo. No se eliminó nada. Inténtalo de nuevo.",
+    prefsFailedAfter:
+      "Tu progreso sincronizado se eliminó del servidor, pero tu preferencia de recordatorios por correo no. Inténtalo de nuevo para terminar.",
   },
   tutor: {
     ask: "Preguntar",
@@ -758,6 +742,8 @@ export const es: TranslationDict = {
     loading: "Cargando tu espacio de trabajo",
     redirecting: "Redirigiendo al inicio de sesión…",
     noAccounts: "Este sitio aún no tiene cuentas. Lo que ves aquí se guarda en este navegador. El Runbook permite descargar una copia.",
+    signedOut:
+      "No has iniciado sesión. Lo que ves aquí se guarda en este navegador. El Runbook permite descargar una copia.",
     fullLedger: "Registro completo →",
     noSkills: "Aún no hay habilidades registradas. Responde una comprobación en una lección y aparecerá aquí.",
     days: "{{count}} d",
@@ -1090,8 +1076,6 @@ export const es: TranslationDict = {
     portalFailed: "No se pudo abrir el portal de facturación. Inténtalo de nuevo.",
     startFreeWhileWait: "Empieza gratis mientras esperas",
     launchingSoon: "Próximamente",
-    signUpFree: "Regístrate gratis",
-    signUpSoon: "Registro próximamente",
     launchPricing: "Antes de comprar:",
     launchPricingBody:
       " las billeteras ya están activas, pero todavía nada las descuenta. Nada se mide todavía y las ejecuciones de hardware no están disponibles por ahora, así que un saldo que compres hoy no compra nada hoy. Los créditos no expiran y empiezan a medirse cuando se lance la facturación del tutor y del hardware.",
@@ -1119,7 +1103,7 @@ export const es: TranslationDict = {
     faqHeading: "Preguntas justas",
     faqLearningQ: "¿Aprender es realmente gratis para siempre?",
     faqLearningA:
-      "Sí. El currículo completo, el simulador del navegador, el playground, el glosario y el repaso de repetición espaciada son gratis con una cuenta gratuita — correo o Google, sin tarjeta de crédito. Ese es el producto, no una prueba.",
+      "Sí. El currículo completo, el simulador del navegador, el playground, el glosario y el repaso de repetición espaciada son gratis con una cuenta gratuita, sin tarjeta de crédito. Ese es el producto, no una prueba.",
     faqLearningANoAccount:
       "Sí. El currículo completo, el simulador del navegador, el playground, el glosario y el repaso de repetición espaciada son gratis, sin cuenta y sin tarjeta de crédito. Ese es el producto, no una prueba.",
     faqCreditsQ: "¿Qué compran los créditos?",
@@ -1144,7 +1128,7 @@ export const es: TranslationDict = {
       "La facturación se lanza pronto; los precios de esta página son de lanzamiento. Hasta entonces nada se mide, las ejecuciones de hardware no están disponibles por ahora, y todo lo que necesitas para aprender es gratis y sin cuenta.",
     ctaHeading: "Empieza a aprender hoy. La billetera puede esperar.",
     ctaBody:
-      "Todo lo que necesitas para aprender computación cuántica ya es gratis — solo una cuenta gratuita. Correo o Google, sin tarjeta de crédito.",
+      "Todo lo que necesitas para aprender computación cuántica ya es gratis — solo una cuenta gratuita, sin tarjeta de crédito.",
     ctaBodyNoAccount:
       "Todo lo que necesitas para aprender computación cuántica ya es gratis, sin cuenta y sin tarjeta de crédito.",
     free: "Gratis",
@@ -1279,22 +1263,24 @@ export const es: TranslationDict = {
     title: "Privacidad",
     eyebrow: "Política",
     lead:
-      "La versión corta: tu progreso de aprendizaje vive en tu navegador. Si creas una cuenta, guardamos tu correo y una copia de ese progreso para que te siga entre dispositivos — y puedes borrar todo, de forma permanente, tú mismo.",
+      "La versión corta: tu progreso de aprendizaje vive en tu navegador. Iniciar sesión es opcional y usa tu cuenta de QDEV. Cuando has iniciado sesión y la sincronización está abierta, guardamos una copia de ese progreso para que te siga entre dispositivos, y puedes eliminar esa copia tú mismo.",
     whatWeStore: "Qué almacenamos",
     storeLocal:
       "Sin una cuenta, todo — progreso de lecciones, tarjetas de repaso, estado de widgets — se guarda solo en el almacenamiento local de tu navegador. Nada te identifica y nada sale de tu dispositivo excepto las solicitudes que cargan el sitio.",
     storeCircuits:
       "Los circuitos que guardas en el playground siguen la misma regla: viven en el almacenamiento local de tu navegador y, si inicias sesión, se incluyen en la instantánea de progreso sincronizado descrita abajo.",
     storeServerIntro:
-      "Si creas una cuenta y usas la sincronización, almacenamos en nuestros servidores (AWS, región us-east-2):",
-    storeEmail:
-      "tu correo y credenciales de inicio de sesión, en Amazon Cognito (las contraseñas las maneja por completo Cognito; nunca las vemos)",
+      "Cuando inicias sesión, guardamos solo lo que necesitan las funciones abiertas en este sitio, en nuestros servidores (AWS, región us-east-2):",
+    storeAccount:
+      "el identificador de tu cuenta de QDEV, una cadena aleatoria que te representa. Tu correo y tu contraseña se quedan en QDEV: los escribes en la página de inicio de sesión de QDEV, y este sitio no recibe ninguno de los dos",
     storeProgress:
       "una instantánea de tu progreso de aprendizaje (secciones completadas, estado de programación de tarjetas de repaso), en Amazon DynamoDB, asociada a tu cuenta",
     storePrefs:
       "tu preferencia de recordatorios por correo — desactivada salvo que la enciendas — y, si la activas, la fecha del último correo que te enviamos",
     storeHardware:
       "si ejecutas un circuito en hardware cuántico real, un registro de esa ejecución (dispositivo, número de disparos, costo y un hash del circuito) para aplicar los límites de gasto de hardware",
+    storeBilling:
+      "si compras un plan o créditos, tu plan, tu saldo de créditos y un registro de cada pago. Stripe, nuestro proveedor de pagos, te pide el correo y la tarjeta en su propia página; los datos de tu tarjeta nunca nos llegan",
     storeTutor:
       "Si le haces una pregunta al tutor de la lección, la pregunta y el contexto de la lección se envían a nuestro servicio de tutor (AWS, us-east-2), que los reenvía a Anthropic, el proveedor de IA, para generar la respuesta.",
     // Ver la nota en en.ts: solo con el tutor de pago.
@@ -1309,7 +1295,7 @@ export const es: TranslationDict = {
       "Sin analítica ni scripts de seguimiento en tu navegador. No se añade nada a la página para observarte: ningún script de analítica, ninguna cookie de seguimiento, ninguna baliza, ningún identificador de visitante. Sí contamos el uso, pero solo en nuestros propios servidores y solo como totales diarios; la sección anterior explica exactamente qué son esos totales.",
     noAds: "Sin publicidad, y no se vende ni se comparte datos con fines publicitarios.",
     noCookies:
-      "Sin cookies de seguimiento. Los tokens de inicio de sesión se guardan en el almacenamiento de sesión por pestaña de tu navegador.",
+      "Sin cookies de seguimiento. Los tokens de inicio de sesión se guardan en el almacenamiento de sesión por pestaña de tu navegador. La página de inicio de sesión de QDEV, en su propia dirección, usa la cookie que mantiene tu sesión abierta allí.",
     noThirdParty:
       "Sin fuentes, CDN ni balizas de terceros — el sitio y su entorno Python en el navegador se sirven desde nuestro propio origen. (Una excepción: si nuestra copia del entorno Python no carga, el navegador puede recurrir a la CDN pública jsDelivr.)",
     emails: "Correos",
@@ -1317,7 +1303,11 @@ export const es: TranslationDict = {
       "Los recordatorios de repaso son estrictamente opt-in: el valor predeterminado es desactivado, y no se envía nada a menos que los actives en tu espacio de trabajo. Cuando están activos, recibes como máximo un correo cada 7 días, y solo cuando realmente tienes tarjetas de repaso pendientes. Cada correo incluye cancelación en un clic, y puedes desactivar los recordatorios en tu espacio de trabajo en cualquier momento.",
     retention: "Retención y eliminación",
     retentionDelete:
-      "Los datos del servidor se conservan hasta que los elimines. Tu espacio de trabajo tiene un control \"Eliminar cuenta\" que borra de forma permanente tu progreso sincronizado, tu preferencia de correo, la cuenta misma y la copia local de este dispositivo — en ese orden, y se detiene y te avisa si algún paso falla. No hay deshacer ni periodo de recuperación.",
+      "Los datos del servidor se conservan hasta que los elimines. Cuando has iniciado sesión, tu espacio de trabajo tiene un control \"Eliminar tus datos de Learn\" que borra de forma permanente tu progreso sincronizado, tu preferencia de correo y la copia de este navegador, con los capítulos que has leído y tu lugar en cada lección — en ese orden, y se detiene y te avisa si algún paso falla. El progreso hecho en este navegador sin iniciar sesión también se elimina si marcas la casilla correspondiente. No se puede deshacer y no hay periodo de recuperación. Los registros de pagos y de ejecuciones en hardware se conservan, y tu cuenta de QDEV sigue abierta.",
+    retentionClose:
+      "Tu cuenta es de QDEV. Elimina primero tus datos de Learn, porque con la cuenta cerrada no podrás iniciar sesión aquí para hacerlo. En quantumdev.io puedes",
+    retentionCloseLink:
+      "cerrar tu cuenta de QDEV",
     retentionTutor:
       "Borrar tus datos desde tu espacio de trabajo no elimina los registros del tutor: el número de preguntas gratis usadas, el plan y el saldo de créditos se quedan en nuestros servidores. Escribe a la dirección de abajo para preguntar por ellos.",
     retentionLogs:

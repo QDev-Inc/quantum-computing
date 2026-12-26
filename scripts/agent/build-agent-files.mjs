@@ -17,7 +17,6 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSy
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isSalesOpen, isTutorMetered } from '../lib/site-switches.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = join(HERE, '..', '..', 'web');
@@ -134,7 +133,7 @@ export function lessonDescription(markdown) {
 }
 
 /**
- * A page copy with a reader's note under its "Canonical:" line (pages.json `note`), in the copy's language.
+ * A page copy with a reader's note under its "Canonical:" line (see noteFor), in the copy's language.
  * The note is what makes the rest true to read: a price list where nothing is on sale, a dated history.
  */
 export function withNote(text, note, lang) {
@@ -146,12 +145,17 @@ export function withNote(text, note, lang) {
 }
 
 /**
- * The note for this build. With the store open, or the tutor charging, the plain one is no longer true. The settings
- * are the ones web/src/lib/live-features.ts reads.
+ * The note a page's copy carries in this build (pages.json `note` and `noteWhen`): the first `noteWhen` whose
+ * condition holds, else `note`. `if` holds when any one of its settings does, `all` when every one does. The settings
+ * are read from the environment the build ran in, which is where Amplify puts them; a value only in web/.env.local is
+ * not seen here.
  */
 export function noteFor(entry, env = process.env) {
-  if (isSalesOpen(env) && entry.noteSalesOpen) return entry.noteSalesOpen;
-  return isTutorMetered(env) && entry.noteTutorMetered ? entry.noteTutorMetered : entry.note;
+  const holds = (condition) => {
+    const at = condition.indexOf('=');
+    return at === -1 ? Boolean(env[condition]) : env[condition.slice(0, at)] === condition.slice(at + 1);
+  };
+  return entry.noteWhen?.find((n) => (n.all ? n.all.every(holds) : n.if.some(holds))) ?? entry.note;
 }
 
 export async function run(outDir, { requireLab = false, log = console.log, warn = console.warn } = {}) {

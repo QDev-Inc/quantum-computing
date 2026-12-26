@@ -1,39 +1,50 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "./auth-provider";
 import { resetLocalDeletions, wipeLocalProgress } from "@/lib/progress-merge";
+import { markKeys, readingKeys } from "@/lib/browser-marks";
+import { ANON_OWNER, anonBucketSize, currentOwner, ownedLocalKeys } from "@/lib/progress-owner";
+import { subscribe } from "@/lib/progress-store";
+import { isBillingConfigured } from "@/lib/billing-client";
+import { isSyncConfigured } from "@/lib/live-features";
+import { QDEV_CLOSE_ACCOUNT_URL } from "@/lib/qdev-account";
 import { isReviewPrefsConfigured, deleteReminderPrefs } from "@/lib/review-prefs-client";
-import { hasUserPoolAdminScope } from "@/lib/auth-session";
 import { useLocale } from "@/i18n";
+import { CLOSE_ACCOUNT_LINK_ID, DELETE_DATA_BUTTON_ID, DELETE_SIGNED_OUT_BOX_ID } from "@/lib/account-ids";
 
 const CONFIRM_WORD = "delete";
 
 /**
- * Account deletion, in the order that can never strand data: server progress
- * first, then email preferences, then the Cognito user, then this device's
- * local copy. If any server step fails the flow STOPS and says exactly what
- * happened — the Cognito user is never deleted ahead of its data. The
- * sync-client is imported dynamically (its aws-amplify contract); the prefs
- * client lazy-loads amplify internally.
+ * Deletes what Learn holds about a member's learning: server progress first,
+ * then the reminder preference, then this device's copy. If a server step fails
+ * the flow stops, keeps the local copy and says exactly what happened.
+ *
+ * Progress made here while signed out belongs to nobody yet, and on a shared
+ * computer it may be another person's, so it goes only if the member ticks the
+ * box for it. The reading marks have no owner either, but they are what this
+ * browser shows of the member's reading, so they always go.
+ *
+ * The account belongs to QDEV, so closing it happens on quantumdev.io, and this
+ * panel says so and links there. The sync-client is imported dynamically (its
+ * aws-amplify contract); the prefs client lazy-loads amplify internally.
  */
-export function DeleteAccount({ className = "" }: { className?: string }) {
+export function DeleteLearnData({ className = "" }: { className?: string }) {
   const { t } = useLocale();
-  const router = useRouter();
   const { signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [alsoSignedOut, setAlsoSignedOut] = useState(false);
+  const signedOutItems = useSyncExternalStore(subscribe, anonBucketSize, () => 0);
 
   // Opening swaps the focused trigger for a whole new <section> (and closing
   // swaps it back), so without help keyboard focus falls to <body> and screen
   // readers never hear that the confirmation UI appeared. Move focus to the
   // section heading on open and back to the re-mounted trigger on close.
   // Comparing the prior value skips the initial mount — and StrictMode's mount
-  // double-invoke — so first render never steals focus. (Same pattern as
-  // auth-form's view-change heading focus.)
+  // double-invoke — so first render never steals focus.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const prevOpenRef = useRef(open);
@@ -47,12 +58,13 @@ export function DeleteAccount({ className = "" }: { className?: string }) {
     }
   }, [open]);
 
-  const syncConfigured = Boolean(process.env.NEXT_PUBLIC_SYNC_URL);
+  const syncConfigured = isSyncConfigured();
   const prefsConfigured = isReviewPrefsConfigured();
+  const billing = isBillingConfigured();
   const confirmed = typed.trim() === CONFIRM_WORD;
 
-  // The shared qc:* wipe, plus the account binding that lives outside the
-  // prefix (sync-client's SYNC_META_KEY — named literally here because this
+  // The shared qc:* wipe, plus the marks and the account binding that live
+  // outside the prefix (sync-client's SYNC_META_KEY — named literally here because this
   // component must not statically import sync-client's aws-amplify graph).
   // Session tombstones go with the wipe: they record what THIS device's copy
   // deleted, and that copy no longer exists — and wiping the meta also erases
@@ -60,41 +72,31 @@ export function DeleteAccount({ className = "" }: { className?: string }) {
   // never fire for the next account signing in without a reload. Stale
   // tombstones would silently suppress that account's first-sync apply.
   const clearLocal = () => {
-    wipeLocalProgress(["qc-sync:meta"]);
+    wipeLocalProgress([
+      "qc-sync:meta",
+      ...readingKeys(),
+      ...markKeys(currentOwner()),
+      ...(alsoSignedOut ? [...ownedLocalKeys(ANON_OWNER), ...markKeys(ANON_OWNER)] : []),
+    ]);
     resetLocalDeletions();
+  };
+
+  const stop = (key: string) => {
+    setError(t(key));
+    setBusy(false);
   };
 
   const handleDelete = async () => {
     setBusy(true);
     setError(null);
 
-    // 0. Can this session finish what it is about to start? The ordering below
-    //    only "can never strand data" if the LAST step is capable of succeeding.
-    //    deleteUser() is cognito-idp DeleteUser, gated on a scope a Google session
-    //    can never carry — so without this check a federated user's progress and
-    //    email preference were destroyed first and the account delete then failed
-    //    every single time, leaving them told to "Try again" forever. Refuse
-    //    before touching anything, and say why.
-    if (!(await hasUserPoolAdminScope())) {
-      setError(
-        "Accounts created with Google can't be deleted from here yet, and nothing was deleted. " +
-          "Email support and we'll remove it for you.",
-      );
-      setBusy(false);
-      return;
-    }
-
-    // 1. Server progress (the sync snapshot, including the stored email claim).
+    // 1. Server progress (the sync snapshot).
     if (syncConfigured) {
       try {
         const { deleteProgress } = await import("@/lib/sync-client");
         await deleteProgress();
       } catch {
-        setError(
-          "Couldn't delete your synced progress from the server. Nothing was deleted — your account is untouched. Try again.",
-        );
-        setBusy(false);
-        return;
+        return stop("deleteAccount.progressFailed");
       }
     }
 
@@ -103,41 +105,29 @@ export function DeleteAccount({ className = "" }: { className?: string }) {
       try {
         await deleteReminderPrefs();
       } catch {
-        setError(
-          (syncConfigured
-            ? "Your synced progress was deleted, but your email preference could not be."
-            : "Your email preference could not be deleted.") +
-            " Your account was NOT deleted. Try again to finish.",
-        );
-        setBusy(false);
-        return;
+        return stop(syncConfigured ? "deleteAccount.prefsFailedAfter" : "deleteAccount.prefsFailed");
       }
     }
 
-    // 3. The Cognito account itself — only after every server delete succeeded.
-    try {
-      const { deleteUser } = await import("aws-amplify/auth");
-      await deleteUser();
-    } catch {
-      setError(
-        (syncConfigured || prefsConfigured
-          ? "Your server data was deleted, but the account itself could not be deleted."
-          : "The account could not be deleted.") + " Try again.",
-      );
-      setBusy(false);
-      return;
-    }
-
-    // 4. This device's local copy, then sign out (best effort — the user no
-    // longer exists) and leave the workspace.
+    // 3. This device's copy, then sign out: a session left open would start a
+    // new synced copy at the next check. Signing out loads the home page.
     clearLocal();
-    try {
-      await signOut();
-    } catch {
-      /* the account is already gone */
-    }
-    router.replace("/");
+    await signOut();
   };
+
+  const closeAccount = (
+    <p className="mt-3 text-xs leading-relaxed text-caption">
+      {t("deleteAccount.closeIntro")}{" "}
+      <a
+        id={CLOSE_ACCOUNT_LINK_ID}
+        href={QDEV_CLOSE_ACCOUNT_URL}
+        className="focus-ring rounded-xs text-(--text-primary) underline underline-offset-4"
+      >
+        {t("deleteAccount.closeLink")}
+      </a>
+      .{billing && ` ${t("deleteAccount.closeEndsPlan")}`}
+    </p>
+  );
 
   if (!open) {
     return (
@@ -145,6 +135,7 @@ export function DeleteAccount({ className = "" }: { className?: string }) {
         <button
           ref={triggerRef}
           type="button"
+          id={DELETE_DATA_BUTTON_ID}
           onClick={() => setOpen(true)}
           className="inline-flex items-center rounded-control border border-danger/40 px-4 py-2 text-sm font-medium text-danger-dark interactive focus-ring"
         >
@@ -153,13 +144,14 @@ export function DeleteAccount({ className = "" }: { className?: string }) {
         <p className="mt-2 text-xs text-caption">
           {t("deleteAccount.blurb")}
         </p>
+        {closeAccount}
       </div>
     );
   }
 
   return (
     <section
-      aria-label={t("deleteAccount.ariaLabel")}
+      aria-label={t("deleteAccount.title")}
       className={`rounded-card border border-danger/40 bg-(--surface-1) p-6 ${className}`}
     >
       <h2
@@ -175,12 +167,26 @@ export function DeleteAccount({ className = "" }: { className?: string }) {
       <ul className="mt-2 list-disc pl-5 text-sm text-(--mut) space-y-1">
         {syncConfigured && <li>{t("deleteAccount.itemProgress")}</li>}
         {prefsConfigured && <li>{t("deleteAccount.itemPrefs")}</li>}
-        <li>{t("deleteAccount.itemAccount")}</li>
         <li>{t("deleteAccount.itemLocal")}</li>
       </ul>
       <p className="mt-3 text-sm text-(--mut)">
+        {t(billing ? "deleteAccount.keepsBilling" : "deleteAccount.keeps")}{" "}
         {t("deleteAccount.noUndo")}
       </p>
+      {signedOutItems > 0 && (
+        <label htmlFor={DELETE_SIGNED_OUT_BOX_ID} className="mt-3 flex items-start gap-3 text-sm text-(--mut)">
+          <input
+            id={DELETE_SIGNED_OUT_BOX_ID}
+            type="checkbox"
+            checked={alsoSignedOut}
+            onChange={(e) => setAlsoSignedOut(e.target.checked)}
+            disabled={busy}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-(--accent) focus-ring"
+          />
+          <span>{t("deleteAccount.alsoSignedOut", { count: signedOutItems }, signedOutItems)}</span>
+        </label>
+      )}
+      {closeAccount}
 
       <label htmlFor="delete-confirm" className="mt-4 block text-sm text-(--mut)">
         {t("deleteAccount.confirmLabel")}{" "}
@@ -217,6 +223,7 @@ export function DeleteAccount({ className = "" }: { className?: string }) {
           onClick={() => {
             setOpen(false);
             setTyped("");
+            setAlsoSignedOut(false);
             setError(null);
           }}
           disabled={busy}

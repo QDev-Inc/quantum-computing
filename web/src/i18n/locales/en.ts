@@ -271,9 +271,7 @@ export const en: TranslationDict = {
       "From circuit fundamentals to production hybrid workloads — a live playground, notebooks that run in your browser, and a path to real quantum hardware. Free, no install.",
     subtitleWithTutor:
       "From circuit fundamentals to production hybrid workloads — a live playground, a path to real quantum hardware, and an AI tutor in the margin. The lessons are free, right in your browser.",
-    signUpFree: "Sign up free",
     signIn: "Sign in",
-    signUpSoon: "Sign-up coming soon",
     startFirstLesson: "Start the first lesson",
     exploreCurriculum: "Explore the curriculum",
     findStart: "Find where to start",
@@ -345,8 +343,7 @@ export const en: TranslationDict = {
       "Your progress stays in this browser",
     accountBodyLocal:
       "Lesson progress, review cards and saved circuits are kept on this device. Clearing this site's data erases them, and some browsers clear it themselves after a stretch without visits, so download a copy from the Runbook.",
-    accountReassurance:
-      "Email or Google. No credit card — the entire curriculum and simulator are free.",
+    accountReassurance: "No credit card — the entire curriculum and simulator are free.",
     accountReassuranceNoAccount:
       "No account and no credit card — the entire curriculum and simulator are free.",
     learningPath: "Learning Path",
@@ -466,7 +463,6 @@ export const en: TranslationDict = {
     confirm: "Confirm?",
     save: "Save",
     cancel: "Cancel",
-    signedIn: "Signed in",
     notFound: "Not Found",
   },
   theme: {
@@ -570,8 +566,6 @@ export const en: TranslationDict = {
   gate: {
     sectionPreview: "Section preview",
     continueToSection: "Continue to section",
-    createFreeAccount: "Create a free account",
-    signIn: "Sign in",
     notebookLine: {
       one: "{{count}} hands-on notebook — {{runNote}}",
       other: "{{count}} hands-on notebooks — {{runNote}}",
@@ -586,87 +580,79 @@ export const en: TranslationDict = {
   },
   auth: {
     signIn: "Sign in",
-    signUp: "Create your account",
-    confirmEmail: "Confirm your email",
-    confirmBtn: "Confirm",
-    forgotPassword: "Reset your password",
-    resetPassword: "Set a new password",
-    email: "Email",
-    password: "Password",
-    confirmPassword: "Confirm password",
-    newPassword: "New password",
-    confirmNewPassword: "Confirm new password",
-    confirmationCode: "Confirmation code",
-    resetCode: "Reset code",
-    signingIn: "Signing in…",
-    creating: "Creating…",
-    confirming: "Confirming…",
-    sending: "Sending…",
-    saving: "Saving…",
-    createAccount: "Create account",
-    forgotLink: "Forgot password?",
-    alreadyHaveAccount: "Already have an account? Sign in",
-    enterCode: "Enter the 6-digit code we emailed to {{email}}.",
-    yourAddress: "your address",
-    resendCode: "Resend code",
-    resendCodeCooldown: "Resend code ({{seconds}}s)",
-    codeOnWay: "A new code is on its way.",
-    sendResetCode: "Send reset code",
-    backToSignIn: "Back to sign in",
-    setNewPassword: "Set new password",
-    continueWithGoogle: "Continue with Google",
-    googleFailed: "Google sign-in didn't complete. Please try again.",
-    signInTimedOut:
-      "Sign-in is taking longer than usual. If you are not signed in a moment from now, please try again.",
+    signInOrCreate: "Sign in or create an account",
+    panelBody:
+      "Quantum Learner uses your QDEV account. QDEV's own page asks for your password, then sends you back here.",
+    signInWithQdev: "Sign in with your QDEV account",
+    opening: "Opening QDEV's sign-in page…",
+    noAccountYet: "No QDEV account yet?",
+    createAccount: "Create one on quantumdev.io",
+    comeBack: "Then come back to this page to sign in.",
+    lessonsOpen: "The lessons, the playground and the progress in this browser need no account.",
+    signingIn: "Signing you in…",
+    startAgain: "Start again",
     checkingAccess: "Checking your access…",
     accountMenu: "Account",
+    // Stands where a name would. QDEV gives Learn no name and no email address.
+    yourAccount: "Your QDEV account",
     workspace: "Workspace",
     signOut: "Sign out",
-    passwordsMatch: "Passwords match",
-    passwordMeetsAll: "Password meets all requirements.",
-    criterionMet: "met",
-    criterionNotMet: "not met",
-    pwLength: "At least 8 characters",
-    pwUpper: "An uppercase letter",
-    pwLower: "A lowercase letter",
-    pwNumber: "A number",
+    // One per SIGN_IN_ERRORS in lib/login-path.ts, plus notStarted.
     errors: {
-      incorrectCredentials: "Incorrect email or password.",
-      confirmEmailFirst:
-        "Please confirm your email first — we just sent you a new code.",
-      emailExists: "An account with that email already exists.",
-      codeMismatch: "That code doesn't match. Check it and try again.",
-      codeExpired: "That code has expired. Request a new one.",
-      invalidPassword:
-        "Password must be at least 8 characters with upper, lower, and a number.",
-      tooManyAttempts: "Too many attempts. Please wait a moment and try again.",
-      resetRequired:
-        "You need to set a new password before signing in — request a reset code.",
-      googleSessionActive:
-        "You're already signed in with Google. Reload this page to continue.",
-      generic: "Something went wrong. Please try again.",
+      cancelled: "Sign-in was cancelled on QDEV's page. You can try again.",
+      failed: "QDEV could not sign you in. Try again.",
+      expired: "That sign-in had expired or was already used. Try again.",
+      incomplete: "That sign-in did not finish. Try again.",
+      timeout: "QDEV took too long to answer, so the sign-in was stopped. Try again.",
+      notStarted: "QDEV's sign-in page could not be opened. Check your connection and try again.",
     },
   },
+  // Above the page, once sign-in is on: what this tab is not showing, and why.
+  accountNotice: {
+    claimLabel: "Unclaimed progress on this device",
+    claimItems: { one: "item unclaimed", other: "items unclaimed" },
+    claimTitle: "This browser has progress made while signed out.",
+    claimBody:
+      "Your account does not show it yet. Add it, or remove it from this browser if it is not yours.",
+    claimAdd: "Add to my account",
+    claimDiscard: "Not mine, remove it",
+    claimLater: "Not now",
+    elsewhereLabel: "Not signed in on this tab",
+    elsewhere:
+      "You are signed in to Learn in another tab, but not in this one. What you do here is kept in this browser and not in your account.",
+    elsewhereSignIn: "Sign in here",
+  },
   deleteAccount: {
-    ariaLabel: "Delete account",
-    title: "Delete account",
+    title: "Delete your Learn data",
+    blurb: "Removes the learning progress Quantum Learner holds for you. Asks for confirmation first.",
     intro: "This permanently removes:",
-    itemProgress: "your synced progress on the server (including your email address)",
+    itemProgress: "your synced progress on the server",
     itemPrefs: "your email reminder preference",
-    itemAccount: "your account and sign-in",
-    itemLocal: "this device's local copy of your progress",
-    confirmLabel: "Type the word below to confirm:",
+    itemLocal:
+      "this browser's copy of your progress, with your last answers, the chapters you have read and your place in each lesson",
+    // Shown only when this browser holds progress no account has claimed.
+    alsoSignedOut: {
+      one: "Also remove the {{count}} item of progress made in this browser while signed out. Leave this unticked if it is someone else's: it then stays in this browser.",
+      other:
+        "Also remove the {{count}} items of progress made in this browser while signed out. Leave this unticked if they are someone else's: they then stay in this browser.",
+    },
+    keeps: "Your QDEV account stays open. You are signed out at the end.",
+    keepsBilling:
+      "Your QDEV account, your plan, your credits and your payment records stay as they are. You are signed out at the end.",
     noUndo: "There is no undo and no recovery period.",
-    blurb: "Permanently removes your account and all data. Asks for confirmation first.",
+    confirmLabel: "Type the word below to confirm:",
     deleting: "Deleting…",
-    submit: "Delete my account",
-    partialPrefs:
-      "Your synced progress was deleted, but your email preference could not be.",
-    prefsFailed: "Your email preference could not be deleted.",
-    partialAccount:
-      "Your server data was deleted, but the account itself could not be deleted.",
-    accountFailed: "The account could not be deleted.",
-    tryAgain: " Try again.",
+    submit: "Delete my Learn data",
+    // Followed by the link, as one sentence.
+    closeIntro: "Your account is with QDEV. Delete your Learn data first, then",
+    closeLink: "close your QDEV account on quantumdev.io",
+    closeEndsPlan:
+      "Closing it ends a Learn plan at once, with no refund for the time left, and you lose any unused credits, bought ones included.",
+    progressFailed:
+      "Your synced progress could not be deleted from the server. Nothing was deleted. Try again.",
+    prefsFailed: "Your email reminder preference could not be deleted. Nothing was deleted. Try again.",
+    prefsFailedAfter:
+      "Your synced progress was deleted from the server, but your email reminder preference was not. Try again to finish.",
   },
   tutor: {
     ask: "Ask",
@@ -772,6 +758,8 @@ export const en: TranslationDict = {
     loading: "Loading your workspace",
     redirecting: "Redirecting to sign in…",
     noAccounts: "This site has no accounts yet. What you see here is stored in this browser. The Runbook can download a copy.",
+    signedOut:
+      "You are not signed in. What you see here is stored in this browser. The Runbook can download a copy.",
     fullLedger: "Full ledger →",
     noSkills: "No skills tracked yet. Answer a check in a lesson and it shows here.",
     days: "{{count}} d",
@@ -1165,8 +1153,6 @@ export const en: TranslationDict = {
     portalFailed: "Could not open the billing portal. Please try again.",
     startFreeWhileWait: "Start free while you wait",
     launchingSoon: "Launching soon",
-    signUpFree: "Sign up free",
-    signUpSoon: "Sign-up coming soon",
     launchPricing: "Before you buy:",
     launchPricingBody:
       " wallets are live, but nothing draws them down yet. Nothing is metered and hardware runs are not currently available, so a balance you buy today buys nothing today. Credits never expire and start metering when tutor and hardware billing ship.",
@@ -1194,7 +1180,7 @@ export const en: TranslationDict = {
     faqHeading: "Fair questions",
     faqLearningQ: "Is learning really free forever?",
     faqLearningA:
-      "Yes. The full curriculum, the browser simulator, the playground, the glossary, and spaced-repetition review are free with a free account — email or Google, no credit card. That is the product, not a trial.",
+      "Yes. The full curriculum, the browser simulator, the playground, the glossary, and spaced-repetition review are free with a free account, no credit card. That is the product, not a trial.",
     faqLearningANoAccount:
       "Yes. The full curriculum, the browser simulator, the playground, the glossary, and spaced-repetition review are free, with no account and no credit card. That is the product, not a trial.",
     faqCreditsQ: "What do credits buy?",
@@ -1219,7 +1205,7 @@ export const en: TranslationDict = {
       "Billing is launching soon; the prices on this page are launch pricing. Until then nothing is metered, hardware runs are not currently available, and everything you need to learn is free without an account.",
     ctaHeading: "Start learning today. The wallet can wait.",
     ctaBody:
-      "Everything you need to learn quantum computing is already free — just a free account. Email or Google, no credit card.",
+      "Everything you need to learn quantum computing is already free — just a free account, no credit card.",
     ctaBodyNoAccount:
       "Everything you need to learn quantum computing is already free, with no account and no credit card.",
     free: "Free",
@@ -1383,22 +1369,24 @@ export const en: TranslationDict = {
     title: "Privacy",
     eyebrow: "Policy",
     lead:
-      "The short version: your learning progress lives in your browser. If you create an account, we store your email address and a copy of that progress so it can follow you across devices — and you can delete all of it, permanently, yourself.",
+      "The short version: your learning progress lives in your browser. Signing in is optional and uses your QDEV account. When you are signed in and sync is open, we keep a copy of that progress so it can follow you across devices, and you can delete that copy yourself.",
     whatWeStore: "What we store",
     storeLocal:
       "Without an account, everything — lesson progress, review cards, widget state — is stored only in your browser's local storage. Nothing identifies you and nothing leaves your device except the requests that fetch the site itself.",
     storeCircuits:
       "Circuits you save in the playground follow the same rule: they live in your browser's local storage and, if you sign in, are included in the synced progress snapshot described below.",
     storeServerIntro:
-      "If you create an account and use sync, we store on our servers (AWS, us-east-2 region):",
-    storeEmail:
-      "your email address and sign-in credentials, in Amazon Cognito (passwords are handled entirely by Cognito; we never see them)",
+      "When you sign in, we store only what the features open on this site need, on our servers (AWS, us-east-2 region):",
+    storeAccount:
+      "the id of your QDEV account, a random string that stands for you. Your email address and password stay with QDEV: you enter them on QDEV's sign-in page, and this site is given neither",
     storeProgress:
       "a snapshot of your learning progress (sections completed, review-card scheduling state), in Amazon DynamoDB, keyed to your account",
     storePrefs:
       "your review-reminder email preference — off unless you turn it on — and, if you do, the date we last emailed you",
     storeHardware:
       "if you run a circuit on real quantum hardware, a record of that run (device, shot count, cost, and a hash of the circuit) to enforce hardware spending limits",
+    storeBilling:
+      "if you buy a plan or credits, your plan, your credit balance and a record of each payment. Stripe, our payment provider, takes your email address and card on its own page; your card details never reach us",
     storeTutor:
       "If you ask the lesson tutor a question, the question and the surrounding lesson context are sent to our tutor service (AWS, us-east-2), which forwards them to Anthropic, the AI provider, to generate the answer.",
     // The next three only while the tutor charges credits (isTutorMetered).
@@ -1413,7 +1401,7 @@ export const en: TranslationDict = {
       "No analytics or tracking scripts in your browser. Nothing is added to the page to watch you: no analytics script, no tracking cookie, no beacon, no visitor identifier. We do count usage, but only on our own servers and only as daily totals; the section above says exactly what those totals are.",
     noAds: "No advertising, and no data is sold or shared for advertising.",
     noCookies:
-      "No tracking cookies. Sign-in tokens are kept in your browser's per-tab session storage.",
+      "No tracking cookies. Sign-in tokens are kept in your browser's per-tab session storage. QDEV's sign-in page, at its own address, sets the cookie that keeps you signed in there.",
     noThirdParty:
       "No third-party fonts, CDNs, or beacons — the site and its in-browser Python runtime are served from our own origin. (One exception: if our copy of the Python runtime fails to load, the browser falls back to fetching it from the public jsDelivr CDN.)",
     emails: "Emails",
@@ -1421,7 +1409,11 @@ export const en: TranslationDict = {
       "Review-reminder emails are strictly opt-in: the default is off, and nothing is sent unless you enable them in your workspace. When enabled, you get at most one email every 7 days, and only when you actually have review cards due. Every email contains a one-click unsubscribe, and you can turn reminders off in your workspace at any time.",
     retention: "Retention and deletion",
     retentionDelete:
-      "Server-side data is kept until you delete it. Your workspace has a \"Delete account\" control that permanently removes your synced progress, your email preference, your account itself, and this device's local copy — in that order, and it stops and tells you if any step fails. There is no undo and no recovery period.",
+      "Server-side data is kept until you delete it. When you are signed in, your workspace has a \"Delete your Learn data\" control that permanently removes your synced progress, your email preference and this browser's copy, with the chapters you have read and your place in each lesson — in that order, and it stops and tells you if any step fails. Progress made in this browser while signed out is removed too if you tick the box for it. There is no undo and no recovery period. Records of payments and hardware runs are kept, and your QDEV account stays open.",
+    retentionClose:
+      "Your account belongs to QDEV. Delete your Learn data first, because once the account is closed you cannot sign in here to do it. On quantumdev.io you can",
+    retentionCloseLink:
+      "close your QDEV account",
     retentionTutor:
       "Deleting your data from your workspace does not remove the tutor's records: the number of free questions used, the plan and the credit balance stay on our servers. Write to the address below to ask about them.",
     retentionLogs:

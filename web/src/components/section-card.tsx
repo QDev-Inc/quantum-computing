@@ -9,13 +9,11 @@ interface SectionCardProps {
   title: string;
   summary: string;
   notebookCount: number;
-  /** Intercept the click (the welcome page's sign-up gate). Call
+  /** Intercept the click (the welcome page's account gate). Call
       e.preventDefault() to stop navigation; the href stays real so new-tab
-      and copy-link keep native link semantics. Note: since the platform
-      AuthWall (a72b705), a signed-out arrival at that href passes through
-      the wall (redirect to /login?mode=signup&next=…) before reaching the
-      section — and a configured no-JS visit holds on the prerendered gate
-      screen, which needs client JS to resolve. */
+      and copy-link keep native link semantics. On a build that asks for an
+      account, a signed-out arrival at that href meets the AuthWall first
+      (redirect to /login?next=…). */
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   /** Set when a click opens a dialog instead of navigating. */
   hasPopup?: boolean;

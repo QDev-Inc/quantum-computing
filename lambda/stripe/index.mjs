@@ -47,7 +47,7 @@
 // unit-tests under node --test with stubbed Stripe + DynamoDB; the production
 // handler lazily builds the real deps from env on first invocation.
 //
-// Seven modules, one entry point (this file exports createHandlerCore and the
+// Eight modules, one entry point (this file exports createHandlerCore and the
 // production handler; index.test.mjs drives the routes through it):
 //   catalog.mjs       what is sold, which events matter, the API version — no imports
 //   ownership.mjs     which Stripe objects are ours, on an account that may be shared
@@ -56,14 +56,15 @@
 //   wallet-store.mjs  the rows and applyOnce, the ONLY place a balance is written
 //   fulfillment.mjs   money IN: checkout sessions, paid invoices, the debt split
 //   clawback.mjs      money OUT: refunds and disputes, reclaim() and its arithmetic
+//   secret.mjs        reading the Stripe secret, and refusing another stack's key
 // index.mjs keeps the HTTP routes, the Checkout construction and the webhook
 // switch that decides which event reaches which module.
+//
+// close-member.mjs is a SECOND function in the same stack, with its own handler
+// and its own role. It ends a member's plan when their QDEV account is closed.
+// No route reaches it, and nothing in this file calls it.
 
 import { DynamoDBClient, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
-import {
-  SecretsManagerClient,
-  GetSecretValueCommand,
-} from "@aws-sdk/client-secrets-manager";
 import Stripe from "stripe";
 import {
   CATALOG,
@@ -78,6 +79,7 @@ import { idOf, paymentIsOurs, sessionIsOurs } from "./ownership.mjs";
 import { createWalletStore, walletKey } from "./wallet-store.mjs";
 import { createClawback, CLAWBACK_UNRECLAIMED, stillWithdrawnCents } from "./clawback.mjs";
 import { createFulfillment } from "./fulfillment.mjs";
+import { assertKeyMatchesStack, loadSecret } from "./secret.mjs";
 
 const json = (statusCode, body) => ({
   statusCode,
@@ -92,6 +94,7 @@ export { CLAWBACK_RETRY } from "./wallet-store.mjs";
 export { CLAWBACK_UNRECLAIMED } from "./clawback.mjs";
 export { GRANT_WITHHELD, PLAN_CHANGE_UNGRANTED } from "./fulfillment.mjs";
 export { SUBSCRIPTION_REVIEW } from "./subscriptions.mjs";
+export { assertKeyMatchesStack } from "./secret.mjs";
 
 /**
  * Pinned phrase for a webhook whose signature did not verify. A metric filter in
@@ -115,41 +118,6 @@ export const SIGNATURE_REJECTED = "stripe-webhook: signature verification failed
  * and credits written where nobody will look for them.
  */
 export const LIVEMODE_MISMATCH = "stripe-webhook: event livemode does not match the key this stack holds";
-
-/**
- * Refuse a Stripe key that does not belong in this stack, in either direction.
- *
- * A live key in a sandbox stack would write real purchases into the sandbox
- * table. A test key anywhere else is as bad: the stack would accept test events
- * as its own, and a test card number would buy real credits. A stack is a
- * sandbox only when its name says so; every other name, including none, must hold
- * a live key. Secret (sk_) and restricted (rk_) keys are both accepted.
- *
- * The deployed function holds its key for the life of the container, so this is
- * thrown from the lazy build and the function never serves a request with the
- * wrong one. lazyCore un-memoizes the failure, so a corrected secret recovers on
- * the next invocation without a redeploy.
- *
- * Returns true for live, false for test.
- */
-export function assertKeyMatchesStack(secretKey, stackPrefix) {
-  const mode = /^(?:sk|rk)_(live|test)_/.exec(secretKey ?? "")?.[1];
-  if (!mode) {
-    throw new Error("refusing to start: the secret's secretKey is not a Stripe secret or restricted key");
-  }
-  const sandbox = /sandbox/.test(stackPrefix ?? "");
-  if (mode === "live" && sandbox) {
-    throw new Error(
-      `refusing to start: a LIVE Stripe key in stack "${stackPrefix}" — a sandbox stack must never hold one`
-    );
-  }
-  if (mode === "test" && !sandbox) {
-    throw new Error(
-      `refusing to start: a TEST Stripe key in stack "${stackPrefix}" — only a stack with "sandbox" in its name may hold one`
-    );
-  }
-  return mode === "live";
-}
 
 // What this handler sells, what it must be told about, and the version it speaks
 // live in ./catalog.mjs, which imports NOTHING. The operator scripts that audit
@@ -637,12 +605,6 @@ export function createHandlerCore({
 // entirely means it is never visible via GetFunctionConfiguration — a step up
 // from injecting it as an environment variable.
 // ---------------------------------------------------------------------------
-
-async function loadSecret(secretId) {
-  const sm = new SecretsManagerClient({});
-  const res = await sm.send(new GetSecretValueCommand({ SecretId: secretId }));
-  return JSON.parse(res.SecretString);
-}
 
 /**
  * Build-once-per-container, but never memoize a FAILURE: if `build` rejects

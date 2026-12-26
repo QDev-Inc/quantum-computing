@@ -14,13 +14,18 @@ jest.mock("next/link", () => {
 });
 
 let configured = false;
-jest.mock("@/lib/auth-config", () => ({ isAuthConfigured: () => configured }));
+let required = false;
+jest.mock("@/lib/auth-config", () => ({
+  isAuthConfigured: () => configured,
+  isAccountRequired: () => required,
+}));
 
 import { WorkspaceCta } from "@/components/glossary/workspace-cta";
 
 describe("WorkspaceCta", () => {
   beforeEach(() => {
     configured = false;
+    required = false;
   });
 
   it("is not there at all when auth is unconfigured", () => {
@@ -28,18 +33,24 @@ describe("WorkspaceCta", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("says where progress is kept when accounts are on and sync is not", () => {
+  it("is not there when accounts are on but give a reader nothing", () => {
     configured = true;
+    const { container } = render(<WorkspaceCta />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("says where progress is kept when an account is asked for and sync is off", () => {
+    configured = required = true;
     render(<WorkspaceCta />);
     expect(screen.getByText(/Your progress is kept in this browser\. Download a copy from the Runbook/)).toBeInTheDocument();
   });
 
-  it("links to /login?mode=signup when auth is configured", () => {
-    configured = true;
+  it("links to the sign-in page", () => {
+    configured = required = true;
     render(<WorkspaceCta />);
-    expect(screen.getByRole("link", { name: /sign up/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Sign in or create an account" })).toHaveAttribute(
       "href",
-      "/login?mode=signup"
+      "/login"
     );
   });
 

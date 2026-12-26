@@ -12,6 +12,7 @@ import { sectionTitle } from "@/i18n/section-title";
 import { getSections } from "@/lib/sections";
 import { GATE_NAMES, MAX_QUBITS } from "@/components/quantum/qsim-dsl";
 import { MAX_SHARE_NAME, encodeShareHash } from "@/lib/circuit-url";
+import { accountTasks, syncedToolsNote } from "@/lib/agent/account-tasks";
 import { unavailableLines } from "@/lib/agent/availability";
 import { TOOL_PATHS } from "@/lib/agent/llms";
 import { tutorApiLines } from "@/lib/agent/tutor-api";
@@ -36,7 +37,16 @@ import {
 export const PLAYGROUND_EXAMPLE_SRC = "H 0\nCNOT 0 1";
 export const playgroundExampleUrl = (): string => abs(`/playground#${encodeShareHash({ src: PLAYGROUND_EXAMPLE_SRC })}`);
 
-export const AGENTS_SECTIONS = ["files", "teaching", "run-locally", "playground", "browser-only", "tutor", "not-available"] as const;
+export const AGENTS_SECTIONS = ["files", "teaching", "run-locally", "playground", "browser-only", "account", "tutor", "not-available"] as const;
+export type AgentsSection = (typeof AGENTS_SECTIONS)[number];
+
+/** The sections this build has: "account" only while someone can sign in, "tutor" only while it answers questions. */
+export function agentsSections(): AgentsSection[] {
+  const off = new Set<AgentsSection>();
+  if (accountTasks("en").length === 0) off.add("account");
+  if (tutorApiLines("en").length === 0) off.add("tutor");
+  return AGENTS_SECTIONS.filter((id) => !off.has(id));
+}
 
 const linkClass = "text-(--text-primary) underline underline-offset-2 focus-ring rounded-xs";
 
@@ -85,14 +95,15 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
   const p = (key: string, values?: Record<string, string | number>) => t(`agentsPage.${key}`, values);
   const unavailable = unavailableLines(locale);
   const [tutorIntro, ...tutor] = tutorApiLines(locale);
-  // The tutor has a section only while it answers questions.
-  const sections = AGENTS_SECTIONS.filter((id) => id !== "tutor" || tutorIntro);
-  const sectionHeading: Record<(typeof AGENTS_SECTIONS)[number], string> = {
+  const account = accountTasks(locale);
+  const synced = syncedToolsNote(locale);
+  const sectionHeading: Record<AgentsSection, string> = {
     files: p("files.heading"),
     teaching: p("teaching.heading"),
     "run-locally": p("run.heading"),
     playground: p("playground.heading"),
     "browser-only": p("browserOnly.heading"),
+    account: t("agent.account.heading"),
     tutor: t("agent.tutorApi.heading"),
     "not-available": t("agent.unavailable.heading"),
   };
@@ -114,7 +125,7 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
         <nav aria-label={p("onThisPage")} className="mt-8">
           <p className="eyebrow mb-3">{p("onThisPage")}</p>
           <ul className="space-y-1 text-sm">
-            {sections.map((id) => (
+            {agentsSections().map((id) => (
               <li key={id}>
                 <a href={`#${id}`} className={linkClass}>
                   {sectionHeading[id]}
@@ -227,7 +238,7 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
         </Section>
 
         <Section id="browser-only" title={sectionHeading["browser-only"]}>
-          <p>{p("browserOnly.intro")}</p>
+          <p>{synced ?? p("browserOnly.intro")}</p>
           <ul className="space-y-3">
             {TOOL_PATHS.map((path) => (
               <li key={path}>
@@ -245,6 +256,22 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
             </a>
           </p>
         </Section>
+
+        {account.length > 0 && (
+          <Section id="account" title={sectionHeading.account}>
+            <p>{t("agent.account.intro")}</p>
+            <ul className="space-y-3">
+              {account.map((a) => (
+                <li key={`${a.title} ${a.href}`}>
+                  <a href={a.href} className={linkClass}>
+                    {a.title}
+                  </a>
+                  : {withCode(a.text)}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         {tutorIntro && (
           <Section id="tutor" title={sectionHeading.tutor}>

@@ -65,11 +65,11 @@ test("sends the browser to the Billing Portal URL", async () => {
   );
 });
 
-test("a signed-out click routes to sign-up", async () => {
+test("a signed-out click routes to sign-in", async () => {
   (openPortal as jest.Mock).mockRejectedValue(new BillingAuthError());
   renderManagePlan();
   await userEvent.click(screen.getByRole("button", { name: "Manage billing for Plus" }));
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith("/login?mode=signup&next=%2Fpricing"));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith("/login?next=%2Fpricing"));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 

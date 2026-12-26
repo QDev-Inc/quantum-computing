@@ -11,9 +11,10 @@
 // stays on its last good build.
 //
 // It checks twice: the settings, by name, because without any one of them the site
-// built here has no store or no tutor; and the sentences on the built pages.
-// check-sales-copy.test.mjs fails while a phrase here matches no source text, so the
-// list cannot go stale.
+// built here has no store or no tutor; and the sentences on the built pages. The
+// note for agents ("Not on sale.") is chosen by the build itself, in
+// web/src/lib/agent/pages.json. check-sales-copy.test.mjs fails while a phrase here
+// matches no source text, so the list cannot go stale.
 //
 // With the store closed it does nothing.
 

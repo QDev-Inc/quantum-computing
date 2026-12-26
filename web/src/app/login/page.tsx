@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { AuthForm } from "@/components/auth/auth-form";
+import { SignInPanel } from "@/components/auth/sign-in-panel";
 import { useAuth } from "@/components/auth/auth-provider";
 import { isAuthConfigured } from "@/lib/auth-config";
 import { isSafeNext } from "@/lib/oauth-inflight";
@@ -14,8 +14,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (status !== "authenticated") return;
-    // Honor ?next= from the sign-up wall so a deep-linked visitor lands back
-    // where they were headed; only same-origin paths, never an open redirect.
+    // Someone already signed in has nothing to do here: take them where ?next=
+    // says, only ever a path on this site.
     const next = new URLSearchParams(window.location.search).get("next");
     router.replace(isSafeNext(next) ? next : "/workspace");
   }, [status, router]);
@@ -32,9 +32,7 @@ export default function LoginPage() {
           </p>
         </div>
       ) : (
-        <Suspense fallback={<p className="text-sm text-caption">Loading…</p>}>
-          <AuthForm />
-        </Suspense>
+        <SignInPanel />
       )}
     </div>
   );

@@ -112,27 +112,33 @@ describe("HomePage (welcome page)", () => {
     expect(screen.getByText(/learn quantum computing, hands-on/i)).toBeInTheDocument();
   });
 
-  it("shows sign up and sign in CTAs in the hero AND the central account band when auth is configured", async () => {
+  it("with accounts and sync on, still opens with the first lesson, and offers the account where it helps", async () => {
     setAuthEnv(true);
     setFeatureEnv({ sync: true });
     await renderHome();
-    const signUps = screen.getAllByRole("link", { name: /sign up free/i });
-    expect(signUps).toHaveLength(2);
-    for (const link of signUps) {
-      expect(link).toHaveAttribute("href", "/login?mode=signup");
-    }
-    const signIns = screen.getAllByRole("link", { name: /^sign in$/i });
-    expect(signIns).toHaveLength(2);
-    for (const link of signIns) {
+    // The hero: the lesson first, sign-in beside it.
+    expect(screen.getAllByRole("link", { name: /^start the first lesson$/i })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /^sign in$/i })).toHaveLength(1);
+    // The account band: the account.
+    expect(screen.getAllByRole("link", { name: "Sign in or create an account" })).toHaveLength(1);
+    for (const link of screen.getAllByRole("link", { name: /^sign in/i })) {
       expect(link).toHaveAttribute("href", "/login");
     }
     expect(
       screen.getByRole("heading", { name: /create a free account, keep everything in sync/i })
     ).toBeInTheDocument();
-    // With accounts on, sign-up is the primary; the start link and the
-    // coming-soon line are for builds without accounts.
-    expect(screen.queryByRole("link", { name: /start the first lesson/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/sign-up coming soon/i)).not.toBeInTheDocument();
+  });
+
+  it("leads with the account in both places where one is asked for", async () => {
+    setAuthEnv(true);
+    process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT = "1";
+    try {
+      await renderHome();
+      expect(screen.getAllByRole("link", { name: "Sign in or create an account" })).toHaveLength(2);
+      expect(screen.queryByRole("link", { name: /start the first lesson/i })).not.toBeInTheDocument();
+    } finally {
+      delete process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT;
+    }
   });
 
   it("leads with the first lesson, not a sign-up badge, when auth is not configured", async () => {
@@ -150,7 +156,7 @@ describe("HomePage (welcome page)", () => {
     // No "Sign-up coming soon" either: a backend that is off is never
     // advertised (docs/agent-access.md, R2).
     expect(screen.queryByText(/sign-up coming soon/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /sign up free/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^sign in/i })).not.toBeInTheDocument();
     // With no accounts there is nothing to sync, so the band says where
     // progress really lives instead of promising sync.
     expect(
@@ -292,21 +298,27 @@ describe("HomePage (welcome page)", () => {
     );
   });
 
-  it("keeps the curriculum band's promise consistent with the sign-up gate", async () => {
+  it("keeps the curriculum band's promise consistent with the account wall", async () => {
     setAuthEnv(true);
-    await renderHome();
-    // The gate asks signed-out visitors for an account before opening a
-    // section, so the page must not simultaneously promise account-free entry.
-    expect(screen.queryByText(/no account required/i)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/no installation, no setup, just a free account/i)
-    ).toBeInTheDocument();
+    process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT = "1";
+    try {
+      await renderHome();
+      // The wall asks signed-out visitors for an account before opening a
+      // section, so the page must not simultaneously promise account-free entry.
+      expect(screen.queryByText(/no account required/i)).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/no installation, no setup, just a free account/i)
+      ).toBeInTheDocument();
+    } finally {
+      delete process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT;
+    }
   });
 
-  it("asks for no account while accounts are not configured, because none is needed", async () => {
+  it.each([false, true])("asks for no account to read a lesson, with sign-in on: %s", async (signIn) => {
+    setAuthEnv(signIn);
     await renderHome();
-    // Without Cognito the lesson wall is off (auth-wall.tsx), so "just a free
-    // account" would ask for something the site cannot create.
+    // Sign-in raises no wall (auth-wall.tsx), so "just a free account" would
+    // ask for something no lesson needs.
     expect(screen.queryByText(/just a free account/i)).not.toBeInTheDocument();
     expect(screen.getByText(/no installation, no setup, no account/i)).toBeInTheDocument();
   });

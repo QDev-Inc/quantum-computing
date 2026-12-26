@@ -6,6 +6,7 @@ import Link from "next/link";
 import { TransitionLink } from "@/components/transition-link";
 import { useLocale, sectionPitch, sectionTitle } from "@/i18n";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { loginPath } from "@/lib/login-path";
 
 export interface GateSection {
   slug: string;
@@ -27,7 +28,7 @@ interface SectionGateModalProps {
 }
 
 /**
- * The welcome page's sign-up gate: a per-section preview dialog shown in place
+ * The welcome page's account gate: a per-section preview dialog shown in place
  * of navigation for signed-out visitors. It borrows the section's own hue
  * identity (badge, bleed) so the dialog reads as a continuation of the card
  * that opened it. Rendered in a portal only after a click, so it never exists
@@ -154,20 +155,13 @@ export function SectionGateModal({ section, authenticated, onClose }: SectionGat
                 {t("gate.continueToSection")}
               </TransitionLink>
             ) : (
-              <>
-                <Link
-                  href="/login?mode=signup"
-                  className="surface-accent interactive focus-ring inline-flex items-center rounded-control px-5 py-2.5 text-sm font-semibold"
-                >
-                  {t("gate.createFreeAccount")}
-                </Link>
-                <Link
-                  href="/login"
-                  className="interactive focus-ring inline-flex items-center rounded-control border border-(--bd) px-5 py-2.5 text-sm font-medium text-(--text-primary) transition-colors hover:bg-(--surface-accent-subtle)"
-                >
-                  {t("gate.signIn")}
-                </Link>
-              </>
+              // One door: the sign-in page has the link that makes an account.
+              <Link
+                href={loginPath(`/learn/${section.slug}`)}
+                className="surface-accent interactive focus-ring inline-flex items-center rounded-control px-5 py-2.5 text-sm font-semibold"
+              >
+                {t("auth.signInOrCreate")}
+              </Link>
             )}
           </div>
 

@@ -6,10 +6,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import AgentsPage, { metadata as metaEn } from "@/app/agents/page";
 import AgentsPageEs, { metadata as metaEs } from "@/app/es/agents/page";
-import { AGENTS_SECTIONS, PLAYGROUND_EXAMPLE_SRC, playgroundExampleUrl } from "@/components/agents/agents-page-content";
+import { AGENTS_SECTIONS, agentsSections, PLAYGROUND_EXAMPLE_SRC, playgroundExampleUrl } from "@/components/agents/agents-page-content";
 import { GATE_NAMES, MAX_QUBITS } from "@/components/quantum/qsim-dsl";
 import { decodeShareHash } from "@/lib/circuit-url";
 import { getSections } from "@/lib/sections";
+import { translate } from "@/i18n/translate";
 import { SITE_URL } from "@/lib/site";
 import { TOOL_PATHS } from "@/lib/agent/llms";
 import { ROBOTS_ENTRIES } from "@/lib/agent/robots";
@@ -57,10 +58,12 @@ describe.each(["en", "es"] as const)("/agents (%s)", (locale) => {
     });
   });
 
-  it("has every section, each with an id and a heading, and the tutor's only while it is on", () => {
+  it("has every section, each with an id and a heading, and the account's and the tutor's only while they are on", () => {
     const has = (h: string) => AGENTS_SECTIONS.filter((id) => h.includes(`id="${id}"`) && h.includes(`id="${id}-heading"`));
-    expect(has(page)).toEqual(AGENTS_SECTIONS.filter((id) => id !== "tutor"));
+    expect(has(page)).toEqual(AGENTS_SECTIONS.filter((id) => id !== "account" && id !== "tutor"));
+    expect(has(page)).toEqual(agentsSections());
     expect(page).not.toContain("tutor-heading");
+    expect(page).not.toContain("account-heading");
 
     const on = {
       NEXT_PUBLIC_TUTOR_URL: "https://tutor.example/",
@@ -116,5 +119,49 @@ describe.each(["en", "es"] as const)("/agents (%s)", (locale) => {
     expect(claimHits(text(page.slice(0, cut)), `agents:${locale}`)).toEqual([]);
     expect(claimHits(`${meta.title} ${meta.description}`, `agents-meta:${locale}`)).toEqual([]);
     expect(r3Hits(t, `agents:${locale}`)).toEqual([]);
+  });
+});
+
+describe.each(["en", "es"] as const)("/agents with the store open (%s)", (locale) => {
+  const ENV = {
+    NEXT_PUBLIC_COGNITO_USER_POOL_ID: "us-east-2_Pool",
+    NEXT_PUBLIC_COGNITO_CLIENT_ID: "client",
+    NEXT_PUBLIC_COGNITO_DOMAIN: "auth.example.com",
+    NEXT_PUBLIC_AWS_REGION: "us-east-2",
+    NEXT_PUBLIC_BILLING_URL: "https://billing.example.com",
+    NEXT_PUBLIC_SALES_OPEN: "1",
+  };
+  let page: string;
+  beforeAll(() => {
+    Object.assign(process.env, ENV);
+    page = renderToStaticMarkup(locale === "en" ? <AgentsPage /> : <AgentsPageEs />);
+  });
+  afterAll(() => {
+    for (const k of Object.keys(ENV)) delete process.env[k as keyof typeof ENV];
+  });
+
+  it("lists every account task with its link and control, in its own language", () => {
+    const section = page.slice(page.indexOf('<section id="account"'), page.indexOf('<section id="not-available"'));
+    expect(page).toContain('href="#account"');
+    const pricing = locale === "en" ? "/pricing" : "/es/pricing";
+    expect(hrefs(section)).toEqual([
+      `${SITE_URL}/login?next=%2Fworkspace`,
+      "https://quantumdev.io/account/?from=learn#sign-up",
+      `${SITE_URL}/workspace`,
+      `${SITE_URL}/workspace#billing`,
+      `${SITE_URL}${pricing}?plan=plus`,
+      `${SITE_URL}${pricing}?plan=pro`,
+      `${SITE_URL}${pricing}`,
+      `${SITE_URL}/workspace#billing`,
+      `${SITE_URL}/workspace`,
+      `${SITE_URL}/workspace`,
+      "https://quantumdev.io/account/#settings-close",
+    ]);
+    const t = text(section);
+    // Buttons are named as the page names them, and no key leaks through.
+    expect(t).toContain(translate(locale, "pricingUi.managePlan"));
+    expect(t).toContain(translate(locale, "auth.signInWithQdev"));
+    expect(t).not.toMatch(/agent\.account|\{\{/);
+    expect(r3Hits(t, `agents-account:${locale}`)).toEqual([]);
   });
 });

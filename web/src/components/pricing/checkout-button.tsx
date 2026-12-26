@@ -24,7 +24,7 @@ function planFor(lookupKey: CheckoutLookupKey): PaidTierId | null {
 
 /**
  * Starts a Stripe Checkout for a tier or top-up and sends the browser to the
- * hosted page. A signed-out click routes to sign-up first (you cannot buy
+ * hosted page. A signed-out click routes to sign-in first (you cannot buy
  * without an account — the same account-gate story the rest of the site tells)
  * and names the plan in the way back.
  * `navigate` is injectable so the redirect is testable (jsdom locks
@@ -105,7 +105,7 @@ export function CheckoutButton({
         aria-describedby={describedby || undefined}
         className={
           className ??
-          // opacity-60 is the repo-wide disabled treatment (auth-form and eleven
+          // opacity-60 is the repo-wide disabled treatment (this and eleven
           // other controls); this was the only opacity-70 in web/src, and the two
           // pricing CTAs sit inches apart.
           `surface-accent inline-flex items-center rounded-control px-4 py-2 text-sm font-semibold interactive focus-ring ${

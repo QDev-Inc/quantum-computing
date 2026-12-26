@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
+import { useState } from "react";
 import { render, screen, act } from "@testing-library/react";
 
 // Capture the props the provider passes to the (lazily-loaded) bridge so the test
@@ -38,16 +39,18 @@ jest.mock("next/dynamic", () => {
 let configured = true;
 jest.mock("@/lib/auth-config", () => ({ isAuthConfigured: () => configured }));
 
-import { AuthProvider, useAuth } from "@/components/auth/auth-provider";
+import { AuthProvider, SignInUnavailable, useAuth } from "@/components/auth/auth-provider";
 
 function Probe() {
-  const { status, email, emailHash, signOut } = useAuth();
+  const { status, emailHash, signIn, signOut } = useAuth();
+  const [refused, setRefused] = useState(false);
   return (
     <div>
       <span data-testid="status">{status}</span>
-      <span data-testid="email">{email ?? ""}</span>
       <span data-testid="emailHash">{emailHash ?? ""}</span>
       <button onClick={() => void signOut()}>out</button>
+      <button onClick={() => signIn("/pricing?plan=plus").catch(() => setRefused(true))}>in</button>
+      {refused && <span>refused</span>}
     </div>
   );
 }
@@ -88,7 +91,7 @@ describe("AuthProvider", () => {
     expect(__state.opts).toEqual({ ssr: false });
   });
 
-  it("reflects the status + email the bridge reports", () => {
+  it("reflects the status the bridge reports", () => {
     render(
       <AuthProvider>
         <Probe />
@@ -96,10 +99,8 @@ describe("AuthProvider", () => {
     );
     act(() => {
       bridgeProps.onStatus("authenticated");
-      bridgeProps.onEmail("a@b.com");
     });
     expect(screen.getByTestId("status")).toHaveTextContent("authenticated");
-    expect(screen.getByTestId("email")).toHaveTextContent("a@b.com");
   });
 
   it("starts with a null emailHash and publishes the hash the bridge reports", () => {
@@ -131,5 +132,36 @@ describe("AuthProvider", () => {
       screen.getByText("out").click();
     });
     expect(registered).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a sign-in pressed before the bridge has loaded, and carries where to return", async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      screen.getByText("in").click();
+    });
+    const registered = jest.fn().mockResolvedValue(undefined);
+    await act(async () => {
+      bridgeProps.registerSignIn(registered);
+    });
+    expect(registered).toHaveBeenCalledTimes(1);
+    expect(registered).toHaveBeenCalledWith("/pricing?plan=plus");
+  });
+
+  it("when the sign-in code does not download, the visitor is signed out and told so on trying", async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    render(<SignInUnavailable {...bridgeProps} />);
+    expect(screen.getByTestId("status")).toHaveTextContent("unauthenticated");
+    await act(async () => {
+      screen.getByText("in").click();
+    });
+    expect(screen.getByText("refused")).toBeInTheDocument();
   });
 });

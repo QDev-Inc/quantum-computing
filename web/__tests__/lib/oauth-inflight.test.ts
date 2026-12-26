@@ -13,6 +13,8 @@ import {
   OAUTH_HANDSHAKE_KEYS,
   clearStaleOAuthHandshake,
   isOAuthRedirect,
+  keepHandshakeInTab,
+  restoreHandshake,
   oauthStorageKey,
 } from "@/lib/oauth-inflight";
 
@@ -23,6 +25,7 @@ function store(seed: Record<string, string> = {}) {
   const map = new Map(Object.entries(seed));
   return {
     getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
     removeItem: (k: string) => void map.delete(k),
     keys: () => [...map.keys()],
   };
@@ -151,5 +154,67 @@ describe("isSafeNext refuses every way off the site", () => {
   it("refuses null and undefined", () => {
     expect(isSafeNext(null)).toBe(false);
     expect(isSafeNext(undefined)).toBe(false);
+  });
+});
+
+describe("the handshake belongs to the tab that started the trip", () => {
+  const NAMES = OAUTH_HANDSHAKE_KEYS.map((n) => oauthStorageKey(CLIENT, n));
+  const held = (s: ReturnType<typeof store>) => NAMES.map((k) => s.getItem(k));
+  const ALL = ["true", "verifier-abc", "state-xyz"];
+  const ANSWER = "?code=abc&state=state-xyz";
+
+  /** A trip under way: Amplify wrote the keys and the tab took them. */
+  function trip() {
+    const shared = store(handshake());
+    const tab = store();
+    keepHandshakeInTab(shared, tab, CLIENT);
+    return { shared, tab };
+  }
+
+  it("leaves nothing where another tab would clear it, or wait on it", () => {
+    const { shared } = trip();
+    expect(held(shared)).toEqual([null, null, null]);
+    expect(shared.getItem(oauthStorageKey(CLIENT, "oauthSignIn"))).toBe("true,false");
+  });
+
+  it("survives a Learn page opened in another tab in the middle of the trip", () => {
+    const { shared, tab } = trip();
+    clearStaleOAuthHandshake(shared, CLIENT, ""); // what the other tab does as it loads
+    restoreHandshake(shared, tab, CLIENT, ANSWER);
+    expect(held(shared)).toEqual(ALL);
+  });
+
+  it("is given back once, for a refusal as for a code", () => {
+    for (const search of [ANSWER, "?error=access_denied&state=state-xyz", "?error=access_denied"]) {
+      const { shared, tab } = trip();
+      restoreHandshake(shared, tab, CLIENT, search);
+      expect(held(shared)).toEqual(ALL);
+      expect(tab.keys()).toEqual([]);
+    }
+  });
+
+  it("waits while this tab looks at another page, or at an older answer", () => {
+    const { shared, tab } = trip();
+    for (const search of ["", "?next=%2Freview", "?code=old&state=an-older-trip", "?error=x&state=an-older-trip"]) {
+      restoreHandshake(shared, tab, CLIENT, search);
+      expect(held(shared)).toEqual([null, null, null]);
+    }
+    restoreHandshake(shared, tab, CLIENT, ANSWER);
+    expect(held(shared)).toEqual(ALL);
+  });
+
+  it("stays shared when the tab's storage refuses it", () => {
+    const shared = store(handshake());
+    const full = { ...store(), setItem: () => { throw new Error("quota"); } };
+    keepHandshakeInTab(shared, full, CLIENT);
+    expect(held(shared)).toEqual(ALL);
+  });
+
+  it("ignores a value it did not write", () => {
+    const shared = store();
+    for (const bad of ["{", "null", "7", '{"inflightOAuth":3}']) {
+      restoreHandshake(shared, store({ "qc:oauth:handshake": bad }), CLIENT, "?error=x");
+    }
+    expect(shared.keys()).toEqual([]);
   });
 });

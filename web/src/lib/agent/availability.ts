@@ -2,9 +2,10 @@
  * What this build does not offer, as sentences (rule R2 in docs/agent-access.md).
  *
  * Each line is read from the switch that turns its backend on, so the list
- * shrinks by itself when a backend goes live, and nothing positive is added
- * in its place: describing a live backend to agents is a deliberate edit.
- * llms.txt and the /agents page both print this list and nothing else about
+ * shrinks by itself when a backend goes live. What can be done once sign-in
+ * and billing are on is written in account-tasks.ts, behind the same switches;
+ * for any other backend, describing it to agents is still a deliberate edit.
+ * llms.txt and the /agents page print these two lists and nothing else about
  * the backends.
  */
 import type { Locale } from "@/i18n/types";
