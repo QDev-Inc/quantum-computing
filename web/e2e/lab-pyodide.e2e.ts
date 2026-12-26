@@ -257,5 +257,15 @@ test("Run All asked for while the kernel is still being fetched runs once it arr
   await expect(outputs(page).filter({ hasText: "Qubit count: 1" }).first()).toBeVisible({
     timeout: 150_000,
   });
-  await expect(outputs(page).filter({ hasText: "Traceback" })).toHaveCount(0);
+
+  // Every queued cell ran, once and in order, as far as this setup can go. The
+  // fifth code cell imports the course's library from the file drive, which
+  // needs the service worker taken away above, so Run All stops there.
+  const raised = outputs(page).filter({ hasText: "Traceback" });
+  await expect(raised).toHaveCount(1, { timeout: 60_000 });
+  await expect(raised).toContainText("No module named 'lib'");
+  const prompts = page.locator(".jp-Notebook .jp-CodeCell .jp-InputArea .jp-InputPrompt");
+  await expect
+    .poll(async () => (await prompts.allTextContents()).slice(0, 6))
+    .toEqual(["[1]:", "[2]:", "[3]:", "[4]:", "[5]:", "[ ]:"]);
 });
