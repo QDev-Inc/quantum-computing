@@ -244,3 +244,53 @@ def test_bloch_probabilities_match_amplitudes():
         probs = np.abs(psi) ** 2
         assert np.isclose(probs[0], np.cos(theta / 2) ** 2)
         assert np.isclose(probs[1], np.sin(theta / 2) ** 2)
+
+
+# ---------------------------------------------------------------------------
+# Exercises that teach the conjugate must notice when it is missing.
+# ---------------------------------------------------------------------------
+
+
+def _load_solutions(stem: str) -> dict[int, str]:
+    path = REPO_ROOT / "tests" / "solutions" / "00-prereqs" / f"{stem}.py"
+    spec = importlib.util.spec_from_file_location(f"_conjugate_solutions_{stem}", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module.SOLUTIONS
+
+
+def _run_check(stem: str, exercise: int, answer: str) -> None:
+    """Run the teaching cells, then `answer`, then that exercise's own check cell."""
+    nb = json.loads((NOTEBOOK_DIR / f"{stem}.ipynb").read_text(encoding="utf-8"))
+    code = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
+    first_exercise = next(i for i, src in enumerate(code) if src.startswith("# Exercise 1:"))
+    check = next(src for src in code if src.startswith(f"# Check Exercise {exercise} "))
+    namespace: dict = {}
+    for src in [*code[:first_exercise], answer, check]:
+        exec(compile(src, f"{stem}.ipynb", "exec"), namespace)
+
+
+CONJUGATE_EXERCISES = [
+    ("02-linear-algebra-for-quantum", 1),
+    ("02-linear-algebra-for-quantum", 2),
+    ("05-dirac-notation-decoded", 1),
+]
+
+
+@pytest.mark.parametrize("stem, exercise", CONJUGATE_EXERCISES)
+def test_check_accepts_the_canonical_answer(stem, exercise, monkeypatch):
+    monkeypatch.setenv("QL_GRADING_STRICT", "1")
+    _run_check(stem, exercise, _load_solutions(stem)[exercise])
+
+
+@pytest.mark.parametrize("stem, exercise", CONJUGATE_EXERCISES)
+def test_check_rejects_the_same_answer_without_the_conjugate(stem, exercise, monkeypatch):
+    """On real numbers a missing conjugate changes nothing, so these checks use complex data."""
+    monkeypatch.setenv("QL_GRADING_STRICT", "1")
+    answer = _load_solutions(stem)[exercise]
+    assert ".conj()" in answer, "the canonical answer should use the conjugate"
+    with pytest.raises(AssertionError) as failure:
+        _run_check(stem, exercise, answer.replace(".conj()", ""))
+    message = str(failure.value).lower()
+    assert "conj" not in message, "the check should send the learner to look, not name the fix"

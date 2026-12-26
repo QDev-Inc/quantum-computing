@@ -8,6 +8,9 @@ SOLUTIONS = {
     1: """
 sandwich_value = plus.conj() @ H @ zero
 print('<+|H|0> =', sandwich_value)
+ket_a = (zero + 1j * one) / np.sqrt(2)
+sandwich_a = ket_a.conj() @ H @ zero
+print('<a|H|0> =', sandwich_a)
 """,
     2: """
 P_plus = np.outer(plus, plus.conj())
