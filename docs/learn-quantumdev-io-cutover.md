@@ -10,7 +10,7 @@ The founder decided these on 2026-12-06.
 
 - **Address.** `learn.quantumdev.io`. The `.dev` domains were retired on 2026-10-31.
 - **Accounts start from a clean slate.** Learners sign in with their QDEV account. No account from an earlier user pool carries over, so there is no migration of users, progress, wallets or badges.
-- **Billing moves to a different Stripe account.** The account ids in `CLAUDE.md` and `scripts/stripe/lib/accounts.mjs` name the old one. Those scripts refuse a mismatched account, which is the right behaviour until the new id is recorded.
+- **Billing moves to a different Stripe account.** It is QDEV INC, recorded on 2026-12-26 in `CLAUDE.md` and `scripts/stripe/lib/accounts.mjs`. The accounts Learn billed through before are retired, and the scripts refuse them. The new account's sandbox has not been created, so every sandbox command refuses until its id is recorded in that same file.
 - **Merge order.** Amplify builds `main`. The app's first build ran from the earlier `main`; pull request #274 was merged after it went green, and the next build carried the redesign.
 
 ## What the site needs to run
@@ -24,7 +24,8 @@ The site is a static export. With no build-time settings it runs in full: every 
 | `NEXT_PUBLIC_TUTOR_URL` | The lesson tutor |
 | `NEXT_PUBLIC_QPU_URL` | Hardware submission |
 | `NEXT_PUBLIC_REVIEW_PREFS_URL` | Review reminder emails |
-| `NEXT_PUBLIC_BILLING_URL` | The store |
+| `NEXT_PUBLIC_BILLING_URL` | The wallet and the Manage billing button for signed-in members |
+| `NEXT_PUBLIC_SALES_OPEN`, set to `1` | The store. It needs `NEXT_PUBLIC_BILLING_URL` too. Remove it to stop selling and leave members able to cancel |
 
 So the name can resolve before any backend exists.
 
@@ -137,7 +138,7 @@ These are separate pieces of work, in this order.
 
 1. **Sign-in with a QDEV account.** QDEV's member accounts are a Cognito user pool in the QDEV account (`infra/accounts.yaml` in `qdev-home`). Learn needs an app client on that pool with `https://learn.quantumdev.io/auth/callback` as its callback and logout address, and the four `NEXT_PUBLIC_COGNITO_*` settings pointing at it. `infra/workspace/cognito.yaml` in this repository creates a pool of its own and is not the path any more.
 2. **Sync, tutor, review emails.** Deploy each stack fresh in the account that will run Learn, with `SiteOrigin=https://learn.quantumdev.io` (now the default) and the QDEV pool as its authorizer. Then set the matching `NEXT_PUBLIC_*` setting and rebuild.
-3. **Billing.** Record the new Stripe account's id in `scripts/stripe/lib/accounts.mjs` and `CLAUDE.md`, provision its sandbox with `scripts/stripe/provision-sandbox.mjs`, and run both parity checks before the store opens. The rules in `CLAUDE.md` under "Monetization" still apply.
+3. **Billing.** Follow the runbook in `lambda/stripe/README.md`. It says who does each step, in order: Stripe settings and a sandbox, the products and billing portal, the stack in the QDEV account, the webhook, the end-to-end check in the sandbox, and then the same on live. It needs sign-in (step 1) first. The store opens last, after the tutor spends credits, because that is what the credits are sold for. The rules in `CLAUDE.md` under "Monetization" still apply.
 4. **Hardware.** The Braket workload account and its spend fences are unchanged by the move. Whether they stay under the Delta Centric organization is undecided.
 
 ## Addresses and subdomains

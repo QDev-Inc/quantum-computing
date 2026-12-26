@@ -92,6 +92,24 @@ test("rates are ordered cheapest-to-dearest across the tier ladder", () => {
   }
 });
 
+test("each rate is the provider's published list price", () => {
+  // Dollars per million tokens, as published on Anthropic's pricing page
+  // (checked 2026-12-26). Pinned because every other assertion in this file is a
+  // relationship, and all of them passed while sonnet-5 was above its real price,
+  // which would have charged learners more than the shared rate allows. When the
+  // provider changes a price, change RATES and this table together.
+  const PUBLISHED_USD_PER_MTOK = {
+    "haiku-4-5": [1, 5],
+    "sonnet-5": [2, 10],
+    "opus-5": [5, 25],
+    "fable-5": [10, 50],
+  };
+  assert.deepEqual(Object.keys(RATES).sort(), Object.keys(PUBLISHED_USD_PER_MTOK).sort());
+  for (const [model, [usdIn, usdOut]] of Object.entries(PUBLISHED_USD_PER_MTOK)) {
+    assert.deepEqual(RATES[model], { in: usdIn * 1_000_000, out: usdOut * 1_000_000 }, model);
+  }
+});
+
 // ---- entitlement -----------------------------------------------------------
 
 test("a tier cannot select a model above it", () => {

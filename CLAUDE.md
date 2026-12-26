@@ -48,6 +48,18 @@ founder to create it first.
 
 ## AWS — this project runs under Delta Centric, not Altivum
 
+**Changed 2026-12-26: the site and its billing run in the QDEV accounts.** Learn's
+Amplify app has been in the QDEV production account, us-east-2, since 2026-12-07.
+The member pool learners sign in with is there too. The billing stack goes to the
+same account and region, and its sandbox twin to the QDEV staging account. Neither
+billing stack is deployed yet. `lambda/stripe/README.md` is the billing runbook.
+
+What this section says about QL-Prod running the platform (Amplify, Cognito, the
+Lambdas, the credit wallet) describes the **retired** arrangement: that pool, that
+wallet table and those endpoints serve no learner of learn.quantumdev.io. What is
+still deployed there has not been re-checked. The Braket Workloads account and its
+spend fences are unchanged.
+
 **Changed 2026-08-27.** Quantum Learner belongs to the **Delta Centric** AWS
 organization. Anything describing this project as an Altivum workload is history.
 
@@ -112,10 +124,11 @@ Name the account, never "Quantum Learner" — four accounts in this OU answer to
     from an earlier user pool carries over, so nothing is migrated: not users,
     progress, wallets or badges. `infra/workspace/cognito.yaml` and every note
     in this file about the QL-Prod pool describe the retired arrangement.
-  - **Billing moves to a different Stripe account.** The ids under "Stripe
-    account" below name the old one. Until the new id is recorded there and in
-    `scripts/stripe/lib/accounts.mjs`, the Stripe scripts refuse to act, which
-    is correct. The monetization RULES below are unchanged.
+  - **Billing moved to a different Stripe account**, QDEV INC, recorded
+    2026-12-26 under "Stripe account" below and in
+    `scripts/stripe/lib/accounts.mjs`. Its sandbox does not exist yet, so the
+    `sandbox` alias refuses to act, which is correct. The monetization RULES
+    below are unchanged.
   - The site needs no backend to run: with no `NEXT_PUBLIC_*` setting it is the
     whole curriculum with progress kept in the browser. The cutover document
     lists which setting switches on which backend.
@@ -172,12 +185,14 @@ access with an actual `assume-role`, never from a successful `ListAccounts` — 
 Altivum's `[default]` where that is unset. Either way an AWS command that omits
 `--profile` runs outside this project's accounts, silently. The live runbooks
 (`lambda/*/README.md`, `infra/*/README.md`) target QL-Prod unless a command names another
-profile; pass `--profile ql-prod` (or `ql-braket` / `ql-hq`) on every call, read-only ones
+profile (`lambda/stripe/README.md` does: billing goes to the QDEV accounts, never `ql-prod`); pass `--profile ql-prod` (or `ql-braket` / `ql-hq`) on every call, read-only ones
 included. `docs/billing-cutover-runbook.md` and `docs/account-migration-runbook.md` are dated
 Altivum-era records: do not run their commands as written. The repo's own write and deploy
 scripts take their profile from `QL_AWS_PROFILE`, never `AWS_PROFILE`, and prove the account
-before acting (`scripts/lib/aws-target.sh`, `scripts/lib/aws-target.mjs`): by name against the
-organization for QL-Prod. The curriculum's own-account `make deploy-infra` /
+before acting (`scripts/lib/aws-target.sh`, `scripts/lib/aws-target.mjs`). The Stripe scripts
+have no built-in account: `--aws-account "<name>"` names it and the organization must agree
+(through `QL_ORG_PROFILE`), or `QL_EXPECT_ACCOUNT` gives the id where the organization cannot
+be read. The tutor and QPU scripts still name QL-Prod. The curriculum's own-account `make deploy-infra` /
 `make teardown-infra` / `build_and_push.sh` still require `QL_AWS_PROFILE`, assert
 `QL_EXPECT_ACCOUNT` when it is set, and otherwise print the account reached as unverified.
 
@@ -215,30 +230,37 @@ drivers in `docs/pricing-cost-basis.md`; commercial terms in neither — see rul
 
 ### Stripe account — verify before every write
 
-Quantum Learner billing lives on **exactly one** Stripe account: **`acct_1TuFow07hJdXv6GV`**
-(live, dashboard display name **"Quantum Learner"**, `charges_enabled: true`). The owner's
-Stripe login also controls **Altivum Logic** (`acct_1Rm6Rr000wqzRfNl`) and **Tj-Scents** —
-writing prices to one of those is silent and easy. Sandbox is **`acct_1U5IQr0txWLZHlL3`** ("Quantum Learner Sandbox", key at
-`op://Quantum Learner/Stripe Sandbox/Secret Key`). An older `acct_1TuFpH0a2DloOdGu` is
-recorded in some places and is NOT the one that is provisioned — another reason every
-script takes `--expect-account` and refuses a mismatch rather than trusting a written-down id.
-Both ids live in `scripts/stripe/lib/accounts.mjs`, and every script accepts the aliases
-`--expect-account live` / `sandbox` so a usage example cannot go stale the way this one did;
-`scripts/stripe/accounts.test.mjs` fails if the retired id reappears outside this sentence.
+Quantum Learner billing lives on **exactly one** Stripe account: **QDEV INC**,
+**`acct_1UhI4x68J6MMvcsd`** (live; recorded 2026-12-26 and empty on that day: no products,
+prices, webhook or customers). The owner's Stripe login also controls other businesses,
+**Altivum Logic** (`acct_1Rm6Rr000wqzRfNl`) and **Tj-Scents** among them, and writing prices
+to one of those is silent and easy.
+
+**Its sandbox has not been created.** `SANDBOX_ACCOUNT` in `scripts/stripe/lib/accounts.mjs`
+is the one place to record the id; until it is filled in, `--expect-account sandbox` and
+every sandbox write refuse and say so. The accounts Learn billed through before (the earlier
+live account, its sandbox, and a sandbox id that was never provisioned) are **retired**. That
+file lists their ids so the scripts can refuse them, and `scripts/stripe/accounts.test.mjs`
+fails if one appears anywhere else outside three dated documents.
+
+Every script takes `--expect-account live` / `sandbox` and refuses a mismatch rather than
+trusting a written-down id. Keys come from the `STRIPE_API_KEY` environment variable, never
+from a command line, a file or this repo.
 
 **Confirm identity before any mutation; never infer it from a CLI profile, an MCP session,
 or a previous conversation:**
 
 ```sh
-KEY=$(op read "op://Quantum Learner/Stripe/add more/Secret Key")
-curl -s https://api.stripe.com/v1/account -u "$KEY:" \
-  | jq -r '"\(.id)  \(.settings.dashboard.display_name)"'   # acct_1TuFow07hJdXv6GV  Quantum Learner
+read -rs STRIPE_API_KEY && export STRIPE_API_KEY     # paste the key; it is not shown or saved
+curl -s https://api.stripe.com/v1/account -K <(printf 'user = "%s:"\n' "$STRIPE_API_KEY") \
+  | jq -r '"\(.id)  \(.settings.dashboard.display_name)"'   # acct_1UhI4x68J6MMvcsd  QDEV INC
 ```
 
 The Stripe MCP authenticates independently of that key — verifying one proves nothing about
 the other. Re-check the MCP with `get_stripe_account_info` after every re-authorization.
 **Never place a live key in a `stripe` CLI profile**: the CLI redacts `*_api_key` in place
-and destroys the secret. Use `curl -u "$KEY:"`, `--api-key`, or `STRIPE_API_KEY`.
+and destroys the secret. Use `STRIPE_API_KEY` in the environment, or the `curl -K <(printf …)`
+form above, so the key is never an argument of a command.
 
 **Every `stripe` CLI profile on this machine currently points at the WRONG account.**
 `default`, `ql-live-admin` and `quantum-learner` all resolve to `acct_1Rm6Rr000wqzRfNl`
@@ -248,13 +270,16 @@ to act on a mismatch.
 
 ### Evaluate in the sandbox. Always. Then live.
 
-**Anything Stripe gets exercised in the sandbox (`acct_1U5IQr0txWLZHlL3`) before it is
+**Anything Stripe gets exercised in the sandbox before it is
 believed about live.** Sandbox runs real Checkout, real webhook deliveries, real refunds
 and real disputes, so "tests pass but the path cannot be exercised end to end" is never a
 true statement about this integration — it only ever meant the sandbox had not been built.
 The closer sandbox is to live, the more a green sandbox predicts a green live.
 
-- `scripts/stripe/provision-sandbox.mjs` builds it: products (including `ql_credits` by
+- `scripts/stripe/provision-catalog.mjs` creates the products, prices and billing portal
+  configuration in the sandbox or, with `--confirm-live`, on live. It is a dry run unless
+  told to write.
+- `scripts/stripe/provision-sandbox.mjs` builds the whole sandbox: products (including `ql_credits` by
   that literal id — `CUSTOM_TOPUP_PRODUCT` needs it or custom top-ups 500), one price per
   `CATALOG` lookup key, and a webhook endpoint carrying **all nine** `REQUIRED_WEBHOOK_EVENTS`
   pinned to the SDK's own `apiVersion`. Idempotent; refuses any `sk_live_` key outright.
@@ -378,8 +403,9 @@ Two facts from it that change how you write code, and are worth carrying in your
     implementation. Credit counts and prices belong in `TIERS`, never hardcoded into i18n
     copy — that shipped once and rendered a new price beside a stale grant.
 14. **Ordering rule: buying must work before metering turns on.**
-15. **The storefront stays closed** (no `NEXT_PUBLIC_BILLING_URL` in the live Amplify env)
-    until the open work below is done. Closed is a decision, not an oversight.
+15. **The storefront stays closed** (`NEXT_PUBLIC_SALES_OPEN` is not `1` in the live Amplify
+    env; `NEXT_PUBLIC_BILLING_URL` stays set once anyone has a plan, because the Manage
+    billing button depends on it) until the open work below is done. Closed is a decision, not an oversight.
 16. **Hard spend fences are a design commitment**: one device (IQM Garnet, eu-north-1), a
     per-run shot ceiling, a global daily kill switch, and a pedagogical entitlement gate —
     the learner prices the run and the server re-computes the true cost before any spend.

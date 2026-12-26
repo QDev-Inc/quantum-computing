@@ -26,18 +26,17 @@
  * §1.1c). A pinned version makes the payload shape a decision instead of a
  * moving target.
  *
- * READ-ONLY. It never writes to Stripe. Provide the key by environment so no
- * secret reaches argv or shell history:
+ * READ-ONLY. It never writes to Stripe. The key comes from the STRIPE_API_KEY
+ * environment variable, so no secret reaches argv or shell history:
  *
- *   STRIPE_API_KEY=$(op read "op://Quantum Learner/Stripe/add more/Secret Key") \
- *     node scripts/stripe/check-webhook-parity.mjs --expect-account live
+ *   node scripts/stripe/check-webhook-parity.mjs --expect-account live \
+ *     --expect-url <the stack's WebhookUrl output>
  *
  * --expect-account takes `live` or `sandbox` (resolved through
  * scripts/stripe/lib/accounts.mjs) or an explicit acct_. It is REQUIRED and
- * verified before anything else: this owner's
- * Stripe login also controls Altivum Logic and Tj-Scents, and every `stripe` CLI
- * profile on this machine currently points at the WRONG one. Never infer the
- * account from a profile, a session, or a previous run.
+ * verified before anything else: this owner's Stripe login also controls other
+ * businesses. Never infer the account from a CLI profile, a session, or a
+ * previous run.
  *
  * Exit 0 = parity. Exit 1 = drift (or a wrong account). Exit 2 = usage error.
  */
