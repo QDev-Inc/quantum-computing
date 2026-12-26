@@ -357,6 +357,14 @@
     border-radius: var(--radius-xs);
   }
 
+  /* A dotted name in code, or three words joined by slashes, has nowhere to
+     wrap, and one longer than a phone is wide would scroll the whole page
+     sideways. break-word, not anywhere: a table column keeps the width of its
+     longest word and scrolls in its own box. */
+  .prose {
+    overflow-wrap: break-word;
+  }
+
 
   /* KaTeX-documented fix for wide display equations (e.g. the four-equation
      CNOT truth-table line): KaTeX output is white-space: nowrap, so without

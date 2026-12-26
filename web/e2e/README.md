@@ -222,6 +222,7 @@ A lesson's chapters against a real layout and a real store. It seeds
 `localStorage` with what the page wrote before Linear Algebra's quiz moved and
 checks that every mark sits on the chapter it was made on (`chapter-order.ts`);
 that a chapter's heading folds to one line when pinned on a phone and in a short
-window without moving the text; and that glossary links appear in prose only, at
-most four to a chapter, and lead to a page the browser's Back button returns
-from. It boots no kernel.
+window without moving the text; that glossary links appear in prose only, at most
+four to a chapter; that Back from a glossary page returns the reader to the link
+they followed, deep in a later chapter; and that no lesson scrolls sideways at
+320px in either language. It boots no kernel.
