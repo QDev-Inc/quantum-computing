@@ -31,6 +31,20 @@ function consumeNext(): string {
   return isSafeNext(stashed) ? stashed! : "/workspace";
 }
 
+/**
+ * The login page to try again on, keeping where the visitor was headed. The
+ * stash is left in place: a sign-in that finishes late still reads it.
+ */
+function retryPath(error: "google" | "timeout"): string {
+  let next: string | null = null;
+  try {
+    next = window.sessionStorage.getItem(OAUTH_NEXT_KEY);
+  } catch {
+    // Blocked storage: the visitor lands on the default destination.
+  }
+  return `/login?error=${error}${isSafeNext(next) ? `&next=${encodeURIComponent(next)}` : ""}`;
+}
+
 export default function CallbackPage() {
   const router = useRouter();
   const { status } = useAuth();
@@ -51,13 +65,13 @@ export default function CallbackPage() {
     const unsubscribe = Hub.listen("auth", ({ payload }) => {
       if (payload.event === "signInWithRedirect_failure") {
         // Positive evidence of failure: say so.
-        router.replace("/login?error=google");
+        router.replace(retryPath("google"));
       }
     });
     const timer = setTimeout(
       // No evidence either way. Claiming Google refused would be a guess, and
       // for a year it was usually the wrong one.
-      () => router.replace("/login?error=timeout"),
+      () => router.replace(retryPath("timeout")),
       CALLBACK_TIMEOUT_MS
     );
     return () => {

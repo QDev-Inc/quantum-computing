@@ -101,4 +101,17 @@ describe("CallbackPage", () => {
     expect(replace).not.toHaveBeenCalledWith("/login?error=google");
     expect(replace).not.toHaveBeenCalledWith("/login?error=timeout");
   });
+
+  it("a failed trip keeps the destination, so a second try still ends up there", () => {
+    const next = "/pricing?plan=plus";
+    sessionStorage.setItem("qc:oauth:next", next);
+    render(<CallbackPage />);
+    hubCb!({ payload: { event: "signInWithRedirect_failure" } });
+    expect(replace).toHaveBeenCalledWith(`/login?error=google&next=${encodeURIComponent(next)}`);
+
+    replace.mockReset();
+    sessionStorage.setItem("qc:oauth:next", "//evil.example.com/x");
+    hubCb!({ payload: { event: "signInWithRedirect_failure" } });
+    expect(replace).toHaveBeenCalledWith("/login?error=google");
+  });
 });

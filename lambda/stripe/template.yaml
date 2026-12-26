@@ -6,10 +6,11 @@ Description: >
   GET /wallet) and one PUBLIC, Stripe-signature-verified route (POST /webhook)
   that is the sole writer of credits and tier. One DynamoDB table holds pk-
   prefixed rows (WALLET#<sub>, EVENT#<id> with TTL, RECEIPT#<pi> with none — a
-  refund can arrive long after the idempotency marker has aged out); money ->
-  credits is exactly once via a conditional TransactWriteItems. Stripe keys
-  arrive from Secrets Manager at deploy time (never in the template or on the
-  CLI). Deploy in us-east-2 (the Cognito pool's region).
+  refund can arrive long after the idempotency marker has aged out — and
+  GRANT#<invoice or session id>, also with none); money -> credits is exactly
+  once via a conditional TransactWriteItems. Stripe keys are read from Secrets
+  Manager at run time (never in the template or on the CLI). Deploy in the
+  region of the Cognito pool it is given.
 
 Parameters:
   NamePrefix:
@@ -20,7 +21,9 @@ Parameters:
       table, the function, the SNS topic, every alarm). It exists so the
       SAME template can be deployed a second time as a sandbox stack in this
       account and region, which is where payment and credit-issuance changes get
-      exercised before they touch real money.
+      exercised before they touch real money. The name also decides which Stripe
+      key the function accepts: one containing "sandbox" must hold a test key, and
+      any other must hold a live key, or the function refuses to start.
 
       CHANGING THIS ON THE LIVE STACK REPLACES THE WALLET TABLE. CloudFormation
       does not rename resources — a new TableName is a new table, and the old one
@@ -39,12 +42,19 @@ Parameters:
       ignore the topic. The sandbox stack must pass its own namespace.
   UserPoolId:
     Type: String
-    Default: us-east-2_aRydPmAjj
-    Description: The existing quantum-workspace Cognito user pool.
+    AllowedPattern: "^[a-z]{2}(-[a-z]+)+-[0-9]+_[0-9A-Za-z]+$"
+    ConstraintDescription: a Cognito user pool id, such as us-east-2_AbCdEfGhI
+    Description: >
+      The user pool members sign in to. There is no default on purpose. A stack
+      given the wrong pool deploys cleanly and then refuses every member before
+      the function runs, so the deploy has to name it.
   UserPoolClientId:
     Type: String
-    Default: 2sg8nejrf2j8p28j6khjil99ir
-    Description: The quantum-workspace-web app client (JWT audience).
+    AllowedPattern: "^[0-9a-z]{20,64}$"
+    ConstraintDescription: a Cognito app client id
+    Description: >
+      The app client this site signs members in with (the token's audience). No
+      default, for the same reason as UserPoolId.
   SiteOrigin:
     Type: String
     Default: https://learn.quantumdev.io
@@ -57,12 +67,51 @@ Parameters:
       { "secretKey": "sk_...", "webhookSecret": "whsec_..." }. Only the NAME is
       referenced here; the function reads the value at runtime with its own
       least-privilege role, so the plaintext never enters the template, git, or
-      any command line. Provision the secret from 1Password before deploy
-      (see README).
+      any command line. Create the secret before the first deploy
+      (README, Runbook step 4).
+  AutomaticTax:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Have Stripe work out and add sales tax at Checkout. Turn it on only after a
+      tax registration exists in Stripe and the prices say whether they include
+      tax. A subscription opened while this is off keeps collecting none until
+      it is updated.
+  RequireTermsConsent:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Make the buyer tick a box accepting the terms of service. The account's
+      public details in Stripe must have a terms of service URL first. Without
+      one Stripe refuses every Checkout Session.
+  PortalConfigurationId:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(bpc_[0-9A-Za-z]+)?$"
+    ConstraintDescription: a Stripe billing portal configuration id (bpc_...), or empty
+    Description: >
+      The billing portal configuration to open for a member. Empty uses the Stripe
+      account's default one.
+  WalletDeletionProtection:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: >
+      DynamoDB's own refusal to delete the wallet table. Leave it on. The one use
+      for "false" is the FIRST deploy of a new stack: if that deploy fails after
+      the table exists, protection stops CloudFormation from removing the empty
+      table, and its name then blocks the next attempt. Update the stack to
+      "true" as soon as the first deploy succeeds, before anyone can buy.
   MaxConcurrency:
     Type: Number
     Default: 10
-    Description: Reserved concurrency — a hard ceiling on cost and abuse.
+    MinValue: 0
+    Description: >
+      Reserved concurrency: a hard ceiling on cost and abuse. 0 reserves none,
+      which is what an account with a low Lambda concurrency quota needs, since
+      AWS refuses a reservation that leaves too little for everything else.
   LogRetentionInDays:
     Type: Number
     Default: 30
@@ -74,24 +123,30 @@ Parameters:
       alarm in this stack. The SNS email subscription must be confirmed once
       from the inbox before it delivers.
 
+Conditions:
+  ReserveConcurrency: !Not [!Equals [!Ref MaxConcurrency, 0]]
+
 Resources:
   WalletTable:
     Type: AWS::DynamoDB::Table
     # Purchased credit balances are money the learner paid for — never delete
-    # with the stack, and keep point-in-time recovery.
-    DeletionPolicy: Retain
+    # with the stack, and keep point-in-time recovery. RetainExceptOnCreate is
+    # Retain with one exception: when the deploy that CREATES the table fails, the
+    # empty table goes with it, so its fixed name does not block the next try.
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub "${NamePrefix}-wallet"
       BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: !Ref WalletDeletionProtection
       AttributeDefinitions:
         - AttributeName: pk
           AttributeType: S
       KeySchema:
         - AttributeName: pk
           KeyType: HASH
-      # EVENT#<id> idempotency rows self-expire; WALLET#<sub> and RECEIPT#<pi>
-      # rows carry no expiresAt and so are never reclaimed.
+      # EVENT#<id> idempotency rows self-expire; WALLET#<sub>, RECEIPT#<pi> and
+      # GRANT#<id> rows carry no expiresAt and so are never reclaimed.
       TimeToLiveSpecification:
         AttributeName: expiresAt
         Enabled: true
@@ -111,7 +166,7 @@ Resources:
   # lives.
   StripeApiLogGroup:
     Type: AWS::Logs::LogGroup
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       LogGroupName: !Sub /aws/apigateway/${NamePrefix}
@@ -159,24 +214,25 @@ Resources:
       Runtime: nodejs22.x
       Handler: index.handler
       MemorySize: 256
-      # Stripe API round trips (customer + session creation, subscription
-      # retrieve) push past sync's 10s; 15s leaves headroom without inviting hangs.
-      #
       # This number is HALF a contract: the Stripe client's own deadline
       # (STRIPE_CLIENT_OPTIONS in index.mjs — 6s per request, 1 network retry,
       # so ~14s worst case including the SDK's capped backoff) must stay under
       # it. A runtime kill runs none of the handler's error paths, so the
       # webhook-fault log line and its alarm never fire and a killed /checkout
-      # orphans a Stripe customer. template.test.mjs pins the two together.
-      Timeout: 15
-      ReservedConcurrentExecutions: !Ref MaxConcurrency
+      # orphans a Stripe customer. template.test.mjs pins the two together. One
+      # request makes several calls (the subscription, the customer's others, the
+      # invoice), so this leaves room for two of them to stall, and stays under
+      # the 30s at which the HTTP API gives up on its own.
+      Timeout: 29
+      ReservedConcurrentExecutions: !If [ReserveConcurrency, !Ref MaxConcurrency, !Ref "AWS::NoValue"]
       Environment:
         Variables:
           TABLE_NAME: !Ref WalletTable
           SITE_ORIGIN: !Ref SiteOrigin
           # The stack names itself so the function can refuse a key that does
-          # not belong to it. A prefix containing "sandbox" plus an sk_live_
-          # key fails the build outright (assertKeyMatchesStack), and the mode
+          # not belong to it. A live key under a prefix containing "sandbox", or
+          # a test key under any other, fails the build outright
+          # (assertKeyMatchesStack), and the mode
           # it derives also rejects any delivery whose evt.livemode disagrees.
           # Signature verification proves Stripe sent the event; it does not
           # prove the event came from the account this stack serves.
@@ -186,6 +242,9 @@ Resources:
           # plaintext is never an environment variable and never visible via
           # GetFunctionConfiguration.
           SECRET_ID: !Ref StripeSecretName
+          AUTOMATIC_TAX: !Ref AutomaticTax
+          TERMS_CONSENT: !Ref RequireTermsConsent
+          PORTAL_CONFIGURATION_ID: !Ref PortalConfigurationId
       Policies:
         - Statement:
             # TransactWriteItems checks the per-item actions; GetItem/PutItem/
@@ -236,7 +295,7 @@ Resources:
 
   StripeLogGroup:
     Type: AWS::Logs::LogGroup
-    DeletionPolicy: Retain
+    DeletionPolicy: RetainExceptOnCreate
     UpdateReplacePolicy: Retain
     Properties:
       LogGroupName: !Sub /aws/lambda/${StripeFunction}
@@ -290,11 +349,9 @@ Resources:
     Properties:
       LogGroupName: !Ref StripeLogGroup
       # The UMBRELLA phrase, not one branch's literal — the grant-side mirror of
-      # the shared clawback phrase below. Five branches end a settled purchase
-      # without moving the wallet (a session with no client_reference_id,
-      # a top-up with no usable metadata.credits, an invoice whose subscription
-      # id or userId will not resolve, and a subscription with no parseable
-      # credits); pinning one literal watched exactly one of them.
+      # the shared clawback phrase below. Many branches end a settled purchase
+      # without moving the wallet (the alarm's description lists them); pinning
+      # one literal watched exactly one of them.
       FilterPattern: '"credits NOT granted"'
       MetricTransformations:
         - MetricNamespace: !Ref MetricNamespace
@@ -307,16 +364,16 @@ Resources:
     Properties:
       AlarmName: !Sub "${NamePrefix}-uncredited-invoice"
       AlarmDescription: >-
-        A settled purchase was NOT credited — the buyer paid and their balance
-        did not move. One of: a Checkout Session with no client_reference_id, a
-        top-up session with no usable metadata.credits, an invoice with no
-        resolvable subscription id, a subscription with no metadata.userId, or
-        one with no parseable metadata.credits. Every one of those routes
-        answers 200, so Stripe treats the event as delivered and will never
-        retry: each needs a manual grant. The subscription-id case is the exact
-        failure that shipped once already (the id moved under
-        parent.subscription_details) and went unnoticed because nothing watched
-        for it.
+        A settled purchase was NOT credited, so the balance did not move. One
+        of: a Checkout Session with no client_reference_id, a top-up session with
+        no usable metadata.credits, an invoice with no resolvable subscription
+        id, a subscription with no metadata.userId, an invoice with no line for a
+        plan in CATALOG (often a price that lost its lookup_key), a payment that
+        does not cover the plan (a $0 invoice, or one settled from the
+        customer's Stripe balance), or an unexpected billing_reason. The log line
+        says which. Every one of those routes answers 200, so Stripe will never
+        retry. Nothing marks the event as used, so once the cause is fixed,
+        resending it from Stripe adds the credits.
       Namespace: !Ref MetricNamespace
       MetricName: UncreditedInvoice
       Statistic: Sum
@@ -327,6 +384,70 @@ Resources:
       # A rare-event alarm: no traffic must not page. (Contrast the QPU
       # reconciler's dead-man alarm, which is `breaching` precisely because
       # silence there means the schedule stopped firing.)
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+  # Two more 200-answering paths. Neither withholds a period's credits, so they
+  # do not share the phrase above, and each needs a person for its own reason.
+  PlanChangeInvoiceMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref StripeLogGroup
+      FilterPattern: '"plan change invoice paid, no credits added"'
+      MetricTransformations:
+        - MetricNamespace: !Ref MetricNamespace
+          MetricName: PlanChangeInvoice
+          MetricValue: "1"
+          Unit: Count
+
+  PlanChangeInvoiceAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${NamePrefix}-plan-change-invoice"
+      AlarmDescription: >-
+        A member's plan or quantity was changed in the middle of a period and
+        Stripe invoiced the difference. The handler moved their tier and added no
+        credits, because no rule says how many a proration buys. Plan changes are
+        switched off in the billing portal, so check who made this one, and
+        whether the member is owed credits for what they paid.
+      Namespace: !Ref MetricNamespace
+      MetricName: PlanChangeInvoice
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+  SubscriptionReviewMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref StripeLogGroup
+      FilterPattern: '"subscription needs review"'
+      MetricTransformations:
+        - MetricNamespace: !Ref MetricNamespace
+          MetricName: SubscriptionReview
+          MetricValue: "1"
+          Unit: Count
+
+  SubscriptionReviewAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${NamePrefix}-subscription-review"
+      AlarmDescription: >-
+        A subscription needs a person. Either a member is paying for two at once
+        (cancel and refund one), or a live subscription is on a price whose
+        lookup_key is not in CATALOG (put the lookup_key back; the member's tier
+        was left as it was), or a subscription of ours carries no member id, so
+        nothing could be written for it. The log line says which.
+      Namespace: !Ref MetricNamespace
+      MetricName: SubscriptionReview
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertsTopic]
 

@@ -512,7 +512,8 @@ The portal treats these as optional: front-end features gate on their configurat
 | `make fleet` | Ask **Braket itself** whether the fleet this repo teaches still exists (read-only, 5 regions). `0` current · `1` divergent · `2` could not check; prints SKIPPED with no credentials |
 | `make cost` | Current month's Braket spend via Cost Explorer (`infra/scripts/cost-report.py`) |
 | `make drift` | Is what is **running** what is in git — plus deployed rate-card parity, value-blind. Defaults to the `ql-prod` profile (never the shell's `AWS_PROFILE`) and names it before it reads; override with `QL_AWS_PROFILE=… make drift` |
-| `make stripe-parity` | Does the Stripe **Dashboard** match the code (webhook event set + catalog/copy)? Read-only; needs `ACCOUNT=live\|sandbox` and a key |
+| `make stripe-catalog` | Create the products, prices and billing portal configuration in Stripe. Needs `ACCOUNT=live\|sandbox` and a key in `STRIPE_API_KEY`. A dry run unless given `APPLY=1` (sandbox) or `CONFIRM_LIVE=1` (live) |
+| `make stripe-parity` | Does the Stripe **Dashboard** match the code (webhook event set + catalog/copy)? Read-only; needs `ACCOUNT=live\|sandbox`, `ENDPOINT=<the billing stack's WebhookUrl output>` (an empty `ENDPOINT=` skips the address check) and a key in `STRIPE_API_KEY` |
 | `make design-sync` | Design-sync preflight (which of the two identically-named projects is targeted) then restage. A red preflight **stops** the run |
 | `make deploy-infra` | Interactive CloudFormation deploy (budget, email, optional notebook). Needs `QL_AWS_PROFILE` naming your profile, and refuses without it. Add `QL_EXPECT_ACCOUNT` to refuse any other account; without it the account reached is printed, unverified |
 | `make teardown-infra` | Delete the stack (guarded: the same variables, then type `delete` to confirm) |

@@ -116,11 +116,14 @@ test("the README never asks an operator to TYPE the signing secret", () => {
   }
 });
 
-test("the wallet table protects paid balances: Retain + PITR + TTL", () => {
+test("the wallet table protects paid balances: Retain + deletion protection + PITR + TTL", () => {
   const b = body("WalletTable");
   assert.equal(typeOf("WalletTable"), "AWS::DynamoDB::Table");
-  assert.match(b, /DeletionPolicy: Retain/);
-  assert.match(b, /UpdateReplacePolicy: Retain/);
+  assert.match(b, /^    DeletionPolicy: RetainExceptOnCreate$/m);
+  assert.match(b, /^    UpdateReplacePolicy: Retain$/m);
+  // CloudFormation's policies do not stop a delete made outside the stack.
+  assert.match(b, /DeletionProtectionEnabled: !Ref WalletDeletionProtection/);
+  assert.equal(paramDefault("WalletDeletionProtection"), '"true"');
   assert.match(b, /PointInTimeRecoveryEnabled: true/);
   // Idempotency rows expire; wallet rows (no expiresAt) never do.
   assert.match(b, /AttributeName: expiresAt/);
@@ -130,7 +133,7 @@ test("the wallet table protects paid balances: Retain + PITR + TTL", () => {
   // RECEIPT# row this Lambda writes — and a row prefix nobody knows exists is
   // one nobody protects.
   const description = template.match(/^Description: >\n([\s\S]*?)\n\S/m)?.[1] ?? "";
-  for (const prefix of ["WALLET#", "EVENT#", "RECEIPT#"]) {
+  for (const prefix of ["WALLET#", "EVENT#", "RECEIPT#", "GRANT#"]) {
     assert.ok(description.includes(prefix), `the stack Description omits the ${prefix} rows`);
   }
 });
@@ -475,12 +478,7 @@ test("every console.error in the handler is covered by some metric filter", () =
   assert.ok(phrases.length >= 4, `expected the money filters, found ${phrases.length}`);
 
   // Deliberately unwatched, with the reason written down.
-  const UNWATCHED = [
-    // Diagnostic only: the caller ALSO emits a pinned CLAWBACK_UNRECLAIMED line
-    // when this leads to an unrefundable grant, so alarming twice on one fault
-    // would train the operator to ignore the topic.
-    "invoice.paid: could not expand payments",
-  ];
+  const UNWATCHED = [];
 
   // Exported string constants used as log messages, resolved from the source so a
   // phrase can be shared between the handler and this test without being retyped.
@@ -507,5 +505,64 @@ test("every console.error in the handler is covered by some metric filter", () =
     }
     const covered = phrases.some((p) => resolved.includes(p)) || UNWATCHED.some((u) => resolved.includes(u));
     assert.ok(covered, `console.error("${resolved}") is watched by no metric filter and is not on UNWATCHED`);
+  }
+});
+
+test("a plan-change invoice and a subscription needing review each page someone, on their own alarm", () => {
+  for (const [id, constant] of [
+    ["PlanChangeInvoice", "PLAN_CHANGE_UNGRANTED"],
+    ["SubscriptionReview", "SUBSCRIPTION_REVIEW"],
+  ]) {
+    const { b, phrase } = filterFor(id);
+    assert.match(b, /LogGroupName: !Ref StripeLogGroup/);
+    assert.ok(handlerSrc.includes(`export const ${constant} = "${phrase}"`), `${id} watches a phrase nothing logs`);
+    const alarm = body(`${id}Alarm`);
+    assert.match(alarm, new RegExp(`MetricName: ${id}`));
+    assert.match(alarm, /TreatMissingData: notBreaching/);
+    assert.match(alarm, /AlarmActions: \[!Ref AlertsTopic\]/);
+  }
+});
+
+test("a failed first deploy leaves nothing behind to block the second, and nothing else ever deletes a log", () => {
+  // The names are fixed, so a retained leftover makes the next create fail with
+  // "already exists".
+  const kept = ofType("AWS::Logs::LogGroup");
+  assert.equal(kept.length, 2);
+  for (const id of [...kept, "WalletTable"]) {
+    assert.match(body(id), /^    DeletionPolicy: RetainExceptOnCreate$/m, id);
+    assert.match(body(id), /^    UpdateReplacePolicy: Retain$/m, id);
+  }
+});
+
+test("a deploy must name the user pool and the client: neither has a default", () => {
+  for (const id of ["UserPoolId", "UserPoolClientId"]) {
+    assert.ok(parameters[id], id);
+    assert.equal(paramDefault(id), undefined, `${id} must not fall back to somebody's old pool`);
+    assert.match(parameters[id].join("\n"), /AllowedPattern: /, `${id} accepts an empty value without a pattern`);
+  }
+});
+
+test("reserved concurrency can be switched off with 0, for an account with a low quota", () => {
+  const p = parameters.MaxConcurrency.join("\n");
+  assert.match(p, /Default: 10\b/);
+  assert.match(p, /MinValue: 0\b/);
+  assert.match(section(template, "Conditions").join("\n"), /ReserveConcurrency: !Not \[!Equals \[!Ref MaxConcurrency, 0\]\]/);
+  assert.match(
+    body("StripeFunction"),
+    /ReservedConcurrentExecutions: !If \[ReserveConcurrency, !Ref MaxConcurrency, !Ref "AWS::NoValue"\]/
+  );
+});
+
+test("the optional Checkout settings are off by default and reach the handler", () => {
+  assert.equal(paramDefault("AutomaticTax"), '"false"');
+  assert.equal(paramDefault("RequireTermsConsent"), '"false"');
+  assert.equal(paramDefault("PortalConfigurationId"), '""');
+  for (const [env, param] of [
+    ["AUTOMATIC_TAX", "AutomaticTax"],
+    ["TERMS_CONSENT", "RequireTermsConsent"],
+    ["PORTAL_CONFIGURATION_ID", "PortalConfigurationId"],
+  ]) {
+    assert.match(body("StripeFunction"), new RegExp(`${env}: !Ref ${param}\\b`));
+    assert.ok(handlerSrc.includes(`process.env.${env}`), `the handler never reads ${env}`);
   }
 });

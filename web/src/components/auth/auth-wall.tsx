@@ -89,7 +89,10 @@ export function AuthWall({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!blocked) return;
-    const target = pathname && pathname !== "/" ? pathname : null;
+    // The query too: Stripe returns a buyer to /workspace?checkout=success, and
+    // one whose session has ended still needs to be told the payment went through.
+    const target =
+      pathname && pathname !== "/" ? `${pathname}${window.location.search}` : null;
     router.replace(
       target
         ? `/login?mode=signup&next=${encodeURIComponent(target)}`

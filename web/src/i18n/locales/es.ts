@@ -1015,6 +1015,43 @@ export const es: TranslationDict = {
     // Ver la nota en en.ts: la tarjeta del plan actual no ofrece comprarlo otra vez.
     currentPlan: "Plan actual",
     managePlan: "Gestionar la facturación",
+    // Ver la nota en en.ts: el nombre del botón cuando se conoce el plan.
+    managePlanNamed: "Gestionar la facturación de {{name}}",
+    planAndBilling: "Plan y facturación",
+    yourBilling: "Tu facturación",
+    planLabel: "Plan",
+    balanceLabel: "Saldo",
+    seePlans: "Ver los planes",
+    renewsOn: "Se renueva el {{date}}",
+    endsOn: "Termina el {{date}}. No se renovará.",
+    paymentFailed: "El pago falló.",
+    paymentFailedBody:
+      "El último pago de tu suscripción no se completó. Abre Gestionar la facturación para actualizar tu tarjeta.",
+    planPaused: "Plan en pausa.",
+    planPausedBody: "Abre Gestionar la facturación para ver tu suscripción.",
+    balanceUnavailable: "Saldo no disponible.",
+    balanceUnavailableBody:
+      "No se pudieron cargar tu plan ni tu saldo. Aun así puedes abrir Gestionar la facturación para cancelar un plan o actualizar tu tarjeta.",
+    checkBalanceAgain: "Comprobar de nuevo",
+    checkingBalance: "Comprobando…",
+    checkingPlan: "Comprobando tu plan…",
+    buyingPaused: "Podrás comprar un plan aquí cuando se cargue tu plan actual.",
+    // Ver la nota en en.ts: el monto viene de TIERS.
+    renewalTerms:
+      "{{price}} cada mes. Se renueva automáticamente hasta que canceles. Puedes cancelar en línea en cualquier momento desde Gestionar la facturación.",
+    readTerms: "Leer las condiciones de la suscripción",
+    planYouChose: "Este es el plan que elegiste. No se ha cobrado nada.",
+    changePlan:
+      "Tienes {{current}}. Para cambiar a {{next}}, cancela {{current}} en Gestionar la facturación y elige {{next}} aquí cuando {{current}} termine.",
+    settleFirst:
+      "Ya tienes una suscripción con un problema. Abre Gestionar la facturación para resolverlo o cancelarla antes de elegir {{next}}.",
+    planNotOnSale: "No está a la venta por ahora.",
+    salesClosed: "Ventas cerradas:",
+    salesClosedBody:
+      " por ahora no se pueden comprar planes nuevos ni recargas. Todavía puedes gestionar o cancelar tu plan aquí abajo.",
+    alreadySubscribedOpening: "Ya tienes una suscripción. Abriendo Gestionar la facturación…",
+    alreadySubscribed:
+      "Ya tienes una suscripción, así que no se inició otra. Abre Gestionar la facturación para verla o cancelarla.",
     portalFailed: "No se pudo abrir el portal de facturación. Inténtalo de nuevo.",
     startFreeWhileWait: "Empieza gratis mientras esperas",
     launchingSoon: "Próximamente",
@@ -1126,6 +1163,13 @@ export const es: TranslationDict = {
     // Ver la nota en en.ts: "en camino", nunca "ya están".
     checkoutSuccess:
       "Pago recibido. Tus créditos están en camino — llegan a tu billetera en cuanto Stripe confirma el pago, normalmente en cuestión de segundos.",
+    checkoutSuccessPlan:
+      "Pago recibido. Tu plan y tus créditos están en camino. Aparecen aquí en cuanto Stripe confirma el pago, normalmente en segundos.",
+    checkoutPlanArrived: "Pago recibido. {{name}} está activo y tu saldo es de {{credits}}.",
+    checkoutCreditsArrived: "Pago recibido. Tu saldo ahora es de {{credits}}.",
+    // Le sigue la dirección de soporte como enlace.
+    checkoutLate:
+      "Pago recibido. Todavía no se refleja en tu saldo. Recarga esta página en unos minutos y, si nada ha cambiado, escribe a",
     checkoutCancelled: "Checkout cancelado — no se cobró nada.",
     dismissNotice: "Descartar",
     // Ver la nota en en.ts: el 403 del servidor, dicho con claridad.

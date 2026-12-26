@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createWalletStore,
+  ALREADY_GRANTED,
   CLAWBACK_RETRY,
   EVENT_LEG,
   WALLET_LEG,
@@ -13,6 +14,7 @@ import {
   walletKey,
   eventKey,
   receiptKey,
+  grantKey,
 } from "./wallet-store.mjs";
 import { ledgerDdb, recording } from "./__fixtures__/ledger-ddb.mjs";
 
@@ -54,10 +56,11 @@ const cancelledWith = (code) => {
 const txOf = (ddb) => ddb.calls.find((c) => c.name === "TransactWriteItemsCommand")?.input.TransactItems;
 const txCount = (ddb) => ddb.calls.filter((c) => c.name === "TransactWriteItemsCommand").length;
 
-test("the key builders produce the three row prefixes the README documents", () => {
+test("the key builders produce the four row prefixes the README documents", () => {
   assert.deepEqual(walletKey("user-1"), { pk: { S: "WALLET#user-1" } });
   assert.deepEqual(eventKey("evt_1"), { pk: { S: "EVENT#evt_1" } });
   assert.deepEqual(receiptKey("pi_1"), { pk: { S: "RECEIPT#pi_1" } });
+  assert.deepEqual(grantKey("in_1"), { pk: { S: "GRANT#in_1" } });
   // The reason-code contract applyOnce's catch and the suites' positional pins share.
   assert.deepEqual([EVENT_LEG, WALLET_LEG, RECEIPT_LEG], [0, 1, 2]);
 });
@@ -186,36 +189,65 @@ test("amountPaidCents is recorded only when finite and positive, and rounded to 
   assert.equal(receiptRowLeg("pi_1", "user-9", 500, 499.6).Put.Item.amountPaidCents.N, "500");
 });
 
-test("applyOnceRetrying retries the IDENTICAL write on contention and reports applied or replay", async () => {
-  const ddb = queuedDdb([cancelledWith("TransactionConflict"), cancelledWith("TransactionConflict"), {}]);
-  const { applyOnceRetrying } = mkStore(ddb);
-  const res = await applyOnceRetrying("customer.subscription.updated", {
-    eventId: "evt_1",
-    sub: "user-9",
-    setSubStatus: "past_due",
-  });
-  assert.deepEqual(res, { sub: "user-9", outcome: "applied" });
-  assert.equal(txCount(ddb), 3, "two conflicts, then the commit");
-  const [first, third] = [ddb.calls[0].input.TransactItems, ddb.calls[2].input.TransactItems];
-  assert.equal(third[WALLET_LEG].Update.UpdateExpression, first[WALLET_LEG].Update.UpdateExpression, "nothing to recompute");
+test("subscription state is written with the revision it was read at", async () => {
+  const state = { id: "sub_1", currentPeriodEnd: 1_800_000_000, cancelAtPeriodEnd: true };
+  const ddb = ledgerDdb();
+  const { applyOnce } = mkStore(ddb);
+  const write = (eventId, over) =>
+    applyOnce({ eventId, sub: "user-9", setTier: "plus", setSubStatus: "active", subscription: { ...state, ...over } });
 
-  const replay = queuedDdb([cancelledAt(EVENT_LEG)]);
-  assert.deepEqual(
-    await mkStore(replay).applyOnceRetrying("customer.subscription.deleted", { eventId: "evt_2", sub: "user-9", setTier: "free" }),
-    { sub: "user-9", outcome: "replay" }
-  );
-  assert.equal(txCount(replay), 1, "a replay is an answer, not contention");
+  assert.equal(await write("evt_1", { seenRev: 0 }), true, "no revision yet: the first write");
+  const row = ddb.wallet("user-9");
+  assert.equal(row.subscriptionId.S, "sub_1");
+  assert.equal(row.currentPeriodEnd.N, "1800000000");
+  assert.equal(row.cancelAtPeriodEnd.BOOL, true);
+  assert.equal(row.subscriptionRev.N, "1");
+
+  assert.equal(await write("evt_2", { seenRev: 0 }), CLAWBACK_RETRY, "read before evt_1 landed: overtaken");
+  assert.equal(ddb.store.has("EVENT#evt_2"), false, "and nothing of it was written");
+  assert.equal(await write("evt_2", { seenRev: 1, currentPeriodEnd: null, cancelAtPeriodEnd: false }), true);
+  assert.deepEqual(ddb.wallet("user-9").currentPeriodEnd, { NULL: true });
+  assert.equal(ddb.wallet("user-9").subscriptionRev.N, "2");
+  assert.equal(await write("evt_3", { seenRev: 1 }), CLAWBACK_RETRY, "overtaken on a row that already has one");
 });
 
-test("applyOnceRetrying gives up after four attempts with the label in the error", async () => {
-  const conflict = () => cancelledWith("TransactionConflict");
-  const ddb = queuedDdb([conflict(), conflict(), conflict(), conflict(), {}]);
-  const { applyOnceRetrying } = mkStore(ddb);
-  await assert.rejects(
-    () => applyOnceRetrying("customer.subscription.deleted", { eventId: "evt_1", sub: "user-9", setTier: "free" }),
-    /customer\.subscription\.deleted: wallet write contended past retry budget for user-9/
-  );
-  assert.equal(txCount(ddb), 4, "the budget is four attempts, not an unbounded spin");
+test("a grant marker lets one purchase through once, whatever the event id, and never expires", async () => {
+  const ddb = ledgerDdb();
+  const { applyOnce, grantMarkerLeg, receiptRowLeg } = mkStore(ddb);
+  const grant = (eventId) =>
+    applyOnce({
+      eventId,
+      sub: "user-9",
+      deltaCredits: 500,
+      receiptLeg: receiptRowLeg("pi_1", "user-9", 500, 500),
+      markerLeg: grantMarkerLeg("cs_1", "user-9", eventId, 500),
+    });
+  assert.equal(await grant("evt_1"), true);
+  assert.equal(await grant("evt_2"), ALREADY_GRANTED);
+  assert.equal(await grant("evt_1"), false, "the same event is a replay, as before");
+  assert.equal(ddb.wallet("user-9").credits.N, "500");
+  assert.equal(ddb.store.has("EVENT#evt_2"), false);
+  const marker = ddb.grant("cs_1");
+  assert.deepEqual(Object.keys(marker).sort(), ["createdAt", "eventId", "grantedCredits", "pk", "sub"]);
+  assert.equal(grantMarkerLeg(undefined, "user-9", "evt_1", 500), undefined, "no id, no marker");
+});
+
+test("a used marker is read as already granted even when the wallet guard failed with it", async () => {
+  // The delivery that added the credits also moved the wallet row, so a loser
+  // sees both conditions fail. Only the marker is an answer.
+  const e = new Error("cancelled");
+  e.name = "TransactionCanceledException";
+  e.CancellationReasons = [{ Code: "None" }, { Code: "ConditionalCheckFailed" }, { Code: "ConditionalCheckFailed" }];
+  const { applyOnce, grantMarkerLeg } = mkStore(queuedDdb([e]));
+  const outcome = await applyOnce({
+    eventId: "evt_1",
+    sub: "user-9",
+    deltaCredits: 0,
+    owedCredits: -5,
+    expectedOwed: 5,
+    markerLeg: grantMarkerLeg("in_1", "user-9", "evt_1", 5),
+  });
+  assert.equal(outcome, ALREADY_GRANTED);
 });
 
 test("the stateful stub honours the same conditions DynamoDB would", async () => {

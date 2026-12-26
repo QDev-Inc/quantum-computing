@@ -37,8 +37,8 @@ site stays a static export; this is the only server-side surface.
 - `corpus-freshness.test.mjs` — the offline half of that gate. Rebuilds the corpus
   into a temp dir and fails if `corpus.json` on disk differs, or if any section
   carries the withdrawn sponsored-hardware wording. Runs under `npm test`.
-- `template.yaml` — AWS SAM (recommended). `trust.json` / `policy.json` — for the
-  raw AWS CLI path.
+- `template.yaml` — AWS SAM (recommended). `trust.json` — for the raw AWS CLI
+  path.
 
 ## Prerequisites
 
@@ -205,8 +205,10 @@ cd lambda/tutor && npm install --omit=dev && zip -r ../tutor.zip . -x '*.test.mj
 
 aws iam create-role --profile ql-prod --role-name quantum-tutor-role \
   --assume-role-policy-document file://lambda/tutor/trust.json
-aws iam put-role-policy --profile ql-prod --role-name quantum-tutor-role \
-  --policy-name tutor --policy-document file://lambda/tutor/policy.json
+# Then give the role the permissions template.yaml gives it: write its own log
+# group, and secretsmanager:GetSecretValue on the one secret it reads. Copy them
+# from the template's Policies block. No policy file is kept here: the old one
+# granted Bedrock calls this function no longer makes, and not the secret it needs.
 
 aws lambda create-function --profile ql-prod --function-name quantum-tutor \
   --runtime nodejs22.x --handler index.handler \
@@ -283,7 +285,7 @@ curl -N -X POST "https://<distribution-domain>" \
 - **Deployed artifact contents:** the `package.json` `files` whitelist
   (`index.mjs`, `tutor-core.mjs`, `corpus.json`) scopes what `sam build` packages
   (its Node builder honors npm pack semantics), so `index.test.mjs` and the non-runtime
-  `template.yaml`/`policy.json`/`trust.json` are kept out of the function bundle. The raw-CLI
+  `template.yaml`/`trust.json` are kept out of the function bundle. The raw-CLI
   `zip` path is a plain archive, so it excludes the test files and the preflight CLI
   explicitly with `-x '*.test.mjs' 'deploy-check.mjs'`.
 - **Cost / abuse — two layers.**

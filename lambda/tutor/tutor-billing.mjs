@@ -63,15 +63,16 @@ export const TIER_DEFAULT = {
 // is charged is read from deployed configuration and never committed (rule 6),
 // so nothing here discloses the spread.
 //
-// One live caveat: sonnet-5 carries introductory pricing of $2/$10 per MTok
-// through 2026-08-31, below the $3/$15 stated here. Until that date this table
-// OVER-states sonnet-5's cost, which means sonnet-5 briefly carries a higher
-// effective markup than its neighbours — a transient rule 5 divergence in the
-// safe direction. The figures below are the post-2026-08-31 steady state and
-// need no edit when the introductory period lapses.
+// sonnet-5 launched at $2/$10 per MTok as an introductory price, with a rise to
+// $3/$15 announced for 2026-09-01. Anthropic cancelled the rise and made $2/$10
+// the standard price, so that is the figure here. This table held the higher
+// one until 2026-12-26; metering was off throughout, so nobody was charged it.
+//
+// Re-check against the pricing page before metering is switched on, and when a
+// model is added:  https://platform.claude.com/docs/en/about-claude/pricing
 export const RATES = {
   "haiku-4-5": { in: 1_000_000, out: 5_000_000 },
-  "sonnet-5": { in: 3_000_000, out: 15_000_000 },
+  "sonnet-5": { in: 2_000_000, out: 10_000_000 },
   "opus-5": { in: 5_000_000, out: 25_000_000 },
   "fable-5": { in: 10_000_000, out: 50_000_000 },
 };

@@ -46,4 +46,15 @@ describe("LoginPage", () => {
     render(<LoginPage />);
     expect(replace).toHaveBeenCalledWith("/workspace");
   });
+
+  it.each([
+    ["/pricing?plan=plus", "/pricing?plan=plus"],
+    ["//evil.example.com/x", "/workspace"],
+  ])("signed in with next=%s goes to %s", (next, destination) => {
+    window.history.replaceState({}, "", `/login?next=${encodeURIComponent(next)}`);
+    mockAuth = { status: "authenticated" };
+    render(<LoginPage />);
+    expect(replace).toHaveBeenCalledWith(destination);
+    window.history.replaceState({}, "", "/");
+  });
 });

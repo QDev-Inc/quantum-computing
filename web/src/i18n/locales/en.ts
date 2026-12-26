@@ -1087,6 +1087,45 @@ export const en: TranslationDict = {
     // they already hold, and the portal is where a plan is changed or cancelled.
     currentPlan: "Current plan",
     managePlan: "Manage billing",
+    // The same button's name for assistive tech, where the plan is known.
+    managePlanNamed: "Manage billing for {{name}}",
+    planAndBilling: "Plan and billing",
+    yourBilling: "Your billing",
+    planLabel: "Plan",
+    balanceLabel: "Balance",
+    seePlans: "See plans",
+    renewsOn: "Renews on {{date}}",
+    endsOn: "Ends on {{date}}. It will not renew.",
+    paymentFailed: "Payment failed.",
+    paymentFailedBody:
+      "The last payment for your subscription did not go through. Open Manage billing to update your card.",
+    planPaused: "Plan paused.",
+    planPausedBody: "Open Manage billing to see your subscription.",
+    balanceUnavailable: "Balance unavailable.",
+    balanceUnavailableBody:
+      "Your plan and balance did not load. You can still open Manage billing to cancel a plan or update your card.",
+    checkBalanceAgain: "Check again",
+    checkingBalance: "Checking…",
+    // Under a buy button that is waiting to know whether this member has a plan.
+    checkingPlan: "Checking your plan…",
+    buyingPaused: "You can buy a plan here once your current plan has loaded.",
+    // Beside every subscribe button. The amount comes from TIERS.
+    renewalTerms:
+      "{{price}} every month. Renews automatically until you cancel. Cancel online at any time under Manage billing.",
+    readTerms: "Read the subscription terms",
+    planYouChose: "This is the plan you chose. Nothing has been charged.",
+    // On the other paid card, for someone who already has a plan.
+    changePlan:
+      "You have {{current}}. To change to {{next}}, cancel {{current}} in Manage billing, then choose {{next}} here when {{current}} ends.",
+    settleFirst:
+      "You already have a subscription with a problem. Open Manage billing to fix or cancel it before you choose {{next}}.",
+    planNotOnSale: "Not on sale right now.",
+    salesClosed: "Sales are closed:",
+    salesClosedBody:
+      " new plans and top-ups cannot be bought right now. You can still manage or cancel your plan below.",
+    alreadySubscribedOpening: "You already have a subscription. Opening Manage billing…",
+    alreadySubscribed:
+      "You already have a subscription, so a second one was not started. Open Manage billing to see it or cancel it.",
     portalFailed: "Could not open the billing portal. Please try again.",
     startFreeWhileWait: "Start free while you wait",
     launchingSoon: "Launching soon",
@@ -1211,6 +1250,13 @@ export const en: TranslationDict = {
     // the credits, so at the moment this renders the balance may not have moved.
     checkoutSuccess:
       "Payment received. Your credits are on the way — they land in your wallet once Stripe confirms the payment, which is usually a matter of seconds.",
+    checkoutSuccessPlan:
+      "Payment received. Your plan and credits are on the way. They appear here once Stripe confirms the payment, usually within seconds.",
+    checkoutPlanArrived: "Payment received. {{name}} is active and your balance is {{credits}}.",
+    checkoutCreditsArrived: "Payment received. Your balance is now {{credits}}.",
+    // Followed by the support address as a link.
+    checkoutLate:
+      "Payment received. It has not reached your balance yet. Reload this page in a few minutes, and if nothing has changed, write to",
     checkoutCancelled: "Checkout cancelled — nothing was charged.",
     dismissNotice: "Dismiss",
     // The server's 403, said plainly. Top-ups are a subscriber convenience, so

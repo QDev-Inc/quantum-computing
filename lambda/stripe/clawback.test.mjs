@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createWalletStore } from "./wallet-store.mjs";
-import { createClawback, CLAWBACK_UNRECLAIMED } from "./clawback.mjs";
+import { createClawback, CLAWBACK_UNRECLAIMED, stillWithdrawnCents } from "./clawback.mjs";
 import { ledgerDdb, recording, racing } from "./__fixtures__/ledger-ddb.mjs";
 import { captureConsoleError } from "./__fixtures__/console.mjs";
 
@@ -342,4 +342,44 @@ test("C20: a dispute whose amount went DOWN leaves the over-reclaim standing, lo
   // The same DOWNWARD move for a refund is a stale delivery and stays silent.
   const quiet = await captureConsoleError(() => reclaim(refund({ eventId: "evt_stale_refund", fraction: 0 })));
   assert.deepEqual(quiet, []);
+});
+
+test("C21: a partial reinstatement clears its share of the debt first, and a later one finishes the job", async () => {
+  // 2000 bought, 500 left when the whole $20 is withdrawn: 500 taken, 1500 owed.
+  const ddb = ledgerDdb(rows({ credits: { N: "500" } }));
+  const reclaim = reclaimer(ddb);
+  await reclaim(withdraw(2000));
+  const half = await reclaim(reinstate({ eventId: "evt_half", disputedAmountCents: 1000 }));
+  assert.deepEqual(half, { sub: "user-9", deltaCredits: 0, owedDelta: -1000, outcome: "applied" });
+  assert.equal(owed(ddb), "500");
+  assert.equal(ddb.receipt("pi_1").disputedCredits.N, "1000");
+  assert.equal(ddb.receipt("pi_1").disputedCreditsUnrecovered.N, "500", "what is still owed for this counter");
+
+  await reclaim(reinstate({ eventId: "evt_rest" }));
+  assert.equal(owed(ddb), "0");
+  assert.equal(ddb.wallet("user-9").credits.N, "500", "back to the balance before the dispute");
+});
+
+test("C22: a partial reinstatement never gives back more than its share, whatever was bought down since", async () => {
+  const ddb = ledgerDdb(
+    rows(
+      { credits: { N: "0" }, clawbackOwedCredits: { N: "300" } },
+      { ...PRICED_RECEIPT, disputedCredits: { N: "2000" }, disputedCreditsUnrecovered: { N: "1500" } }
+    )
+  );
+  const res = await reclaimer(ddb)(reinstate({ disputedAmountCents: 1000 }));
+  assert.deepEqual(res, { sub: "user-9", deltaCredits: 700, owedDelta: -300, outcome: "applied" });
+  assert.equal(ddb.receipt("pi_1").disputedCreditsUnrecovered.N, "500");
+});
+
+test("C23: stillWithdrawnCents reads the movements, in whatever currency they settled", () => {
+  const dispute = (status, ...amounts) => ({ amount: 1900, status, balance_transactions: amounts.map((amount) => ({ amount })) });
+  assert.equal(stillWithdrawnCents(dispute("lost", -1900, 950)), 950);
+  assert.equal(stillWithdrawnCents(dispute("lost", -1700, 850)), 950, "settled in another currency");
+  assert.equal(stillWithdrawnCents(dispute("won", -1900, 1900)), 0);
+  assert.equal(stillWithdrawnCents(dispute("won", -1900, 2000)), 0, "a better exchange rate is not a debt");
+  assert.equal(stillWithdrawnCents(dispute("won", -1900)), 0);
+  assert.equal(stillWithdrawnCents({ amount: 1900 }), 0);
+  assert.equal(stillWithdrawnCents(dispute("lost", -1900)), undefined);
+  assert.equal(stillWithdrawnCents({ amount: 1900, status: "lost" }), undefined);
 });

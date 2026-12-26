@@ -10,8 +10,7 @@
 import type { Locale } from "@/i18n/types";
 import { agentT } from "@/lib/agent/agent-dict";
 import { isAuthConfigured } from "@/lib/auth-config";
-import { isSyncConfigured, isTutorConfigured } from "@/lib/live-features";
-import { isBillingConfigured } from "@/lib/billing-client";
+import { isSalesOpen, isSyncConfigured, isTutorConfigured } from "@/lib/live-features";
 import { isQpuConfigured } from "@/lib/qpu-client";
 import { isReviewPrefsConfigured } from "@/lib/review-prefs-client";
 
@@ -23,7 +22,8 @@ const LIVE: Record<Unavailable, () => boolean> = {
   sync: () => isAuthConfigured() && isSyncConfigured(),
   tutor: isTutorConfigured,
   reviewEmails: isReviewPrefsConfigured,
-  billing: isBillingConfigured,
+  // The line says nothing is for sale, so it follows the store, not the wallet.
+  billing: isSalesOpen,
   hardware: isQpuConfigured,
 };
 

@@ -108,4 +108,17 @@ describe("AuthWall", () => {
     // likely a prospect); next= brings them back to where they were headed.
     expect(replace).toHaveBeenCalledWith("/login?mode=signup&next=%2Fplayground");
   });
+
+  it("keeps the query, so a buyer whose session ended still hears the payment went through", () => {
+    mockPathname = "/workspace";
+    window.history.replaceState({}, "", "/workspace?checkout=success");
+    try {
+      renderWall();
+      expect(replace).toHaveBeenCalledWith(
+        `/login?mode=signup&next=${encodeURIComponent("/workspace?checkout=success")}`,
+      );
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
 });

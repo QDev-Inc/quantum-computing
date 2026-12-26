@@ -35,6 +35,11 @@ export function AuthForm() {
   const { t } = useLocale();
   const router = useRouter();
   const params = useSearchParams();
+  // The page the visitor came from, such as pricing with a plan picked. This
+  // form navigates before the login page sees the new session, so it has to
+  // honour ?next= itself.
+  const next = params.get("next");
+  const destination = isSafeNext(next) ? next : "/workspace";
   const [view, setView] = useState<AuthView>(
     params.get("mode") === "signup" ? "signUp" : "signIn"
   );
@@ -159,7 +164,7 @@ export function AuthForm() {
 
   const doSignIn = handle(async () => {
     assertSignedIn(await signInFresh());
-    router.replace("/workspace");
+    router.replace(destination);
   });
   const doSignUp = handle(async () => {
     await signUp({ username: email, password, options: { userAttributes: { email } } });
@@ -168,7 +173,7 @@ export function AuthForm() {
   const doConfirm = handle(async () => {
     await confirmSignUp({ username: email, confirmationCode: code });
     assertSignedIn(await signInFresh());
-    router.replace("/workspace");
+    router.replace(destination);
   });
   const doForgot = handle(async () => {
     await resetPassword({ username: email });
@@ -190,8 +195,7 @@ export function AuthForm() {
     // redirect URI is a fixed /auth/callback, so ?next= does not survive the
     // round trip; sessionStorage is per-tab, which is exactly this trip's scope.
     try {
-      const next = params.get("next");
-      if (isSafeNext(next)) window.sessionStorage.setItem(OAUTH_NEXT_KEY, next!);
+      if (isSafeNext(next)) window.sessionStorage.setItem(OAUTH_NEXT_KEY, next);
       else window.sessionStorage.removeItem(OAUTH_NEXT_KEY);
     } catch {
       // Blocked storage just means we land on the default destination.
