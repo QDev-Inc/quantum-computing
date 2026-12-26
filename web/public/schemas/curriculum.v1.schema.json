@@ -285,6 +285,13 @@
                     "type": "string"
                   }
                 },
+                "rubric": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "An applied task only: what a good answer does. Use it to judge the learner's own answer; no line states a result."
+                },
                 "code": {
                   "type": "array",
                   "items": {

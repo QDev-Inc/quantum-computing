@@ -23,6 +23,11 @@
  * A withheld record is still returned, marked "due", so the widget can offer
  * it on request; the widget marks the card as peeked when it does.
  *
+ * The answer written for an applied task ("task") is the exception, with a
+ * runnable cell's text ("run"): it is the learner's own piece of work and not
+ * the site's answer, so it always comes back, and it is never pruned.
+ * Its card asks a shorter question on /review, where the text never shows.
+ *
  * Every record carries a hash of the parts of its fence that decide whether
  * it still fits (the program and options, the starter and target), and not
  * the prompt or hints: those are translated, and a record made in one
@@ -35,7 +40,7 @@ import { currentOwner } from "./progress-owner";
 import { getCardState } from "./review-store";
 import { epochDay, isDue } from "./review-schedule";
 
-export type KeptKind = "predict" | "expect" | "cost" | "challenge" | "debug" | "run";
+export type KeptKind = "predict" | "expect" | "cost" | "challenge" | "debug" | "run" | "task";
 
 const KEY_PREFIX = "ql-keep:";
 /** Longest source kept. A longer edit is not stored at all. */
@@ -146,14 +151,17 @@ export function subscribeKept(cb: () => void): () => void {
   return () => listeners.delete(cb);
 }
 
-/** Drop the oldest of this learner's records once there are too many. */
+/**
+ * Drop the oldest of this learner's records once there are too many. An
+ * applied task's answer is never dropped: there is at most one per lesson.
+ */
 function prune(): void {
   try {
     const prefix = `${KEY_PREFIX}${currentOwner()}:`;
     const mine: { key: string; t: number }[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || !key.startsWith(prefix)) continue;
+      if (!key || !key.startsWith(prefix) || key.startsWith(`${prefix}task:`)) continue;
       let t = 0;
       try {
         const stamp = (JSON.parse(localStorage.getItem(key) ?? "") as { t?: unknown })?.t;

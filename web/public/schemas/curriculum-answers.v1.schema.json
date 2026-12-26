@@ -65,6 +65,10 @@
             ],
             "description": "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit."
           },
+          "example": {
+            "type": "string",
+            "description": "An applied task's full worked example, in light markdown. One good answer, not the only one: the page shows it only after the learner has written their own."
+          },
           "explanation": {
             "type": "string",
             "description": "What the page shows once the learner commits: it explains the answer."

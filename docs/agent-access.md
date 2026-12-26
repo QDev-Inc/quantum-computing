@@ -120,6 +120,29 @@ conferred by joining and subscribing, both off here, so it stays out of
 `X-Robots-Tag: noindex` (lessons stay out of search until the founder decides
 otherwise; see "Left out").
 
+## Applied tasks
+
+A lesson's "Put it to work" chapter holds a brief in prose and one task card: a
+`quiz` fence whose only question carries `rubric` and `example`
+(`web/src/components/quantum/applied-task.tsx`). The layers split like this:
+
+- **Question layer.** The card's short question, its hint and the `rubric`,
+  the list of what a good answer does. In `curriculum.json` the check has a
+  `rubric` field and a fact saying where the brief is; the lesson markdown and
+  the placeholder list the same lines. No rubric line may state a result: a
+  figure that only the worked example gives fails
+  `__tests__/content/applied-tasks.test.ts`.
+- **Answers layer.** `reference` is the short conclusion and `example` the full
+  worked answer, one good answer among several.
+- **The gate.** The page opens the example once the box holds about a sentence
+  of the learner's own. The button keeps its name and its place in the tab
+  order while it is closed, says why, and moves to the box when pressed. A
+  learner who is stuck opens it by writing what they tried and where they
+  stopped, and the card says so. An agent can judge the learner's text against
+  the rubric, which the page does not do.
+- The learner's text is kept in their browser only (`kept-work`, kind `task`).
+  It is not in the progress backup, and the ticks are not kept at all.
+
 ## The answer decision
 
 Reference answers are published openly, in a separate, labelled layer:

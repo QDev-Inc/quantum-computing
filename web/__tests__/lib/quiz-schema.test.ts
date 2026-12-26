@@ -1,4 +1,4 @@
-import { parseQuiz, quizCardId } from "@/lib/quiz-schema";
+import { isAppliedTask, parseQuiz, quizCardId } from "@/lib/quiz-schema";
 
 describe("quizCardId", () => {
   it("prefixes the author id so it cannot collide with a bare qcard id", () => {
@@ -52,6 +52,30 @@ describe("parseQuiz", () => {
         }),
       ).error,
     ).toMatch(/duplicate question id "same"/);
+  });
+
+  describe("an applied task", () => {
+    const task = { id: "t", q: "q", a: "a", rubric: ["one"], example: "worked" };
+    const error = (...questions: unknown[]) => parseQuiz(JSON.stringify({ questions })).error;
+
+    it("needs both a rubric and an example", () => {
+      expect(error(task)).toBeUndefined();
+      expect(isAppliedTask(parseQuiz(JSON.stringify({ questions: [task] })).questions[0])).toBe(true);
+      expect(isAppliedTask(parseQuiz(JSON.stringify(ok)).questions[0])).toBe(false);
+      expect(error({ ...task, example: undefined })).toMatch(/needs a string "example"/);
+      expect(error({ ...task, example: " " })).toMatch(/needs a string "example"/);
+      expect(error({ ...task, rubric: undefined })).toMatch(/"rubric" must be a list/);
+    });
+
+    it("rejects a rubric that is not a list of lines", () => {
+      for (const rubric of [[], "one", ["one", ""], ["one", 2]]) {
+        expect(error({ ...task, rubric })).toMatch(/"rubric" must be a list/);
+      }
+    });
+
+    it("stands alone in its fence", () => {
+      expect(error(task, { id: "b", q: "q", a: "a" })).toMatch(/only question/);
+    });
   });
 
   it("returns curated invalid-JSON phrasing, not a raw V8 SyntaxError", () => {

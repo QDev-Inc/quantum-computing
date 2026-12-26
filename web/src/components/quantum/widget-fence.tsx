@@ -136,6 +136,16 @@ function WidgetPlaceholder({
           {ft.questions.map((q) => (
             <li key={q.id} className="mt-2">
               {q.q}
+              {q.rubric && (
+                <div className="mt-2 text-sm">
+                  <p className="font-medium">{tr("task.lookFor")}</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {q.rubric.map((line, i) => (
+                      <li key={i}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {hintTiers(q.hints)}
             </li>
           ))}

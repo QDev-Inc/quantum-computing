@@ -12,9 +12,9 @@
  * wrong one. Before an attempt: a challenge's starter, a debug's broken
  * program, a predict or expect program and observable, a Bloch target's ket
  * unless the card is blind, quiz and recall-card question text, a quiz hint
- * (on request) and a cost-estimate hint. After a miss: a challenge's or
+ * (on request), an applied task's rubric and a cost-estimate hint. After a miss: a challenge's or
  * debug's nudge and recipe, a Bloch target's hint. Never: a target program,
- * a quiz or card answer, a blind Bloch target, which option is correct, or
+ * a quiz or card answer, an applied task's worked example, a blind Bloch target, which option is correct, or
  * a predict or expect card's `hint`, which the widget shows only after the
  * learner commits, as the explanation of the answer. The reference answers
  * and those explanations are published apart, for after an attempt
@@ -33,7 +33,7 @@ import { parsePredict } from "@/lib/predict-schema";
 import { parseExpectation } from "@/lib/expectation-schema";
 import { parseBlochTarget } from "@/lib/bloch-target-schema";
 import { parseCostEstimate } from "@/lib/cost-estimate-schema";
-import { parseQuiz } from "@/lib/quiz-schema";
+import { isAppliedTask, parseQuiz } from "@/lib/quiz-schema";
 import { parseCard } from "@/lib/card-schema";
 import { predictionTruth } from "@/lib/predict-grade";
 import { expectationTruth, fmtExpectation } from "@/lib/expectation-grade";
@@ -55,6 +55,8 @@ export interface FenceQuestion {
   /** The review card this question writes. */
   id: string;
   q: string;
+  /** An applied task's list of what a good answer does. It states no result. */
+  rubric?: string[];
   hints: string[];
 }
 
@@ -303,9 +305,19 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
     case "quiz": {
       const { questions, error } = parseQuiz(source);
       if (error) return failed(error);
+      const [task] = questions.filter(isAppliedTask);
       return {
         ...base,
-        questions: questions.map((q) => ({ id: `quiz:${q.id}`, q: q.q, hints: single(q.hint) })),
+        // A task's card asks about the brief in the prose above it.
+        ...(task
+          ? { title: t("task.eyebrow"), summary: t("agent.widget.quiz.task"), facts: [t("agent.fence.taskBrief")] }
+          : {}),
+        questions: questions.map((q) => ({
+          id: `quiz:${q.id}`,
+          q: q.q,
+          ...(q.rubric ? { rubric: q.rubric } : {}),
+          hints: single(q.hint),
+        })),
       };
     }
     case "qcard": {
@@ -409,6 +421,7 @@ export function fenceMarkdown(
   if (ft.options?.length) body.push("", `${t("agent.placeholder.options")}:`, "", ...ft.options.map((o) => `- ${o}`));
   ft.questions?.forEach((q, i) => {
     body.push("", `${i + 1}. ${q.q} (\`${q.id}\`)`);
+    if (q.rubric) body.push("", `${t("task.lookFor")}:`, "", ...q.rubric.map((r) => `- ${r}`));
     q.hints.forEach((h, n) =>
       body.push("", `<details><summary>${t("agent.placeholder.hint", { n: n + 1 })}</summary>`, "", h, "", "</details>"),
     );
