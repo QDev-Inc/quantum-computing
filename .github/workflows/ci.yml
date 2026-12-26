@@ -249,7 +249,7 @@ jobs:
         # mirror (infra/ci-standby/template.yaml buildspec loop). The stripe
         # entry was missed for three weeks after lambda/stripe landed — the one
         # Lambda that moves real money merged ungated the whole time.
-        dir: [tutor, qpu, sync, review-email, stripe, analytics]
+        dir: [tutor, qpu, sync, review-email, stripe, analytics, feedback]
     defaults:
       run:
         working-directory: lambda/${{ matrix.dir }}
@@ -378,9 +378,11 @@ jobs:
 
       - name: Build static export
         working-directory: web
+        # Shows the lesson feedback form to e2e/module-feedback.e2e.ts. The
+        # address cannot exist (.invalid is reserved), and the test answers for it.
         run: |
           npm ci
-          npm run build
+          NEXT_PUBLIC_FEEDBACK_URL=https://feedback.invalid npm run build
 
       - name: Assert build artifacts exist
         run: |
@@ -466,9 +468,10 @@ jobs:
       # report and the on-first-retry trace are written onto the runner and die
       # with it, so the `list` reporter's stdout was the whole record. Same
       # convention as drift.yml's `Explain a failure` — a failing check leaves
-      # something actionable behind.
+      # something actionable behind. A green run uploads too: the report holds a
+      # picture of each module's feedback form, for whoever reviews its wording.
       - name: Upload the Playwright report and traces
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report

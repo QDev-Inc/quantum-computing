@@ -86,6 +86,10 @@ lambda/review-email/.aws-sam/
 lambda/qpu/node_modules/
 lambda/qpu/.aws-sam/
 
+# Feedback Lambda: the same (see lambda/feedback/README.md).
+lambda/feedback/node_modules/
+lambda/feedback/.aws-sam/
+
 # design-sync staging / build output (machine state; not committed)
 /.ds-sync/
 /ds-bundle/

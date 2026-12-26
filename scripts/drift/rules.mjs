@@ -116,6 +116,13 @@ export const OUT_OF_SCOPE = [
     clearsWhen:
       "it is deployed into the account and region the drift role grants (move it to FUNCTIONS), or the template is deleted along with the redirect it monitors.",
   },
+  ...["quantum-feedback-submit", "quantum-feedback-digest"].map((fn) => ({
+    fn,
+    reason:
+      "declared by lambda/feedback/template.yaml for the QDEV production account, where learn.quantumdev.io runs since 2026-12-07. This check still reads the retired QL-Prod account, so registering the function would print a permanent could-not-check row.",
+    clearsWhen:
+      "the drift role is deployed in the QDEV production account and AWS_DRIFT_ROLE_ARN names it. Then move both to FUNCTIONS and add them to infra/github-oidc-drift-role.yaml.",
+  })),
 ];
 
 /**
