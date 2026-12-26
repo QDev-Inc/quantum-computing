@@ -149,8 +149,8 @@ export const agentEn: TranslationDict = {
     plan: "once signed in, the section with id `billing` gives the plan, the credit balance and the next payment date.",
     buyTitle: "Buy {{plan}}",
     buy: "opens the price list at that plan (heading id `{{heading}}`). Read the person the price and the renewal terms shown there. \"{{button}}\" asks for sign-in if needed, then opens a Stripe page where the person enters their own email address and card.",
-    topUpTitle: "Buy credits once",
-    topUp: "the credit packs are on the same page and open the same kind of Stripe page.",
+    topUpTitle: "Buy extra credits",
+    topUp: "the credit packs are on the same page and open the same kind of Stripe page. They are for members with an active plan.",
     cancelTitle: "Cancel a plan or change the card",
     cancel:
       "press \"{{button}}\" in the section with id `billing`. It opens Stripe's billing page, where the plan is cancelled, the card changed and the invoices read.",
