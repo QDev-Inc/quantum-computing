@@ -163,14 +163,11 @@ unless they say otherwise.
   "Credits pay for AI tutor questions", and CLAUDE.md rule 13 forbids selling what
   the deployed system cannot do. The sandbox and the live set-up can both be
   finished before that; the last step cannot.
-- **For opening the store, the pricing page says what credits buy.** Today its copy
-  says they buy nothing, in English and Spanish. A pull request that rewrites these must be live first:
-  `heroBody`, `principleWalletBody`, `principleLineBody`, `launchPricingBody`,
-  `tutorTypical`, `faqCreditsA`, `faqBuyA` and `modelNotSelectableYet` in
-  `web/src/i18n/locales/en.ts` and `es.ts`. The page's note for agents changes by
-  itself when the store opens (`noteWhen` in `web/src/lib/agent/pages.json`).
-  `scripts/pricing/check-sales-copy.mjs` fails the
-  site's build while the store is open and any of the old sentences remains.
+- **For opening the store, the site says so.** `NEXT_PUBLIC_TUTOR_METERED=1` in Amplify
+  switches the pricing page, the home page and the files for agents to the copy that
+  says what credits buy. It goes in when the tutor does (`lambda/tutor/README.md`,
+  step 9). `scripts/pricing/check-sales-copy.mjs` fails the site's build when the store
+  is open without it.
 
 ### 1. Founder: set up Stripe
 
@@ -449,10 +446,10 @@ Stripe that the plan ended.
 
 In Amplify's environment variables, add `NEXT_PUBLIC_BILLING_URL` (the live
 `BillingUrl` output) and redeploy. Members then have a wallet and a Manage billing
-button, and nothing is for sale. When "Before any of this" is all true, the new
-pricing copy included, add `NEXT_PUBLIC_SALES_OPEN` with the value `1` and redeploy.
-If that build fails on `check-sales-copy`, the old copy is still there and the site
-stays as it was. Buy the smaller plan with
+button, and nothing is for sale. When "Before any of this" is all true, add
+`NEXT_PUBLIC_SALES_OPEN` with the value `1` and redeploy. If that build fails on
+`check-sales-copy`, a setting the store or the tutor needs is missing. The log names
+it, and the site stays as it was. Buy the smaller plan with
 a real card, check that the credits arrive, then cancel and refund it in Stripe.
 
 ### Rollback

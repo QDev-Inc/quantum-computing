@@ -19,6 +19,7 @@ import {
   spanishPath,
   withNote,
 } from './build-agent-files.mjs';
+import { isSalesOpen, isTutorMetered } from '../lib/site-switches.mjs';
 
 function fixture(files) {
   const dir = mkdtempSync(join(tmpdir(), 'agent-out-'));
@@ -129,6 +130,34 @@ test('a lesson description skips the header paragraph in either language', () =>
   const en = '# Foundations\n\nCanonical: https://learn.quantumdev.io/learn/01-foundations\nLanguage: en\nOther language: x\n\nIn the prerequisites you learned.\n';
   assert.equal(lessonDescription(es), 'En los prerrequisitos aprendiste a describir un cúbit.');
   assert.equal(lessonDescription(en), 'In the prerequisites you learned.');
+});
+
+test("the pricing note changes on exactly the settings that open the tutor and the store", () => {
+  const pages = JSON.parse(readFileSync(new URL('../../web/src/lib/agent/pages.json', import.meta.url), 'utf8')).pages;
+  const entry = pages.find((p) => p.path === '/pricing');
+  const signIn = {
+    NEXT_PUBLIC_COGNITO_USER_POOL_ID: 'us-east-2_Pool',
+    NEXT_PUBLIC_COGNITO_CLIENT_ID: 'client',
+    NEXT_PUBLIC_COGNITO_DOMAIN: 'auth.example.com',
+    NEXT_PUBLIC_AWS_REGION: 'us-east-2',
+  };
+  const tutor = { ...signIn, NEXT_PUBLIC_TUTOR_URL: 'https://t.example/', NEXT_PUBLIC_TUTOR_METERED: '1' };
+  const store = { ...signIn, NEXT_PUBLIC_BILLING_URL: 'https://b.example/', NEXT_PUBLIC_SALES_OPEN: '1' };
+  const says = { metered: 'The AI tutor is open', open: 'can be bought. For agents' };
+  assert.equal(noteFor(entry, {}), entry.note);
+  // The site needs every one of these before it opens a store or shows a tutor, and
+  // the note asks the same questions (scripts/lib/site-switches.mjs).
+  for (const base of [tutor, store, { ...tutor, ...store }]) {
+    for (const off of [undefined, ...Object.keys(base)]) {
+      const env = off ? { ...base, [off]: '' } : base;
+      const { en } = noteFor(entry, env);
+      assert.equal(en.includes(says.open), isSalesOpen(env), `store, without ${off}`);
+      assert.equal(en.includes(says.metered), isTutorMetered(env) && !isSalesOpen(env), `tutor, without ${off}`);
+    }
+  }
+  // A page with one note keeps it.
+  assert.equal(noteFor({ note: 'plain' }, { ...tutor, ...store }), 'plain');
+  assert.equal(noteFor({}, {}), undefined);
 });
 
 test('a page note goes under the canonical line, in the copy\'s language', () => {

@@ -22,12 +22,12 @@ The site is a static export. With no build-time settings it runs in full: every 
 | `NEXT_PUBLIC_COGNITO_USER_POOL_ID`, `_CLIENT_ID`, `_DOMAIN`, `NEXT_PUBLIC_AWS_REGION` | Sign-in with a QDEV account. All four, or it stays off. It closes no page: lessons, the playground, review and the workspace stay open to everyone |
 | `NEXT_PUBLIC_REQUIRE_ACCOUNT`, set to `1` | The account wall: lessons and tools ask for an account. Leave it out: lessons stay open unless the founder decides otherwise |
 | `NEXT_PUBLIC_SYNC_URL` | Progress sync across devices, for people who sign in |
-| `NEXT_PUBLIC_TUTOR_URL` | The lesson tutor |
+| `NEXT_PUBLIC_TUTOR_URL` with `NEXT_PUBLIC_TUTOR_METERED` set to `1` | The lesson tutor, and the copy that says what credits buy. Both are needed, and sign-in too |
 | `NEXT_PUBLIC_QPU_URL` | Hardware submission |
 | `NEXT_PUBLIC_FEEDBACK_URL` | The feedback form at the foot of each lesson. Needs no sign-in, so it can go on at any time (`lambda/feedback/README.md`) |
 | `NEXT_PUBLIC_REVIEW_PREFS_URL` | Review reminder emails. **Do not set it yet.** The sender needs the learner's email address, and QDEV gives Learn none |
 | `NEXT_PUBLIC_BILLING_URL` | The wallet and the Manage billing button for signed-in members |
-| `NEXT_PUBLIC_SALES_OPEN`, set to `1` | The store. It needs `NEXT_PUBLIC_BILLING_URL` too. Remove it to stop selling and leave members able to cancel |
+| `NEXT_PUBLIC_SALES_OPEN`, set to `1` | The store. It needs `NEXT_PUBLIC_BILLING_URL`, sign-in and both tutor settings, and the build fails while any of them is missing. Remove it to stop selling and leave members able to cancel |
 
 So the name can resolve before any backend exists.
 
@@ -139,9 +139,10 @@ curl -sI $B/learn/01-foundations/ | grep -i '^location'                         
 These are separate pieces of work, in this order.
 
 1. **Sign-in with a QDEV account.** Follow "Turning sign-in on" below.
-2. **Sync and the tutor.** Deploy each stack fresh in the account that will run Learn, with `SiteOrigin=https://learn.quantumdev.io` (now the default) and the QDEV pool as its authorizer. Then set the matching `NEXT_PUBLIC_*` setting and rebuild. Leave review emails off: their sender reads the learner's email address, which QDEV gives no app, so they need another design first.
-3. **Billing.** Follow the runbook in `lambda/stripe/README.md`. It says who does each step, in order: Stripe settings and a sandbox, the products and billing portal, the stack in the QDEV account, the webhook, the end-to-end check in the sandbox, and then the same on live. It needs sign-in (step 1) first. Before the store opens, the member accounts in `qdev-home` must know the name of the function that ends a plan (`<prefix>-close-member`, the output `CloseMemberFunctionName`): `QDEV_LEARN_CLOSE_FUNCTION` in that repository's `scripts/env.sh`. Until it does, closing a QDEV account leaves a Learn plan running, while this site says that closing ends it. The store opens last, after the tutor spends credits, because that is what the credits are sold for. The rules in `CLAUDE.md` under "Monetization" still apply.
-4. **Hardware.** The Braket workload account and its spend fences are unchanged by the move. Whether they stay under the Delta Centric organization is undecided.
+2. **Sync.** Deploy the stack fresh in the account that will run Learn, with `SiteOrigin=https://learn.quantumdev.io` (now the default) and the QDEV pool as its authorizer. Then set `NEXT_PUBLIC_SYNC_URL` and rebuild. Leave review emails off: their sender reads the learner's email address, which QDEV gives no app, so they need another design first.
+3. **Billing.** Follow the runbook in `lambda/stripe/README.md`. It says who does each step, in order: Stripe settings and a sandbox, the products and billing portal, the stack in the QDEV account, the webhook, the end-to-end check in the sandbox, and then the same on live. It needs sign-in (step 1) first. Before the store opens, the member accounts in `qdev-home` must know the name of the function that ends a plan (`<prefix>-close-member`, the output `CloseMemberFunctionName`): `QDEV_LEARN_CLOSE_FUNCTION` in that repository's `scripts/env.sh`. Until it does, closing a QDEV account leaves a Learn plan running, while this site says that closing ends it. The store opens last, after the tutor. The rules in `CLAUDE.md` under "Monetization" still apply.
+4. **The tutor.** Follow the runbook in `lambda/tutor/README.md`. It needs sign-in and the billing stack, whose wallet table it charges, so it comes after the deploy in step 3 and before the store opens. Credits are sold for tutor questions and nothing else.
+5. **Hardware.** The Braket workload account and its spend fences are unchanged by the move. Whether they stay under the Delta Centric organization is undecided.
 
 ### Turning sign-in on
 
@@ -183,7 +184,7 @@ The outputs are in the CloudFormation console: the `accounts` stack, **Outputs**
 
 **4. To undo it,** delete the four settings and redeploy. Lessons and the progress in each browser are untouched.
 
-**The order for everything.** Sign-in; then sync and the tutor in either order; then the billing stack; then `QDEV_LEARN_CLOSE_FUNCTION` in `qdev-home`; then `NEXT_PUBLIC_BILLING_URL`; then `NEXT_PUBLIC_SALES_OPEN`. Each step is checked before the next one starts.
+**The order for everything.** Sign-in; then sync, which nothing else waits for; then the billing stack; then `QDEV_LEARN_CLOSE_FUNCTION` in `qdev-home`; then `NEXT_PUBLIC_BILLING_URL`; then the tutor and its two settings; then `NEXT_PUBLIC_SALES_OPEN`. Each step is checked before the next one starts.
 
 ## Addresses and subdomains
 

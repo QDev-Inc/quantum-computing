@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { LocaleLink as Link } from "@/components/locale-link";
 import { GLOSSARY } from "@/lib/glossary";
 import { isAccountRequired, isAuthConfigured } from "@/lib/auth-config";
-import { isSyncConfigured, isTutorConfigured } from "@/lib/live-features";
+import { isSyncConfigured, isTutorMetered } from "@/lib/live-features";
+import { TRIAL_QUESTIONS } from "@/lib/tutor";
 import { pitchFor } from "@/lib/section-pitch";
 import { CurriculumGrid } from "@/components/curriculum-grid";
 import { WelcomeHero } from "@/components/welcome/hero";
@@ -113,7 +114,7 @@ export function HomePageContent({
   // advertises what the live site cannot do (CLAUDE.md, rule 13).
   const synced = isAuthConfigured() && isSyncConfigured();
   const required = isAccountRequired();
-  const tutor = isTutorConfigured();
+  const tutor = isTutorMetered();
 
   const bands: FeatureBandProps[] = [
     {
@@ -153,7 +154,7 @@ export function HomePageContent({
     bands.push({
       kicker: t("home.bandTutorKicker"),
       title: t("home.bandTutorTitle"),
-      body: t("home.bandTutorBody"),
+      body: t("home.bandTutorBody", { trial: TRIAL_QUESTIONS }),
       href: "#curriculum",
       linkLabel: t("home.bandTutorCta"),
       visual: <TutorMock />,

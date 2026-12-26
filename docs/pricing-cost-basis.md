@@ -10,59 +10,71 @@ founder's private notes.
 | Fact | Source of truth |
 |---|---|
 | Tier prices, monthly grants, published hardware/tutor rates | `web/src/lib/pricing.ts` |
-| Credits granted per purchase (server-side) | `CATALOG` in `lambda/stripe/index.mjs` |
+| Credits granted per purchase (server-side) | `CATALOG` in `lambda/stripe/catalog.mjs` |
 | Braket provider list rates | `lib/utils/cost.py` → `PRICING` (parity-locked to `cost.json` / `cost.ts`) |
 | QPU debit rates, day cap, shot ceiling | `lambda/qpu/qpu-core.mjs` |
-| Tutor model roster and rates | `lambda/tutor/tutor-billing.mjs` |
+| Which plan has which tutor model, provider prices per model, credits per answer | `lambda/tutor/tutor-billing.mjs` |
 
 Published prices in `pricing.ts` are **pre-marked-up literals**. Never add a markup constant,
 cost basis, or margin calculation to this repo — `web/__tests__/lib/pricing.test.ts` asserts
 only that published rates cover provider list rates, which is the strongest claim that can
 be made publicly without disclosing the spread.
 
-## Reading Claude's real cost on Bedrock
+## What a tutor question costs
 
-**Claude bills as separate AWS Marketplace SKUs** — e.g. "Claude Haiku 4.5 (Amazon Bedrock
-Edition)" — so it appears in neither the Bedrock pricing page nor the AWS Price List API. A
-query of `AmazonBedrock` for us-east-2 returns hundreds of SKUs and zero Claude entries.
-That is a taxonomy artifact, not an absence: don't go looking there again.
+The tutor calls Anthropic's own API, so its cost basis is Anthropic's published price
+list: https://platform.claude.com/docs/en/about-claude/pricing. `RATES` in
+`tutor-billing.mjs` holds the prices of the four models in use, per million input and
+output tokens, with the date they were last checked. They are not repeated here.
 
-Read it from your own billing instead, dividing cost by usage (units are per-1M-tokens):
+Every response reports exactly how many tokens it used. The charge is worked out from
+that report, not from an estimate, so the bill and the wallet can be compared question
+by question.
 
-```sh
-aws ce get-cost-and-usage --time-period Start=YYYY-MM-DD,End=YYYY-MM-DD \
-  --granularity MONTHLY --metrics UnblendedCost UsageQuantity \
-  --filter '{"Dimensions":{"Key":"SERVICE","Values":["Claude Haiku 4.5 (Amazon Bedrock Edition)"]}}' \
-  --group-by Type=DIMENSION,Key=USAGE_TYPE
-```
+Three things to know when a price or a model changes:
 
-Use a month in which only one model was active — a mixed month yields a blended rate that
-looks precise and means nothing. Bedrock's rate is a constant multiple of Anthropic's
-published list price, so one clean measurement extrapolates to models you have never run.
-Cache reads bill at 0.1x input; cache writes at 1.25x.
+- **Cached input has its own prices.** Reading cached input costs a tenth of the input
+  price for these four models, and writing it costs a quarter more than sending it
+  plain (the five-minute cache, which is the one in use). Newer Claude models price
+  cache reads differently, so adding one means a rate per model instead of one
+  multiplier.
+- **Thinking is billed as output.** Sonnet and Opus run with thinking off and Haiku
+  does not have it. Fable cannot turn it off, so its answers get a higher token limit
+  and cost more than their length suggests.
+- **A price can be announced and then not happen.** Sonnet's introductory price was due
+  to rise on 2026-09-01 and became the standard price instead. The table here held the
+  higher one until 2026-12-26. Nobody was charged it, because metering was off.
 
 ## Tutor cost is input-dominated
 
-`buildSystemPrompt` embeds the **entire lesson text** — median ~4,300 tokens, max ~6,100 —
-while output is capped at `MAX_TOKENS` (800). Input therefore dominates every exchange, and
-the cheapest model on the roster is not cheap. This is the single most important fact about
-tutor economics, and it is easy to miss because intuition says the answer is the expensive
-part.
+Each question sends the **entire lesson text** along with it, while the answer has a low
+limit (`MAX_OUTPUT_TOKENS`, per model). Input therefore outweighs output on most
+questions, and the cheapest model is not as cheap as it looks. It is easy to miss,
+because intuition says the answer is the expensive part.
 
-Two consequences for anyone touching that path:
+- **Prompt caching is on, and it is not optional.** The lesson text is the same for every
+  question about a lesson, so it is marked for caching. The first question about a
+  lesson writes the cache; the ones after it, within five minutes, read it.
+- **Each model caches only above a minimum length,** and the minimum does not follow the
+  price. Below it the request works and simply does not cache, with no error. Haiku's is
+  the highest, so short lessons do not cache there. `lambda/tutor/probe-tokens.mjs`
+  lists which lessons cache on which models.
+- **Never let the lesson part of the prompt vary by request.** A date, a member id or
+  anything about the question placed before the lesson text stops all caching, with no
+  visible sign.
 
-- **Prompt caching is not optional.** The lesson text is byte-identical for every question
-  on a given lesson, so a `cachePoint` on the system block cuts cost dramatically. Not yet
-  shipped; it is the highest-leverage unshipped change in the repo.
-- **Never make the system prefix vary per request.** Interpolating a timestamp, a user id,
-  or anything per-question ahead of the lesson text silently destroys the cache and
-  restores full input cost with no visible symptom. See `shared/prompt-caching.md` in the
-  `claude-api` skill for the full invalidation model.
+## The "typical credits per question"
 
-## Open product question
+`TUTOR_RATES` in `web/src/lib/pricing.ts` publishes one figure per model. The charge is
+always worked out from the real answer; the figure is there so a member can choose.
+`scripts/pricing/tutor-rates.mjs` works the figures out from logged answers and the
+private rate factor. Run it before metering is switched on, and whenever a model, a
+provider price or the factor changes. A person copies the result into `pricing.ts`.
 
-The monthly grant must be attractive relative to simply topping up the same dollar amount,
-or the subscription tier is dominated by pay-as-you-go and there is no reason to subscribe.
-A tier can be justified by a better credit rate, by unlocking model access the free tier
-lacks, or by both — but model gating is **not implemented today**, so it must not be
-claimed in shipped copy. Resolve before the storefront reopens.
+## Why subscribe rather than top up
+
+The question this file used to leave open was whether a plan is worth more than the same
+money in top-ups. It is, for two reasons that exist in code: top-ups are sold only to
+members with a plan (`lambda/stripe`), and the plan decides which models the tutor
+offers (`ROSTER` in `tutor-billing.mjs`), so Opus and Fable need Pro. A member who
+cancels keeps their purchased credits and spends them on the Plus models.

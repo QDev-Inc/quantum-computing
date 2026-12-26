@@ -46,8 +46,8 @@ export class QpuHttpError extends Error {
  * Is this failure the edge rate limit?
  *
  * Keyed on STATUS — and deliberately NOT on 403, which is where this differs from
- * ask-tutor's transportErrorMessage. On the tutor path the WAF limit is the only
- * realistic cause of either code, so the two share one sentence. Here 403 is
+ * tutor-client.ts. On the tutor path the WAF limit is the only
+ * realistic cause of either code, so the two share one code there. Here 403 is
  * genuinely ambiguous: qpu-core.mjs answers an edge-secret mismatch with 403, and a
  * misconfigured origin must keep reading as a fault, not as "wait a minute". That
  * ambiguity is the entire reason edge.yaml was changed to return 429 in the first

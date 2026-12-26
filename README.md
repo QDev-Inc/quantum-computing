@@ -328,7 +328,7 @@ quantum-computing/
 │   └── public/lab/          #   generated JupyterLite + Pyodide distribution
 │
 ├── lambda/                  # Serverless backends — each is its own npm package + SAM template
-│   ├── tutor/               #   "Ask the margin" lesson tutor: streaming Bedrock Lambda (see its README)
+│   ├── tutor/               #   "Ask the margin" lesson tutor: streaming Lambda (see its README)
 │   ├── sync/                #   versioned per-user progress KV behind a Cognito-authorized API
 │   ├── qpu/                 #   hard-capped real-QPU submission path (see its README)
 │   ├── review-email/        #   opt-in spaced-repetition reminder sender (see its README)
@@ -477,7 +477,7 @@ The static site is backed by seven small, independently deployed Node.js Lambdas
 
 | Backend | What it does | Docs |
 |---|---|---|
-| [`lambda/tutor/`](lambda/tutor/) | "Ask the margin" — a stateless, response-streaming lesson tutor grounded in the current lesson, calling Anthropic's first-party API | [`README`](lambda/tutor/README.md) |
+| [`lambda/tutor/`](lambda/tutor/) | "Ask the margin" — a response-streaming lesson tutor grounded in the current lesson, for signed-in members, paid with credits or free questions, calling Anthropic's first-party API | [`README`](lambda/tutor/README.md) |
 | [`lambda/sync/`](lambda/sync/) | Versioned per-user KV for progress snapshots with optimistic concurrency; identity from the API's Cognito JWT authorizer | header comment in [`index.mjs`](lambda/sync/index.mjs) |
 | [`lambda/qpu/`](lambda/qpu/) | The hard-capped, server-side path by which a learner runs a circuit on real QPU hardware | [`README`](lambda/qpu/README.md) |
 | [`lambda/review-email/`](lambda/review-email/) | Scheduled sender that emails only opted-in learners with spaced-repetition cards actually due, with tokenized unsubscribe | [`README`](lambda/review-email/README.md) |
@@ -493,7 +493,7 @@ npm ci
 npm test        # node --test, offline (AWS clients stubbed)
 ```
 
-The portal treats these as optional: front-end features gate on their configuration (e.g. the tutor affordance stays hidden until `NEXT_PUBLIC_TUTOR_URL` is set), so the static export builds and deploys cleanly without any of them.
+The portal treats these as optional: front-end features gate on their configuration (e.g. the tutor affordance stays hidden until `NEXT_PUBLIC_TUTOR_URL` and `NEXT_PUBLIC_TUTOR_METERED=1` are set), so the static export builds and deploys cleanly without any of them.
 
 ---
 

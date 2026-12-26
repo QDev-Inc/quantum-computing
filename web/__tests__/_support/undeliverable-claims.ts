@@ -111,10 +111,8 @@ export const modelEntitlement = new RegExp(
 );
 
 /**
- * Metering asserted in the PRESENT tense. Nothing meters anything: lambda/tutor's
- * metering is gated on deployed configuration it does not have (WalletTableName and
- * RATE_CARD are both empty, so `metering` is undefined, every paid model is refused
- * and every question is answered free), lambda/qpu grants no allowance
+ * Metering asserted in the PRESENT tense. Nothing meters anything in a build with
+ * no settings: there is no tutor on it, lambda/qpu grants no allowance
  * (LIFETIME_CAP_MICROS = 0) and refuses every submit it cannot fund, and no
  * code path outside lambda/stripe touches the wallet. So
  * every metering sentence has to be future tense, and this is the pattern
@@ -138,6 +136,13 @@ export const presentTenseMetering = new RegExp(
     `|\\b(?:billetera|créditos?|saldo)\\b[^.!?]{0,40}\\b(?<!\\b(?:no|nada|tampoco|nunca|ni)\\s(?:se\\s)?)(?:mide|miden)\\b`,
   "i",
 );
+
+/**
+ * The claims that are false only while no tutor charges credits. A build with
+ * NEXT_PUBLIC_TUTOR_METERED=1 may make them, about the tutor; every other entry
+ * still holds there. The pricing page's metered tests scan with the rest.
+ */
+export const TRUE_ONCE_METERED: readonly string[] = ["model-entitlement", "tutor-live-cost-display"];
 
 export const UNDELIVERABLE_CLAIMS: readonly UndeliverableClaim[] = [
   {
@@ -198,21 +203,17 @@ export const UNDELIVERABLE_CLAIMS: readonly UndeliverableClaim[] = [
   },
   {
     id: "tutor-model-unlocks",
-    // lambda/tutor/index.mjs DOES read body.model and gate it on ROSTER by the
-    // caller's tier — but only when `metering` is defined, which needs a wallet
-    // table and a rate card the deployed function does not have. Without them
-    // every paid model is refused (METERING_UNAVAILABLE) and every question is
-    // answered free on the free-tier default, so an "unlocked" claim is one a
-    // buyer cannot cash. Retire this when that configuration ships, not before.
+    // A build with no tutor cannot answer with any model. A metered one says which
+    // models a plan has in plain words, so this stays barred there too.
     pattern: /\b(unlock(ed|s|ing)?|desbloquea\w*)\b/i,
-    why: "tutor model unlocks: the deployed tutor has no wallet table or rate card, so it refuses every paid model",
+    why: "tutor model unlocks: a build with no settings has no tutor",
   },
   {
     id: "model-entitlement",
     // Same reason, said the other way round: a model presented as bundled with a plan.
     // Bounded to one sentence so it cannot span unrelated copy.
     pattern: modelEntitlement,
-    why: "model entitlement: every question is answered by the one hardcoded tutor model",
+    why: "model entitlement: a build with no metered tutor answers with no model at all",
   },
   {
     id: "multi-backend-wallet-runs",
@@ -241,15 +242,14 @@ export const UNDELIVERABLE_CLAIMS: readonly UndeliverableClaim[] = [
   },
   {
     id: "tutor-live-cost-display",
-    // The defect this guard was extended for: ask-tutor.tsx (473 lines) renders no
-    // cost, credit, price, or wallet value anywhere. A present-tense claim that the
-    // tutor surface displays a price is false.
+    // The defect this guard was extended for. The panel shows the price and the
+    // charge of every question, but only a metered build has a panel.
     // Both languages' word for the surface, or the pattern only guards English: the
     // Spanish twin of the same sentence ("el margen muestra el costo…") passed until
     // "margen" was added here.
     pattern:
       /\b(margin|margen|tutor)\b[^.!?]{0,60}\b(shows?|displays?|muestra\w*)\b[^.!?]{0,30}\b(cost|price|credits?|costo|precio|créditos?)\b/i,
-    why: "live cost display in the tutor: ask-tutor.tsx renders no cost, credit, or price",
+    why: "live cost display in the tutor: a build with no metered tutor has no panel",
   },
   {
     id: "wallet-spend",

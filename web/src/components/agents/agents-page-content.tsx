@@ -15,6 +15,7 @@ import { MAX_SHARE_NAME, encodeShareHash } from "@/lib/circuit-url";
 import { accountTasks, syncedToolsNote } from "@/lib/agent/account-tasks";
 import { unavailableLines } from "@/lib/agent/availability";
 import { TOOL_PATHS } from "@/lib/agent/llms";
+import { tutorApiLines } from "@/lib/agent/tutor-api";
 import { PLAYGROUND_TO_QCSIM } from "@/lib/agent/qcsim-python";
 import {
   LLMS_TXT_PATH,
@@ -36,12 +37,15 @@ import {
 export const PLAYGROUND_EXAMPLE_SRC = "H 0\nCNOT 0 1";
 export const playgroundExampleUrl = (): string => abs(`/playground#${encodeShareHash({ src: PLAYGROUND_EXAMPLE_SRC })}`);
 
-export const AGENTS_SECTIONS = ["files", "teaching", "run-locally", "playground", "browser-only", "account", "not-available"] as const;
+export const AGENTS_SECTIONS = ["files", "teaching", "run-locally", "playground", "browser-only", "account", "tutor", "not-available"] as const;
 export type AgentsSection = (typeof AGENTS_SECTIONS)[number];
 
-/** The sections this build has: "account" only while someone can sign in. */
+/** The sections this build has: "account" only while someone can sign in, "tutor" only while it answers questions. */
 export function agentsSections(): AgentsSection[] {
-  return AGENTS_SECTIONS.filter((id) => id !== "account" || accountTasks("en").length > 0);
+  const off = new Set<AgentsSection>();
+  if (accountTasks("en").length === 0) off.add("account");
+  if (tutorApiLines("en").length === 0) off.add("tutor");
+  return AGENTS_SECTIONS.filter((id) => !off.has(id));
 }
 
 const linkClass = "text-(--text-primary) underline underline-offset-2 focus-ring rounded-xs";
@@ -90,6 +94,7 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
   const t = (key: string, values?: Record<string, string | number>) => agentT(locale, key, values);
   const p = (key: string, values?: Record<string, string | number>) => t(`agentsPage.${key}`, values);
   const unavailable = unavailableLines(locale);
+  const [tutorIntro, ...tutor] = tutorApiLines(locale);
   const account = accountTasks(locale);
   const synced = syncedToolsNote(locale);
   const sectionHeading: Record<AgentsSection, string> = {
@@ -99,6 +104,7 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
     playground: p("playground.heading"),
     "browser-only": p("browserOnly.heading"),
     account: t("agent.account.heading"),
+    tutor: t("agent.tutorApi.heading"),
     "not-available": t("agent.unavailable.heading"),
   };
   const files: Array<[string, string]> = [
@@ -262,6 +268,17 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
                   </a>
                   : {withCode(a.text)}
                 </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {tutorIntro && (
+          <Section id="tutor" title={sectionHeading.tutor}>
+            <p>{tutorIntro}</p>
+            <ul className="list-disc space-y-2 pl-5 break-words">
+              {tutor.map((line) => (
+                <li key={line}>{withCode(line)}</li>
               ))}
             </ul>
           </Section>

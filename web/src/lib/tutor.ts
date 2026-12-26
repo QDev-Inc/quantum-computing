@@ -14,33 +14,52 @@
  * than more coverage. What this file DOES have to guarantee is that the copy is
  * faithful, which is what web/__tests__/lib/tutor.test.ts now asserts.
  *
- *  - TUTOR_ERROR_SENTINEL / OUT_OF_SCOPE_MESSAGE / MAX_QUESTION_CHARS cross the
- *    wire: the panel scans for the sentinel, renders the refusal in a different
- *    register, and caps its textarea at exactly the length the handler slices to.
+ *  - The sentinels, TUTOR_CODES and MAX_QUESTION_CHARS cross the wire: the client
+ *    scans for the sentinels, has a sentence for every code, and caps its textarea
+ *    at the longest question the handler takes.
  *  - stripGuideForTutor is exercised over the REAL curriculum GUIDEs by
  *    web/__tests__/content/tutor-corpus.test.ts, so the grounding-corruption
  *    invariants fail in the web CI job too.
  */
+import { TUTOR_CODES as CODES } from "./tutor-core.generated";
+import { ROSTER, MODEL_LABELS, TRIAL_MODEL as FREE_MODEL, TRIAL_QUESTIONS as TRIAL } from "./tutor-billing.generated";
+
 export {
   TUTOR_ERROR_SENTINEL,
   TUTOR_META_SENTINEL,
-  OUT_OF_SCOPE_MESSAGE,
   MAX_QUESTION_CHARS,
   stripGuideForTutor,
 } from "./tutor-core.generated";
 
-/**
- * The model roster + labels, mirrored from lambda/tutor/tutor-billing.mjs by
- * the same generator. The picker MUST offer exactly what the server allows:
- * the handler re-checks entitlement and refuses in-band, so a drift here shows
- * up to the learner as a model that errors instead of answering.
- */
-import { ROSTER, MODEL_LABELS } from "./tutor-billing.generated";
+// The generated modules are `@ts-nocheck`. Their shapes are declared here, once.
+export const TUTOR_CODES = CODES as Record<
+  | "sign_in"
+  | "not_in_plan"
+  | "not_enough_credits"
+  | "spending_paused"
+  | "trial_used"
+  | "trial_day_limit"
+  | "trial_off"
+  | "trial_paused"
+  | "rate_limited"
+  | "duplicate"
+  | "unavailable"
+  | "unknown_lesson"
+  | "bad_request"
+  | "too_long"
+  | "declined"
+  | "failed",
+  string
+>;
+export type TutorServerCode = keyof typeof TUTOR_CODES;
 
-// Widened to an index signature at this boundary. The generated module is
-// `@ts-nocheck`, so its literals infer as exact object shapes that a runtime
-// `string` (the wallet's tier, the model id) cannot index. Declaring the
-// lookup shape here keeps the widening in ONE place instead of scattering
-// casts through every consumer.
+/**
+ * Which models each plan has, as the server decides it (lambda/tutor/tutor-billing.mjs).
+ * For copy only: the panel offers what the server's status answer lists.
+ */
 export const TUTOR_ROSTER: Record<string, string[] | undefined> = ROSTER;
 export const TUTOR_MODEL_LABELS: Record<string, string | undefined> = MODEL_LABELS;
+/** Free questions an account with no plan and no credits has, ever. */
+export const TRIAL_QUESTIONS: number = TRIAL;
+/** The model those questions use. */
+export const TRIAL_MODEL: string = FREE_MODEL;

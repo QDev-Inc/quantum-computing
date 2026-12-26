@@ -24,11 +24,12 @@ suite, not a review.
   review emails, billing and hardware runs are never offered while they are
   off. They appear only in a generated "Not available on this site" list, built
   from the live-features switches (`web/src/lib/agent/availability.ts`). When a
-  switch turns on, its line disappears. For sign-in and billing the other half
-  is written already, behind the same switches: "Using a QDEV account"
-  (`web/src/lib/agent/account-tasks.ts`; see below). For any other backend
-  nothing positive is added automatically, and describing it is a deliberate
-  edit. The patterns
+  switch turns on, its line disappears. For sign-in, billing and the tutor the
+  other half is written already, behind the same switches: "Using a QDEV
+  account" (`web/src/lib/agent/account-tasks.ts`; see below) and "The lesson
+  tutor" (`web/src/lib/agent/tutor-api.ts`). For any other backend nothing
+  positive is added automatically, and describing it is a deliberate edit. The
+  patterns
   (`claimHits` in `__tests__/_support/agent-copy.ts`) cover all six backends
   in both languages, and a match preceded by a negation in its clause does not
   count.
@@ -64,6 +65,7 @@ suite, not a review.
 | URL | Built by | What it is |
 |---|---|---|
 | `/llms.txt` | `src/app/llms.txt/route.ts` → `lib/agent/llms.ts` | The index an agent reads first: lessons, data files, how to run it locally, the teaching order, browser-only tools, what is not available |
+| "The lesson tutor" in `/llms.txt` and `/agents` | `lib/agent/tutor-api.ts` | How to ask the tutor, in its panel by stable ids or over HTTP: address, headers, body, stream format, refusal codes. Printed only while the tutor answers questions (`isTutorMetered`). It names no model (R3): the tutor's status answer lists them |
 | `/robots.txt` | `src/app/robots.txt/route.ts` → `lib/agent/robots.ts` | Allows everything; a comment block names the agent files |
 | `/site.json` | postbuild | Every public page with its full markdown (schema `site.v1`) |
 | `/<page>/index.md`, `/index.md` | postbuild, `scripts/agent/html-to-markdown.mjs` | A markdown copy of each public HTML page, beside its `.html` |

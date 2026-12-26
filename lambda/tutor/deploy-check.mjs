@@ -11,8 +11,8 @@
  *   1. CORPUS FRESHNESS — `lambda/tutor/corpus.json` (gitignored, built at deploy)
  *      must exist and, for every `NN-*` curriculum section's `GUIDE.md`, contain a
  *      non-empty entry that matches a fresh rebuild. Catches "forgot to rebuild
- *      after editing/adding a GUIDE" and the silent empty-corpus-answers-everything
- *      OUT_OF_SCOPE failure mode.
+ *      after editing/adding a GUIDE" and an empty corpus, which makes the
+ *      tutor refuse every lesson as unknown while still answering HTTP 200.
  *   2. MODEL ROSTER — every model a tier can select must carry a bare first-party
  *      Anthropic id, with no Bedrock `us.` / `anthropic.` prefix left on it. A
  *      surviving prefix is a 404 at request time, which the handler converts into

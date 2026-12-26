@@ -58,12 +58,32 @@ describe.each(["en", "es"] as const)("/agents (%s)", (locale) => {
     });
   });
 
-  it("has every section, each with an id and a heading", () => {
-    expect(agentsSections()).toEqual(AGENTS_SECTIONS.filter((id) => id !== "account"));
-    expect(page).not.toContain('id="account"');
-    for (const id of agentsSections()) {
-      expect(page).toContain(`id="${id}"`);
-      expect(page).toContain(`id="${id}-heading"`);
+  it("has every section, each with an id and a heading, and the account's and the tutor's only while they are on", () => {
+    const has = (h: string) => AGENTS_SECTIONS.filter((id) => h.includes(`id="${id}"`) && h.includes(`id="${id}-heading"`));
+    expect(has(page)).toEqual(AGENTS_SECTIONS.filter((id) => id !== "account" && id !== "tutor"));
+    expect(has(page)).toEqual(agentsSections());
+    expect(page).not.toContain("tutor-heading");
+    expect(page).not.toContain("account-heading");
+
+    const on = {
+      NEXT_PUBLIC_TUTOR_URL: "https://tutor.example/",
+      NEXT_PUBLIC_TUTOR_METERED: "1",
+      NEXT_PUBLIC_COGNITO_USER_POOL_ID: "us-east-2_Pool",
+      NEXT_PUBLIC_COGNITO_CLIENT_ID: "client",
+      NEXT_PUBLIC_COGNITO_DOMAIN: "auth.example.com",
+      NEXT_PUBLIC_AWS_REGION: "us-east-2",
+    };
+    Object.assign(process.env, on);
+    try {
+      const open = renderToStaticMarkup(locale === "en" ? <AgentsPage /> : <AgentsPageEs />);
+      expect(has(open)).toEqual([...AGENTS_SECTIONS]);
+      const section = open.slice(open.indexOf('<section id="tutor"'), open.indexOf('<section id="not-available"'));
+      expect(section).toContain("https://tutor.example/");
+      expect(section).toContain("x-tutor-auth");
+      expect(section).not.toContain("{{");
+      expect(r3Hits(text(section), `agents-tutor:${locale}`)).toEqual([]);
+    } finally {
+      for (const k of Object.keys(on)) delete process.env[k];
     }
   });
 

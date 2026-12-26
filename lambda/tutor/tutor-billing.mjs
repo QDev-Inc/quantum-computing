@@ -6,58 +6,104 @@
 // against the same wallet at the same $0.01 peg.
 //
 // Two things live here, both pure and offline-testable:
-//   1. WHICH model a caller may use  (ROSTER, by wallet tier)
+//   1. WHO may ask WHAT  (entitlement: the plan's models, a former subscriber's
+//      credits, or the free trial)
 //   2. WHAT a completed generation costs in credits  (RATES x real token usage)
 //
 // Pure by construction: no AWS clients, no env reads. index.mjs injects the
-// wallet and the Anthropic client.
+// wallet and the Anthropic client. The panel uses the same `entitlement`, so
+// what it offers and what the function accepts cannot drift apart.
 
 /** 1 credit = $0.01 = 10,000 micro-dollars — the peg quantum-stripe sells at
  *  (mirrors qpu-core.mjs MICROS_PER_CREDIT and web/src/lib/pricing.ts). */
 export const MICROS_PER_CREDIT = 10_000;
 
 // ---- The model roster -------------------------------------------------------
-// `free` is the anonymous and signed-out tier: the tutor stays free to use,
-// which is the whole funnel.
-//
-// PROVIDER, 2026-08-17: these are invoked on Anthropic's FIRST-PARTY API, not
-// Amazon Bedrock. Bedrock never entitled this account to the paid models —
-// `converse` returned "anthropic.claude-sonnet-5 is not available for this
-// account ... contact AWS Sales" for sonnet-5, opus-5 and fable-5, and only
-// haiku-4-5 was ever invocable. Note the trap that hid it: `list-foundation-
-// models`, `list-inference-profiles` and `get-foundation-model-availability`
-// ALL reported the paid models present and AUTHORIZED. Availability describes
-// the model in the region, not the account's entitlement to invoke it, so the
-// only honest check is an actual call.
-//
-// The tiers are what the storefront sells, so this table IS the product claim.
-// Anything a tier does not list, a caller in that tier cannot select.
+// What each plan can choose. The plans are what the storefront sells, so this
+// table IS the product claim: anything a plan does not list, a member on that
+// plan cannot select. There is no entry for an account without a plan, on
+// purpose. What such an account may do is decided by `entitlement` below.
 export const ROSTER = {
-  free: ["haiku-4-5"],
   plus: ["haiku-4-5", "sonnet-5"],
   pro: ["haiku-4-5", "sonnet-5", "opus-5", "fable-5"],
 };
 
-/** The default model per tier — what a caller gets when they name none. Free
- *  stays on Haiku (fast, cheap, and the tutor's job is short grounded answers);
- *  paid tiers default to their mid model rather than their most expensive one,
- *  so an idle "ask a question" never silently spends at the top rate. */
+/** The model a plan's member gets when the request names none: the middle of
+ *  the plan's list rather than its most expensive one. */
 export const TIER_DEFAULT = {
-  free: "haiku-4-5",
   plus: "sonnet-5",
   pro: "opus-5",
 };
 
+// ---- Who may ask ------------------------------------------------------------
+
+/** The free trial: this many answered questions per account, once, ever, on
+ *  TRIAL_MODEL only. It is a counter of its own and never touches the wallet,
+ *  so every credit in a wallet is still one somebody paid for. */
+export const TRIAL_QUESTIONS = 10;
+export const TRIAL_MODEL = "haiku-4-5";
+
+/**
+ * How many free questions one account may send in a UTC day, answered or not. A
+ * question that gets no answer does not use up one of the ten, but it may have
+ * cost us and it counts against the site's day. Without this, one account could
+ * repeat a question the model declines until nobody has a free question left.
+ */
+export const TRIAL_TRIES_PER_DAY = 20;
+
+/**
+ * Which plan's models a member WITHOUT a plan may spend remaining credits on.
+ *
+ * Purchased credits never expire, so ending a plan must not strand them. This is
+ * the one place that decides what they still buy. Pro's extra models stay a
+ * reason to have Pro. Change it here and nowhere else.
+ */
+export const MODELS_FOR_CREDITS_WITHOUT_A_PLAN = "plus";
+
+/**
+ * What one account may do right now.
+ *
+ *   access  "plan"      a running plan: its models, charged
+ *           "credits"   no plan but credits left: charged, see the constant above
+ *           "trial"     no plan, no credits, free questions left: not charged
+ *           "trial_off" the same, while the operator has free questions off
+ *           "none"      no plan, no credits, trial used up
+ *           "paused"    a refund or dispute left a debt: nothing until it is cleared
+ *
+ * `trialLeft` is how many free questions could be asked now. With "credits" they
+ * are for when the balance does not cover a question (tutor-handler.mjs).
+ *
+ * An unrecognized tier string is treated as no plan, so a garbled wallet row can
+ * never unlock a paid model.
+ */
+export function entitlement({ tier, credits = 0, debt = 0, trialUsed = 0, trialOn = true } = {}) {
+  const unused = Math.max(0, TRIAL_QUESTIONS - trialUsed);
+  const trialLeft = trialOn ? unused : 0;
+  const none = { models: [], defaultModel: null, charged: false, trialLeft };
+  if (debt > 0) return { ...none, access: "paused" };
+  const plan = Object.hasOwn(ROSTER, tier ?? "") ? tier : null;
+  const roster = plan ?? (credits > 0 ? MODELS_FOR_CREDITS_WITHOUT_A_PLAN : null);
+  if (roster) {
+    return {
+      access: plan ? "plan" : "credits",
+      models: ROSTER[roster],
+      defaultModel: TIER_DEFAULT[roster],
+      charged: true,
+      trialLeft,
+    };
+  }
+  if (trialLeft > 0) {
+    return { access: "trial", models: [TRIAL_MODEL], defaultModel: TRIAL_MODEL, charged: false, trialLeft };
+  }
+  return { ...none, access: unused > 0 ? "trial_off" : "none" };
+}
+
 // ---- Rates ------------------------------------------------------------------
 // Micro-dollars per 1,000,000 tokens, input and output.
 //
-// PROVENANCE. These are Anthropic's published first-party list rates, which on
-// this provider ARE the cost basis rather than a stand-in for one. That is the
-// whole reason the move off Bedrock simplifies metering: Bedrock resells Claude
-// as AWS Marketplace SKUs that appear in neither the Bedrock pricing page nor
-// the Price List API, so its true cost could only ever be re-derived after the
-// fact from Cost Explorer. Here the provider publishes the rate and returns
-// exact per-response usage, so this table is verifiable rather than asserted.
+// PROVENANCE. These are Anthropic's published list rates, checked 2026-12-26.
+// The provider also returns exact usage with every response, so a charge can be
+// checked against both.
 //
 // This table is COST, not price. The markup that turns it into what a learner
 // is charged is read from deployed configuration and never committed (rule 6),
@@ -114,9 +160,8 @@ export const THINKING = {
 /**
  * `output_config.effort` per model, or null to omit it.
  *
- * Haiku 4.5 predates the effort parameter and REJECTS it — so the paid models'
- * effort hint must never leak onto the free tier's model, which is every
- * anonymous question the tutor answers. Low effort suits the job everywhere it
+ * Haiku 4.5 predates the effort parameter and REJECTS it, so the other models'
+ * effort hint must never leak onto it. Low effort suits the job everywhere it
  * is accepted: one short answer grounded in one lesson.
  *
  * It is also what keeps disabled thinking legal on opus-5, which accepts
@@ -175,30 +220,12 @@ export const MODEL_LABELS = {
   "fable-5": "Claude Fable 5",
 };
 
-/** Is `model` selectable by a caller on `tier`? Unknown tiers fall back to free
- *  — a wallet row with an unrecognized tier string must never unlock a paid
- *  model, so the failure direction is deliberate. */
-export function isAllowed(tier, model) {
-  const allowed = ROSTER[tier] ?? ROSTER.free;
-  return allowed.includes(model);
-}
-
-/** The model to actually invoke: the caller's choice when their tier allows it,
- *  otherwise the tier default. Never throws — an unknown or disallowed request
- *  quietly serves the tier default rather than failing a learner's question,
- *  and the response reports which model actually answered. */
-export function resolveModel(tier, requested) {
-  const t = ROSTER[tier] ? tier : "free";
-  if (requested && isAllowed(t, requested)) return requested;
-  return TIER_DEFAULT[t];
-}
-
 /**
  * Prompt-cache price multipliers, applied to the model's INPUT rate.
  *
- * Measured against real Cost Explorer billing on Bedrock, and carried over
- * unchanged because Anthropic's first-party sheet prices caching identically:
- * a read at 0.1x the input rate, a 5-minute-TTL write at 1.25x. (A 1-hour TTL
+ * From Anthropic's published price sheet, for the four models in this file: a
+ * read at 0.1x the input rate, a 5-minute-TTL write at 1.25x. Newer models price
+ * reads differently, so adding one means making these per model. (A 1-hour TTL
  * write is 2x. This handler does not set `ttl`, so it gets the 5-minute
  * default; adding an hour TTL means changing the write multiplier with it.)
  *
@@ -259,13 +286,11 @@ export const RATE_FACTOR_REQUIRED =
  * Credits owed for one completed generation, from the REAL token usage the
  * provider reports — never an estimate, and never the request's `max_tokens`.
  * Rounded UP to a whole credit so a fraction of a cent is never dispensed free;
- * a generation that reports zero usage costs zero.
- *
- * The free tier is metered at zero regardless of usage: free learning is the
- * funnel, and the platform eats Haiku's cost as customer acquisition.
+ * a generation that reports zero usage costs zero. Every model is charged,
+ * Haiku included. A trial question is not priced at all: it has its own counter.
  *
  * `factor` converts provider cost into what the learner is charged. It is
- * REQUIRED for any non-free call, and its value lives in DEPLOYED CONFIGURATION
+ * REQUIRED, and its value lives in DEPLOYED CONFIGURATION
  * only (rule 6): index.mjs reads it from the environment and injects it here.
  * This module stays pure — no env reads, no imports — because it is copied
  * verbatim into the public web bundle (see the kernel-purity guard).
@@ -274,8 +299,7 @@ export const RATE_FACTOR_REQUIRED =
  * factor — an overcharge (rule 7). Scale first, so the single round-up stays
  * at most one credit regardless of the factor.
  */
-export function creditsForUsage(model, usage, { free = false, factor } = {}) {
-  if (free) return 0;
+export function creditsForUsage(model, usage, { factor } = {}) {
   if (!Number.isFinite(factor) || factor <= 0) throw new TypeError(RATE_FACTOR_REQUIRED);
   const rate = RATES[model];
   if (!rate) return 0; // unpriced model: never charge for what we can't price

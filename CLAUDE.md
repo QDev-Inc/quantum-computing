@@ -192,7 +192,7 @@ scripts take their profile from `QL_AWS_PROFILE`, never `AWS_PROFILE`, and prove
 before acting (`scripts/lib/aws-target.sh`, `scripts/lib/aws-target.mjs`). The Stripe scripts
 have no built-in account: `--aws-account "<name>"` names it and the organization must agree
 (through `QL_ORG_PROFILE`), or `QL_EXPECT_ACCOUNT` gives the id where the organization cannot
-be read. The tutor and QPU scripts still name QL-Prod. The curriculum's own-account `make deploy-infra` /
+be read. The tutor's scripts work the same way. The QPU ones still name QL-Prod. The curriculum's own-account `make deploy-infra` /
 `make teardown-infra` / `build_and_push.sh` still require `QL_AWS_PROFILE`, assert
 `QL_EXPECT_ACCOUNT` when it is set, and otherwise print the account reached as unverified.
 
@@ -378,7 +378,7 @@ Two facts from it that change how you write code, and are worth carrying in your
 
 8. **Tiers, grants and published rates are defined in `web/src/lib/pricing.ts` (`TIERS`,
    `HARDWARE_RATES`, `TUTOR_RATES`) and mirrored server-side by `CATALOG` in
-   `lambda/stripe/index.mjs`.** Those two must stay in lockstep — a test asserts it. Do not
+   `lambda/stripe/catalog.mjs`.** Those two must stay in lockstep — a test asserts it. Do not
    restate the numbers anywhere else, including here.
 9. **QPU debits at the same markup as the tutor.** This supersedes the 2026-08-02 "published
    sheet stands" decision and closes the two-rate-table divergence — the Lambda debits raw
@@ -461,8 +461,11 @@ Two facts from it that change how you write code, and are worth carrying in your
     direction) and update the sheet's figures — including `TUTOR_RATES`'
     `typicalCreditsPerQuestion`, which today matches RAW-cost typical charges and goes
     stale under any factor above 1.
-- Gate `<AskTutor />` on tier; add the free-trial question counter; drop `free` from the
-  tutor `ROSTER` (`lambda/tutor/tutor-billing.mjs`).
+- ~~Gate the tutor on tier, add the free-trial counter, drop `free` from the `ROSTER`~~ —
+  **built 2026-12-26, switched off.** `lambda/tutor/tutor-handler.mjs` decides who may ask
+  and holds the credits before the model is called; `tutor-store.mjs` keeps the holds and
+  the trial counter. The site shows the tutor only with `NEXT_PUBLIC_TUTOR_URL`,
+  `NEXT_PUBLIC_TUTOR_METERED=1` and sign-in all set.
 - **Create the `quantum-tutor` secret and deploy the tutor.** The handler now reads its
   Anthropic API key from Secrets Manager (`SECRET_ID`, default `quantum-tutor`) as
   `{"apiKey": "..."}`. Until that secret exists AND the stack is redeployed, git and the
@@ -479,8 +482,8 @@ Two facts from it that change how you write code, and are worth carrying in your
   must never expire (rule 10), so this would also break the one promise the wallet makes.
   Use a differently-named attribute (per-lot rows, or `creditLotsExpireAt`), or move the
   TTL specification onto an attribute only EVENT# rows can ever have.
-- **Resolve the open product question in `docs/pricing-cost-basis.md`** — the tier is
-  dominated by pay-as-you-go until model access is actually gated on it.
+- ~~Resolve the open product question in `docs/pricing-cost-basis.md`~~ — answered in code
+  2026-12-26: the plan decides which tutor models a member can use.
 
 **Merging is not shipping — now guarded, not remembered.** The deploy lag closed 2026-08-05:
 all 9 Lambdas match git, `make drift` reports it locally, and `.github/workflows/drift.yml`
@@ -668,7 +671,7 @@ Managed via pyproject.toml. Key packages:
 - Fonts: Sora (display and UI), Jost (lockups) and JetBrains Mono (code/data), self-hosted from `web/src/fonts` and declared by `web/src/styles/qds/fonts.css`
 - Themes: `next-themes` writes `data-theme` and the `dark` class; light is the default. `@variant dark (&:where(.dark, .dark *));` in globals.css
 - Deployment: AWS Amplify (auto-deploys from git push, `amplify.yml` at repo root)
-- Optional lesson tutor ("Ask the margin"): a streaming Lambda in `lambda/tutor/` calling Anthropic's first-party API (deploy separately; see its README). The `<AskTutor />` affordance stays hidden until `NEXT_PUBLIC_TUTOR_URL` is set in Amplify env, so the static site is unaffected when it is absent.
+- Optional lesson tutor ("Ask the margin"): a streaming Lambda in `lambda/tutor/` calling Anthropic's first-party API (deploy separately; see its README). The `<AskTutor />` affordance stays hidden until `NEXT_PUBLIC_TUTOR_URL`, `NEXT_PUBLIC_TUTOR_METERED=1` and the sign-in settings are all set in Amplify env, so the static site is unaffected when any is absent.
 
 ### Key Patterns
 - The design system's token files are imported unlayered, so where a token shares a name with a Tailwind theme variable the system's value wins: `text-sm` is 13px, `rounded-lg` is 6px, `max-w-md` is 960px. The list is at the top of `globals.css`. For a fixed width use an arbitrary value (`max-w-[28rem]`).

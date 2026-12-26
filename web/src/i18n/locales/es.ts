@@ -270,7 +270,7 @@ export const es: TranslationDict = {
     subtitle:
       "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, cuadernos que se ejecutan en tu navegador y un camino hacia el hardware cuántico real. Gratis, sin instalar nada.",
     subtitleWithTutor:
-      "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, un camino hacia el hardware cuántico real y un tutor de IA al margen. Gratis, en tu navegador.",
+      "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, un camino hacia el hardware cuántico real y un tutor de IA al margen. Las lecciones son gratis, en tu navegador.",
     signIn: "Iniciar sesión",
     startFirstLesson: "Empezar la primera lección",
     exploreCurriculum: "Explorar el currículo",
@@ -322,7 +322,7 @@ export const es: TranslationDict = {
     bandTutorKicker: "Tutor de IA",
     bandTutorTitle: "Un tutor de IA que sabe exactamente dónde estás",
     bandTutorBody:
-      "Cada lección incluye Pregunta al margen: pulsa Cmd-K o Ctrl-K, pregunta lo que te confunde y un tutor con Claude transmite una respuesta anclada a la página exacta que lees — sin cambiar de pestaña ni pegar contexto. Incluido gratis para cada aprendiz.",
+      "Cada lección incluye Pregunta al margen: pulsa Cmd-K o Ctrl-K, pregunta lo que te confunde y un tutor con Claude transmite una respuesta anclada a la página exacta que lees — sin cambiar de pestaña ni pegar contexto. Una cuenta gratuita tiene {{trial}} preguntas; después, las preguntas cuestan créditos.",
     bandTutorCta: "Conócelo dentro de cualquier lección",
     toolChallengesTitle: "Retos que se califican solos",
     toolChallengesBody:
@@ -657,9 +657,10 @@ export const es: TranslationDict = {
   },
   tutor: {
     ask: "Preguntar",
-    asking: "Preguntando…",
+    stop: "Detener",
     thinking: "Pensando…",
-    answerReady: "Respuesta lista",
+    checking: "Consultando tu cuenta…",
+    answerReady: "Respuesta lista.",
     title: "Pregunta al margen",
     ariaAsk: "Preguntar sobre esta lección",
     ariaDialog: "Tutor de la lección",
@@ -667,19 +668,53 @@ export const es: TranslationDict = {
     groundedIn: "Basado en:",
     emptyHint:
       "Pregunta lo que quieras sobre esta lección. Respondo solo con el texto de la lección y te haré una pregunta antes de darte la respuesta completa.",
+    youAsked: "Preguntaste:",
     questionLabel: "Tu pregunta",
     placeholder: "p. ej. ¿por qué la cadena Z solo actúa en los modos inferiores?",
     enterHint: "Enter para enviar, Mayús+Enter para una línea nueva",
-    rateLimited: "Demasiadas preguntas en poco tiempo — espera un minuto e inténtalo de nuevo.",
-    unavailable: "El tutor no está disponible ahora — inténtalo de nuevo en breve.",
-    couldNotAnswer: "El tutor no pudo responder esa solicitud — inténtalo de nuevo.",
-    hitError: "El tutor encontró un error. Inténtalo de nuevo.",
-    noAnswer: "El tutor no envió una respuesta — inténtalo de nuevo.",
-    stopped: "El tutor dejó de responder — inténtalo de nuevo.",
-    unreachable: "No se pudo contactar al tutor — revisa tu conexión.",
     modelLabel: "Modelo del tutor",
-    costCredits: "{{credits}} créditos",
-    costIncluded: "incluido",
+    modelOption: "{{model}} (cerca de {{credits}})",
+    credits: {
+      one: "{{n}} crédito",
+      other: "{{n}} créditos",
+    },
+    balance: "Saldo: {{credits}}",
+    trialLeft: {
+      one: "Te queda {{n}} pregunta gratis",
+      other: "Te quedan {{n}} preguntas gratis",
+    },
+    costTrial: "pregunta gratis",
+    costNothing: "sin cobro",
+    // Ver la nota en en.ts: la respuesta se termina y se cobra aunque nadie la lea.
+    stopped: "Detenido. El tutor ya había empezado, así que esta pregunta cuenta igual.",
+    cutShort: "Esta respuesta llegó a su límite de longitud y termina aquí. Para seguir, pide el resto en una pregunta nueva.",
+    signIn: "Inicia sesión o crea una cuenta",
+    seePricing: "Ver planes y créditos",
+    checkAgain: "Comprobar de nuevo",
+    creditsNeeded:
+      "Tu saldo tiene que cubrir {{credits}} antes de que empiece esta pregunta: es la respuesta más larga que podría dar este modelo. Solo pagas la longitud real. No se cobró nada.",
+    refusal: {
+      sign_in: "El tutor necesita una cuenta gratuita de QDEV. Una cuenta nueva tiene {{n}} preguntas gratis. La lección sigue abierta sin cuenta.",
+      not_in_plan: "Tu plan no incluye ese modelo. Elige otro, o mira qué tiene cada plan.",
+      not_enough_credits: "Tus créditos no cubren esta pregunta. No se cobró nada.",
+      spending_paused:
+        "Un reembolso o una disputa dejó {{owed}} pendientes, así que el gasto está en pausa hasta que se salde. No se cobró nada.",
+      trial_used: "Ya usaste tus {{n}} preguntas gratis. Un plan tiene créditos para más.",
+      trial_day_limit:
+        "Enviaste demasiadas preguntas gratis hoy, contando las que no tuvieron respuesta. Puedes volver a preguntar después de medianoche UTC.",
+      trial_off: "Las preguntas gratis no están disponibles ahora. Las que te quedan no se pierden.",
+      trial_paused: "Las preguntas gratis se acabaron por hoy, para todo el mundo. Vuelven a medianoche UTC. Esta no contó.",
+      rate_limited: "Demasiadas preguntas en poco tiempo. Espera un minuto e inténtalo de nuevo. No se cobró nada.",
+      duplicate: "Esta pregunta ya se había enviado. No se cobró nada más.",
+      unavailable: "El tutor no está disponible ahora. Inténtalo más tarde. No se cobró nada.",
+      unknown_lesson: "El tutor no tiene esta lección. No se cobró nada.",
+      bad_request: "El tutor no pudo leer esa pregunta. No se cobró nada.",
+      too_long: "La pregunta es demasiado larga. Acórtala y envíala de nuevo. No se cobró nada.",
+      declined: "El tutor no quiso responder a eso. Prueba a preguntarlo de otra manera. No se cobró nada.",
+      failed: "Algo falló antes de terminar la respuesta. No se cobró nada. Inténtalo de nuevo.",
+      unreachable: "No se pudo contactar con el tutor. Revisa tu conexión.",
+      interrupted: "Se perdió la conexión antes de terminar la respuesta. Si el tutor la terminó, la pregunta cuenta igual.",
+    },
   },
   glossaryUi: {
     searchLabel: "Buscar términos del glosario",
@@ -1068,8 +1103,6 @@ export const es: TranslationDict = {
     ratesIntro:
       "La lista completa de precios — sin velo de ventas empresariales. Estas son las tarifas que cobrará la medición: las ejecuciones en QPU suman una tarifa fija de {{fee}} créditos por tarea, y los simuladores gestionados se facturan por minuto. El simulador del navegador es gratis y lo será siempre.",
     aiTutor: "Tutor de IA",
-    tutorTypical:
-      "Créditos típicos por pregunta cuando se lance la medición del tutor. Hoy cada pregunta la responde gratis Claude Haiku, y el modelo no se puede elegir.",
     tutorTypicalNoTutor:
       "Créditos típicos por pregunta cuando se lance la medición del tutor. El tutor todavía no funciona en este sitio.",
     quantumHardware: "Hardware cuántico",
@@ -1125,8 +1158,6 @@ export const es: TranslationDict = {
     perMoSuffix: " / mes",
     tutorModel: "Modelo del tutor a calcular",
     modelToPrice: "Modelo a calcular",
-    modelNotSelectableYet:
-      "Todavía no se puede elegir — hoy cada pregunta la responde gratis Claude Haiku. Calcula aquí cualquier modelo para ver cuánto costaría con la medición.",
     modelNotSelectableYetNoTutor:
       "Todavía no se puede elegir — el tutor todavía no funciona en este sitio. Calcula aquí cualquier modelo para ver cuánto costaría con la medición.",
     // Ver la nota en en.ts: los dos grupos necesitan nombres distintos.
@@ -1180,18 +1211,56 @@ export const es: TranslationDict = {
     freeF3: "Progreso y circuitos guardados sincronizados entre dispositivos",
     freeF3Local:
       "Progreso y circuitos guardados en tu navegador",
-    freeF4: "El tutor de IA es gratis para probar",
+    freeF4: "{{trial}} preguntas gratis al tutor de IA",
     plusTagline: "Créditos mensuales, incluidos en tu suscripción.",
     plusFootnote: "Cancela cuando quieras. Los créditos comprados no expiran.",
     plusF0: "Todo lo de Gratis",
     // Ver la nota en en.ts: la cifra viene de TIERS, nunca del diccionario.
     plusF1: "{{credits}} cada mes",
     plusF2: "Los créditos se acumulan mientras estés suscrito",
+    // Ver la nota en en.ts: los nombres vienen de la lista del servidor.
+    plusTutor: "Modelos del tutor: {{models}}",
     proTagline: "El paquete mensual de créditos más grande.",
     proFootnote:
       "Para quienes más lo usan. Cancela cuando quieras; los créditos no expiran.",
     proF0: "Todo lo de Plus",
     proF1: "{{credits}} cada mes — un {{bonus}}% de bonificación sobre pago por uso",
+    proTutor: "Modelos del tutor: {{models}}",
+    // ---- el tutor cobra créditos (isTutorMetered) ---- Ver la nota en en.ts.
+    headlineAfterMetered: ". El tutor de IA funciona con créditos.",
+    heroBodyMetered:
+      "Todo el currículo, el simulador y el playground son gratuitos, para siempre. Los créditos pagan las preguntas al tutor de IA, porque cada respuesta cuesta dinero real. Las ejecuciones de hardware no están disponibles por ahora. Un crédito es un centavo, siempre.",
+    principleWalletBodyMetered:
+      "Un crédito es un centavo, siempre. Los planes incluyen créditos cada mes, y quienes están suscritos pueden recargar desde {{min}}. Los créditos comprados no expiran.",
+    principleLineBodyMetered:
+      "Los créditos pagan las preguntas al tutor de IA. El currículo, el simulador del navegador y el playground siguen gratis. Las ejecuciones en hardware cuántico y los minutos en los simuladores gestionados también costarán créditos, a las tarifas de abajo, cuando este sitio los ofrezca.",
+    launchPricingBodyMetered:
+      " los créditos pagan las preguntas al tutor de IA. Las ejecuciones de hardware no están disponibles por ahora, así que hoy los créditos no las compran. Los créditos comprados no expiran.",
+    earlyAccessBodyMetered:
+      " los planes y las recargas todavía no están a la venta, y estos son los precios de lanzamiento. El tutor de IA está abierto: una cuenta sin plan tiene {{trial}} preguntas gratis. Las ejecuciones de hardware no están disponibles por ahora.",
+    ratesIntroMetered:
+      "La lista completa de precios. Las preguntas al tutor se cobran hoy. Las tarifas de hardware y de los simuladores gestionados se publican por adelantado: las ejecuciones de hardware no están disponibles por ahora. Una ejecución de hardware sumará una tarifa fija de {{fee}} créditos por tarea, y los simuladores gestionados se facturarán por minuto. El simulador del navegador es gratis y lo será siempre.",
+    tutorTypical:
+      "Créditos típicos por pregunta. Una pregunta larga o una respuesta larga cuesta más. El tutor muestra el cobro exacto después de cada respuesta.",
+    faqCreditsAMetered:
+      "Preguntas al tutor de IA. Antes de que empiece una respuesta, tu saldo tiene que cubrir la respuesta más larga que podría dar el modelo. Solo pagas la longitud real, y una respuesta que falla no se cobra. Un crédito equivale a un centavo. Las ejecuciones de hardware no están disponibles por ahora, así que hoy los créditos no pagan cómputo cuántico.",
+    faqTutorQ: "¿Qué modelos del tutor tiene cada plan?",
+    faqTutorA:
+      "Una cuenta sin plan tiene {{trial}} preguntas gratis a {{free}}, una sola vez. Cuando las preguntas gratis de todo el sitio se acaban por un día, vuelven a medianoche UTC. Plus tiene {{plus}}. Pro tiene {{pro}}. Si cancelas, los créditos comprados que te queden siguen sirviendo con los modelos de Plus.",
+    faqBackendsAMetered:
+      "Porque las máquinas realmente cuestan distinto. Un disparo de iones atrapados en IonQ lista aproximadamente 180 veces un disparo superconductor en Rigetti. Publicamos la tarifa de cada backend para que el precio de la física nunca sea un misterio. Las ejecuciones de hardware no están disponibles por ahora en este sitio.",
+    faqBuyAMetered:
+      "Justo en esta página: elige un plan o, con un plan, recarga cualquier monto en dólares enteros de ${{min}} a ${{max}}. El checkout es una página hospedada de Stripe, y los créditos llegan a tu billetera cuando se completa el pago. Los créditos comprados no expiran.",
+    faqWhenAMetered:
+      "Los planes y las recargas todavía no están a la venta; los precios de esta página son los de lanzamiento. Hasta entonces una cuenta tiene {{trial}} preguntas gratis al tutor de IA, y todo lo demás que necesitas para aprender es gratis.",
+    modelToPriceNote: "Plus tiene {{plus}}. Pro tiene {{pro}}.",
+    priceTutorBodyMetered:
+      "Preguntas típicas. Las derivaciones largas cuestan más. Esto es una estimación, no un cobro.",
+    aboutCreditsPerQMetered: {
+      one: "{{model}} cuesta alrededor de {{count}} crédito por pregunta. {{note}}",
+      other: "{{model}} cuesta alrededor de {{count}} créditos por pregunta. {{note}}",
+    },
+    proFootnoteMetered: "Para quienes más lo usan. Cancela cuando quieras. Los créditos comprados no expiran.",
     techSuperconducting108: "Superconductor, 108 cúbits",
     techSuperconducting: "Superconductor",
     techNeutralAtom: "Analógico de átomos neutros",
@@ -1227,6 +1296,11 @@ export const es: TranslationDict = {
       "si compras un plan o créditos, tu plan, tu saldo de créditos y un registro de cada pago. Stripe, nuestro proveedor de pagos, te pide el correo y la tarjeta en su propia página; los datos de tu tarjeta nunca nos llegan",
     storeTutor:
       "Si le haces una pregunta al tutor de la lección, la pregunta y el contexto de la lección se envían a nuestro servicio de tutor (AWS, us-east-2), que los reenvía a Anthropic, el proveedor de IA, para generar la respuesta.",
+    // Ver la nota en en.ts: solo con el tutor de pago.
+    storeTutorRecords:
+      "Para el tutor también guardamos, con el identificador de tu cuenta, cuántas preguntas gratis has usado, tu plan y tu saldo de créditos, y los créditos apartados mientras se escribe una respuesta. No guardamos la pregunta ni la respuesta.",
+    storeTutorLogs:
+      "Los registros del servicio guardan una anotación de cada pregunta durante 30 días: el identificador de tu cuenta, el modelo, la cantidad de tokens y los créditos que costó.",
     storeFeedback:
       "Si envías comentarios al final de un módulo, guardamos las respuestas que elegiste, tu comentario, el módulo, el idioma de la página y la fecha (AWS, us-east-2). No guardamos con ellos ningún nombre, correo, cuenta ni dirección de red, hayas iniciado sesión o no. El comentario se guarda tal como lo escribes, así que no incluyas nada privado. Un resumen semanal, con los comentarios, llega a nuestro propio buzón.",
     storeAggregates:
@@ -1249,6 +1323,8 @@ export const es: TranslationDict = {
       "Tu cuenta es de QDEV. Elimina primero tus datos de Learn, porque con la cuenta cerrada no podrás iniciar sesión aquí para hacerlo. En quantumdev.io puedes",
     retentionCloseLink:
       "cerrar tu cuenta de QDEV",
+    retentionTutor:
+      "Borrar tus datos desde tu espacio de trabajo no elimina los registros del tutor: el número de preguntas gratis usadas, el plan y el saldo de créditos se quedan en nuestros servidores. Escribe a la dirección de abajo para preguntar por ellos.",
     retentionFeedback:
       "Los comentarios sobre los módulos se eliminan de nuestra base de datos unos 12 meses después de que los envías. Nada en ellos indica quién los envió, así que no podemos encontrar los tuyos para eliminarlos antes.",
     retentionLogs:

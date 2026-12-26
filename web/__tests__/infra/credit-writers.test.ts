@@ -60,7 +60,7 @@ const ALLOWED = new Map<string, string>([
     "returns the unspent reserve when a run is reconciled after the fact",
   ],
   [
-    "lambda/tutor/index.mjs",
+    "lambda/tutor/tutor-store.mjs",
     "reserves before streaming and settles against real usage, returning the remainder",
   ],
   [

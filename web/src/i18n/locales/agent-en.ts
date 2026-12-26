@@ -165,6 +165,29 @@ export const agentEn: TranslationDict = {
     closeWithPlan:
       "on quantumdev.io, with the person's password (id `{{id}}` on the workspace page). It ends a Learn plan at once, with no refund for the time left, and any unused credits are lost, bought ones included: say so to the person first. Delete the progress kept here first.",
   },
+  // How to ask the lesson tutor (lib/agent/tutor-api.ts). Printed only while it is on.
+  tutorApi: {
+    heading: "The lesson tutor",
+    intro:
+      "The tutor answers one question about one lesson, from that lesson's text. A question spends the member's credits or one of their free questions, so ask only what the person wants asked.",
+    panel:
+      "On a lesson page: press `{{trigger}}`, type the question in `#ask-tutor-input`, pick a model in `#ask-tutor-model` when it is there, and press `#ask-tutor-submit`. The answer is in `#ask-tutor-answer`, what it cost in `#ask-tutor-cost`, the balance or free questions left in `#ask-tutor-balance`. A refusal is in `#ask-tutor-notice`, with its code in `data-code`.",
+    address: "Over HTTP: `POST {{url}}` with a JSON body and `content-type: application/json`.",
+    auth: "Header `x-tutor-auth`: the member's QDEV ID token for this site. There is no anonymous access.",
+    hash: "Header `x-amz-content-sha256`: the SHA-256 of the exact body, in lowercase hexadecimal. Without it the answer is HTTP 403.",
+    request:
+      'Body: `{"slug":"<lesson slug>","question":"<up to {{max}} characters>"}`. Optional: `model`, an id from the status answer, and `requestId`, 8 to 64 letters, digits or hyphens. Send a new `requestId` with every new question; a request that repeats a recent one is refused as `duplicate` and not charged again.',
+    status:
+      'Body `{"status":true}` costs nothing. It answers JSON: `access` (plan, credits, trial, trial_off, none or paused), `tier`, `credits`, `creditsOwed`, `models`, `defaultModel` and, without a plan, `trialLeft`: the free questions that can be asked now.',
+    stream:
+      "The answer is HTTP 200 and plain text, sent as it is written; blank lines may come first. A whole answer ends with `{{meta}}` and JSON: `model`, `label`, `cutShort` (it reached its length limit), `credits` (what it cost), and `balance` or `trialLeft`. Text that ends without that line and without a refusal was cut off on the way.",
+    refusal:
+      "A refusal is `{{error}}` and JSON: `code`, and `message` in English. It is also HTTP 200, it can come after part of an answer, and it is never charged. With `not_enough_credits` there is also `needed`: the credits the balance has to cover before an answer starts, which is the longest one that model could give. Only the real length is charged.",
+    codes: "Codes: {{codes}}.",
+    person:
+      "Some codes are for the person to act on. `sign_in`: open {{login}} and let them enter their password. `not_enough_credits`, `spending_paused` and `trial_used`: show them {{pricing}}; paying is theirs to do. `trial_paused` and `trial_day_limit`: free questions come back at midnight UTC.",
+    limit: "HTTP 429 means too many requests from one address. Wait a few minutes.",
+  },
   unavailable: {
     heading: "Not available on this site",
     auth: "Accounts and sign-in are not open.",
@@ -172,6 +195,7 @@ export const agentEn: TranslationDict = {
     tutor: "The lesson tutor does not answer questions.",
     reviewEmails: "Review reminder emails are not sent.",
     billing: "Nothing is for sale: there are no plans, credits or payments.",
+    billingTutorMetered: "Plans and top-ups are not on sale on this site.",
     hardware:
       "This site does not run circuits on quantum hardware; the simulator in your browser runs them. The notebooks can, from your own AWS account and at your own cost.",
   },
