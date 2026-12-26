@@ -371,6 +371,41 @@ describe("Sidebar", () => {
       expect(document.activeElement).toBe(getToggle());
     });
 
+    it("leaves visibility out of the opening transition, so the browser accepts that focus", async () => {
+      const { container } = renderWithChrome();
+      const classes = () => container.querySelector("aside")!.className.split(/\s+/);
+      expect(classes()).toContain("transition-[transform,visibility]");
+      await openDrawer();
+      expect(classes()).toContain("transition-transform");
+      expect(classes()).not.toContain("transition-[transform,visibility]");
+    });
+
+    it("closes when the screen grows to where the sidebar is always shown", async () => {
+      const original = window.matchMedia;
+      const listeners = new Set<() => void>();
+      const query = {
+        matches: false,
+        addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+        removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+      };
+      window.matchMedia = jest.fn((media: string) => {
+        expect(media).toBe("(min-width: 64rem)");
+        return query as unknown as MediaQueryList;
+      });
+      try {
+        renderWithChrome();
+        await openDrawer();
+        expect(document.getElementById(LESSON_CONTENT_ID)).toHaveAttribute("inert");
+        query.matches = true;
+        await act(async () => listeners.forEach((fn) => fn()));
+        expect(document.getElementById(LESSON_CONTENT_ID)).not.toHaveAttribute("inert");
+        expect(document.body.style.overflow).toBe("");
+        expect(listeners.size).toBe(0);
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
     it("closes from its own X, which covers the inert menu button", async () => {
       const { container } = renderWithChrome();
       expect(screen.queryByRole("button", { name: "Close lesson menu" })).toBeNull();

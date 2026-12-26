@@ -97,6 +97,9 @@ function SidebarItem({
   );
 }
 
+/** Tailwind's lg, where the sidebar is always on screen and is no longer a drawer. */
+const WIDE_QUERY = "(min-width: 64rem)";
+
 export function Sidebar() {
   const pathname = usePathname();
   const sections = getSections();
@@ -135,8 +138,9 @@ export function Sidebar() {
   // scroll, close on Escape, and return focus to the menu button on close.
   useEffect(() => {
     if (!open) return;
-    const aside = asideRef.current;
-    aside?.focus();
+    // Accepted because the open drawer is visible from its first frame (see
+    // the transition classes below): focus on a hidden element is refused.
+    asideRef.current?.focus();
 
     // Every interactive region outside the drawer — header, lesson body,
     // footer, tutor pill — goes inert. The ids are shared constants
@@ -159,8 +163,18 @@ export function Sidebar() {
     };
     document.addEventListener("keydown", onKey);
 
+    // At lg the drawer becomes the sidebar and its close button is gone, so a
+    // screen that grows past it (a tablet turned on its side) closes the menu
+    // instead of leaving the page inert with no way out.
+    const wide = typeof window.matchMedia === "function" ? window.matchMedia(WIDE_QUERY) : null;
+    const onWide = () => {
+      if (wide?.matches) setLessonMenuOpen(false);
+    };
+    wide?.addEventListener("change", onWide);
+
     return () => {
       document.removeEventListener("keydown", onKey);
+      wide?.removeEventListener("change", onWide);
       for (const region of regions) region?.removeAttribute("inert");
       document.body.style.overflow = prevOverflow;
       // After the header is live again: focus is refused inside inert content.
@@ -200,9 +214,10 @@ export function Sidebar() {
       )}
 
       {/* Sidebar. Below lg the closed state pairs the slide-out transform with
-          visibility:hidden — visibility is discretely animatable, so it flips
-          to hidden only at the END of the slide-out (animation preserved) and
-          back to visible immediately on open. That removes the seven off-screen
+          visibility:hidden. Only the closed state transitions visibility, so it
+          flips to hidden at the END of the slide-out; the open state leaves it
+          out, because a transition would keep the drawer hidden for its first
+          frame and the browser would refuse it focus. That removes the seven off-screen
           links from the tab order and the accessibility tree while closed;
           lg+ (always-visible sidebar) is untouched. Height prefers the dynamic
           viewport (100dvh) so the drawer tail clears iOS Safari's toolbar,
@@ -214,10 +229,10 @@ export function Sidebar() {
         role={open ? "dialog" : undefined}
         aria-modal={open || undefined}
         aria-label={open ? t("sidebar.drawerLabel") : undefined}
-        className={`fixed top-(--site-nav-h) left-0 w-72 h-[calc(100vh-var(--site-nav-h))] supports-[height:100dvh]:h-[calc(100dvh-var(--site-nav-h))] overflow-y-auto border-r border-(--bd) bg-(--bg-canvas) p-6 outline-none transition-[transform,visibility] motion-reduce:transition-none lg:translate-x-0 ${
+        className={`fixed top-(--site-nav-h) left-0 w-72 h-[calc(100vh-var(--site-nav-h))] supports-[height:100dvh]:h-[calc(100dvh-var(--site-nav-h))] overflow-y-auto border-r border-(--bd) bg-(--bg-canvas) p-6 outline-none motion-reduce:transition-none lg:translate-x-0 ${
           open
-            ? "z-[60] translate-x-0 max-lg:visible"
-            : "z-40 -translate-x-full max-lg:invisible"
+            ? "z-[60] translate-x-0 transition-transform max-lg:visible"
+            : "z-40 -translate-x-full transition-[transform,visibility] max-lg:invisible"
         }`}
       >
         <p className="eyebrow mb-3">
