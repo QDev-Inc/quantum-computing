@@ -31,7 +31,7 @@ export const LAB_RUNTIME_FILES = [
   "/lab/static/pyodide/pyodide-lock.json",
 ] as const;
 
-/** How long a pointer or the focus rests on the link before it counts as intent. */
+/** How long the mouse or the focus rests on the link before it counts as intent. */
 export const INTENT_MS = 150;
 
 type Connection = { saveData?: boolean; effectiveType?: string };
@@ -67,15 +67,25 @@ function cancel(): void {
   timer = null;
 }
 
+type Pointer = Pick<PointerEvent, "pointerType" | "button">;
+
 /**
  * Spread on a link that opens a notebook in the lab. Pointer MOVEMENT over the
  * link, not pointerenter: scrolling a page under a resting mouse fires
  * pointerenter on whatever arrives beneath it, and a scroll is not intent.
+ *
+ * Only a mouse counts. A finger or a pen that lands on the link and moves may
+ * be starting a scroll, and the browser says which only after both events have
+ * fired. A tap needs no head start: it opens the lab at once.
  */
 export const labIntentHandlers = {
-  onPointerMove: consider,
+  onPointerMove: (e: Pointer) => {
+    if (e.pointerType === "mouse") consider();
+  },
   onPointerLeave: cancel,
   onFocus: consider,
   onBlur: cancel,
-  onPointerDown: prefetchLabRuntime,
+  onPointerDown: (e: Pointer) => {
+    if (e.pointerType === "mouse" && e.button === 0) prefetchLabRuntime();
+  },
 } as const;
