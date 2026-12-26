@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GLOSSARY, getTermBySlug, termSlug } from "@/lib/glossary";
-import { GlossaryTermView, termMetadata } from "@/components/glossary/term-page-view";
+import { glossaryTermView, termMetadata } from "@/components/glossary/term-page-view";
 
 interface PageProps {
   params: Promise<{ term: string }>;
@@ -25,5 +25,5 @@ export default async function GlosarioTerminoPage({ params }: PageProps) {
   const { term: slug } = await params;
   const term = getTermBySlug(slug);
   if (!term) notFound();
-  return <GlossaryTermView term={term} locale="es" />;
+  return glossaryTermView(term, "es");
 }

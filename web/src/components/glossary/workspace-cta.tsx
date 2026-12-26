@@ -6,31 +6,28 @@ import { isSyncConfigured } from "@/lib/live-features";
 import { SITE_NAME } from "@/lib/site";
 import { useLocale } from "@/i18n";
 
-// The account note under a glossary page. With accounts and sync on it offers
-// sign-up; otherwise it says where progress is kept and offers nothing, since a
-// backend that is off is never advertised (docs/agent-access.md, R2).
+// The account card at the foot of a term page. It exists only while accounts
+// are on: with them off there is nothing to offer (docs/agent-access.md, R2),
+// and the page's own ways on (term-onward.tsx) are what a reader needs.
 export function WorkspaceCta() {
   const { t } = useLocale();
-  const configured = isAuthConfigured();
-  const synced = configured && isSyncConfigured();
+  if (!isAuthConfigured()) return null;
   return (
     <aside className="mt-12 rounded-card border border-(--bd) bg-(--surface-1) p-6">
       <p className="font-display text-display-md tracking-tight text-(--ink)">
         {SITE_NAME}
       </p>
       <p className="mt-1 text-sm text-(--text-secondary)">
-        {t(synced ? "home.accountBody" : "home.progressLocal")}
+        {t(isSyncConfigured() ? "home.accountBody" : "home.progressLocal")}
       </p>
-      {configured && (
-        <div className="mt-4">
-          <Link
-            href="/login?mode=signup"
-            className="surface-accent inline-flex items-center rounded-control px-4 py-2 text-sm font-medium"
-          >
-            {t("home.signUpFree")}
-          </Link>
-        </div>
-      )}
+      <div className="mt-4">
+        <Link
+          href="/login?mode=signup"
+          className="surface-accent inline-flex items-center rounded-control px-4 py-2 text-sm font-medium"
+        >
+          {t("home.signUpFree")}
+        </Link>
+      </div>
     </aside>
   );
 }

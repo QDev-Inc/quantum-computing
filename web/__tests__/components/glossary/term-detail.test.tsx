@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { TermDetail } from "@/components/glossary/term-detail";
 import { getTermBySlug } from "@/lib/glossary";
 
@@ -22,12 +22,19 @@ const qubit = getTermBySlug("qubit")!;
 // client bundle (see the component's own note). Standing in for those nodes
 // here with plain spans is also why this suite no longer needs the
 // jest.mock of inline-markdown that used to neutralize its ESM imports.
-function renderTerm() {
+function renderTerm(playgroundHref: string | null = "/playground#c=x") {
   return render(
     <TermDetail
       term={qubit}
       definitionEn={<span>server-rendered English definition</span>}
       definitionEs={<span>definicion en espanol</span>}
+      onwardEn={{
+        section: "01-foundations",
+        lessonHref: "/learn/01-foundations#the-qubit-in-one-breath",
+        chapter: "The qubit, in one breath",
+        playgroundHref,
+      }}
+      onwardEs={{ section: "01-foundations", lessonHref: "/learn/01-foundations#es", chapter: "El cúbit", playgroundHref: null }}
     />,
   );
 }
@@ -51,14 +58,23 @@ describe("TermDetail", () => {
     const bell = screen.getByRole("link", { name: "Bell pair" });
     expect(bell).toHaveAttribute("href", "/glossary/bell-pair");
   });
-  it("renders the copy-link button and the account note, with no sign-up teaser", () => {
+  it("renders the copy-link button, and no account card while accounts are off", () => {
     renderTerm();
     expect(screen.getByRole("button", { name: /copy link/i })).toBeInTheDocument();
-    // The CTA carries the one brand name from lib/site.ts (WS-A1 rebrand) and,
-    // with Cognito env absent here, says where progress is kept.
-    expect(screen.getByText("Quantum Learner")).toBeInTheDocument();
-    expect(screen.getByText(/progress is kept in this browser/i)).toBeInTheDocument();
+    expect(screen.queryByText("Quantum Learner")).not.toBeInTheDocument();
     expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
+  });
+  it("leads on to the chapter that teaches the term and to its circuit", () => {
+    renderTerm();
+    const onward = screen.getByRole("region", { name: "Keep going" });
+    expect(within(onward).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Learn it in Foundations: The qubit, in one breath", "/learn/01-foundations#the-qubit-in-one-breath"],
+      ["Try it in the playground", "/playground#c=x"],
+    ]);
+  });
+  it("offers no circuit for a term that has none", () => {
+    renderTerm(null);
+    expect(screen.queryByRole("link", { name: /playground/i })).not.toBeInTheDocument();
   });
   it("shows the prerendered definition for the active locale and not the other", () => {
     // No LocaleProvider here, so useLocale falls back to English — the same
