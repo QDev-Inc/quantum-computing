@@ -105,7 +105,7 @@ Sea cual sea el libro de contabilidad, leerlo de vuelta es una medición. Bajo J
 
 ## La molécula como una matriz
 
-Pasa el hidrógeno por este pipeline en la base mínima STO-3G y cae algo concreto: dos átomos de H, cuatro espín-orbitales, cuatro qubits, y un Hamiltonian que es una suma ponderada de quince cadenas de Pauli. No se ha hecho ninguna aproximación: este es el problema exacto de estructura electrónica para H2, reescrito como algo que un dispositivo de cuatro qubits podría medir. Los coeficientes son física: estira el enlace y se desplazan.
+Pasa el hidrógeno por este pipeline en la base mínima STO-3G y cae algo concreto: dos átomos de H, cuatro espín-orbitales, cuatro qubits, y un Hamiltonian que es una suma ponderada de quince cadenas de Pauli. No se ha hecho ninguna aproximación más allá de elegir la base: este es el problema exacto de estructura electrónica para H2 dentro de STO-3G, reescrito como algo que un dispositivo de cuatro qubits podría medir. STO-3G ya es una aproximación tosca, así que desde aquí "exacto" significa exacto en esta base, no igual al experimento. Los coeficientes son física: estira el enlace y se desplazan.
 
 ```qham
 { "R": 0.75, "tapered": false }
@@ -156,7 +156,7 @@ $$
 La energía esperada de cualquier estado que puedas preparar es una cota superior de la verdadera energía del estado fundamental. El valor esperado verdadero nunca cae por debajo del piso: un optimizador solo puede acercarse a él. (Una estimación con un número finito de shots sí puede quedar por debajo, por error de muestreo.) Así que VQE convierte la búsqueda del estado fundamental en optimización: prepara un estado parametrizado en la computadora cuántica, mide $\expval{H}$, entrega el número a un optimizador clásico, ajusta $\theta$, repite. El dispositivo cuántico hace la parte en la que es bueno (sostener y medir un estado exponencial); el optimizador clásico hace la parte en la que es bueno (empujar unos pocos botones cuesta abajo).
 
 ```qcard
-{"id":"chem-vqe-variational-bound","prompt":"¿Qué hecho del principio variacional permite a VQE convertir la búsqueda del estado fundamental en un problema de minimización?","answer":"Para cualquier estado de prueba, la energía esperada `<psi|H|psi>` es una cota superior de la verdadera energía del estado fundamental `E_ground` — nunca puedes medir por debajo del piso, solo acercarte. Así que VQE prepara un estado parametrizado, mide `<H>` y deja que un optimizador clásico baje esa cota."}
+{"id":"chem-vqe-variational-bound","prompt":"¿Qué hecho del principio variacional permite a VQE convertir la búsqueda del estado fundamental en un problema de minimización?","answer":"Para cualquier estado de prueba, la energía esperada `<psi|H|psi>` es una cota superior de la verdadera energía del estado fundamental `E_ground`. La energía esperada verdadera nunca cae por debajo de ese piso; una estimación con un número finito de shots sí puede, por dispersión. Así que VQE prepara un estado parametrizado, mide `<H>` y deja que un optimizador clásico baje esa cota."}
 ```
 
 «Medir $\expval{H}$» esconde una factura. Un Hamiltonian es una suma de cadenas de Pauli; la cadena identidad es una constante clásica que no cuesta nada, y el protocolo ingenuo mide cada una de las otras 14 como su propia tarea de hardware (agrupar cadenas que conmutan puede reducir eso a unas cinco configuraciones — pero primero calcula el precio de la corrida ingenua):

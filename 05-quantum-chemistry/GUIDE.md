@@ -105,7 +105,7 @@ However the ledger is kept, reading it back out is a measurement. Under Jordan-W
 
 ## The Molecule as a Matrix
 
-Run hydrogen through this pipeline in the minimal STO-3G basis and something concrete falls out: two H atoms, four spin-orbitals, four qubits, and a Hamiltonian that is a weighted sum of fifteen Pauli strings. No approximation has been made — this is the exact electronic structure problem for H2, rewritten as something a four-qubit device could measure. The coefficients are physics: stretch the bond and they shift.
+Run hydrogen through this pipeline in the minimal STO-3G basis and something concrete falls out: two H atoms, four spin-orbitals, four qubits, and a Hamiltonian that is a weighted sum of fifteen Pauli strings. No approximation has been made beyond the choice of basis: this is the exact electronic structure problem for H2 within STO-3G, rewritten as something a four-qubit device could measure. STO-3G is itself a coarse approximation, so "exact" from here on means exact in this basis, not equal to experiment. The coefficients are physics: stretch the bond and they shift.
 
 ```qham
 { "R": 0.75, "tapered": false }
@@ -156,7 +156,7 @@ $$
 The expected energy of any state you can prepare is an upper bound on the true ground energy. The true expectation value never falls below the floor — an optimizer can only get closer to it. (A finite-shot estimate can land below by sampling error.) So VQE turns ground-state finding into optimization: prepare a parameterized state on the quantum computer, measure $\expval{H}$, hand the number to a classical optimizer, adjust $\theta$, repeat. The quantum device does the part it is good at (holding and measuring an exponential state); the classical optimizer does the part it is good at (nudging a few knobs downhill).
 
 ```qcard
-{"id":"chem-vqe-variational-bound","prompt":"What variational-principle fact lets VQE turn ground-state finding into a minimization problem?","answer":"For any trial state, the expected energy `<psi|H|psi>` is an upper bound on the true ground energy `E_ground` — you can never measure below the floor, only approach it. So VQE prepares a parameterized state, measures `<H>`, and lets a classical optimizer push that bound down."}
+{"id":"chem-vqe-variational-bound","prompt":"What variational-principle fact lets VQE turn ground-state finding into a minimization problem?","answer":"For any trial state, the expected energy `<psi|H|psi>` is an upper bound on the true ground energy `E_ground`. The true expected energy never falls below that floor; an estimate from a finite number of shots can, by scatter. So VQE prepares a parameterized state, measures `<H>`, and lets a classical optimizer push that bound down."}
 ```
 
 "Measure $\expval{H}$" hides a bill. A Hamiltonian is a sum of Pauli strings; the identity string is a classical constant that costs nothing, and the naive protocol measures each of the other 14 as its own hardware task (grouping commuting strings can shrink that to about five settings — but price the naive run first):
