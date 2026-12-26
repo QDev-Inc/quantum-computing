@@ -552,6 +552,19 @@ export const es: TranslationDict = {
     olderCopyOpenLabAria: "Abrir el explorador de archivos del laboratorio: {{label}}",
     olderCopyReset:
       "El laboratorio abre tu copia, así que no ves las correcciones posteriores. Para obtener el cuaderno actual, ciérralo en el laboratorio, haz clic derecho en el archivo en su explorador de archivos y elige Delete. En una pantalla táctil, mantén pulsado el archivo; si no se abre ningún menú, necesitas un ratón o un trackpad. Tus cambios en esa copia también se borran.",
+    feedback: {
+      title: "Ayúdanos a mejorar este módulo",
+      intro:
+        "Tus respuestas nos muestran qué cambiar aquí. Responde las que quieras. Las guardamos sin tu nombre ni tu cuenta.",
+      comment: "¿Hay algo más que deberíamos cambiar?",
+      commentHint: "No incluyas nombres, correos electrónicos ni nada privado.",
+      send: "Enviar comentarios",
+      sending: "Enviando…",
+      clear: "Borrar respuestas",
+      empty: "Elige una respuesta o escribe un comentario primero.",
+      failed: "Tus comentarios no se enviaron. Tus respuestas siguen aquí, así que puedes intentarlo de nuevo.",
+      sent: "Gracias. Recibimos tus comentarios sobre este módulo.",
+    },
   },
   gate: {
     sectionPreview: "Vista previa de la sección",
@@ -1266,7 +1279,7 @@ export const es: TranslationDict = {
       "La versión corta: tu progreso de aprendizaje vive en tu navegador. Iniciar sesión es opcional y usa tu cuenta de QDEV. Cuando has iniciado sesión y la sincronización está abierta, guardamos una copia de ese progreso para que te siga entre dispositivos, y puedes eliminar esa copia tú mismo.",
     whatWeStore: "Qué almacenamos",
     storeLocal:
-      "Sin una cuenta, todo — progreso de lecciones, tarjetas de repaso, estado de widgets — se guarda solo en el almacenamiento local de tu navegador. Nada te identifica y nada sale de tu dispositivo excepto las solicitudes que cargan el sitio.",
+      "Sin una cuenta, todo — progreso de lecciones, tarjetas de repaso, estado de widgets — se guarda solo en el almacenamiento local de tu navegador. Nada te identifica y nada sale de tu dispositivo excepto las solicitudes que cargan el sitio y lo que decidas enviarnos, como tus comentarios sobre un módulo.",
     storeCircuits:
       "Los circuitos que guardas en el playground siguen la misma regla: viven en el almacenamiento local de tu navegador y, si inicias sesión, se incluyen en la instantánea de progreso sincronizado descrita abajo.",
     storeServerIntro:
@@ -1288,6 +1301,8 @@ export const es: TranslationDict = {
       "Para el tutor también guardamos, con el identificador de tu cuenta, cuántas preguntas gratis has usado, tu plan y tu saldo de créditos, y los créditos apartados mientras se escribe una respuesta. No guardamos la pregunta ni la respuesta.",
     storeTutorLogs:
       "Los registros del servicio guardan una anotación de cada pregunta durante 30 días: el identificador de tu cuenta, el modelo, la cantidad de tokens y los créditos que costó.",
+    storeFeedback:
+      "Si envías comentarios al final de un módulo, guardamos las respuestas que elegiste, tu comentario, el módulo, el idioma de la página y la fecha (AWS, us-east-2). No guardamos con ellos ningún nombre, correo, cuenta ni dirección de red, hayas iniciado sesión o no. El comentario se guarda tal como lo escribes, así que no incluyas nada privado. Un resumen semanal, con los comentarios, llega a nuestro propio buzón.",
     storeAggregates:
       "Aparte de cualquier cuenta, nuestros servidores guardan un conteo diario de cómo se usa el sitio: cuántas personas llegaron al sitio, cuántas iniciaron sesión, cuántas abrieron cada cuaderno de lección, cuántas abrieron cada sección del curso, a cuántas secciones del curso llegaron las visitas de ese día y hasta qué sección llegaron más lejos las personas que leyeron ese día. Estos conteos se calculan después, a partir de los registros de acceso ordinarios de nuestro proveedor de alojamiento web — el registro de las solicitudes que cargan el sitio — y solo se conservan los totales diarios. Mientras se cuenta un día, sus solicitudes se agrupan por dirección de red para poder distinguir los rastreadores automáticos de las personas, y para que alguien que abre el mismo cuaderno dos veces se cuente una sola vez; esas direcciones se usan para el conteo y luego se descartan, nunca se anotan. Lo que conservamos no contiene direcciones, ni agentes de usuario, ni URLs de solicitudes, ni ningún identificador, ni nada que enlace un día con otro. En un día tranquilo, cuando solo visitan unas pocas personas, estos totales son inevitablemente una descripción aproximada de la lectura de ese puñado de personas — pero nunca de quiénes son.",
     whatWeDont: "Qué no recopilamos",
@@ -1310,6 +1325,8 @@ export const es: TranslationDict = {
       "cerrar tu cuenta de QDEV",
     retentionTutor:
       "Borrar tus datos desde tu espacio de trabajo no elimina los registros del tutor: el número de preguntas gratis usadas, el plan y el saldo de créditos se quedan en nuestros servidores. Escribe a la dirección de abajo para preguntar por ellos.",
+    retentionFeedback:
+      "Los comentarios sobre los módulos se eliminan de nuestra base de datos unos 12 meses después de que los envías. Nada en ellos indica quién los envió, así que no podemos encontrar los tuyos para eliminarlos antes.",
     retentionLogs:
       "Los registros operativos del servicio (para depuración y prevención de abusos) se conservan en AWS CloudWatch durante 30 días y luego se eliminan automáticamente. Los registros de acceso de nuestro proveedor de alojamiento web, que anotan las solicitudes que cargan el sitio, se conservan según el calendario del propio proveedor y no los retenemos nosotros; una vez al día leemos los del día anterior, producimos los totales diarios descritos arriba y guardamos solo esos totales. Los totales se conservan de forma indefinida.",
     contact: "Contacto",

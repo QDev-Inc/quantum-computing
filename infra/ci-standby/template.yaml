@@ -355,7 +355,7 @@ Resources:
                 # Static export. ci.yml's step runs `npm ci` first because it is
                 # a separate job; here node_modules is already installed by the
                 # web step above, and the parity test accepts that earlier line.
-                - cd "$CODEBUILD_SRC_DIR/web" && npm run build
+                - cd "$CODEBUILD_SRC_DIR/web" && NEXT_PUBLIC_FEEDBACK_URL=https://feedback.invalid npm run build
                 - |
                   cd "$CODEBUILD_SRC_DIR"
                   test -d web/out || { echo "missing web/out (static export)"; exit 1; }

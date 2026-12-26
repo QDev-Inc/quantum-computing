@@ -123,6 +123,16 @@ describe("PrivacyPage", () => {
     },
   );
 
+  // Every field lambda/feedback writes is named here. A new one needs its words
+  // in the policy, in both languages, in the same change.
+  it.each([
+    ["en", [/the answers you picked, your comment, the module, the page's language and the date/i, /no name, email address, account or network address/i, /weekly summary, comments included/i, /about 12 months after you send it/i]],
+    ["es", [/las respuestas que elegiste, tu comentario, el módulo, el idioma de la página y la fecha/i, /ningún nombre, correo, cuenta ni dirección de red/i, /resumen semanal, con los comentarios/i, /unos 12 meses después/i]],
+  ] as const)("in %s: says what module feedback stores, who reads it and for how long", (locale, claims) => {
+    renderPrivacy(locale);
+    for (const claim of claims) expect(document.body).toHaveTextContent(claim);
+  });
+
   // The owner's decision of 2026-12-21: no app gets a member's email address or
   // password. The page used to say Learn stored both, and offered Google.
   it.each([

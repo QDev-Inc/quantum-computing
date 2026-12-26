@@ -24,6 +24,7 @@ The site is a static export. With no build-time settings it runs in full: every 
 | `NEXT_PUBLIC_SYNC_URL` | Progress sync across devices, for people who sign in |
 | `NEXT_PUBLIC_TUTOR_URL` with `NEXT_PUBLIC_TUTOR_METERED` set to `1` | The lesson tutor, and the copy that says what credits buy. Both are needed, and sign-in too |
 | `NEXT_PUBLIC_QPU_URL` | Hardware submission |
+| `NEXT_PUBLIC_FEEDBACK_URL` | The feedback form at the foot of each lesson. Needs no sign-in, so it can go on at any time (`lambda/feedback/README.md`) |
 | `NEXT_PUBLIC_REVIEW_PREFS_URL` | Review reminder emails. **Do not set it yet.** The sender needs the learner's email address, and QDEV gives Learn none |
 | `NEXT_PUBLIC_BILLING_URL` | The wallet and the Manage billing button for signed-in members |
 | `NEXT_PUBLIC_SALES_OPEN`, set to `1` | The store. It needs `NEXT_PUBLIC_BILLING_URL`, sign-in and both tutor settings, and the build fails while any of them is missing. Remove it to stop selling and leave members able to cancel |

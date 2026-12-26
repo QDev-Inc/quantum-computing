@@ -58,6 +58,7 @@ export function PrivacyPageContent() {
               <p>{t("privacyUi.storeTutorLogs")}</p>
             </>
           )}
+          <p>{t("privacyUi.storeFeedback")}</p>
           <p>{t("privacyUi.storeAggregates")}</p>
         </Section>
 
@@ -87,6 +88,7 @@ export function PrivacyPageContent() {
             </a>
             .{isBillingConfigured() && ` ${t("deleteAccount.closeEndsPlan")}`}
           </p>
+          <p>{t("privacyUi.retentionFeedback")}</p>
           <p>{t("privacyUi.retentionLogs")}</p>
         </Section>
 

@@ -550,6 +550,11 @@ export interface SilentChange {
  */
 export const SILENT: readonly SilentChange[] = [
   {
+    pr: 320,
+    reason:
+      "The feedback form at the end of each module is built but not switched on, so no lesson shows it yet. The one live difference is the privacy page, which now says what the form would store. Switching it on gets its own announcement.",
+  },
+  {
     pr: 319,
     reason:
       "The lesson tutor that charges credits is built but not switched on, so no page shows it and nothing can be spent. Opening the tutor gets its own announcement.",

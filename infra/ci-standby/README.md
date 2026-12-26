@@ -2,7 +2,7 @@
 
 `main` is branch-protected: nothing merges without every CI job passing as a
 required status check, all emitted by GitHub Actions with `enforce_admins` on
-(9 contexts as of this writing — `./failover.sh contexts` prints the current
+(10 contexts as of this writing — `./failover.sh contexts` prints the current
 set, derived from `ci.yml` rather than hardcoded). That makes a
 GitHub Actions outage (billing lock, incident) a total merge freeze — deploys
 are unaffected (Amplify builds `main` through its own GitHub App), but no

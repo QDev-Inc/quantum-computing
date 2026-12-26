@@ -1,0 +1,211 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  quantum-feedback: takes the feedback form at the foot of each lesson and
+  emails a weekly summary of it. The route is public because learners need no
+  account; it stores the answers picked, the comment, the module, the language
+  and the day, and nothing about the sender. Rows expire after 12 months. The
+  privacy page says all of this in both languages. Deploy in the QDEV
+  production account, us-east-2, where the site runs.
+
+Parameters:
+  SiteOrigin:
+    Type: String
+    Default: https://learn.quantumdev.io
+    Description: The one origin allowed by CORS.
+  ReaderEmail:
+    Type: String
+    Default: info@quantumdev.io
+    Description: >
+      Receives the weekly summary and this stack's alarms. The subscription must
+      be confirmed once from the inbox before anything is delivered.
+  ScheduleExpression:
+    Type: String
+    Default: cron(0 14 ? * MON *)
+    Description: When the summary is sent, in UTC. Mondays at 14:00 by default.
+  LogRetentionInDays:
+    Type: Number
+    Default: 30
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    CodeUri: ./
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref FeedbackTable
+
+Resources:
+  FeedbackTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: quantum-module-feedback
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: section
+          AttributeType: S
+        - AttributeName: entry
+          AttributeType: S
+      KeySchema:
+        - AttributeName: section
+          KeyType: HASH
+        - AttributeName: entry
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: deleteAfter
+        Enabled: true
+      Tags:
+        - { Key: Project, Value: quantum }
+        - { Key: Feature, Value: feedback }
+
+  FeedbackApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      # The route is public, so this is what bounds the cost of a flood: 2
+      # requests a second, each at most 16 KB. A learner sends one form a module.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 2
+        ThrottlingBurstLimit: 10
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref SiteOrigin
+        AllowMethods: [POST, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 3600
+
+  SubmitFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: quantum-feedback-submit
+      Handler: submit.handler
+      Timeout: 10
+      ReservedConcurrentExecutions: 5
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt FeedbackTable.Arn
+      Events:
+        Post:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FeedbackApi
+            Method: POST
+            Path: /feedback
+
+  DigestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: quantum-feedback-digest
+      Handler: digest.handler
+      Timeout: 60
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref ReaderTopic
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !GetAtt FeedbackTable.Arn
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref ReaderTopic
+      Events:
+        Weekly:
+          Type: Schedule
+          Properties:
+            Schedule: !Ref ScheduleExpression
+            Description: Email last week's module feedback.
+
+  SubmitLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${SubmitFunction}
+      RetentionInDays: !Ref LogRetentionInDays
+
+  DigestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${DigestFunction}
+      RetentionInDays: !Ref LogRetentionInDays
+
+  # One topic for the summary and the alarms, so one confirmation covers both.
+  ReaderTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: quantum-module-feedback
+      DisplayName: Learn feedback
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref ReaderEmail
+
+  SubmitErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: quantum-feedback-submit-errors
+      AlarmDescription: >-
+        A learner's feedback was not stored. Check the submit function's log group.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref SubmitFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref ReaderTopic]
+
+  DigestErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: quantum-feedback-digest-errors
+      AlarmDescription: >-
+        The weekly summary failed. The feedback is safe in the table; run the
+        digest function again by hand (lambda/feedback/README.md).
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref DigestFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref ReaderTopic]
+
+  FloodAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: quantum-feedback-flood
+      AlarmDescription: >-
+        More than 500 submissions in an hour, far above what learners send.
+        Someone is probably filling the table. Remove NEXT_PUBLIC_FEEDBACK_URL
+        from the site and set the submit function's reserved concurrency to 0.
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref SubmitFunction
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 500
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref ReaderTopic]
+
+Outputs:
+  FeedbackUrl:
+    Description: Set as NEXT_PUBLIC_FEEDBACK_URL in the Amplify app, then redeploy the site.
+    Value: !Sub https://${FeedbackApi}.execute-api.${AWS::Region}.amazonaws.com
+  TableName:
+    Value: !Ref FeedbackTable

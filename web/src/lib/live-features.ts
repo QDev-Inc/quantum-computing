@@ -32,6 +32,11 @@ export function isSyncConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SYNC_URL);
 }
 
+/** The feedback form at the foot of each lesson has somewhere to send answers. */
+export function isFeedbackConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_FEEDBACK_URL);
+}
+
 /**
  * Plans and top-ups can be bought. Separate from isBillingConfigured() so that
  * closing the store hides only what sells: a member keeps the wallet and the
