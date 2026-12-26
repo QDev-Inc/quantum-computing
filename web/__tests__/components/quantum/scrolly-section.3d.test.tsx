@@ -31,6 +31,13 @@ describe("ScrollySection (Explorable 3D branch)", () => {
     expect(screen.getByText(/bloch vector x 0\.00, y 0\.00, z 1\.00/i)).toBeInTheDocument();
   });
 
+  // Where it lands on screen is held by e2e/lesson-touch.e2e.ts.
+  it("pins the sphere below the site header and the chapter's heading", () => {
+    render(<ScrollySection source={SOURCE} />);
+    const pinned = screen.getByTestId("sphere-3d").closest(".sticky")!;
+    expect(pinned.className).toContain("top-[calc(var(--site-nav-h)+var(--chapter-head-h,0px))]");
+  });
+
   it("keeps the sr readout outside the aria-live beat column", () => {
     render(<ScrollySection source={SOURCE} />);
     expect(screen.getByText(/bloch vector/i).closest('[aria-live]')).toBeNull();

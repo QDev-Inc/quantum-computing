@@ -8,6 +8,7 @@ import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
 import { wasPeeked } from "@/lib/review-peek";
 import { nextIntervalDays } from "@/lib/review-schedule";
+import { PlaygroundLink } from "./playground-link";
 import { basisLabel } from "./math";
 import { parseProgram } from "./qsim-dsl";
 import { usePersistentSolved } from "./use-persistent-solved";
@@ -331,7 +332,14 @@ export function PredictWidget({
           )}
         </div>
         {!locked && kept.due && !kept.answerSeen && <KeptDueNote onShow={kept.showKept} />}
-        {locked && surface === "lesson" && <TryAgainButton onClick={tryAgain} />}
+        {locked && surface === "lesson" && (
+          <>
+            <p className="mt-3">
+              <PlaygroundLink source={spec.program} />
+            </p>
+            <TryAgainButton onClick={tryAgain} />
+          </>
+        )}
       </div>
     </div>
   );

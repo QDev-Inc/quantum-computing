@@ -2,7 +2,7 @@
 
 Real in-browser smoke tests that drive Chromium against the built static export.
 Separate from the Jest unit suite (`npm test`) — these are slower and exercise the
-actual deployed surfaces, not mocks. Nine specs, documented one section each below.
+actual deployed surfaces, not mocks. The specs are documented one section each below.
 
 `_support/instrument.ts` holds the shared harness: `instrument(page, baseURL,
 label)` installs the request/response/console/pageerror listeners and returns
@@ -147,6 +147,21 @@ the card describes (close the notebook, right-click it in the lab's file
 browser, Delete) removes the copy and brings the card back to the course
 notebook. The spec ages the copy by editing the stored stamp itself; the site
 never writes to that storage.
+
+## `playground-link.e2e.ts`
+
+Follows "Open in Playground" from deep inside a lesson, by pointer and by
+keyboard, and asserts the circuit is loaded **and the editor is on screen**. The
+router reads the `#c=` fragment as an element id and leaves the scroll position
+alone, which no jsdom test can see. Also holds Back in both directions, and that
+a circuit using fewer qubits than its card opens at the card's size.
+
+## `lesson-touch.e2e.ts`
+
+A thumb that lands on a "Run in browser" link and scrolls downloads none of the
+Python runtime (real touch input, so the browser itself decides it is a scroll).
+And the scroll-driven Bloch sphere in Foundations stays wholly between the pinned
+chapter heading and the foot of the screen at every beat, from 320 to 1280px.
 
 ## `display-math.e2e.ts`
 

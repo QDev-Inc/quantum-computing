@@ -4,6 +4,7 @@
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { decodeShareHash, encodeShareHash } from "@/lib/circuit-url";
+import { resetArrivalForTests } from "@/lib/lesson-position";
 import { peekHandoff } from "@/lib/qpu-handoff";
 import { QASM_SUBMIT_BYTE_CAP } from "@/lib/compile-qasm";
 import { parseProgram, opsFor } from "@/components/quantum/qsim-dsl";
@@ -312,6 +313,40 @@ describe("PlaygroundBench", () => {
     );
     // and the recipient decodes the same angle the sender's .qasm download bakes in
     expect(decodeShareHash(writeText.mock.calls[0][0].split("#")[1])?.t).toBe(3.141593);
+  });
+
+  // The browser half of this is e2e/playground-link.e2e.ts.
+  describe("where the page opens", () => {
+    const shared = `#${encodeShareHash({ src: "X 0" })}`;
+    let scrollTo: jest.SpyInstance;
+    beforeEach(() => {
+      scrollTo = jest.spyOn(window, "scrollTo").mockImplementation(() => {});
+    });
+    afterEach(() => {
+      scrollTo.mockRestore();
+      resetArrivalForTests();
+    });
+
+    it("starts at the top for a circuit that arrives by a link", () => {
+      window.location.hash = shared;
+      resetArrivalForTests(false);
+      render(<PlaygroundBench />);
+      expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    });
+
+    it("leaves the place alone on Back, Forward and reload", () => {
+      window.location.hash = shared;
+      resetArrivalForTests(true);
+      render(<PlaygroundBench />);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("leaves the place alone when no circuit arrives", () => {
+      window.location.hash = "";
+      resetArrivalForTests(false);
+      render(<PlaygroundBench />);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 
   it("applies a #c= share payload on mount (source and name)", () => {

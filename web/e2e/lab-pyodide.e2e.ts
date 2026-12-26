@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { gzipSync } from "node:zlib";
+import { LAB_FIRST_START_MB, LAB_RUNTIME_FILES } from "../src/lib/lab-prefetch";
 import { assertSameOrigin, instrument } from "./_support/instrument";
 
 /**
@@ -37,6 +41,23 @@ async function runAllCells(page: Page, notebookPath: string): Promise<void> {
   await page.locator(".lm-Menu-itemLabel", { hasText: /^Run All Cells$/ }).click();
 }
 
+/**
+ * What these files weigh on the wire: the text and wasm the CDN compresses as
+ * gzip, everything else (wheels, the zipped standard library) as it is. Read
+ * from the export, because the local test server's own compression is not the
+ * CDN's.
+ */
+function transferredBytes(paths: Iterable<string>): number {
+  let total = 0;
+  for (const p of paths) {
+    const file = path.join(__dirname, "..", "out", p);
+    if (!existsSync(file) || statSync(file).isDirectory()) continue;
+    const body = readFileSync(file);
+    total += /\.(js|json|wasm|css|html|svg|ipynb|py)$/.test(file) ? gzipSync(body).length : body.length;
+  }
+  return total;
+}
+
 const outputs = (page: Page) => page.locator(".jp-OutputArea-output");
 
 test("01-first-circuit: real Pyodide, deterministic stdout, fully same-origin", async ({
@@ -49,6 +70,8 @@ test("01-first-circuit: real Pyodide, deterministic stdout, fully same-origin", 
   test.setTimeout(420_000);
 
   const { external } = instrument(page, baseURL, "lab");
+  const requested = new Set<string>();
+  page.on("request", (req) => requested.add(decodeURIComponent(new URL(req.url()).pathname)));
   await runAllCells(page, "01-foundations/notebooks/01-first-circuit.ipynb");
 
   // Deterministic output of the H-circuit cell (output TEXT, not a cell index, not
@@ -68,6 +91,13 @@ test("01-first-circuit: real Pyodide, deterministic stdout, fully same-origin", 
   await expect(outputs(page).filter({ hasText: "Traceback" })).toHaveCount(0);
 
   assertSameOrigin(external, "lab");
+
+  // The lesson page tells a learner what this start downloads. This is a fresh
+  // browser profile, so what it asked for is that download.
+  expect([...requested]).toEqual(expect.arrayContaining([...LAB_RUNTIME_FILES]));
+  const megabytes = transferredBytes(requested) / 1e6;
+  console.log(`[lab first start] ${requested.size} files, ${megabytes.toFixed(1)} MB compressed`);
+  expect(Math.abs(megabytes - LAB_FIRST_START_MB)).toBeLessThan(LAB_FIRST_START_MB * 0.15);
 });
 
 test("06-bloch-playground: matplotlib renders + ipywidgets degrades gracefully, fully same-origin", async ({
@@ -176,4 +206,72 @@ test("staged copy: opening saves nothing, a check survives a fresh kernel, the l
   await expect(outputs(page).filter({ hasText: "Traceback" })).toHaveCount(0);
 
   assertSameOrigin(external, "lab");
+});
+
+test("Run All asked for while the kernel is still being fetched runs once it arrives", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+
+  // The lab's service worker makes its own requests, which page.route never
+  // sees. In a browser without one the lab makes them itself, so the kernel's
+  // script can be held; the kernel then runs without the lab's file drive.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "serviceWorker", { value: undefined });
+  });
+
+  // JupyterLab drops a run made before the notebook has a kernel connection,
+  // with no message (web/jupyterlite-build/run_when_ready.js). On a slow link
+  // or a busy machine that window is seconds long, and this suite used to hit
+  // it by chance: 150 s of no output, then a pass on retry. Hold the kernel's
+  // own script to be inside the window every time.
+  let plugin = "";
+  const held: string[] = [];
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/pyodide-kernel-extension\/static\/\d+\.[^/]+\.js/, async (route) => {
+    const file = new URL(route.request().url()).pathname;
+    // The first chunk is the plugin that registers the kernel, part of the
+    // lab's own start. Every later one is the kernel.
+    plugin ||= file;
+    if (file !== plugin) {
+      held.push(file);
+      await released;
+    }
+    await route.continue();
+  });
+
+  await page.goto(nbUrl("01-foundations/notebooks/01-first-circuit.ipynb"));
+  await expect(
+    page.locator(".jp-RenderedMarkdown a", { hasText: "Back to the lesson" }).first()
+  ).toBeVisible({ timeout: 120_000 });
+  await expect.poll(() => held.length, { timeout: 60_000 }).toBeGreaterThan(0);
+
+  await page.locator(".lm-MenuBar-itemLabel", { hasText: /^Run$/ }).click();
+  await page.locator(".lm-Menu-itemLabel", { hasText: /^Run All Cells$/ }).click();
+  // The cells say they are queued while there is nothing to run them yet.
+  await expect(page.locator(".jp-InputPrompt", { hasText: "[*]:" }).first()).toBeVisible();
+  await expect(outputs(page).filter({ hasText: "Qubit count: 1" })).toHaveCount(0);
+
+  release();
+  await expect(outputs(page).filter({ hasText: "Qubit count: 1" }).first()).toBeVisible({
+    timeout: 150_000,
+  });
+
+  // Every queued cell ran, once and in order, as far as this setup can go. The
+  // first code cell that imports the course's library needs the file drive,
+  // which needs the service worker taken away above, so Run All stops there.
+  const raised = outputs(page).filter({ hasText: "Traceback" });
+  await expect(raised).toHaveCount(1, { timeout: 60_000 });
+  await expect(raised).toContainText("No module named 'lib'");
+  // Which cell that is comes from the notebook, so adding a cell above it does
+  // not fail this test.
+  const cells = page.locator(".jp-Notebook .jp-CodeCell");
+  const sources = await cells.locator(".jp-InputArea-editor").allTextContents();
+  const ran = sources.findIndex((source) => /from lib\b/.test(source)) + 1;
+  expect(ran).toBeGreaterThan(1);
+  const prompts = cells.locator(".jp-InputArea .jp-InputPrompt");
+  await expect
+    .poll(async () => (await prompts.allTextContents()).slice(0, ran + 1))
+    .toEqual([...Array.from({ length: ran }, (_, i) => `[${i + 1}]:`), "[ ]:"]);
 });

@@ -122,7 +122,10 @@ const LEFT_IN_ENGLISH = new Set([
   "iY) / 2",
   "rad",
   "iter",
-  "|ψ⟩ = cos(θ/2)|0⟩ + e^{iφ}sin(θ/2)|1⟩",
+  // One formula, as drawn (its exponent is a <sup>) and as read.
+  "|ψ⟩ = cos(θ/2)|0⟩ + e",
+  "sin(θ/2)|1⟩",
+  "|ψ⟩ = cos(θ/2)|0⟩ + e^(iφ) sin(θ/2)|1⟩",
 ]);
 
 const hasWord = (text: string) => /[A-Za-zÀ-ÿ]{2,}/.test(text);

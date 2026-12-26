@@ -15,6 +15,7 @@ import { ChaptersProvider, ChaptersUnread, LessonRail, NOTEBOOKS_ANCHOR } from "
 import type { OutlineChapter } from "@/lib/lesson-outline";
 import { noteLessonOpened } from "@/lib/next-step";
 import { useLabNotebooks } from "@/hooks/use-lab-notebooks";
+import { LAB_FIRST_START_MB } from "@/lib/lab-prefetch";
 
 interface LessonBodyProps {
   slug: string;
@@ -142,6 +143,16 @@ export function LessonBody({
             {notebooks.some((nb) => nb.browserRunnable) && (
               <p className="-mt-3 mb-5 text-sm text-(--text-secondary) md:hidden">
                 {t("lesson.notebooksLargerScreen")}
+              </p>
+            )}
+            {/* Before the click, not after it: on a phone plan or a slow link
+                this is the difference between waiting and giving up. */}
+            {notebooks.some((nb) => nb.browserRunnable) && (
+              <p
+                data-testid="lab-first-start"
+                className="-mt-3 mb-5 text-sm text-(--text-secondary) text-pretty"
+              >
+                {t("lesson.labFirstStart", { mb: LAB_FIRST_START_MB })}
               </p>
             )}
             {/* The lesson is translated and its notebooks are not. Said once

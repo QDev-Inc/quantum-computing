@@ -45,6 +45,14 @@ export interface GradeResult {
 }
 
 /**
+ * How many qubits a circuit was graded on: the card's count, which can be more
+ * than the circuit's own text uses. Undefined when nothing was graded.
+ */
+export function gradedQubits(result: GradeResult): number | undefined {
+  return result.states?.n ?? result.metrics?.qubits;
+}
+
+/**
  * Pressing Check on an empty editor is not an answer. Grading it as "wrong"
  * showed the hint (which is close to the answer) before the learner had tried
  * anything, and counted a miss that turned their first real solve into "hard".
