@@ -12,7 +12,7 @@
  * a chapter moves.
  */
 
-import { chapterPosition, storedChapter } from "./chapter-order";
+import { chapterPositions, storedChapter } from "./chapter-order";
 
 const KEY_PREFIX = "ql-read:";
 const TOTAL_PREFIX = "ql-total:";
@@ -44,7 +44,7 @@ const listOf = (numbers: Iterable<number>): string => [...numbers].sort((a, b) =
 
 /** The chapters read, as a comma list of places on the page: a string, so stable for useSyncExternalStore. */
 export function readSnapshot(lesson: string): string {
-  return listOf([...parseRead(read(lesson))].map((stored) => chapterPosition(lesson, stored)));
+  return listOf(chapterPositions(lesson, parseRead(read(lesson))));
 }
 
 export function parseRead(snapshot: string): Set<number> {

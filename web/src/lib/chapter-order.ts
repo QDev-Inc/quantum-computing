@@ -14,7 +14,9 @@
  *
  * TO MOVE A CHAPTER: list the lesson here, as the stored numbers in the order
  * the page now shows them. A chapter that is ADDED takes the next number no
- * chapter has used, wherever on the page it goes. chapter-order.test.ts holds
+ * chapter has used, wherever on the page it goes. A chapter that is REMOVED is
+ * left out of the list and its number is never given to another, so the marks
+ * made on it count for nothing. chapter-order.test.ts holds
  * every lesson's chapters against the numbers they are stored under and fails
  * until this file agrees.
  */
@@ -31,8 +33,19 @@ export function storedChapter(lesson: string, position: number): number {
   return orderOf(lesson)?.[position] ?? position;
 }
 
-/** Where on the page the chapter stored under this number is now. */
-export function chapterPosition(lesson: string, stored: number): number {
-  const at = orderOf(lesson)?.indexOf(stored) ?? -1;
-  return at < 0 ? stored : at;
+/**
+ * Where on the page the chapter stored under this number is now, or null when
+ * a listed lesson no longer has that chapter. The number itself must not be
+ * handed back then: as a place on the page it names some other chapter.
+ */
+export function chapterPosition(lesson: string, stored: number): number | null {
+  const order = orderOf(lesson);
+  if (!order) return stored;
+  const at = order.indexOf(stored);
+  return at < 0 ? null : at;
+}
+
+/** The same for a list of stored numbers, leaving out chapters that are gone. */
+export function chapterPositions(lesson: string, stored: Iterable<number>): number[] {
+  return [...stored].flatMap((n) => chapterPosition(lesson, n) ?? []).sort((a, b) => a - b);
 }

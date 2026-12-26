@@ -10,10 +10,10 @@
  *
  * To change a lesson's chapters: never edit or reorder a line here. A new
  * chapter goes at the END of its lesson's list; a removed one keeps its line.
- * Then write the page's order in chapter-order.ts.
+ * Then write the page's order in chapter-order.ts, without the removed ones.
  */
 import { extractHeadings, type Heading } from "@/lib/extract-headings";
-import { chapterPosition, storedChapter } from "@/lib/chapter-order";
+import { chapterPosition, chapterPositions, storedChapter } from "@/lib/chapter-order";
 import { getManifestSections } from "@/lib/manifest";
 import { GUIDES } from "../_support/guides";
 
@@ -160,6 +160,17 @@ describe("the number a chapter is stored under", () => {
     const numbers = page.map((_, position) => storedChapter(slug, position));
     expect(new Set(numbers).size).toBe(page.length);
     expect(numbers.map((n) => chapterPosition(slug, n))).toEqual(page.map((_, position) => position));
+    // A chapter that has been removed is no longer anywhere on the page.
+    STORED[slug].forEach((anchor, n) => {
+      if (!page.includes(anchor)) expect(chapterPosition(slug, n)).toBeNull();
+    });
+  });
+
+  it("is nowhere on the page once a listed lesson has no such chapter", () => {
+    // 12 is a number Linear Algebra's order does not hold, as a removed chapter's would be.
+    expect(chapterPosition("00-linear-algebra", 12)).toBeNull();
+    expect(chapterPositions("00-linear-algebra", [12, 11, 0])).toEqual([0, 8]);
+    expect(chapterPositions("01-foundations", [12, 11, 0])).toEqual([0, 11, 12]);
   });
 
   it("puts Linear Algebra's quiz before the notebooks and the references", () => {

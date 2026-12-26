@@ -104,6 +104,16 @@ describe("marks made before Linear Algebra's quiz moved up", () => {
     expect(window.localStorage.getItem(KEY)).toBe("0,11");
   });
 
+  it("on a chapter the lesson no longer has are kept, and count for no other chapter", () => {
+    window.localStorage.setItem(`ql-total:${LESSON}`, "12");
+    // 12 is not in this lesson's order, as a removed chapter's number would not be.
+    window.localStorage.setItem(KEY, "0,12");
+    expect(readSnapshot(LESSON)).toBe("0");
+    expect(store().progressSnapshot(LESSON)).toBe("1/12");
+    setChapterRead(LESSON, 1, true);
+    expect(window.localStorage.getItem(KEY)).toBe("0,1,12");
+  });
+
   it("keep a finished lesson finished, and send an unfinished one to the right chapter", () => {
     window.localStorage.setItem(`ql-total:${LESSON}`, "12");
     window.localStorage.setItem(KEY, "0,1,2,3,4,5,6,7,8,9,10,11");

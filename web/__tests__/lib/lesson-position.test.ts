@@ -163,6 +163,13 @@ describe("a place kept before Linear Algebra's quiz moved up", () => {
     expect(readPosition(LESSON)).toEqual({ open: [8, 9], chapter: 9, block: 2, offset: 40 });
   });
 
+  it("is dropped when its chapter is gone, and forgets an open chapter that is gone", () => {
+    window.localStorage.setItem(KEY, '{"open":[0,12],"chapter":12,"block":2,"offset":40}');
+    expect(readPosition(LESSON)).toBeNull();
+    window.localStorage.setItem(KEY, '{"open":[0,12],"chapter":0,"block":2,"offset":40}');
+    expect(readPosition(LESSON)).toEqual({ open: [0], chapter: 0, block: 2, offset: 40 });
+  });
+
   it("is written back in the same numbers", () => {
     writePosition(LESSON, { open: [9, 8], chapter: 8, block: 0, offset: 5 });
     expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({ open: [8, 11], chapter: 11, block: 0, offset: 5 });

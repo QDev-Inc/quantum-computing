@@ -13,7 +13,7 @@
  * chapter-store (chapter-order.ts); in the code it is a place on the page.
  */
 
-import { chapterPosition, storedChapter } from "./chapter-order";
+import { chapterPosition, chapterPositions, storedChapter } from "./chapter-order";
 
 const KEY_PREFIX = "ql-pos:";
 const memory = new Map<string, string>();
@@ -71,11 +71,10 @@ export function readPosition(lesson: string): LessonPosition | null {
   }
   const stored = parsePosition(raw);
   if (!stored) return null;
-  return {
-    ...stored,
-    open: stored.open.map((n) => chapterPosition(lesson, n)).sort((a, b) => a - b),
-    chapter: chapterPosition(lesson, stored.chapter),
-  };
+  const chapter = chapterPosition(lesson, stored.chapter);
+  // The chapter they were in is no longer part of the lesson: no place to offer.
+  if (chapter === null) return null;
+  return { ...stored, open: chapterPositions(lesson, stored.open), chapter };
 }
 
 export function writePosition(lesson: string, position: LessonPosition): void {
