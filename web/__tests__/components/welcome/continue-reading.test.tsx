@@ -5,7 +5,7 @@ import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import { ContinueReading } from "@/components/welcome/continue-reading";
 import { LocaleProvider } from "@/i18n";
-import { noteLessonOpened } from "@/lib/chapter-store";
+import { noteLessonOpened } from "@/lib/next-step";
 import { gradeCard } from "@/lib/review-store";
 import { getSections } from "@/lib/sections";
 

@@ -43,6 +43,7 @@ test.describe("on a phone", () => {
     await menu.click();
     const drawer = page.getByRole("dialog", { name: "Learning path navigation" });
     await expect(drawer.getByRole("link", { name: /Quantum Algorithms/ })).toBeVisible();
+    await expect(drawer).toBeFocused();
     // The close button takes the menu button's place.
     const close = page.getByRole("button", { name: "Close lesson menu" });
     const x = (await close.boundingBox())!;
@@ -50,6 +51,59 @@ test.describe("on a phone", () => {
     await close.click();
     await expect(drawer).toHaveCount(0);
     await expect(menu).toBeFocused();
+    // By keyboard as by touch: focus moves into the dialog, and back out.
+    await page.keyboard.press("Enter");
+    await expect(drawer).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+  });
+
+  test("a screen turned wide with the lesson menu open gets its page back", async ({ page }) => {
+    await page.goto(LESSON);
+    await page.getByRole("button", { name: "Lesson menu", exact: true }).click();
+    await expect(page.locator("#lesson-content")).toHaveAttribute("inert", "");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator("[inert]")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+  });
+});
+
+/** Foundations finished and four chapters of Algorithms read. */
+const partway = (page: Page) =>
+  page.evaluate(() => {
+    localStorage.setItem("qc:section:01-foundations", "1");
+    localStorage.setItem("ql-total:03-algorithms", "12");
+    localStorage.setItem("ql-read:03-algorithms", "0,1,2,3");
+    localStorage.setItem("ql-last", "03-algorithms");
+  });
+
+test.describe("looking something up keeps the reader's place", () => {
+  for (const [term, link] of [
+    ["qubit", /Foundations/],
+    ["amplitude", /Prerequisites/],
+    ["hilbert-space", /Prerequisites/],
+  ] as const) {
+    test(`from the ${term} page`, async ({ page }) => {
+      await page.goto(`/glossary/${term}.html`);
+      await partway(page);
+      await page.getByRole("region", { name: "Keep going" }).getByRole("link", { name: link }).click();
+      await page.waitForURL(/\/learn\/.+#/);
+      await expect(page.locator("[data-chapter-index='0']")).toBeAttached();
+      await page.goto("/index.html");
+      await expect(page.getByRole("link", { name: "Continue: Quantum Algorithms" })).toBeVisible();
+      await expect(page.getByText("Chapter 5 of 12")).toBeVisible();
+    });
+  }
+
+  test("a first visit that only takes the placement quiz still finds where to start", async ({ page }) => {
+    await page.goto("/index.html");
+    await page.getByRole("link", { name: /placement quiz/i }).click();
+    await page.waitForURL(/#placement-quiz$/);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("ql-total:00-prereqs"))).not.toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem("ql-last"))).toBeNull();
+    await page.goto("/review.html");
+    await expect(page.getByRole("link", { name: "Find where to start" })).toBeVisible();
   });
 });
 

@@ -69,6 +69,13 @@ describe("resolveValve — deterministic precedence", () => {
     expect(v.href).toBe("/learn/02-hardware");
   });
 
+  it("4c. cards but no lesson started → where to start, keeping the next-due line", () => {
+    const v = resolveValve({ due: 0, tracked: 3, daysUntilNext: 2, firstIncomplete: incomplete, started: false });
+    expect(v.kind).toBe("start");
+    expect(v.headline).toBe("Nothing is due. Next Rep in 2 days.");
+    expect(v.href).toBe("/#where-to-start");
+  });
+
   it("falls back to a generic line when nothing is pending (daysUntilNext null)", () => {
     expect(
       resolveValve({ due: 0, tracked: 40, daysUntilNext: null, firstIncomplete: incomplete })
@@ -215,6 +222,14 @@ describe("readWorkspace — module names follow the reader's language", () => {
     localStorage.setItem("ql-last", "03-algorithms");
     localStorage.setItem("ql-total:03-algorithms", "9");
     expect(readWorkspace(0).valve.href).toBe("/learn/03-algorithms");
+  });
+
+  it("sends a reader with cards and no lesson started to where to start, as /review does", () => {
+    gradeCard("challenge:bell", "good", 0);
+    const { valve } = readWorkspace(0);
+    expect(valve.kind).toBe("start");
+    expect(valve.href).toBe("/#where-to-start");
+    expect(valve.headline).toMatch(/^Nothing is due\. Next Rep in /);
   });
 
   it("takes the language it is handed over the saved one", () => {

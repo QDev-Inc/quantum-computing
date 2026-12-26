@@ -157,17 +157,18 @@ export interface WorkspaceModel {
  *   1. due > 0               → "Review N cards"                         → /review
  *   2. due = 0, modules left  → "Nothing is due. Next Rep in N days."   → /learn/{next}
  *   3. due = 0, all complete  → same line                              → open the lab
- *   4. tracked = 0            → "You have not graded a Rep yet."        → START_HREF
- * (4 is checked before 2/3: a learner who has graded nothing is sent to start, not
- * "continue", even though the first module is also their first incomplete one.
- * One who has opened a lesson and graded nothing (`started`) goes back to it.)
+ *   4. no lesson started      → same line, or "not graded a Rep yet"   → START_HREF
+ * (4 is checked before 2/3: a learner who has started no lesson is sent to "Where to
+ * start", not "continue", even though the first module is also their first incomplete
+ * one, and whether or not they have cards. One who has a lesson to go back to and has
+ * graded nothing goes back to it.)
  */
 export function resolveValve(input: {
   due: number;
   tracked: number;
   daysUntilNext: number | null;
   firstIncomplete: { slug: string; title: string } | null;
-  /** Whether any lesson has been opened or finished in this browser. */
+  /** Whether the reader has a lesson to go on from (lib/next-step). Left out, having cards says so. */
   started?: boolean;
   /** Optional translator; defaults to English so pure unit tests stay deterministic. */
   t?: TFunction;
@@ -184,21 +185,21 @@ export function resolveValve(input: {
       external: false,
     };
   }
-  if (tracked === 0 && !input.started) {
-    return {
-      kind: "start",
-      headline: t("workspace.headlineNoTracked"),
-      cta: t("workspace.ctaStart"),
-      href: START_HREF,
-      external: false,
-    };
-  }
   const nextLine =
     tracked === 0
       ? t("workspace.headlineNoTracked")
       : daysUntilNext !== null
       ? t("workspace.headlineNextDue", { count: daysUntilNext }, daysUntilNext)
       : t("workspace.headlineNothingDue");
+  if (!(input.started ?? tracked > 0)) {
+    return {
+      kind: "start",
+      headline: nextLine,
+      cta: t("workspace.ctaStart"),
+      href: START_HREF,
+      external: false,
+    };
+  }
   if (firstIncomplete) {
     return {
       kind: "continue",

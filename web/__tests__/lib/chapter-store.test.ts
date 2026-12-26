@@ -68,11 +68,11 @@ describe("chapter progress for the sidebar and the home page", () => {
     expect(store().progressSnapshot("a")).toBe("1/3");
   });
 
-  it("remembers a lesson that was only opened, and tells its readers", () => {
+  it("remembers a lesson set as the reader's place, and tells its readers", () => {
     const heard = jest.fn();
     const stop = subscribeRead(heard);
-    store().noteLessonOpened("00-prereqs");
-    store().noteLessonOpened("00-prereqs");
+    store().setLastLesson("00-prereqs");
+    store().setLastLesson("00-prereqs");
     stop();
     expect(store().lastLessonSnapshot()).toBe("00-prereqs");
     expect(heard).toHaveBeenCalledTimes(1);
@@ -83,7 +83,8 @@ describe("chapter progress for the sidebar and the home page", () => {
     setChapterRead("01-foundations", 0, true);
     setChapterRead("03-algorithms", 0, true);
     expect(store().lastLessonSnapshot()).toBe("03-algorithms");
-    // Un-marking is not reading.
+    // Reading a chapter a second time is not a new place, and un-marking is not reading.
+    setChapterRead("01-foundations", 0, true);
     setChapterRead("01-foundations", 0, false);
     expect(store().lastLessonSnapshot()).toBe("03-algorithms");
   });
