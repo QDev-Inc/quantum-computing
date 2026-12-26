@@ -369,6 +369,23 @@ Putting it together, a quick decision flow:
 7. **Optimization or simulation with geometric structure (e.g. Maximum Independent Set)?** QuEra
    Aquila (analog).
 
+From step 5 on there is a second number to work out: how many shots the device will need. Suppose
+noise shrinks every average you measure by a factor $F$, so that a true 0.8 comes back as
+$0.8 \times F$. A rough estimate multiplies the survival of each part: the two-qubit fidelity to the
+power of the two-qubit gates you run, counting three for every `SWAP` the router adds, times the
+**readout fidelity**, the chance that one qubit is read correctly, to the power of the qubits you
+read. To correct a measured average you divide it by $F$. That divides its error bar by $F$ too.
+
+So the shots go up by a factor of $1/F^2$. Take 20 two-qubit gates at 98% and 6 qubits read at 98.5%:
+$F = 0.98^{20} \times 0.985^{6} \approx 0.61$. An average of ±1 readings has a standard error of at
+most $1/\sqrt{N}$, so 0.05 takes 400 shots on a perfect machine. Here it takes about 1,080. At
+$F = 0.5$ it would be four times the 400, and at $F = 0.25$ sixteen times.
+
+Work in that order: fidelity, then shots, then cost. The cheapest shot is not always the cheapest
+answer. Hold the shot count against the most one task may take, which is 2,000 on AQT, 5,000 on
+IonQ, 20,000 on IQM and 50,000 on Rigetti. And keep in mind what shots buy: they shrink the scatter,
+and they do nothing about an $F$ you guessed wrong.
+
 Steps 5–7 all end at a metered machine, so close the loop with two more pricing calls you can
 make cold. First IQM — where *how you batch the shots* changes the bill:
 
@@ -485,6 +502,73 @@ Every exercise so far sat under the heading that named its tool. These four do n
 **Scripts:**
 - `scripts/device_status.py` — Run from terminal: `python 02-hardware/scripts/device_status.py` to check current device availability without opening a notebook
 - `scripts/cost_estimator.py` — Estimate costs: `python 02-hardware/scripts/cost_estimator.py --device IonQ --shots 1000`. `--device` takes a **provider** name from the pricing table (`IonQ`, `IQM`, `IQM_Emerald`, `AQT`, `QuEra`, `Rigetti`, `SV1`, `DM1`, `TN1`, `LocalSimulator`) — these are capitalized, unlike the lowercase device short-names (`ionq_forte`, `iqm_garnet`) that `run_circuit` takes. `TN1` is still priced there so the retired rung stays costable for teaching; it is not submittable. Run it with `--help` to see the accepted values.
+
+## Put it to work
+
+One request, as it might reach you. Work it through, then write your recommendation in the card
+below before you open the worked example. Allow most of an hour. Nothing here submits a task.
+
+> **From:** Ravi, materials group\
+> **Subject:** Which machine, and how many shots?
+>
+> I need the average of a plus-or-minus-1 quantity from a 10-qubit circuit, in 8 measurement
+> settings, each good to a standard error of 0.02 after correction. One task per setting, and all
+> 10 qubits are read each time. My limit is \$300 in total. The circuit has 40 two-qubit gates as
+> drawn.
+>
+> | | Device A | Device B | Device C |
+> | --- | ---: | ---: | ---: |
+> | Wiring | grid | all-to-all | grid |
+> | Two-qubit gate fidelity | 99.3% | 99.4% | 99.0% |
+> | Readout fidelity, per qubit | 98% | 99.5% | 96% |
+> | SWAPs the router adds | 14 | 0 | 14 |
+> | Price per task | \$0.30 | \$0.30 | \$0.30 |
+> | Price per shot | \$0.00145 | \$0.08 | \$0.000425 |
+> | Most shots in one task | 20,000 | 5,000 | 50,000 |
+>
+> Our rough model: noise shrinks every average by a factor F = (two-qubit fidelity)^(two-qubit gates
+> run) × (readout fidelity)^10, and we divide the measured average by F to correct it.
+>
+> The intern says B, because it is the most accurate. Finance says C, because its shots are the
+> cheapest. Which do I submit, how many shots per setting, and what will it cost? And what should we
+> run first, for free?
+
+The prices are the published rates of three machines on Braket. The fidelities and SWAP counts are
+made up for this task.
+
+**Send back**
+
+- a table with one row or column per device: gates run, F, shots per setting, total cost, and
+  whether it stays inside the limits
+- one recommendation, with the main risk that remains
+- what to run before paying anything
+
+**Where to do it.** Exercise 4 in `notebooks/06-noise-and-errors.ipynb` takes the three devices and
+asks for the function behind the table. Its check tries your shot count on a simulated noisy device.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "apply-hw-1",
+      "q": "You correct a noisy average by dividing it by F, the fraction of the signal that survives. What does that do to the number of shots you need, and which error is still there however many you take?",
+      "hint": "Work one device all the way through before you compare. Start from the end: if the average must be good to 0.02 after you divide by F, how good must it be before?",
+      "rubric": [
+        "Counts the two-qubit gates each device would really run, routing included.",
+        "Puts readout error into F and not into a footnote.",
+        "Works out the shots per setting for each device and says what the correction does to them.",
+        "Costs cover the task fee and the shots for all 8 settings, and are held against both limits.",
+        "Turns down each of the other devices with a number, and says what it does better.",
+        "Names the main risk left in the plan, and says whether more shots would reduce it.",
+        "The free plan includes a run whose right answer is known in advance.",
+        "Ends in one recommendation Ravi can act on."
+      ],
+      "a": "Dividing by F divides the error bar by F as well, so the shots grow as 1/F². An error in F itself stays: it shifts every corrected answer by the same fraction, and more shots only pin down the wrong number more tightly.",
+      "example": "### The table\nA SWAP is three two-qubit gates, so A and C run 40 + 3 × 14 = 82.\n\n| | A | B | C |\n| --- | --- | --- | --- |\n| Two-qubit gates run | 82 | 40 | 82 |\n| F | 0.459 | 0.748 | 0.292 |\n| Shots per setting | 11,851 | 4,473 | 29,400 |\n| Cost per setting | $17.48 | $358.14 | $12.79 |\n| Cost, 8 settings | $139.87 | $2,865.12 | $102.36 |\n| Shots fit in one task | yes | yes | yes |\n| Within $300 | yes | no | yes |\n\nThe shots come from the error bar. An average of ±1 readings has a standard error of at most 1/√N, so 0.02 takes 2,500 shots on a perfect machine. Dividing by F divides that error bar too, so the raw average has to be good to 0.02 × F, and that takes 2,500/F².\n\nLeave that step out and the totals read $31.40, $1,602.40 and $10.90. C then looks like a bargain, and its corrected answers would carry an error bar of 0.069, more than three times what Ravi asked for.\n\n### The recommendation\nSubmit A at 12,000 shots a setting, and add a ninth task whose answer you already know. That is 9 × $17.70 = $159.30.\n\n- B has the best signal, needs no SWAPs and wants the fewest shots. It costs over nine times the budget. What $300 buys there is 465 shots a setting, for an error bar of about 0.062.\n- C is $37.51 cheaper than A and inside both limits. Only 29% of the signal is left, though, so each raw average is multiplied by 3.4 to correct it, against 2.2 on A. Any fault the model leaves out, such as a readout that favours 0, is multiplied by the same number.\n\nC is defensible. Choose it if money is the hard limit, and say that a known-answer run has to come back right on it first.\n\n### The main risk\nF is a guess made from published averages. Suppose A's two-qubit fidelity is 99.4% and not 99.3%. Over 82 gates F is then 0.499 and not 0.459, and every corrected answer comes out 8.6% too large: a true 0.50 reads 0.54. That is twice the error bar Ravi asked for, and no number of shots brings it down. The ninth task is there for this. Its measured average, divided by the exact one, is a measured F, and 12,000 shots gives it to about 2% if the exact average is close to 1.\n\n### What to run first, for free\n- Ask what the run is for. Ten qubits fit on a laptop, so the local simulator gives all 8 averages exactly, at no cost. If Ravi only wants the numbers, he is done and should submit nothing. Hardware is worth paying for if the point is to test the method before a circuit too large to simulate.\n- Keep those exact averages. They are the known answers to hold the hardware against, and the setting with the largest one makes a good ninth task.\n- Try the plan on a simulated noisy device: draw 12,000 readings from an average shrunk by 0.459, divide by 0.459, repeat a few thousand times, and check that the answers scatter by 0.02.\n- Route the circuit for A's grid and count the SWAPs. The whole table rests on the figure 14.\n\n### Where answers go wrong\nUsing the same shots on every device is the usual one. The other is counting a SWAP as one gate, which puts A at F = 0.56 and 7,997 shots, and an error bar a fifth too wide."
+    }
+  ]
+}
+```
 
 ## Where this goes next
 

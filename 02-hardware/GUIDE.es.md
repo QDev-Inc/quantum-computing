@@ -387,6 +387,24 @@ Juntándolo todo, un flujo de decisión rápido:
 7. **¿Optimización o simulación con estructura geométrica (p. ej. Maximum Independent Set)?** QuEra
    Aquila (analógico).
 
+Desde el paso 5 hay un segundo número que calcular: cuántos disparos necesitará el dispositivo. Supón
+que el ruido encoge cada promedio que mides por un factor $F$, de modo que un 0.8 verdadero vuelve
+como $0.8 \times F$. Una estimación aproximada multiplica lo que sobrevive de cada parte: la fidelidad
+de dos cúbits elevada al número de compuertas de dos cúbits que ejecutas, contando tres por cada
+`SWAP` que añade el enrutador, por la **fidelidad de lectura**, la probabilidad de leer bien un cúbit,
+elevada al número de cúbits que lees. Para corregir un promedio medido lo divides entre $F$. Eso
+divide también su barra de error entre $F$.
+
+Así que los disparos aumentan en un factor $1/F^2$. Toma 20 compuertas de dos cúbits al 98% y 6 cúbits
+leídos al 98.5%: $F = 0.98^{20} \times 0.985^{6} \approx 0.61$. Un promedio de lecturas de ±1 tiene un
+error estándar de como mucho $1/\sqrt{N}$, así que 0.05 pide 400 disparos en una máquina perfecta. Aquí
+pide unos 1,080. Con $F = 0.5$ serían cuatro veces los 400, y con $F = 0.25$, dieciséis veces.
+
+Trabaja en ese orden: fidelidad, luego disparos, luego costo. El disparo más barato no siempre da la
+respuesta más barata. Compara el número de disparos con el máximo que admite una tarea, que es 2,000
+en AQT, 5,000 en IonQ, 20,000 en IQM y 50,000 en Rigetti. Y recuerda qué compran los disparos: reducen
+la dispersión, y no hacen nada con una $F$ mal estimada.
+
 Los pasos 5–7 terminan todos en una máquina medida por consumo, así que cierra el ciclo con dos
 cotizaciones más que puedes hacer en frío. Primero IQM — donde *cómo agrupa los disparos* cambia la
 factura:
@@ -504,6 +522,75 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 **Scripts:**
 - `scripts/device_status.py` — Ejecuta desde la terminal: `python 02-hardware/scripts/device_status.py` para consultar la disponibilidad actual de dispositivos sin abrir un notebook
 - `scripts/cost_estimator.py` — Estima costos: `python 02-hardware/scripts/cost_estimator.py --device IonQ --shots 1000`. `--device` toma un nombre de **proveedor** de la tabla de precios (`IonQ`, `IQM`, `IQM_Emerald`, `AQT`, `QuEra`, `Rigetti`, `SV1`, `DM1`, `TN1`, `LocalSimulator`) — estos van con mayúscula, a diferencia de los nombres cortos de dispositivo en minúsculas (`ionq_forte`, `iqm_garnet`) que toma `run_circuit`. `TN1` sigue en la tabla de precios para que el peldaño retirado se pueda seguir costeando con fines didácticos; no es enviable. Ejecútalo con `--help` para ver los valores aceptados.
+
+## Ponlo en práctica
+
+Un encargo, tal como podría llegarte. Resuélvelo y escribe tu recomendación en la tarjeta de abajo
+antes de abrir el ejemplo resuelto. Reserva casi una hora. Nada de esto envía una tarea.
+
+> **De:** Ravi, grupo de materiales\
+> **Asunto:** ¿Qué máquina y cuántos disparos?
+>
+> Necesito el promedio de una cantidad de más o menos 1 de un circuito de 10 cúbits, en 8
+> configuraciones de medición, cada una con un error estándar de 0.02 después de corregir. Una tarea
+> por configuración, y cada vez se leen los 10 cúbits. Mi límite es de \$300 en total. El circuito tiene
+> 40 compuertas de dos cúbits tal como está dibujado.
+>
+> | | Dispositivo A | Dispositivo B | Dispositivo C |
+> | --- | ---: | ---: | ---: |
+> | Conexiones | cuadrícula | todo-a-todo | cuadrícula |
+> | Fidelidad de compuerta de dos cúbits | 99.3% | 99.4% | 99.0% |
+> | Fidelidad de lectura, por cúbit | 98% | 99.5% | 96% |
+> | SWAP que añade el enrutador | 14 | 0 | 14 |
+> | Precio por tarea | \$0.30 | \$0.30 | \$0.30 |
+> | Precio por disparo | \$0.00145 | \$0.08 | \$0.000425 |
+> | Máximo de disparos por tarea | 20,000 | 5,000 | 50,000 |
+>
+> Nuestro modelo aproximado: el ruido encoge cada promedio por un factor F = (fidelidad de dos
+> cúbits)^(compuertas de dos cúbits ejecutadas) × (fidelidad de lectura)^10, y dividimos el promedio
+> medido entre F para corregirlo.
+>
+> El becario dice que B, porque es la más precisa. Finanzas dice que C, porque sus disparos son los
+> más baratos. ¿Cuál envío, con cuántos disparos por configuración, y cuánto costará? ¿Y qué
+> deberíamos ejecutar primero, gratis?
+
+Los precios son las tarifas publicadas de tres máquinas de Braket. Las fidelidades y el número de SWAP
+están inventados para este encargo.
+
+**Qué entregar**
+
+- una tabla con una fila o columna por dispositivo: compuertas ejecutadas, F, disparos por
+  configuración, costo total y si respeta los límites
+- una recomendación, con el riesgo principal que queda
+- qué ejecutar antes de pagar nada
+
+**Dónde hacerlo.** El ejercicio 4 de `notebooks/06-noise-and-errors.ipynb` (en inglés) toma los tres
+dispositivos y pide la función que hay detrás de la tabla. Su comprobación prueba tu número de
+disparos en un dispositivo ruidoso simulado.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "apply-hw-1",
+      "q": "Corriges un promedio con ruido dividiéndolo entre F, la fracción de la señal que sobrevive. ¿Qué le hace eso al número de disparos que necesitas, y qué error sigue ahí por muchos que tomes?",
+      "hint": "Lleva un dispositivo hasta el final antes de comparar. Empieza por el resultado: si el promedio debe tener un error de 0.02 después de dividir entre F, ¿qué error debe tener antes?",
+      "rubric": [
+        "Cuenta las compuertas de dos cúbits que cada dispositivo ejecutaría de verdad, incluido el enrutamiento.",
+        "Mete el error de lectura en F y no en una nota al pie.",
+        "Calcula los disparos por configuración de cada dispositivo y dice qué les hace la corrección.",
+        "Los costos incluyen la tarifa por tarea y los disparos de las 8 configuraciones, y se comparan con los dos límites.",
+        "Descarta cada uno de los otros dispositivos con un número y dice qué hace mejor.",
+        "Nombra el riesgo principal que queda en el plan y dice si más disparos lo reducirían.",
+        "El plan gratuito incluye una ejecución cuya respuesta correcta se conoce de antemano.",
+        "Termina en una sola recomendación con la que Ravi pueda actuar."
+      ],
+      "a": "Dividir entre F divide también la barra de error entre F, así que los disparos crecen como 1/F². Un error en la propia F se queda: desplaza cada respuesta corregida en la misma proporción, y más disparos solo fijan con más firmeza el número equivocado.",
+      "example": "### La tabla\nUna SWAP son tres compuertas de dos cúbits, así que A y C ejecutan 40 + 3 × 14 = 82.\n\n| | A | B | C |\n| --- | --- | --- | --- |\n| Compuertas de dos cúbits | 82 | 40 | 82 |\n| F | 0.459 | 0.748 | 0.292 |\n| Disparos por configuración | 11,851 | 4,473 | 29,400 |\n| Costo por configuración | $17.48 | $358.14 | $12.79 |\n| Costo, 8 configuraciones | $139.87 | $2,865.12 | $102.36 |\n| Los disparos caben en una tarea | sí | sí | sí |\n| Dentro de $300 | sí | no | sí |\n\nLos disparos salen de la barra de error. Un promedio de lecturas de ±1 tiene un error estándar de como mucho 1/√N, así que 0.02 pide 2,500 disparos en una máquina perfecta. Dividir entre F divide también esa barra de error, de modo que el promedio sin corregir debe tener un error de 0.02 × F, y eso pide 2,500/F².\n\nSáltate ese paso y los totales son $31.40, $1,602.40 y $10.90. C parece entonces una ganga, y sus respuestas corregidas tendrían una barra de error de 0.069, más del triple de lo que pidió Ravi.\n\n### La recomendación\nEnvía A con 12,000 disparos por configuración y añade una novena tarea cuya respuesta ya conozcas. Son 9 × $17.70 = $159.30.\n\n- B tiene la mejor señal, no necesita SWAP y pide menos disparos que ninguna. Cuesta más de nueve veces el presupuesto. Lo que compran $300 allí son 465 disparos por configuración, con una barra de error de unos 0.062.\n- C cuesta $37.51 menos que A y respeta los dos límites. Pero solo queda el 29% de la señal, así que cada promedio medido se multiplica por 3.4 para corregirlo, frente a 2.2 en A. Cualquier fallo que el modelo no incluya, como una lectura que favorezca el 0, se multiplica por ese mismo número.\n\nC se puede defender. Elígela si el dinero es el límite estricto, y di que antes tiene que salir bien una ejecución de respuesta conocida.\n\n### El riesgo principal\nF es una conjetura hecha con promedios publicados. Supón que la fidelidad de dos cúbits de A es 99.4% y no 99.3%. Tras 82 compuertas, F es 0.499 y no 0.459, y cada respuesta corregida sale un 8.6% más alta: un 0.50 verdadero se lee como 0.54. Es el doble de la barra de error que pidió Ravi, y ningún número de disparos lo reduce. Para eso está la novena tarea. Su promedio medido, dividido entre el exacto, es una F medida, y 12,000 disparos la dan con un error de alrededor del 2% si el promedio exacto está cerca de 1.\n\n### Qué ejecutar primero, gratis\n- Pregunta para qué es la ejecución. Diez cúbits caben en un portátil, así que el simulador local da los 8 promedios exactos sin costo. Si Ravi solo quiere los números, ya terminó y no debería enviar nada. Pagar por hardware tiene sentido si el objetivo es probar el método antes de un circuito demasiado grande para simularlo.\n- Guarda esos promedios exactos. Son las respuestas conocidas con las que comparar el hardware, y la configuración con el mayor de ellos sirve bien como novena tarea.\n- Prueba el plan en un dispositivo ruidoso simulado: toma 12,000 lecturas de un promedio encogido por 0.459, divide entre 0.459, repítelo unos miles de veces y comprueba que las respuestas se dispersan 0.02.\n- Enruta el circuito para la cuadrícula de A y cuenta las SWAP. Toda la tabla depende de ese 14.\n\n### Dónde fallan las respuestas\nLo más habitual es usar los mismos disparos en todos los dispositivos. Lo otro es contar una SWAP como una sola compuerta, lo que deja a A con F = 0.56 y 7,997 disparos, y una barra de error un quinto más ancha de lo pedido."
+    }
+  ]
+}
+```
 
 ## Hacia dónde va esto
 

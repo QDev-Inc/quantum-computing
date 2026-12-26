@@ -91,4 +91,83 @@ for _k in intervals:
 mc_overhead = np.array(_mc_totals)
 mc_best = int(intervals[int(np.argmin(mc_overhead))])
 """,
+    5: """
+spent_tasks = 61 * (1 + 2 * 4)  # steps 0 to 60; one energy, then two per angle
+spent_dollars = spent_tasks * (0.30 + 1000 * 0.00145)
+
+repaired_script = r'''
+import os
+
+import numpy as np
+from braket.circuits import Circuit
+from braket.devices import LocalSimulator
+from braket.jobs import (
+    get_hyperparameters,
+    load_job_checkpoint,
+    save_job_checkpoint,
+    save_job_result,
+)
+from braket.jobs.metrics import log_metric
+
+TASKS_PER_STEP = 1 + 2 * 4      # one energy, then two evaluations per angle
+
+
+def get_device(arn):
+    if arn.startswith("local:"):
+        return LocalSimulator()
+    from braket.aws import AwsDevice
+    return AwsDevice(arn)
+
+
+def main():
+    hp = get_hyperparameters()                        # strings, so convert
+    steps = int(hp["steps"])
+    shots = int(hp["shots"])
+    seed = int(hp["seed"])
+    max_tasks = int(hp["max_tasks"])
+    learning_rate = float(hp.get("learning_rate", "0.4"))
+    resume_from = hp.get("resume_from")
+
+    arn = os.environ["AMZN_BRAKET_DEVICE_ARN"]        # the device chosen at creation
+    device = get_device(arn)
+
+    if resume_from:
+        state = load_job_checkpoint(resume_from)
+        start, tasks = state["step"] + 1, state["tasks"]
+        angles, energy_now = np.array(state["angles"]), state["energy"]
+    else:
+        start, tasks, energy_now = 0, 0, None
+        angles = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)
+
+    def energy(a):
+        nonlocal tasks
+        tasks += 1
+        circuit = Circuit().ry(0, a[0]).ry(1, a[1]).cnot(0, 1).ry(0, a[2]).ry(1, a[3])
+        counts = device.run(circuit, shots=shots).result().measurement_counts
+        agree = counts.get("00", 0) + counts.get("11", 0)
+        return 2 * agree / shots - 1
+
+    for step in range(start, steps):
+        if tasks + TASKS_PER_STEP > max_tasks:
+            print(f"stopping before step {step}: {tasks} of {max_tasks} tasks used")
+            break
+        energy_now = energy(angles)
+        gradient = np.zeros(4)
+        for i in range(4):
+            shift = np.zeros(4)
+            shift[i] = np.pi / 2
+            gradient[i] = (energy(angles + shift) - energy(angles - shift)) / 2
+        angles = angles - learning_rate * gradient
+        log_metric(metric_name="energy", value=energy_now, iteration_number=step)
+        save_job_checkpoint({"step": step, "tasks": tasks, "angles": angles.tolist(),
+                             "energy": energy_now})
+
+    save_job_result({"energy": energy_now, "tasks": tasks, "device": arn,
+                     "angles": angles.tolist()})
+
+
+if __name__ == "__main__":
+    main()
+'''
+""",
 }

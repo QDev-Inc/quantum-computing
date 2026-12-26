@@ -268,6 +268,27 @@ el SDK real de Braket la misma llamada en su lugar *registra un tipo de resultad
 — en local, usa el helper portable que usan los notebooks del curso:
 `from lib.utils.statevector import statevector`, luego `print(statevector(circuit))`.
 
+Cuando la herramienta de otra persona necesita tu circuito, envía un archivo y no tu Python. El
+formato común es OpenQASM 3. El [playground](https://learn.quantumdev.io/playground) lo escribe para
+circuitos de hasta cuatro cúbits: escribe las puertas una por línea, `H 0` y luego `CNOT 0 1`, y pulsa
+**Descargar .qasm**. Una cadena de tres cúbits sale así
+
+```text
+OPENQASM 3.0;
+qubit[3] q;
+h q[0];
+cnot q[0], q[1];
+cnot q[1], q[2];
+bit[3] c;
+c = measure q;
+```
+
+y se lee de arriba abajo: la versión, el registro de cúbits, las puertas en orden y la medición de
+todos los cúbits en bits clásicos. Abre el archivo antes de enviarlo y comprueba esas cuatro partes.
+Los nombres de las puertas son los que usa Braket. Muchos otros lectores de OpenQASM 3 piden la línea
+`include "stdgates.inc";` cerca del principio y llaman `cx` a esa puerta, así que pregunta qué
+herramienta lo va a leer.
+
 Ese circuito de dos líneas es el clímax de todo este módulo. Vamos a merecerlo.
 
 ## Dos cúbits, y las puertas que los unen
@@ -356,6 +377,25 @@ veces. El notebook 1 ejecuta los dos casos. Si confías en que son dos cúbits y
 hace lo que dice, pasar las dos pruebas sí demuestra el entrelazamiento: ningún par sin entrelazar
 puede coincidir más del 75% de las veces, en promedio entre las dos. Sin esa confianza, unas respuestas
 preparadas de antemano aún podrían pasarlas; para descartarlas hace falta una prueba CHSH.
+
+Esa moneda copiada es un caso de una regla más amplia: **un cúbit que nadie mide puede cambiar el
+resultado.** Pasa un cúbit por dos puertas `H` seguidas y siempre da 0. Hay dos caminos hacia el
+resultado 1, llevan signos opuestos y se cancelan. Ahora copia el cúbit en otro entre las dos `H` y no
+mires nunca la copia:
+
+```runnable
+from braket.circuits import Circuit
+
+# Two H gates in a row, then the same with a copy made in between.
+print(Circuit().h(0).h(0).state_vector().round(3))
+print(Circuit().h(0).cnot(0, 1).h(0).state_vector().round(3))
+```
+
+La primera línea tiene todo su peso en 0. La segunda lo reparte por igual entre `00`, `01`, `10` y
+`11`, así que el primer cúbit da ahora 1 la mitad de las veces. Los dos caminos ya no acaban en el
+mismo sitio: el segundo cúbit registra cuál se tomó, y resultados distintos no pueden cancelarse. Aquí
+es donde un cúbit deja de parecerse a una variable. Copiar una variable deja el original como estaba.
+Un `CNOT` sobre un cúbit nuevo ata los dos.
 
 Predice antes de ejecutar. Has visto la receta y la correlación — ahora comprométete con una respuesta *antes* de que el simulador la revele: ¿qué resultados de medición puede producir realmente el circuito entrelazador?
 
@@ -536,6 +576,67 @@ Completa estos notebooks en orden:
 **Scripts para explorar:**
 - `scripts/gate_library.py` — Referencia que muestra todas las matrices de puertas y sus efectos
 - `scripts/state_visualization.py` — Utilidades independientes para graficar resultados de circuitos (los notebooks usan `lib/utils/visualization.py`)
+
+## Ponlo en práctica
+
+Hasta ahora los ejercicios te daban un circuito y pedían una sola cosa. El trabajo llega de otra
+manera: una persona tiene una afirmación, algo de código y una fecha límite. Este es un encargo de
+ese tipo. Léelo, haz el trabajo y escribe tu respuesta en la tarjeta de abajo antes de abrir el
+ejemplo resuelto. Reserva casi una hora.
+
+> **De:** Aisha, relaciones con desarrolladores\
+> **Asunto:** ¿Este par está entrelazado?
+>
+> Heredé una demo que prepara un par entrelazado en los cúbits 0 y 1. El circuito es
+> `Circuit().h(0).cnot(0, 1).cnot(1, 2)`, y la última puerta lleva el comentario "copy to q2 for
+> logging, harmless" (copia a q2 para el registro, inofensiva). El README dice: "Verificado: solo
+> vemos 00 y 11, así que los cúbits están entrelazados."
+>
+> En el repositorio hay también una segunda prueba, que pone una `H` en ambos cúbits justo antes de
+> medir. Nadie recuerda por qué. Ejecuté las dos en el simulador sin ruido, con 1,000 shots cada una,
+> y me quedé solo con los cúbits 0 y 1:
+>
+> | Prueba | 00 | 01 | 10 | 11 |
+> | --- | ---: | ---: | ---: | ---: |
+> | Medición directa | 501 | 0 | 0 | 499 |
+> | `H` en ambos primero | 253 | 231 | 274 | 242 |
+>
+> ¿Tiene razón el README? ¿Qué está pasando y qué cambio? El cliente trabaja en Braket y solo acepta
+> circuitos como archivos OpenQASM 3, así que también necesito el par correcto en un archivo.
+
+**Qué entregar**
+
+- un diagnóstico que Aisha pueda seguir, con los conteos de ambas pruebas antes y después de tu cambio
+- una frase que sustituya a la del README y no afirme más de lo que muestran las pruebas
+- el circuito corregido como archivo OpenQASM 3
+
+**Dónde hacerlo.** El ejercicio 3 de `notebooks/05-circuit-composition.ipynb` (en inglés) te pide
+reparar el circuito y escribir la prueba que habría detectado el fallo, y luego ejecuta tu prueba con
+circuitos que no has visto. El [playground](https://learn.quantumdev.io/playground) escribe el archivo.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "apply-found-1",
+      "q": "Dos cúbits coinciden en cada shot y alguien dice que están entrelazados. ¿Qué ejecutarías antes de creerlo, y qué podría haber en el circuito que haga fallar esa prueba mientras la primera sigue pasando?",
+      "hint": "Ejecuta las dos pruebas con el circuito tal como está y luego sin su última puerta. Después escribe el estado tras cada puerta y pregúntate qué contiene el cúbit 2 al final.",
+      "rubric": [
+        "Dice si la evidencia del README respalda su afirmación y nombra algo corriente que daría los mismos conteos.",
+        "Interpreta la segunda prueba: qué daría un par de verdad, qué obtuvo Aisha y qué significa la diferencia.",
+        "Localiza la causa de la diferencia en una línea del circuito y explica cómo la produce.",
+        "Demuestra que el cambio funciona con la prueba que descubrió el problema, con 1,000 shots o más, y no solo con la que lo ocultaba.",
+        "Responde al comentario del código y dice si es cierto.",
+        "La nueva frase del README nombra las pruebas que se hicieron y afirma solo lo que muestran.",
+        "El archivo tiene una línea de versión, declara sus cúbits, contiene el circuito corregido y lo mide.",
+        "Aisha podría actuar sin tener que preguntar nada más."
+      ],
+      "a": "Pon una `H` en ambos cúbits y vuelve a medir. Un par de Bell sigue coincidiendo siempre; una moneda copiada coincide solo cerca de la mitad de las veces. Cualquier puerta que copie uno de los dos en otro cúbit rompe esa segunda prueba y deja intacta la primera, aunque nadie lea nunca el cúbit extra.",
+      "example": "### Qué decirle a Aisha\nLa evidencia del README no respalda su afirmación. Lanza una moneda, escribe el resultado en dos papeles, y los papeles también dan solo `00` y `11`.\n\nLa segunda prueba es la que puede distinguir los dos casos. Con una `H` en ambos cúbits antes de medir, un par de Bell sigue coincidiendo en cada shot. El tuyo coincidió en 253 + 242 = 495 de 1,000, que es lo que harían dos monedas sin relación. Por sí solos, los cúbits 0 y 1 son una moneda copiada y no un par entrelazado.\n\n### Por qué\nTras `h(0).cnot(0, 1)` el estado es (|00⟩ + |11⟩)/√2, un par de Bell. La puerta del registro lo convierte en (|000⟩ + |111⟩)/√2. Ahora los tres cúbits están entrelazados juntos, y dos cualesquiera de ellos por sí solos no lo están.\n\nSigue la segunda prueba a mano. `H` en ambos cúbits convierte |00⟩ en (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 y |11⟩ en (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Súmalos y `01` y `10` se cancelan, así que el par siempre coincide. Con el tercer cúbit presente, el primer grupo lleva un 0 en el cúbit 2 y el segundo un 1. Ya no son los mismos resultados, así que nada se cancela, y cada uno de los cuatro conserva una probabilidad de 1/4. Para que ocurra, nadie tiene que leer el cúbit 2.\n\nDos cosas que no son la causa. No es ruido: el simulador no tiene. Tampoco es mala suerte: con más shots, cada resultado se acerca más a un cuarto.\n\nEl comentario, por tanto, es falso. Copiar una variable deja la variable como estaba. Un `cnot` sobre un cúbit nuevo no hace una copia aparte; incorpora el cúbit nuevo al estado.\n\n### Qué cambiar\nBorra `cnot(1, 2)`. Conteos con 1,000 shots, solo los cúbits 0 y 1:\n\n| Circuito | Directa: 00, 01, 10, 11 | `H` en ambos: 00, 01, 10, 11 |\n| --- | --- | --- |\n| Tal como se entregó | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Sin la última puerta | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Con la última puerta dos veces | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nLa tercera fila es otra reparación válida: un segundo `cnot(1, 2)` deshace el primero antes de medir. Pasa las dos pruebas, pero entonces el cúbit 2 siempre da 0 y no registra nada, así que es más sencillo borrar la puerta. Si la demo necesita un registro, guarda los bits medidos. Son datos corrientes y se pueden copiar sin límite.\n\n### La frase del README\n\"En un simulador sin ruido, los cúbits 0 y 1 coincidieron en 1,000 de 1,000 shots con medición directa, y en 1,000 de 1,000 con una H en ambos antes de medir. Un par sin entrelazar no puede superar el 75% de promedio entre esas dos pruebas.\"\n\nNombra las pruebas, los shots y la máquina. Se apoya en que las puertas y las mediciones hacen lo que dicen, algo razonable en un simulador. No es una prueba de Bell (CHSH) y no pretende serlo.\n\n### El archivo\nEscribe `H 0` y `CNOT 0 1` en el playground y descarga:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nEl simulador local de Braket acepta este archivo y devolvió 480 `00` y 520 `11`. El cliente trabaja en Braket, así que `cnot` es el nombre correcto. Si fuera una herramienta ajena a Braket, avísalo: puede pedir la línea `stdgates.inc` y el nombre `cx`.\n\n### Dónde fallan las respuestas\nEl descuido habitual es borrar la puerta e informar solo de la primera prueba. Esa prueba ya pasaba antes del cambio, así que no demuestra nada sobre él."
+    }
+  ]
+}
+```
 
 ## A dónde va esto después
 
