@@ -294,3 +294,25 @@ def test_check_rejects_the_same_answer_without_the_conjugate(stem, exercise, mon
         _run_check(stem, exercise, answer.replace(".conj()", ""))
     message = str(failure.value).lower()
     assert "conj" not in message, "the check should send the learner to look, not name the fix"
+
+
+@pytest.mark.parametrize(
+    "stem, exercise", [("02-linear-algebra-for-quantum", 1), ("05-dirac-notation-decoded", 1)]
+)
+def test_check_accepts_one_over_root_two_typed_as_a_decimal(stem, exercise, monkeypatch):
+    """A learner who types 0.7071 has the right formula, so the check must not blame it."""
+    monkeypatch.setenv("QL_GRADING_STRICT", "1")
+    answer = _load_solutions(stem)[exercise]
+    assert "/ np.sqrt(2)" in answer
+    _run_check(stem, exercise, answer.replace("/ np.sqrt(2)", "* 0.7071"))
+
+
+def test_dagger_product_check_rejects_the_reversed_order(monkeypatch):
+    """M M-dagger equals M-dagger M for a normal matrix, so the check needs one that is not."""
+    monkeypatch.setenv("QL_GRADING_STRICT", "1")
+    stem = "02-linear-algebra-for-quantum"
+    answer = _load_solutions(stem)[2]
+    right, reversed_order = "return M.conj().T @ M", "return M @ M.conj().T"
+    assert right in answer
+    with pytest.raises(AssertionError, match="order of your two factors"):
+        _run_check(stem, 2, answer.replace(right, reversed_order))
