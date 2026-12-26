@@ -385,7 +385,7 @@ export const es: TranslationDict = {
       title: "Aprendizaje automático cuántico",
       short: "Aprendizaje automático",
       summary:
-        "Circuitos variacionales como modelos: codifica datos, entrena puertas parametrizadas y juzga cuándo un modelo cuántico vale la pena.",
+        "Circuitos variacionales como modelos: codifica datos, entrena puertas parametrizadas y aprende qué limita a un modelo cuántico.",
     },
     "05-quantum-chemistry": {
       title: "Química cuántica y bioquímica",
@@ -406,13 +406,13 @@ export const es: TranslationDict = {
     "00-prereqs":
       "Toda la matemática que usa el currículo, construida desde cero: números complejos, vectores y matrices, probabilidad y el Python que necesitas para manejarlo. Sin título en física — termina esta sección y nada de lo que sigue se sentirá como un salto.",
     "01-foundations":
-      "Cúbits, superposición, entrelazamiento y medición — enseñados ejecutando circuitos, no solo mirando ecuaciones. Construirás tu primer estado de Bell en el navegador y entenderás por qué no se puede explicar clásicamente.",
+      "Cúbits, superposición, entrelazamiento y medición — enseñados ejecutando circuitos, no solo mirando ecuaciones. Construirás tu primer estado de Bell en el navegador y ejecutarás la prueba que lo distingue de un par de monedas copiadas.",
     "02-hardware":
       "Qué es físicamente un cúbit: circuitos superconductores, iones atrapados y átomos neutros, y cómo cada máquina equilibra velocidad y fidelidad. Explorarás el catálogo real de Braket, verás cómo el ruido limita cada máquina y cuánto cuesta el tiempo de QPU antes de gastar un centavo.",
     "03-algorithms":
       "El canon, con las manos: Deutsch-Jozsa, búsqueda de Grover, la transformada de Fourier cuántica y estimación de fase. Cada cuaderno construye el algoritmo puerta a puerta para que veas de dónde viene la ventaja cuántica — y dónde no.",
     "04-quantum-ml":
-      "Circuitos variacionales como modelos de aprendizaje automático: codifica datos en estados cuánticos, entrena puertas parametrizadas con PennyLane y juzga con honestidad cuándo un modelo cuántico vale la pena frente a una base clásica.",
+      "Circuitos variacionales como modelos de aprendizaje automático: codifica datos en estados cuánticos, entrena puertas parametrizadas con PennyLane y aprende qué decide si un modelo cuántico puede ayudar: la codificación, el costo de sus gradientes y las mesetas estériles.",
     "05-quantum-chemistry":
       "La aplicación para la que se inventaron las computadoras cuánticas. Mapea hamiltonianos moleculares a cúbits, ejecuta VQE para energías del estado base y simula moléculas reales con OpenFermion — la sección más grande del currículo.",
     "06-hybrid-jobs":
