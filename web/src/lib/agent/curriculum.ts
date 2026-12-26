@@ -36,7 +36,7 @@ import { parsePredict } from "@/lib/predict-schema";
 import { parseExpectation } from "@/lib/expectation-schema";
 import { parseBlochTarget } from "@/lib/bloch-target-schema";
 import { parseCostEstimate } from "@/lib/cost-estimate-schema";
-import { parseQuiz } from "@/lib/quiz-schema";
+import { isAppliedTask, parseQuiz } from "@/lib/quiz-schema";
 import { parseCard } from "@/lib/card-schema";
 import { resolveTarget } from "@/lib/challenge-grade";
 import { debugTruth } from "@/lib/debug-circuit-grade";
@@ -211,8 +211,10 @@ export function gradingFor(lang: string, source: string, locale: Locale = "en"):
         },
       };
     }
-    default:
-      return { method, params: { ratings: RECALL_RATINGS, rule: g("recall") } };
+    default: {
+      const task = lang === "quiz" && parseQuiz(source).questions.some(isAppliedTask);
+      return { method, params: { ratings: RECALL_RATINGS, rule: g(task ? "task" : "recall") } };
+    }
   }
 }
 
@@ -226,6 +228,8 @@ export interface CurriculumCheck {
   title: string;
   prompt?: string;
   facts?: string[];
+  /** An applied task only: what a good answer does, for judging the learner's own. */
+  rubric?: string[];
   code?: FenceCode[];
   options?: string[];
   hints: string[];
@@ -238,6 +242,8 @@ export interface ReferenceAnswer {
   kind: string;
   reference: Record<string, unknown> | string;
   explanation?: string;
+  /** An applied task's full worked example: one good answer, not the only one. */
+  example?: string;
 }
 
 const round = (x: number, places = 6) => Number(x.toFixed(places));
@@ -328,7 +334,12 @@ export function answersFor(lang: string, source: string): Record<string, Referen
       return { [id]: { kind, reference: { dollars: truth.correct, taskFee: truth.taskFee, shotFee: truth.shotFee } } };
     }
     case "quiz":
-      return Object.fromEntries(parseQuiz(source).questions.map((q) => [`quiz:${q.id}`, { kind, reference: q.a }]));
+      return Object.fromEntries(
+        parseQuiz(source).questions.map((q) => [
+          `quiz:${q.id}`,
+          { kind, reference: q.a, ...(q.example ? { example: q.example } : {}) },
+        ]),
+      );
     case "qcard":
       return { [id]: { kind, reference: parseCard(source).spec!.answer } };
   }
@@ -400,7 +411,15 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
       const common = { kind: KIND_NAME[f.lang], anchor, url: `${url}#${anchor}`, title: ft.title, grading };
       if (f.lang === "quiz") {
         for (const q of ft.questions ?? []) {
-          checks.push({ id: q.id, ...common, chapter: chapterOf(q.id), prompt: q.q, hints: q.hints });
+          checks.push({
+            id: q.id,
+            ...common,
+            chapter: chapterOf(q.id),
+            prompt: q.q,
+            ...(ft.facts?.length ? { facts: ft.facts } : {}),
+            ...(q.rubric ? { rubric: q.rubric } : {}),
+            hints: q.hints,
+          });
         }
         continue;
       }

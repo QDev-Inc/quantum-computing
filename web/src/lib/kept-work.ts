@@ -23,6 +23,12 @@
  * A withheld record is still returned, marked "due", so the widget can offer
  * it on request; the widget marks the card as peeked when it does.
  *
+ * The answer written for an applied task ("task") is the exception, with a
+ * runnable cell's text ("run"): it is the learner's own piece of work and not
+ * the site's answer, so it always comes back, and it is never pruned.
+ * Its card asks a shorter question on /review, where the text never shows.
+ * It is also the one kind that goes into the progress backup (progress-backup).
+ *
  * Every record carries a hash of the parts of its fence that decide whether
  * it still fits (the program and options, the starter and target), and not
  * the prompt or hints: those are translated, and a record made in one
@@ -35,13 +41,13 @@ import { currentOwner } from "./progress-owner";
 import { getCardState } from "./review-store";
 import { epochDay, isDue } from "./review-schedule";
 
-export type KeptKind = "predict" | "expect" | "cost" | "challenge" | "debug" | "run";
+export type KeptKind = "predict" | "expect" | "cost" | "challenge" | "debug" | "run" | "task";
 
 const KEY_PREFIX = "ql-keep:";
 /** Longest source kept. A longer edit is not stored at all. */
 export const MAX_KEPT_CODE = 12_000;
 /** Longest stored value read back; anything longer is not a record. */
-const MAX_RAW = MAX_KEPT_CODE * 2 + 400;
+export const MAX_KEPT_RAW = MAX_KEPT_CODE * 2 + 400;
 /** Most records one learner keeps; the oldest go first. */
 export const MAX_KEPT_ENTRIES = 300;
 const MAX_ID = 120;
@@ -92,7 +98,7 @@ function writtenDay(p: Record<string, unknown>): number {
 }
 
 function parseRecord(raw: string | null | undefined, hash: string): Record<string, unknown> | null {
-  if (!raw || raw.length > MAX_RAW) return null;
+  if (!raw || raw.length > MAX_KEPT_RAW) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -127,6 +133,33 @@ export function parseKeptSource(raw: string | null | undefined, hash: string): K
   return { code: p.code, solved: p.solved === true };
 }
 
+const TASK_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+/** An applied task's record hashes its id: the brief is prose, and can be reworded. */
+export const taskFit = (id: string): string => fitHash(id);
+
+/**
+ * An applied task's record as a backup may carry it, rebuilt from the fields
+ * this module reads, or null when it is not one. A time stamp ahead of the
+ * clock is set back to now, so a file cannot outrank everything typed later.
+ */
+export function cleanTaskRecord(id: string, raw: string, nowMs: number = Date.now()): string | null {
+  if (!TASK_ID.test(id)) return null;
+  const value = parseKeptSource(raw, taskFit(id));
+  if (!value || !value.code.trim()) return null;
+  const t = keptAt(raw);
+  return JSON.stringify({ v: 1, t: Math.min(t, nowMs), h: taskFit(id), code: value.code, solved: false });
+}
+
+/** When a record was written, in milliseconds, or 0. */
+export function keptAt(raw: string): number {
+  try {
+    const t = (JSON.parse(raw) as { t?: unknown } | null)?.t;
+    return typeof t === "number" && Number.isFinite(t) && t > 0 ? t : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Storage first; the in-memory copy stands in where storage has none. */
 function readRaw(key: string): string | null {
   try {
@@ -146,14 +179,17 @@ export function subscribeKept(cb: () => void): () => void {
   return () => listeners.delete(cb);
 }
 
-/** Drop the oldest of this learner's records once there are too many. */
+/**
+ * Drop the oldest of this learner's records once there are too many. An
+ * applied task's answer is never dropped: there is at most one per lesson.
+ */
 function prune(): void {
   try {
     const prefix = `${KEY_PREFIX}${currentOwner()}:`;
     const mine: { key: string; t: number }[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || !key.startsWith(prefix)) continue;
+      if (!key || !key.startsWith(prefix) || key.startsWith(`${prefix}task:`)) continue;
       let t = 0;
       try {
         const stamp = (JSON.parse(localStorage.getItem(key) ?? "") as { t?: unknown })?.t;
@@ -171,8 +207,10 @@ function prune(): void {
   }
 }
 
-function write(key: string, record: Record<string, unknown>, nowMs: number): void {
+/** False when only this visit holds the record, because the browser refused it. */
+function write(key: string, record: Record<string, unknown>, nowMs: number): boolean {
   const raw = JSON.stringify({ v: 1, t: nowMs, ...record });
+  let stored = true;
   try {
     const fresh = localStorage.getItem(key) === null;
     localStorage.setItem(key, raw);
@@ -183,6 +221,7 @@ function write(key: string, record: Record<string, unknown>, nowMs: number): voi
     // visit, and drop the stored one: it is now older than what the learner
     // has, and must not come back after a reload as their last version.
     memory.set(key, raw);
+    stored = false;
     try {
       localStorage.removeItem(key);
     } catch {
@@ -190,6 +229,13 @@ function write(key: string, record: Record<string, unknown>, nowMs: number): voi
     }
   }
   notify();
+  return stored;
+}
+
+/** Whether a record exists for this visit only: the browser would not store it. */
+export function keptForVisitOnly(kind: KeptKind, id: string): boolean {
+  const key = keptKey(kind, id);
+  return key !== null && memory.has(key);
 }
 
 /** Forget what was kept for this widget. */
@@ -223,7 +269,7 @@ export function writeKeptPick(
 /**
  * Keep an editor's text. Text past the cap is not stored, and the record it
  * would have replaced is removed: an older version must not come back as if
- * it were the latest.
+ * it were the latest. Returns whether the text will survive a reload.
  */
 export function writeKeptSource(
   kind: KeptKind,
@@ -231,14 +277,14 @@ export function writeKeptSource(
   hash: string,
   value: KeptSource,
   nowMs: number = Date.now(),
-): void {
+): boolean {
   const key = keptKey(kind, id);
-  if (!key) return;
+  if (!key) return false;
   if (value.code.length > MAX_KEPT_CODE) {
     clearKept(kind, id);
-    return;
+    return false;
   }
-  write(key, { h: hash, code: value.code, solved: value.solved }, nowMs);
+  return write(key, { h: hash, code: value.code, solved: value.solved }, nowMs);
 }
 
 /**

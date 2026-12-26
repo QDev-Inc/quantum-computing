@@ -71,7 +71,8 @@
         "quiz:found-ry-axis-and-state",
         "quiz:found-global-phase-stats",
         "quiz:found-bell-from-h-cnot",
-        "quiz:found-bell-measurement-no-signaling"
+        "quiz:found-bell-measurement-no-signaling",
+        "quiz:apply-found-1"
       ]
     },
     "02-hardware": {
@@ -97,7 +98,8 @@
         "quiz:mix-hard-bell-wrong-outcomes",
         "quiz:mix-hard-more-shots-or-not",
         "quiz:mix-hard-ghz-chain-or-fan",
-        "quiz:mix-hard-hh-cancels"
+        "quiz:mix-hard-hh-cancels",
+        "quiz:apply-hw-1"
       ]
     },
     "03-algorithms": {
@@ -196,7 +198,8 @@
         "quiz:mix-jobs-job-or-notebook",
         "quiz:mix-jobs-which-algorithms-compile-once",
         "quiz:mix-jobs-what-a-checkpoint-holds",
-        "quiz:mix-jobs-plateau-runs-up-the-bill"
+        "quiz:mix-jobs-plateau-runs-up-the-bill",
+        "quiz:apply-jobs-1"
       ]
     }
   }

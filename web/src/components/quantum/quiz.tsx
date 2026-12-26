@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 // The LEAN import path (./error-card, not ./widget-ui): quiz needs only the
 // shell, the failure card, the eyebrow and the reveal-panel tones, and
 // widget-ui statically pulls the math kernel, the Dirac state readout, format
 // and CopyButton — none of which quiz can execute — straight into this
 // widget's own code-split chunk.
 import { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL } from "./error-card";
-import { parseQuiz, quizCardId } from "@/lib/quiz-schema";
+import { isAppliedTask, parseQuiz, quizCardId } from "@/lib/quiz-schema";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import {
   nextIntervalDays,
@@ -17,6 +17,9 @@ import {
 } from "@/lib/review-schedule";
 import { useLocale } from "@/i18n";
 import { AttemptCompare, AttemptField, AttemptNote } from "./attempt-field";
+import { AppliedTask } from "./applied-task";
+import { renderInline } from "./inline-code";
+import { RATING_CHOSEN, RATING_ORDER, RATING_TONE } from "./rating-row";
 
 /**
  * Interactive self-check rendered from a ```quiz fenced block in a GUIDE.
@@ -30,6 +33,9 @@ import { AttemptCompare, AttemptField, AttemptNote } from "./attempt-field";
  * GUIDE-corpus gate validates at build time:
  *   { "questions": [ { "id": "...", "q": "...", "hint": "...", "a": "..." }, ... ] }
  *
+ * A question with a `rubric` and an `example` is an applied task: it is alone
+ * in its fence and renders as ./applied-task instead.
+ *
  * IMPORTANT: never rename or reuse a question `id` — it is the localStorage
  * key, so a changed id silently orphans a learner's progress on that card.
  *
@@ -42,25 +48,6 @@ import { AttemptCompare, AttemptField, AttemptNote } from "./attempt-field";
  * formatter handles rendering — keeping this component free of the ESM-only
  * markdown pipeline, exactly like CircuitLab.
  */
-
-// Backtick-delimited spans become branded inline-code chips; everything else is
-// plain text. Sufficient for the quiz content and keeps this a CommonJS-testable
-// client component (no react-markdown import).
-function renderInline(text: string): ReactNode[] {
-  return text.split(/(`[^`]+`)/g).map((part, i) => {
-    if (part.length >= 2 && part.startsWith("`") && part.endsWith("`")) {
-      return (
-        <code
-          key={i}
-          className="rounded-chip bg-accent/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-dark"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return <span key={i}>{part}</span>;
-  });
-}
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
@@ -95,22 +82,6 @@ function HintIcon() {
     </svg>
   );
 }
-
-// Same four-button strip as ReviewCard — tones stay local; labels come from t().
-// Four words on one button form: choices of equal standing, none tinted
-// ahead of another.
-const RATING_TONE =
-  "border-(--bd) text-(--text-primary) hover:border-(--bd-2) hover:bg-(--surface-accent-subtle)";
-const RATING_TONES: Record<Rating, string> = {
-  again: RATING_TONE,
-  hard: RATING_TONE,
-  good: RATING_TONE,
-  easy: RATING_TONE,
-};
-// The rating last given to a question stays visibly chosen (filled, the one
-// form a selection takes) and is announced as pressed.
-const RATING_CHOSEN = "border-(--accent) bg-(--accent) text-(--text-on-accent)";
-const RATING_ORDER: Rating[] = ["again", "hard", "good", "easy"];
 
 type GradeOutcome =
   | { kind: "graded"; state: CardState }
@@ -164,6 +135,10 @@ export function Quiz({ source }: { source: string }) {
   if (quiz.error) {
     return <ErrorCard label={t("quiz.parseError")} message={quiz.error} className="my-8" />;
   }
+
+  // The parser holds a task to a fence of its own.
+  const [only] = quiz.questions;
+  if (isAppliedTask(only)) return <AppliedTask item={only} />;
 
   const allOpen =
     quiz.questions.length > 0 && openAnswers.size === quiz.questions.length;
@@ -324,7 +299,7 @@ export function Quiz({ source }: { source: string }) {
                             onClick={() => onGrade(item.id, rating)}
                             aria-pressed={ratings.get(item.id) === rating}
                             className={`rounded-control border px-3 py-1.5 text-sm font-medium interactive focus-ring ${
-                              ratings.get(item.id) === rating ? RATING_CHOSEN : RATING_TONES[rating]
+                              ratings.get(item.id) === rating ? RATING_CHOSEN : RATING_TONE
                             }`}
                           >
                             {t(`quiz.${rating}`)}

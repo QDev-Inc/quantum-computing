@@ -64,6 +64,10 @@ When you call `AwsQuantumJob.create(...)`, Braket assembles a self-contained exe
 
 You provide an algorithm script (the entry point), optional hyperparameters, and input data. Braket provides the container, the SDK, priority QPU access, and the metrics pipeline. While your script runs, the quantum tasks it submits carry a job token that marks them as priority work — without it, each iteration might wait minutes or hours in the general queue; with it, iterations complete one after another. When the script finishes, results land in S3, metrics and logs in CloudWatch, and the container is torn down so you stop paying for it.
 
+The `device` you pass to `create(...)` does two things. Tasks sent to that device get the priority, and its ARN is put in the `AMZN_BRAKET_DEVICE_ARN` environment variable for your script to read. It does not hold the script to that device. A script that opens `AwsDevice(...)` with an ARN typed into the code uses that machine whatever you passed, so a job created with a simulator can still bill a QPU. Read the device from the variable, as notebook 1 does.
+
+What comes back is what you save in the right place. `save_job_result()` writes to the job's results directory, and Braket uploads that directory. A file your script writes to its working directory goes away with the container.
+
 ```qcard
 {"id":"hybrid-priority-job-token","prompt":"Inside a Hybrid Job, what gives the quantum tasks priority access to the device instead of waiting in the general queue?","answer":"A job token. While your script runs, every quantum task it submits carries a job token that marks it as priority work, so iterations jump to the front of the device queue and complete one after another."}
 ```
@@ -120,7 +124,7 @@ Now freeze that loop at a single optimizer step. The compiled program never sees
 
 ## The Job Lifecycle and Its Metrics
 
-A job moves through a fixed lifecycle: you **create** it, it **queues** for the device, the container spins up and **runs** your algorithm with priority quantum access, your script **logs metrics** as it goes, optionally **checkpoints** its state, and on **completion** writes results to S3 for **retrieval**. Three channels carry information in and out. *Hyperparameters* are key-value knobs (learning rate, layer count, shot count) passed into your script. *Input data* — training sets, molecular geometries, graphs — is staged from S3 into the container at startup. *Output artifacts and metrics* flow back out: files to S3, and numeric metrics streamed live to CloudWatch via `log_metric`.
+A job moves through a fixed lifecycle: you **create** it, it **queues** for the device, the container spins up and **runs** your algorithm with priority quantum access, your script **logs metrics** as it goes, optionally **checkpoints** its state, and on **completion** writes results to S3 for **retrieval**. Three channels carry information in and out. *Hyperparameters* are key-value knobs (learning rate, layer count, shot count) passed into your script. They arrive as strings, so convert them. Pass the random seed as one too: a run that starts from random angles cannot be repeated without it. *Input data* — training sets, molecular geometries, graphs — is staged from S3 into the container at startup. *Output artifacts and metrics* flow back out: files to S3, and numeric metrics streamed live to CloudWatch via `log_metric`.
 
 That metrics stream is what turns a job from a black box into something you can watch. Logging the energy each VQE iteration gives you a live convergence curve — the same descent you drove by hand in [Quantum Chemistry](../05-quantum-chemistry/GUIDE.md), now reporting itself from inside a running job. This is exactly what you would see in CloudWatch as the optimization homes in on the ground state; the dashed line is a target energy your algorithm script can check each iteration so the loop returns early once it gets there. (A target is one way to stop early; notebook 03 uses the other, a `tol` on how much the energy still changes between iterations.)
 
@@ -294,6 +298,115 @@ Five of the seven notebooks run in your browser with no AWS account. They run ea
 **Containers:**
 - `containers/Dockerfile` — Custom container with OpenFermion, PySCF, and additional chemistry tools
 - `containers/build_and_push.sh` — Script to build the Docker image and push to ECR (run as `QL_AWS_PROFILE=<your profile> ./build_and_push.sh`)
+
+## Put it to work
+
+One last request. Work it through, then write your reply in the card below before you open the
+worked example. Allow an hour and a half to two hours. The bill and the list of faults make a good
+place to stop: your text is kept, and the script can wait for another day. Everything runs on the
+free simulator.
+
+> **From:** Beatriz, platform engineering\
+> **Subject:** Please look at this before he starts it again
+>
+> One of our researchers created a hybrid job with the local simulator as its device,
+> `device="local:braket/braket.local.qubit"`. The first attempt died at once with `TypeError: 'str'
+> object cannot be interpreted as an integer`. He wrapped the settings in `int()` and `float()` and
+> submitted it again with 200 steps and 1,000 shots. Somebody in finance cancelled that one. Its log
+> ends like this, and the job's results are empty:
+>
+> ```text
+> step 13 energy -0.9
+> step 14 energy -0.93
+> step 15 energy -0.92
+> ...
+> step 59 energy -0.92
+> step 60 energy -0.93
+> ```
+>
+> Garnet charges \$0.30 per task and \$0.00145 per shot. What did the quantum side of that run cost?
+> What is wrong with the script, most expensive first? Please send him a version that would survive
+> being killed, and show on the free simulator that it does. He wants to press go again this
+> afternoon.
+
+This is the script he submitted the second time. The log's figures are made up for this task. Read
+the script and do not run it: it opens a real device.
+
+```python
+import json
+
+import numpy as np
+from braket.aws import AwsDevice
+from braket.circuits import Circuit
+from braket.jobs import get_hyperparameters
+
+
+def main():
+    hp = get_hyperparameters()
+    steps = int(hp["steps"])
+    shots = int(hp["shots"])
+    learning_rate = float(hp["learning_rate"])
+
+    device = AwsDevice("arn:aws:braket:eu-north-1::device/qpu/iqm/Garnet")
+
+    def energy(a):
+        circuit = Circuit().ry(0, a[0]).ry(1, a[1]).cnot(0, 1).ry(0, a[2]).ry(1, a[3])
+        counts = device.run(circuit, shots=shots).result().measurement_counts
+        agree = counts.get("00", 0) + counts.get("11", 0)
+        return 2 * agree / shots - 1      # -1 when the two qubits always differ
+
+    angles = np.random.uniform(0, 2 * np.pi, 4)
+    history = []
+    for step in range(steps):
+        history.append(energy(angles))
+        gradient = np.zeros(4)
+        for i in range(4):
+            shift = np.zeros(4)
+            shift[i] = np.pi / 2
+            gradient[i] = (energy(angles + shift) - energy(angles - shift)) / 2
+        angles = angles - learning_rate * gradient
+        print("step", step, "energy", round(history[-1], 2))
+
+    with open("results.json", "w") as f:
+        json.dump({"angles": angles.tolist(), "history": history}, f)
+```
+
+**Send back**
+
+- the cost, with the task count it comes from
+- the faults, each with what it caused, most expensive first
+- a repaired script, and the logs of two simulated jobs: one cut off partway, and a second that
+  carries on from its checkpoint
+- an answer to the question he is asking: should he press go again?
+
+**Where to do it.** Exercise 5 in `notebooks/04-checkpointing.ipynb` asks for the bill and the
+repaired script. Its check cuts your job off partway and starts a second one from its checkpoint.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "apply-jobs-1",
+      "minutes": 105,
+      "q": "A hybrid job ends with a bill and no results. What do you check in its script, starting with whatever costs the most, and how do you work out what it spent?",
+      "hint": "Start with the money. Find every line that reaches `device.run`, and count how many times one pass of the loop gets there. Then compare the device named when the job was created with the one the script opens.",
+      "rubric": [
+        "Counts the tasks from the code, step by step, before applying any price.",
+        "Explains why there was a bill at all, in terms he could check in his own script.",
+        "Pairs each fault with what it caused, most expensive first.",
+        "The next job carries on from where the killed one stopped, and ends where an uninterrupted run would.",
+        "The proof is two logs: one job cut off partway, and a second that finishes the work and has a result to show.",
+        "Says what now limits the spending, and what that limit would and would not have caught.",
+        "Someone else could run the repaired script again, get the same run, and see how it is going.",
+        "Says whether he should start it again, and on what, using what the log already shows.",
+        "Every fault is described in the script and comes with its fix, and nothing is said about the person."
+      ],
+      "a": "First, which device it opens: the one in `AMZN_BRAKET_DEVICE_ARN`, or one written into the code. Then what stops it spending, what it checkpoints, and where it saves its results. The bill is the tasks in one step, read from the code, times the steps, times the price of one task.",
+      "example": "### The bill\nEach step calls `energy` once, then twice for each of the 4 angles: 9 tasks. Steps 0 to 60 are 61 steps, so 549 tasks. One task is $0.30 + 1,000 × $0.00145 = $1.75. That makes $960.75, and a little more if step 61 had begun. The first attempt cost nothing on the quantum side: `range` raised before anything was submitted.\n\n### The faults, most expensive first\n| Fault | What it caused |\n| --- | --- |\n| The Garnet ARN is written into the code | The whole bill. The simulator he chose was waiting in `AMZN_BRAKET_DEVICE_ARN`, and the script never reads it |\n| Nothing counts tasks or notices a flat curve | It was on its way to 200 steps and $3,150. The energy had stopped improving by step 15, so the last 46 steps, $724.50, bought nothing |\n| No checkpoint | The angles from 61 steps are gone, and a new job would begin at step 0 |\n| Results go to the working directory, after the loop | Even a finished run would have lost them: a job keeps what is in its results directory |\n| No seed and no metric | The run cannot be repeated, and nobody could watch the curve go flat |\n| Settings arrive as strings | The first attempt. Already fixed, and it cost him only time |\n\n### Should he press go again?\nNot this afternoon, and not on Garnet. The circuit has two qubits. The free simulator finds the angles in seconds and reaches the exact minimum, −1. If what he wants is Garnet's reading at the best angles, that is one task: $1.75. If he wants to show the loop itself working on hardware, the repaired script with `max_tasks` at 135 runs 15 steps for $236.25, and the log says 15 are enough.\n\n### The repaired script\n```\nimport os\n\nimport numpy as np\nfrom braket.circuits import Circuit\nfrom braket.devices import LocalSimulator\nfrom braket.jobs import (\n    get_hyperparameters,\n    load_job_checkpoint,\n    save_job_checkpoint,\n    save_job_result,\n)\nfrom braket.jobs.metrics import log_metric\n\nTASKS_PER_STEP = 1 + 2 * 4      # one energy, then two evaluations per angle\n\n\ndef get_device(arn):\n    if arn.startswith(\"local:\"):\n        return LocalSimulator()\n    from braket.aws import AwsDevice\n    return AwsDevice(arn)\n\n\ndef main():\n    hp = get_hyperparameters()                        # strings, so convert\n    steps = int(hp[\"steps\"])\n    shots = int(hp[\"shots\"])\n    seed = int(hp[\"seed\"])\n    max_tasks = int(hp[\"max_tasks\"])\n    learning_rate = float(hp.get(\"learning_rate\", \"0.4\"))\n    resume_from = hp.get(\"resume_from\")\n\n    arn = os.environ[\"AMZN_BRAKET_DEVICE_ARN\"]        # the device chosen at creation\n    device = get_device(arn)\n\n    if resume_from:\n        state = load_job_checkpoint(resume_from)\n        start, tasks = state[\"step\"] + 1, state[\"tasks\"]\n        angles, energy_now = np.array(state[\"angles\"]), state[\"energy\"]\n    else:\n        start, tasks, energy_now = 0, 0, None\n        angles = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)\n\n    def energy(a):\n        nonlocal tasks\n        tasks += 1\n        circuit = Circuit().ry(0, a[0]).ry(1, a[1]).cnot(0, 1).ry(0, a[2]).ry(1, a[3])\n        counts = device.run(circuit, shots=shots).result().measurement_counts\n        agree = counts.get(\"00\", 0) + counts.get(\"11\", 0)\n        return 2 * agree / shots - 1\n\n    for step in range(start, steps):\n        if tasks + TASKS_PER_STEP > max_tasks:\n            print(f\"stopping before step {step}: {tasks} of {max_tasks} tasks used\")\n            break\n        energy_now = energy(angles)\n        gradient = np.zeros(4)\n        for i in range(4):\n            shift = np.zeros(4)\n            shift[i] = np.pi / 2\n            gradient[i] = (energy(angles + shift) - energy(angles - shift)) / 2\n        angles = angles - learning_rate * gradient\n        log_metric(metric_name=\"energy\", value=energy_now, iteration_number=step)\n        save_job_checkpoint({\"step\": step, \"tasks\": tasks, \"angles\": angles.tolist(),\n                             \"energy\": energy_now})\n\n    save_job_result({\"energy\": energy_now, \"tasks\": tasks, \"device\": arn,\n                     \"angles\": angles.tolist()})\n\n\nif __name__ == \"__main__\":\n    main()\n```\n\n### The proof\nSeed 7, 30 steps, 1,000 shots, and the first job cut off after 60 tasks:\n\n```\nrepair-1  FAILED     steps 0 to 5    60 tasks run\nrepair-2  COMPLETED  steps 6 to 29  216 tasks run\nresult: energy -1.0, tasks 270, device local:braket/braket.local.qubit\n```\n\nThe second job was created with `copy_checkpoints_from_job` set to the first one's ARN and `resume_from` set to its name. It loaded step 5, with 54 tasks counted, and began at step 6.\n\nNow add up the tasks: 60 + 216 = 276, and the script reports 270. The 6 missing ones ran after the first job's last checkpoint, so nothing recorded them. A counter kept in a checkpoint can fall short by up to one checkpoint interval at every failure. Leave that much room in `max_tasks`, and set a Braket spending limit on the device as the outer guard, because it counts what was billed.\n\nA run-time limit would not have saved him. It stops the clock, and with no queue, hundreds of these short tasks fit in an hour.\n\n### Another way to do it\nCheckpointing every 5 steps is fine too, and so is ending the loop when the energy changes by less than a tolerance. What matters is that step, angles and task count are saved together. Save only the angles and the second job spends its whole allowance again.\n\nIf the loop really has to run on Garnet, there is a cheaper way to send it. An IQM task can carry a program set, so the 9 circuits of a step can share one task fee: 15 steps cost 15 × ($0.30 + 9 × $1.45) = $200.25, against $236.25. The exercise keeps one call per circuit so that its meter can count them."
+    }
+  ]
+}
+```
 
 ---
 

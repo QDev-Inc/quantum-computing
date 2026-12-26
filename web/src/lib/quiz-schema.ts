@@ -24,7 +24,26 @@ export interface QuizQuestion {
   /** Optional — see README's fence contract. The component branches on absence. */
   hint?: string;
   a: string;
+  /**
+   * An APPLIED TASK (applied-task.tsx): a piece of work set out in the prose
+   * above the card. `rubric` says what a good answer does and is shown from
+   * the start, so no line may state a result. `example` is one full worked
+   * answer, shown in the lesson only after the learner has written their own;
+   * `a` stays the short conclusion that comes back in review. A question has
+   * both or neither, and is the only question in its fence.
+   */
+  rubric?: string[];
+  /** Blocks separated by blank lines (example-blocks.ts), not full markdown. */
+  example?: string;
+  /** An applied task's own time, brief to finished answer. The chapter shows it. */
+  minutes?: number;
 }
+
+/** A quiz question that carries an applied task. */
+export type AppliedTaskQuestion = QuizQuestion & { rubric: string[]; example: string };
+
+export const isAppliedTask = (q: QuizQuestion): q is AppliedTaskQuestion =>
+  q.rubric !== undefined && q.example !== undefined;
 
 export interface ParsedQuiz {
   questions: QuizQuestion[];
@@ -84,6 +103,24 @@ export function parseQuiz(source: string): ParsedQuiz {
       // as the friendly parse-error card instead of crashing renderInline.
       if (q.hint != null && typeof q.hint !== "string") {
         throw new Error(`question ${i + 1} "hint" must be a string`);
+      }
+      const task = q.rubric !== undefined || q.example !== undefined;
+      if (!task) return;
+      if (
+        !Array.isArray(q.rubric) ||
+        q.rubric.length === 0 ||
+        !q.rubric.every((line) => typeof line === "string" && line.trim())
+      ) {
+        throw new Error(`question ${i + 1} "rubric" must be a list of non-empty strings`);
+      }
+      if (typeof q.example !== "string" || !q.example.trim()) {
+        throw new Error(`question ${i + 1} has a "rubric" and needs a string "example"`);
+      }
+      if (q.minutes !== undefined && !(Number.isInteger(q.minutes) && q.minutes > 0)) {
+        throw new Error(`question ${i + 1} "minutes" must be a whole number above zero`);
+      }
+      if ((data.questions as unknown[]).length > 1) {
+        throw new Error("an applied task must be the only question in its quiz");
       }
     });
     return { questions: data.questions as QuizQuestion[] };

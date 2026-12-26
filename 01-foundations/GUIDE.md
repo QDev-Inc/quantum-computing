@@ -268,6 +268,26 @@ the real Braket SDK the same call instead *registers a result type* on the circu
 — locally, use the portable helper the course notebooks use:
 `from lib.utils.statevector import statevector`, then `print(statevector(circuit))`.
 
+When someone else's tool needs your circuit, send a file and not your Python. The common format is
+OpenQASM 3. The [playground](https://learn.quantumdev.io/playground) writes it for circuits of up to
+four qubits: type the gates one per line, `H 0` then `CNOT 0 1`, and press **Download .qasm**. A
+three-qubit chain comes out as
+
+```text
+OPENQASM 3.0;
+qubit[3] q;
+h q[0];
+cnot q[0], q[1];
+cnot q[1], q[2];
+bit[3] c;
+c = measure q;
+```
+
+and reads top to bottom: the version, the register of qubits, the gates in order, then the
+measurement of every qubit into classical bits. Open the file before you send it and check those
+four parts. The gate names are the ones Braket uses. Many other OpenQASM 3 readers want the line
+`include "stdgates.inc";` near the top and call the gate `cx`, so ask which tool will read it.
+
 That two-line circuit is the climax of this whole module. Let's earn it.
 
 ## Two qubits, and the gates that bind them
@@ -355,6 +375,25 @@ every time, while the copied coin agrees only about half the time. Notebook 1 ru
 trust that these are two qubits and that each measurement does what it says, passing both tests does
 show entanglement: no unentangled pair can agree more than 75% of the time, averaged over the two.
 Without that trust, answers prepared in advance could still pass; ruling those out takes a CHSH test.
+
+That copied coin is one case of a wider rule: **a qubit nobody measures can still change the
+result.** Put one qubit through two `H` gates in a row and it always reads 0. There are two routes
+to the outcome 1, they carry opposite signs, and they cancel. Now copy the qubit onto a second one
+between the two `H` gates and never look at the copy:
+
+```runnable
+from braket.circuits import Circuit
+
+# Two H gates in a row, then the same with a copy made in between.
+print(Circuit().h(0).h(0).state_vector().round(3))
+print(Circuit().h(0).cnot(0, 1).h(0).state_vector().round(3))
+```
+
+The first line has all its weight on 0. The second spreads it evenly over `00`, `01`, `10` and `11`,
+so the first qubit now reads 1 half the time. The two routes no longer end in the same place: the
+second qubit records which one was taken, and different outcomes cannot cancel. This is where a
+qubit parts from a variable. Copying a variable leaves the original as it was. A `CNOT` onto a fresh
+qubit ties the two together.
 
 Predict before you run. You have seen the recipe and the correlation — now commit to an answer *before* the simulator reveals it: which measurement outcomes can the entangling circuit actually produce?
 
@@ -535,6 +574,68 @@ Complete these notebooks in order:
 **Scripts to explore:**
 - `scripts/gate_library.py` — Reference showing all gate matrices and their effects
 - `scripts/state_visualization.py` — Standalone helpers for plotting circuit results (the notebooks use `lib/utils/visualization.py`)
+
+## Put it to work
+
+The exercises so far handed you a circuit and asked for one thing. Work arrives differently: a
+person has a claim, some code and a deadline. Here is one request of that kind. Read it, do the
+work, and write your reply in the card below before you open the worked example. Allow most of an
+hour.
+
+> **From:** Aisha, developer relations\
+> **Subject:** Is this pair entangled?
+>
+> I inherited a demo that prepares an entangled pair on qubits 0 and 1. The circuit is
+> `Circuit().h(0).cnot(0, 1).cnot(1, 2)`, and the last gate has the comment "copy to q2 for
+> logging, harmless". The README says: "Verified: we only ever see 00 and 11, so the qubits are
+> entangled."
+>
+> The repository also holds a second test, which puts an `H` on both qubits just before
+> measuring. Nobody remembers why. I ran both on the noiseless simulator, 1,000 shots each, and
+> kept only qubits 0 and 1:
+>
+> | Test | 00 | 01 | 10 | 11 |
+> | --- | ---: | ---: | ---: | ---: |
+> | Measured directly | 501 | 0 | 0 | 499 |
+> | `H` on both first | 253 | 231 | 274 | 242 |
+>
+> Is the README right? What is going on, and what do I change? The customer runs on Braket and
+> takes circuits only as OpenQASM 3 files, so I need the working pair as a file too.
+
+**Send back**
+
+- a diagnosis Aisha can follow, with the counts of both tests before and after your change
+- one sentence to replace the README's, claiming no more than the tests show
+- the corrected circuit as an OpenQASM 3 file
+
+**Where to do it.** Exercise 3 in `notebooks/05-circuit-composition.ipynb` has you repair the circuit
+and write the test that would have caught the fault, then runs your test on circuits you have not
+seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
+
+```quiz
+{
+  "questions": [
+    {
+      "id": "apply-found-1",
+      "minutes": 50,
+      "q": "Two qubits agree in every shot, and someone calls them entangled. What would you run before you believed it, and what in the circuit could make that test fail while the first one still passes?",
+      "hint": "Run both tests on the circuit as it stands, then with its last gate removed. Then write down the state after each gate, and ask what qubit 2 holds at the end.",
+      "rubric": [
+        "Says whether the README's evidence supports its claim, and names something ordinary that would give the same counts.",
+        "Reads the second test: what a real pair would give, what Aisha got, and what the difference means.",
+        "Traces the difference to one line of the circuit and explains how that line causes it.",
+        "Shows the change working with the test that exposed the problem, at 1,000 shots or more, and not only with the test that hid it.",
+        "Takes up the comment in the code and says whether it holds.",
+        "The new README sentence names the tests that were run and claims only what they show.",
+        "The file has a version line, declares its qubits, holds the corrected circuit and measures it.",
+        "Tells Aisha which line to change, gives the new sentence word for word and includes the file."
+      ],
+      "a": "Put an `H` on both qubits and measure again. A Bell pair still agrees every time; a copied coin agrees only about half the time. Any gate that copies one of the two onto another qubit breaks that second test and leaves the first untouched, even if nobody ever reads the extra qubit.",
+      "example": "### What to tell Aisha\nThe README's evidence does not support its claim. Flip one coin, write the result on two slips of paper, and the slips also give only `00` and `11`.\n\nThe second test is the one that can tell the difference. With an `H` on both qubits first, a Bell pair still agrees in every shot. Yours agreed in 253 + 242 = 495 of 1,000, which is what two unrelated coins would do. Taken on their own, qubits 0 and 1 are a copied coin and not an entangled pair.\n\n### Why\nAfter `h(0).cnot(0, 1)` the state is (|00⟩ + |11⟩)/√2, a Bell pair. The logging gate makes it (|000⟩ + |111⟩)/√2. All three qubits are now entangled together, and any two of them on their own are not.\n\nFollow the second test by hand. `H` on both qubits turns |00⟩ into (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 and |11⟩ into (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Add them and `01` and `10` cancel, so the pair always agrees. With the third qubit in place, the first group carries a 0 on qubit 2 and the second a 1. They are no longer the same outcomes, so nothing cancels, and each of the four results keeps a probability of 1/4. Nobody has to read qubit 2 for this to happen.\n\nTwo things it is not. It is not noise: the simulator has none. It is not bad luck either: more shots settle closer to a quarter each.\n\nThe comment is therefore wrong. Copying a variable leaves the variable alone. A `cnot` onto a fresh qubit does not make a separate copy; it ties the new qubit into the state.\n\n### What to change\nDelete `cnot(1, 2)`. Counts over 1,000 shots, qubits 0 and 1 only:\n\n| Circuit | Direct: 00, 01, 10, 11 | `H` on both: 00, 01, 10, 11 |\n| --- | --- | --- |\n| As shipped | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Last gate deleted | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Last gate applied twice | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nThe third row is another valid repair: a second `cnot(1, 2)` undoes the first before the measurement. It passes both tests, but qubit 2 then always reads 0 and logs nothing, so deleting the gate is simpler. If the demo needs a log, record the measured bits. They are ordinary data and can be copied freely.\n\n### The README sentence\n\"On a noiseless simulator, qubits 0 and 1 agreed in 1,000 of 1,000 shots measured directly, and in 1,000 of 1,000 with an H on both first. A pair that is not entangled cannot average above 75% over those two tests.\"\n\nIt names the tests, the shots and the machine. It leans on the gates and measurements doing what they say, which is fair on a simulator. It is not a Bell (CHSH) test and does not claim to be.\n\n### The file\nType `H 0` and `CNOT 0 1` in the playground and download:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nBraket's local simulator accepts this file and returned 480 `00` and 520 `11`. The customer is on Braket, so `cnot` is the right name. For a tool outside Braket, say so: it may want the `stdgates.inc` line and `cx`.\n\n### Where answers go wrong\nThe common slip is to delete the gate and report only the first test. That test passed before the change too, so it proves nothing about the change."
+    }
+  ]
+}
+```
 
 ## Where this goes next
 

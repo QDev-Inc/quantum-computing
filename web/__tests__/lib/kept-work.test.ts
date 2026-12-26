@@ -111,6 +111,14 @@ describe("kept-work", () => {
     expect(localStorage.getItem(keptKey("run", `r${MAX_KEPT_ENTRIES + 4}`)!)).not.toBeNull();
   });
 
+  it("never drops an applied task's answer to make room", () => {
+    writeKeptSource("task", "apply-x-1", H, { code: "my note", solved: false }, 1);
+    for (let i = 0; i < MAX_KEPT_ENTRIES + 5; i++) {
+      writeKeptSource("run", `r${i}`, H, { code: `print(${i})`, solved: false }, 1_000 + i);
+    }
+    expect(loadKeptSource("task", "apply-x-1", H)).toEqual({ kind: "restored", value: { code: "my note", solved: false } });
+  });
+
   it("fitHash covers the parts given and nothing else", () => {
     expect(fitHash("H 0", "top-outcome")).toBe(fitHash("H 0", "top-outcome"));
     expect(fitHash("H 0", "top-outcome")).not.toBe(fitHash("X 0", "top-outcome"));

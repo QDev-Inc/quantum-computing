@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-26-applied-tasks": {
+    title: "Tres lecciones terminan ahora con un trabajo de verdad",
+    body: "Fundamentos, Hardware y Hybrid Jobs tienen un capítulo nuevo, Ponlo en práctica. Alguien te escribe con un problema: una demo que quizá no hace lo que dice su README, una elección entre tres máquinas con un presupuesto fijo, un job que terminó con una factura y sin resultados. Primero escribes tu propia respuesta, con una lista al lado de lo que hace una buena, y después abres un ejemplo resuelto para comparar. Si te atascas, basta con escribir dónde te detuviste para abrirlo. Tu texto se queda en tu navegador aunque recargues, y la copia de tu progreso ahora lo incluye. Cada encargo tiene un ejercicio nuevo en un cuaderno, en inglés, cuya comprobación ejecuta tu propio circuito, función o script, y las lecciones incluyen las explicaciones breves en las que se apoyan los encargos.",
+  },
   "2026-12-26-lesson-length-and-practice": {
     title: "Las lecciones dicen cuánto duran, qué sigue y dónde practicar",
     body: "Cada lección muestra cerca de cuántos minutos toma y, a medida que marcas capítulos como leídos, cerca de cuántos quedan; el botón al final de un capítulo nombra el siguiente. Un capítulo enlaza los cuadernos que lo practican, con su número de ejercicios y un tiempo aproximado. La primera mención de un término de otra lección enlaza a su página del glosario.",

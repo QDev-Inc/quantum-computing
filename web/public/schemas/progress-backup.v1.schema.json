@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://learn.quantumdev.io/schemas/progress-backup.v1.schema.json",
   "title": "Quantum Learner progress backup",
-  "description": "What the Runbook's backup holds: this browser's progress, review schedule and saved circuits. Every value is a string as the browser stores it. `summary` is a read-only digest for a person or an assistant; restoring ignores it.",
+  "description": "What the Runbook's backup holds: this browser's progress, review schedule, saved circuits and the learner's own answers to applied tasks. Every value is a string as the browser stores it. `summary` is a read-only digest for a person or an assistant; restoring ignores it.",
   "type": "object",
   "required": [
     "format",
@@ -35,7 +35,7 @@
     "browser": {
       "type": "object",
       "propertyNames": {
-        "pattern": "^(?:ql-last$|ql-peeked$|ql-tried$|ql-read:.+|ql-total:.+|ql-pos:.+)"
+        "pattern": "^(?:ql-last$|ql-peeked$|ql-tried$|ql-read:.+|ql-total:.+|ql-pos:.+|ql-keep:task:.+)"
       },
       "additionalProperties": {
         "type": "string"

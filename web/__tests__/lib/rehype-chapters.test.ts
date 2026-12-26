@@ -68,6 +68,17 @@ describe("chapterMeta", () => {
     expect(chapterMeta([p(180), widget(), widget(), widget(), widget()]).minutes).toBeGreaterThan(short);
   });
 
+  it("takes an applied task's own time, and does not split its chapter for it", () => {
+    const task = JSON.stringify({ questions: [{ id: "t", q: "q", a: "a", rubric: ["r"], example: "e", minutes: 50 }] });
+    const fence = el("pre", [el("code", [text(task)], { className: ["language-quiz"] })]);
+    expect(chapterMeta([p(180), fence])).toEqual({ minutes: 50, widgets: 1 });
+    // Reading time still wins where it is the longer of the two.
+    expect(chapterMeta([p(180 * 60), fence]).minutes).toBeGreaterThan(60);
+    const out = run([el("h2"), el("h3"), p(20), el("h3"), p(20), fence]);
+    expect(tags(out)).toEqual(["lesson-chapter"]);
+    expect(out[0].properties).toMatchObject({ dataMinutes: 50 });
+  });
+
   it("gives a quiz time for each of its questions, not for the one widget it is", () => {
     const quiz = (n: number) => {
       const questions = Array.from({ length: n }, (_, i) => ({ id: `q${i}`, q: "?", a: "!" }));

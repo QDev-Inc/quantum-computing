@@ -13,6 +13,7 @@ import {
 } from "@/lib/progress-backup";
 import { resetLocalDeletions } from "@/lib/progress-merge";
 import { epochDay } from "@/lib/review-schedule";
+import { MAX_KEPT_CODE, loadKeptSource, taskFit, writeKeptSource } from "@/lib/kept-work";
 import { sectionCheckIds } from "@/lib/check-map";
 import { checkAnchorId } from "@/lib/lesson-checks";
 
@@ -356,6 +357,64 @@ describe("parseBackup, against a malformed or hostile file", () => {
   });
 });
 
+describe("an applied task's answer", () => {
+  const T = Date.UTC(2026, 11, 20);
+  const wrote = (code: string, at: number, id = "apply-hw-1") =>
+    writeKeptSource("task", id, taskFit(id), { code, solved: false }, at);
+  const here = (id = "apply-hw-1") => {
+    const kept = loadKeptSource("task", id, taskFit(id));
+    return kept?.kind === "restored" ? kept.value.code : null;
+  };
+
+  it("goes into the file whole, without the account, and comes back in an empty browser", () => {
+    const text = 'Line one\n"quoted" '.padEnd(MAX_KEPT_CODE, "é");
+    wrote(text, T);
+    // Somebody else's, and an id that only looks like a task's.
+    localStorage.setItem("ql-keep:someone-else:task:apply-hw-1", '{"v":1,"t":1,"h":"0","code":"theirs"}');
+    localStorage.setItem("ql-keep:anon:run:task:apply-hw-1", '{"v":1,"t":1,"h":"0","code":"print(1)"}');
+    const backup = buildBackup(T);
+    expect(Object.keys(backup.browser)).toEqual(["ql-keep:task:apply-hw-1"]);
+    expect(backupIsEmpty(backup)).toBe(false);
+    localStorage.clear();
+    expect(restore(JSON.stringify(backup, null, 2))).toBe(1);
+    expect(here()).toBe(text);
+    expect(restore(JSON.stringify(backup))).toBe(0);
+  });
+
+  it("keeps whichever version was written last", () => {
+    wrote("the older text", T);
+    const older = JSON.stringify(buildBackup(T));
+    wrote("the newer text", T + 1000);
+    const newer = JSON.stringify(buildBackup(T + 1000));
+    expect(restore(older)).toBe(0);
+    expect(here()).toBe("the newer text");
+    wrote("the older text", T);
+    expect(restore(newer)).toBe(1);
+    expect(here()).toBe("the newer text");
+  });
+
+  it("refuses what is not a task's record, and a stamp from the future does not outrank later work", () => {
+    const record = (over: object) =>
+      JSON.stringify({ v: 1, t: T, h: taskFit("apply-hw-1"), code: "mine", solved: false, ...over });
+    const parsed = parseBackup(
+      file({}, {
+        "ql-keep:task:apply-hw-1": record({ h: "0" }),
+        "ql-keep:task:apply-found-1": record({ h: taskFit("apply-found-1"), code: "x".repeat(MAX_KEPT_CODE + 1) }),
+        "ql-keep:task:../x": record({}),
+        "ql-keep:anon:challenge:bell": record({}),
+      }),
+    );
+    expect(parsed).toEqual({ ok: true, progress: {}, browser: {}, skipped: 4 });
+
+    const now = Date.now();
+    restore(file({}, { "ql-keep:task:apply-hw-1": record({ t: now + 9e9, extra: "<b>" }) }));
+    expect(here()).toBe("mine");
+    const kept = JSON.parse(localStorage.getItem("ql-keep:anon:task:apply-hw-1")!);
+    expect(kept.t).toBeLessThanOrEqual(Date.now());
+    expect(kept).not.toHaveProperty("extra");
+  });
+});
+
 describe("the backup's summary", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -371,7 +430,9 @@ describe("the backup's summary", () => {
     const validate = ajv.compile(schema);
     localStorage.setItem("qc:section:01-foundations", "1");
     localStorage.setItem("ql-read:01-foundations", "0,1");
+    writeKeptSource("task", "apply-hw-1", taskFit("apply-hw-1"), { code: "my answer", solved: false });
     const backup = buildBackup();
+    expect(Object.keys(backup.browser)).toContain("ql-keep:task:apply-hw-1");
     expect(validate(JSON.parse(JSON.stringify(backup)))).toBe(true);
     const s = backup.summary!["01-foundations"];
     expect(s.chaptersRead).toBe(2);

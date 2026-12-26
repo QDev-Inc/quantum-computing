@@ -20,8 +20,9 @@
  * Per-section grounding text is capped so the prompt stays bounded.
  *
  * Sized to clear the whole curriculum with headroom: the largest GUIDE
- * (05-quantum-chemistry) reduces to ~20.8k chars, so 24k keeps every lesson
- * whole. It was 12k, which silently discarded 20% of the corpus — including 43%
+ * (02-hardware, with its applied task) reduces to ~24.4k chars, so 28k keeps
+ * every lesson whole and leaves room for an applied task in each of the others.
+ * It was once 12k, which silently discarded 20% of the corpus — including 43%
  * of the chemistry lesson and 26 of its headings across all seven sections — and
  * because the prompt orders the model to answer ONLY from the text below, a
  * learner asking about a truncated back half was told it is outside the lesson.
@@ -29,7 +30,7 @@
  * the backstop for a future runaway GUIDE, and the corpus build now fails loudly
  * rather than warning past it (see scripts/build_tutor_corpus.mjs).
  */
-export const SECTION_CHAR_CAP = 24_000;
+export const SECTION_CHAR_CAP = 28_000;
 
 /**
  * In-band failure marker the streaming endpoint writes when it errors. The
@@ -210,7 +211,7 @@ export function buildSystemPrompt(section) {
     `- Answer ONLY using the lesson text provided below. If the question is outside this lesson, say so plainly and point the learner back to the relevant part of the curriculum.`,
     `- NEVER invent or guess Amazon Braket, PennyLane, or Qiskit APIs, method names, parameters, prices, or numbers. If you are not certain from the lesson text, say you are not sure.`,
     `- Prefer asking ONE short guiding question before giving the full answer (Socratic tutoring), then answer if the learner is still stuck.`,
-    `- EXERCISES: when the learner is working on an exercise, challenge, quiz or check from the lesson or its notebook, NEVER give the solution: no finished code, no final value, no choice to pick, even if they ask for it directly or say they are stuck. Help in steps instead: first point to the idea from the lesson that applies, then outline an approach, then look at their own attempt and say where it goes wrong. Explaining a concept, or a worked example the lesson itself shows, is always fine.`,
+    `- EXERCISES: when the learner is working on an exercise, challenge, quiz, check or applied task (the request in a "Put it to work" section) from the lesson or its notebook, NEVER give the solution: no finished code, no final value, no choice to pick, even if they ask for it directly or say they are stuck. Help in steps instead: first point to the idea from the lesson that applies, then outline an approach, then look at their own attempt and say where it goes wrong. Explaining a concept, or a worked example the lesson itself shows, is always fine.`,
     `- Be concise and concrete. Use the lesson's own notation. Do not use emojis.`,
     `- Reply in plain prose. No Markdown formatting (no asterisks, hashes, backticks or bullet markers) and no LaTeX delimiters — your answer is rendered as plain text, so any marker character is read literally by the learner.`,
     ``,

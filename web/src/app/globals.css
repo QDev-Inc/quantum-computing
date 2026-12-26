@@ -347,6 +347,9 @@
      unlayered at the bottom of this file so they win over
      @tailwindcss/typography's later-layer `.prose :where(code)` rule. */
   .prose :not(pre) > code {
+    /* A device name or a path has no space to break at, and at 320px one is
+       wider than the page. break-word leaves a table's column widths alone. */
+    overflow-wrap: break-word;
     font-weight: 400;
     padding: 0.1em 0.35em;
     border-radius: var(--radius-xs);

@@ -61,6 +61,7 @@ const STORED: Record<string, string[]> = {
     "hands-on-exercises",
     "where-this-goes-next",
     "references",
+    "put-it-to-work",
   ],
   "02-hardware": [
     "why-theres-no-single-best-quantum-computer",
@@ -74,6 +75,7 @@ const STORED: Record<string, string[]> = {
     "hands-on-exercises",
     "where-this-goes-next",
     "references",
+    "put-it-to-work",
   ],
   "03-algorithms": [
     "the-shared-trick-oracles-and-phase-kickback",
@@ -131,6 +133,7 @@ const STORED: Record<string, string[]> = {
     "mixed-practice",
     "hands-on-exercises",
     "references",
+    "put-it-to-work",
   ],
 };
 
@@ -170,7 +173,7 @@ describe("the number a chapter is stored under", () => {
     // 12 is a number Linear Algebra's order does not hold, as a removed chapter's would be.
     expect(chapterPosition("00-linear-algebra", 12)).toBeNull();
     expect(chapterPositions("00-linear-algebra", [12, 11, 0])).toEqual([0, 8]);
-    expect(chapterPositions("01-foundations", [12, 11, 0])).toEqual([0, 11, 12]);
+    expect(chapterPositions("03-algorithms", [12, 11, 0])).toEqual([0, 11, 12]);
   });
 
   it("puts Linear Algebra's quiz before the notebooks and the references", () => {
@@ -179,8 +182,16 @@ describe("the number a chapter is stored under", () => {
     expect(storedChapter("00-linear-algebra", 8)).toBe(11);
   });
 
+  it("keeps the marks made before a lesson gained its applied task", () => {
+    // References was 11 in Foundations, and still is, one place further down.
+    expect(chapterPosition("01-foundations", 11)).toBe(12);
+    // The new chapter's number was never stored, so nobody starts with it read.
+    expect(storedChapter("01-foundations", 10)).toBe(12);
+    expect(chapterPositions("01-foundations", [9, 10, 11])).toEqual([9, 11, 12]);
+  });
+
   it("leaves every other lesson, and an unknown one, as stored", () => {
-    for (const slug of ["01-foundations", "constructor", "no-such-lesson"]) {
+    for (const slug of ["03-algorithms", "constructor", "no-such-lesson"]) {
       expect([0, 5, 40].map((n) => storedChapter(slug, n))).toEqual([0, 5, 40]);
       expect([0, 5, 40].map((n) => chapterPosition(slug, n))).toEqual([0, 5, 40]);
     }

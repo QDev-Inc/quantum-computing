@@ -23,6 +23,10 @@
 const PAGE_ORDER: Record<string, readonly number[]> = {
   // "Check yourself" (11) moved from the end to before "Hands-On Exercises" (8).
   "00-linear-algebra": [0, 1, 2, 3, 4, 5, 6, 7, 11, 8, 9, 10],
+  // "Put it to work" was added, under the next free number.
+  "01-foundations": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 10, 11],
+  "02-hardware": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 9, 10],
+  "06-hybrid-jobs": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 12],
 };
 
 const orderOf = (lesson: string): readonly number[] | null =>

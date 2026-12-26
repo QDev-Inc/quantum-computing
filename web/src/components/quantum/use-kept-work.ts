@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { markPeeked } from "@/lib/review-peek";
 import {
   clearKept,
+  keptForVisitOnly,
   loadKeptPick,
   loadKeptSource,
   writeKeptPick,
@@ -110,6 +111,8 @@ export interface KeptSourceState {
    * Cleared by the first edit or reset.
    */
   note: "restored" | "due" | null;
+  /** False once the browser has refused to store the text: a reload loses it. */
+  stored: boolean;
   /** Put the withheld version in the editor. The card is marked as peeked first. */
   showKept: () => void;
   /**
@@ -143,6 +146,7 @@ export function useKeptSource({
   const [note, setNote] = useState<"restored" | "due" | null>(
     restoredCode !== null && restoredCode !== starter ? "restored" : initial?.kind === "due" ? "due" : null,
   );
+  const [stored, setStored] = useState(() => !(enabled && keptForVisitOnly(kind, id)));
   // The latest text, for the no-change guard: an editor can report its own
   // value back on mount, and that is not an edit.
   const latest = useRef(code);
@@ -164,8 +168,10 @@ export function useKeptSource({
       setCodeState(next);
       setNote(null);
       if (!enabled) return;
-      if (next === starter) clearKept(kind, id);
-      else writeKeptSource(kind, id, hash, { code: next, solved: false });
+      if (next === starter) {
+        clearKept(kind, id);
+        setStored(true);
+      } else setStored(writeKeptSource(kind, id, hash, { code: next, solved: false }));
     },
     [enabled, kind, id, hash, starter],
   );
@@ -187,5 +193,5 @@ export function useKeptSource({
     [enabled, kind, id, hash],
   );
 
-  return { code, setCode, reset, markSolved, note, showKept, carriedOver };
+  return { code, setCode, reset, markSolved, note, stored, showKept, carriedOver };
 }

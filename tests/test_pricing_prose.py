@@ -52,6 +52,30 @@ WORKED_EXAMPLES = [
     300 * 200 * PRICING["IQM"]["per_shot"],  # $87 — 06 provider-swap: IQM shot stream
 ]
 
+# The applied tasks ("Put it to work"). Shots per setting are the worked example's
+# own; tests/test_applied_tasks.py recomputes them from the brief.
+_HW_SHOTS = {"IQM": 11_851, "IonQ": 4_473, "Rigetti": 29_400}
+_HW_SETTING = {p: estimate_cost(p, shots=n) for p, n in _HW_SHOTS.items()}
+_JOB_TASK = estimate_cost("IQM", shots=1000)
+WORKED_EXAMPLES += [
+    *(round(cost, 2) for cost in _HW_SETTING.values()),  # $17.48, $358.14, $12.79 a setting
+    *(round(8 * cost, 2) for cost in _HW_SETTING.values()),  # $139.87, $2,865.12, $102.36
+    *(8 * estimate_cost(p, shots=2500) for p in _HW_SHOTS),  # $31.40, $1,602.40, $10.90
+    round(8 * _HW_SETTING["IQM"], 2) - round(8 * _HW_SETTING["Rigetti"], 2),  # $37.51 apart
+    estimate_cost("IQM", shots=12_000),  # $17.70 — the recommended setting
+    9 * estimate_cost("IQM", shots=12_000),  # $159.30 — with a known-answer task
+    estimate_cost("IQM", shots=18_000),  # $26.40 — a setting if the quantity is a 10-bit parity
+    9 * estimate_cost("IQM", shots=18_000),  # $237.60 — the same nine tasks
+    _JOB_TASK,  # $1.75 — one Garnet task of 1,000 shots
+    61 * 9 * _JOB_TASK,  # $960.75 — 61 steps of 1 + 2 x 4 tasks
+    200 * 9 * _JOB_TASK,  # $3,150 — the 200 steps it was set to run
+    46 * 9 * _JOB_TASK,  # $724.50 — the steps after the curve went flat
+    135 * _JOB_TASK,  # $236.25 — 15 steps under max_tasks = 135
+    1000 * PRICING["IQM"]["per_shot"],  # $1.45 — one circuit's shots, without the task fee
+    15
+    * (PRICING["IQM"]["per_task"] + 9000 * PRICING["IQM"]["per_shot"]),  # $200.25 — as program sets
+]
+
 # Dollar figures that are legitimately NOT Braket pricing. Keep this list
 # short and explicit — every entry is a documented exception.
 VALID_EXTRA = {
@@ -82,6 +106,8 @@ ALLOWLIST = {
     # "one hour on a $1/hr instance is $1.00" — a round teaching figure for
     # estimate_job_cost, not a Braket rate.
     ("05-custom-containers.ipynb", 1.0),
+    # The budget in the Hardware lesson's applied task: a limit someone set, not a price.
+    ("GUIDE.md", 300.0),
 }
 
 # An amount followed by k/M or more digits is not a literal price ("$10k/seat").
