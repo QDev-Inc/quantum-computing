@@ -312,7 +312,7 @@ export function progressBackupSchema(): Schema {
     $id: id("progressBackup"),
     title: "Quantum Learner progress backup",
     description:
-      "What the Runbook's backup holds: this browser's progress, review schedule and saved circuits. Every value is a string as the browser stores it. `summary` is a read-only digest for a person or an assistant; restoring ignores it.",
+      "What the Runbook's backup holds: this browser's progress, review schedule, saved circuits and the learner's own answers to applied tasks. Every value is a string as the browser stores it. `summary` is a read-only digest for a person or an assistant; restoring ignores it.",
     type: "object",
     required: ["format", "version", "exportedAt", "progress", "browser"],
     additionalProperties: false,

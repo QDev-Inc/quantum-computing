@@ -140,8 +140,11 @@ A lesson's "Put it to work" chapter holds a brief in prose and one task card: a
   learner who is stuck opens it by writing what they tried and where they
   stopped, and the card says so. An agent can judge the learner's text against
   the rubric, which the page does not do.
-- The learner's text is kept in their browser only (`kept-work`, kind `task`).
-  It is not in the progress backup, and the ticks are not kept at all.
+- The learner's text is kept in their browser (`kept-work`, kind `task`) and in
+  the progress backup, under `ql-keep:task:<id>`. Restoring a backup keeps
+  whichever version was written last. The ticks are not kept at all.
+- `minutes` on the fence is the task's own time, and the chapter's `minutes` in
+  `curriculum.json` reports it.
 
 ## The answer decision
 
