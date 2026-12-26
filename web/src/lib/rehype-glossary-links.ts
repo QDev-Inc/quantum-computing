@@ -65,6 +65,7 @@ const NOT_THE_TERM: Record<Locale, string[]> = {
     "codificación por amplitud",
     "estimación de amplitud",
     "estimación de amplitudes",
+    "solucionador variacional de autovalores",
   ],
 };
 

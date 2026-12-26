@@ -24,7 +24,7 @@ test("marks made before Linear Algebra's quiz moved stay on their chapters", asy
     localStorage.setItem("qc:section:00-prereqs", "1");
     localStorage.setItem("qc:challenge:prereq-challenge-flip-1", "1");
   });
-  await page.goto("/learn/00-linear-algebra");
+  await page.goto("/learn/00-linear-algebra.html");
   await hydrated(page);
   const read = (anchor: string) => chapter(page, anchor).locator("[data-read]").getAttribute("data-read");
   expect(await read("hands-on-exercises")).toBe("true");
@@ -50,7 +50,7 @@ for (const viewport of [
 ]) {
   test(`a pinned heading is one line at ${viewport.width}x${viewport.height}, and the text does not jump`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto("/learn/00-linear-algebra#4-transpose-submatrices-and-the-properties-that-hold");
+    await page.goto("/learn/00-linear-algebra.html#4-transpose-submatrices-and-the-properties-that-hold");
     await hydrated(page);
     const open = chapter(page, "4-transpose-submatrices-and-the-properties-that-hold");
     const row = open.locator("[data-chapter-row]");
@@ -83,7 +83,7 @@ for (const viewport of [
 }
 
 test("glossary links sit in prose only, a few to a chapter, and lead to the reader's language", async ({ page }) => {
-  await page.goto("/learn/03-algorithms");
+  await page.goto("/learn/03-algorithms.html");
   await hydrated(page);
   const found = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLAnchorElement>("a[data-glossary-term]")].map((a) => ({
