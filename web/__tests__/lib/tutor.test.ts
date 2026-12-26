@@ -10,19 +10,24 @@
  * web/__tests__/content/tutor-corpus.test.ts, over the real curriculum GUIDEs.
  *
  * What only THIS boundary can check is that the copy is faithful and that the
- * three values crossing the wire to the browser are byte-identical to the ones
+ * values crossing the wire to the browser are byte-identical to the ones
  * the Lambda uses. A drifted sentinel means the client renders the endpoint's
- * apology as part of the answer; a drifted cap means the server silently slices
- * a question the textarea let the learner finish typing.
+ * refusal as part of the answer; a drifted cap means the server refuses a
+ * question the textarea let the learner finish typing.
  */
 import { readFileSync } from "fs";
 import path from "path";
 import {
   TUTOR_ERROR_SENTINEL,
-  OUT_OF_SCOPE_MESSAGE,
+  TUTOR_META_SENTINEL,
+  TUTOR_CODES,
+  TUTOR_MODEL_LABELS,
+  TUTOR_ROSTER,
+  TRIAL_MODEL,
   MAX_QUESTION_CHARS,
   stripGuideForTutor,
 } from "@/lib/tutor";
+import { typicalTutorCredits } from "@/lib/pricing";
 
 const CORE_SOURCE = readFileSync(
   path.join(__dirname, "../../../lambda/tutor/tutor-core.mjs"),
@@ -54,13 +59,23 @@ describe("generated tutor-core copy", () => {
     expect(TUTOR_ERROR_SENTINEL).toBe("<<TUTOR-STREAM-ERROR>>");
   });
 
-  it("carries the out-of-scope refusal byte-identically", () => {
-    // The panel compares the streamed text against this string to render the
-    // refusal in the muted register — an edit on either side breaks that match.
-    expect(exportedLiteral("OUT_OF_SCOPE_MESSAGE")).toBe(JSON.stringify(OUT_OF_SCOPE_MESSAGE));
-    // The panel only renders inside /learn/<slug>, so the copy must not tell the
-    // learner to go open a lesson they are already reading.
-    expect(OUT_OF_SCOPE_MESSAGE).not.toMatch(/open a lesson/i);
+  it("carries the receipt sentinel byte-identically, starting like the error one", () => {
+    expect(exportedLiteral("TUTOR_META_SENTINEL")).toBe(JSON.stringify(TUTOR_META_SENTINEL));
+    // tutor-client.ts hides everything from this prefix on while text arrives.
+    for (const s of [TUTOR_META_SENTINEL, TUTOR_ERROR_SENTINEL]) expect(s).toMatch(/^<<TUTOR-/);
+  });
+
+  it("carries every refusal code", () => {
+    for (const code of Object.keys(TUTOR_CODES)) expect(exportedLiteral("TUTOR_CODES")).toContain(`${code}:`);
+    expect(Object.keys(TUTOR_CODES).length).toBeGreaterThan(10);
+  });
+
+  it("names every model of a plan, and prices each one", () => {
+    for (const tier of ["plus", "pro"]) {
+      expect(TUTOR_ROSTER[tier].length).toBeGreaterThan(1);
+      for (const id of TUTOR_ROSTER[tier]) expect(typicalTutorCredits(TUTOR_MODEL_LABELS[id])).toBeGreaterThan(0);
+    }
+    expect(TUTOR_MODEL_LABELS[TRIAL_MODEL]).toMatch(/Haiku/);
   });
 
   it("carries the question cap byte-identically, under the handler's body gate", () => {

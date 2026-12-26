@@ -36,7 +36,7 @@ test("the distribution is governed by the WAF web ACL", () => {
   const dist = body("TutorDistribution");
   assert.ok(dist, "TutorDistribution missing");
   // Dropping WebACLId leaves the endpoint fully functional and completely
-  // unthrottled — the rate limit is the only thing bounding paid Bedrock spend
+  // unthrottled — the rate limit is the only thing bounding paid model spend
   // from an anonymous caller.
   assert.match(dist, /WebACLId: !GetAtt TutorWebAcl\.Arn/, "distribution must reference the web ACL");
   assert.equal(typeOf("TutorWebAcl"), "AWS::WAFv2::WebACL");
@@ -68,12 +68,12 @@ test("the rate-limit rule blocks per source IP and returns the 429 it documents"
 test("the 429 carries the CORS header without which no browser can READ it", () => {
   // The gap this closes: a WAF block is generated at the EDGE, so the request never
   // reaches the origin and the Function URL's own Cors block never runs. The site
-  // (quantum.altivum.ai) is cross-origin to this distribution, and ask-tutor.tsx
+  // is cross-origin to this distribution, and tutor-client.ts
   // sends `content-type: application/json` plus `x-amz-content-sha256` — neither is
   // CORS-safelisted, so every call is preflighted and every response is CORS-checked.
   // Streaming does not exempt it: res.body.getReader() only runs on a CORS-ok
   // response. Strip Access-Control-Allow-Origin and the browser DISCARDS the 429:
-  // fetch rejects with TypeError, res.status is never observed, and ask-tutor's
+  // fetch rejects with TypeError, res.status is never observed, and tutor-client.ts's
   // catch reports tutor.unreachable — the outage claim for a wait-a-minute
   // condition. Nothing at deploy time or in any metric shows this; the WAF reports
   // a blocked request either way.
@@ -86,7 +86,7 @@ test("the 429 carries the CORS header without which no browser can READ it", () 
     /ResponseHeaders:\s*\n\s*- Name: Access-Control-Allow-Origin\s*\n\s*Value: !Ref AllowedOrigin/,
     "the 429 must carry Access-Control-Allow-Origin, sourced from the AllowedOrigin parameter",
   );
-  // Not credentials-mode: ask-tutor's fetch never sets credentials, and the
+  // Not credentials-mode: tutor-client.ts's fetch never sets credentials, and the
   // endpoint is anonymous. Allow-Credentials would advertise a cookie contract
   // this endpoint does not have.
   assert.doesNotMatch(customResponse, /Access-Control-Allow-Credentials/);
@@ -119,7 +119,7 @@ test("CORS preflights are exempt from the rate limit, which is what makes the 42
   // A preflight must answer with an ok (2xx) status or the browser treats the whole
   // request as a network error — so a preflight blocked with 429 cannot be rescued
   // by any header, and the Access-Control-Allow-Origin above would never be seen.
-  // CloudFront forwards OPTIONS and every ask-tutor call is preflighted, so the
+  // CloudFront forwards OPTIONS and every tutor call is preflighted, so the
   // burst that trips the limit would otherwise block the preflight too.
   const acl = body("TutorWebAcl");
   const rate = acl.slice(acl.indexOf("RateBasedStatement:"));

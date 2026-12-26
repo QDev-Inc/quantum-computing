@@ -49,8 +49,9 @@ const meteredFunctions = (template: string): string[] =>
 const NUMERIC_DEFAULT = /^ {4}Default:\s*([\d.]+)\s*$/gm;
 // Operational knobs, not money — the only numeric defaults grandfathered in:
 // LogRetentionInDays (30), MaxConcurrency (5), MonthlyBraketBudget (150, our
-// AWS budget threshold, not a customer-facing figure).
-const GRANDFATHERED = ["30", "5", "150"];
+// AWS budget threshold, not a customer-facing figure), TrialDailyLimit (200, how
+// many free tutor questions the whole site answers in a day: a count).
+const GRANDFATHERED = ["30", "5", "150", "200"];
 
 describe("the shared rate factor is one mechanism across both metered stacks", () => {
   it.each([

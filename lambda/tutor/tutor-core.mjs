@@ -32,43 +32,60 @@
 export const SECTION_CHAR_CAP = 24_000;
 
 /**
- * In-band failure marker the streaming endpoint writes when it errors. The
- * response is already committed as HTTP 200 (streaming starts before the model
- * call), so the status can't signal failure — the client scans for this sentinel
- * to enter its error state instead of rendering the apology as the answer. The
- * exact delimited token never occurs in tutor prose.
+ * In-band failure marker the streaming endpoint writes when it refuses or fails.
+ * The response is already committed as HTTP 200 (streaming starts before the
+ * model call), so the status can't signal failure. The client scans for this
+ * sentinel; what follows it is one JSON object, { code, message }, with a code
+ * from TUTOR_CODES, and `needed` with not_enough_credits. The exact delimited token never occurs in tutor prose.
  */
 export const TUTOR_ERROR_SENTINEL = "<<TUTOR-STREAM-ERROR>>";
 
 /**
- * In-band metadata trailer marker. When a request opts in ({meta: true}), the
- * handler appends this sentinel AFTER the answer text, followed by one JSON
- * object: { model, label, credits } — which model actually answered and what
- * it cost in credits (0 on the free model). Opt-in is what keeps the wire
- * format backward compatible: a legacy request never receives these bytes, so
- * clients deployed before metering render exactly what they always did.
+ * In-band trailer marker. After every finished answer the handler appends this
+ * sentinel and one JSON object:
+ *   { model, label, credits, cutShort, balance? , trialLeft? }
+ * `credits` is what the answer cost, `cutShort` says it stopped at the length
+ * limit, `balance` is the wallet after the charge, and `trialLeft` is how many
+ * free questions remain (trial answers only).
  */
 export const TUTOR_META_SENTINEL = "<<TUTOR-META>>";
 
 /**
- * Longest question the handler will accept. Single-sourced here because both
- * runtimes need it: the handler slices to it, and the panel's textarea caps at it
- * so a long paste is stopped at the keyboard rather than silently amputated
- * server-side. It also keeps any question well under the handler's 16 KiB body
- * limit, whose overflow path is indistinguishable from an unknown lesson.
+ * Every code a refusal or failure can carry, and the English text sent with it.
+ * The codes are a public contract (docs/agent-access.md): the panel and other
+ * clients choose what to say and where to link from the code, never from the
+ * text. Add to this list; never rename or reuse an entry. Whatever the code,
+ * nothing was charged and no trial question was used.
  */
-export const MAX_QUESTION_CHARS = 2000;
+export const TUTOR_CODES = {
+  sign_in: "Sign in with a QDEV account to use the tutor. If you were signed in, the session may have ended.",
+  not_in_plan: "Your plan does not include that model.",
+  not_enough_credits:
+    "The balance has to cover the longest answer this model could give before it starts, and it does not. `needed` is how many credits that is. Only the real length is charged.",
+  spending_paused:
+    "Spending is paused because a refund or a payment dispute left credits owed. Credits you buy clear what is owed first.",
+  trial_used: "The free questions on this account are used up. A plan is needed to keep asking.",
+  trial_day_limit:
+    "This account sent too many free questions today, counting the ones that got no answer. Try again after midnight UTC.",
+  trial_off: "Free questions are not available right now. The ones left on this account are not lost.",
+  trial_paused: "The tutor's free questions are used up for today. Try again tomorrow.",
+  rate_limited: "Too many questions at once. Wait for the last answer, then ask again.",
+  duplicate: "This question was already sent, so it was not asked twice.",
+  unavailable: "The tutor is not available right now.",
+  unknown_lesson: "The tutor has no text for that lesson, so it cannot answer from it.",
+  bad_request: "The request needs a lesson and a question.",
+  too_long: "That question is too long. Shorten it and ask again.",
+  declined: "The tutor declined to answer that question. Try asking it another way.",
+  failed: "The tutor could not finish that answer. Ask again.",
+};
 
 /**
- * What the endpoint streams back when it has no text for the requested section.
- *
- * Worded to be true wherever it can actually be read. The panel only renders
- * inside /learn/<slug>, so the old "Open a lesson and ask me about it there" told
- * a learner to go somewhere they already were; and the realistic trigger is not a
- * bad slug but a corpus that failed to load, which makes every lesson answer this.
+ * Longest question the handler will accept. Single-sourced here because both
+ * runtimes need it: the panel's textarea caps at it, so a long paste is stopped at
+ * the keyboard, and the handler refuses anything longer. It also keeps any question well under the handler's 16 KiB body
+ * limit.
  */
-export const OUT_OF_SCOPE_MESSAGE =
-  "I don't have the text for this lesson loaded, so I can't answer from it yet. Try another lesson, or come back shortly.";
+export const MAX_QUESTION_CHARS = 2000;
 
 /**
  * Sentinels for spans that must survive the Markdown passes byte-for-byte. NUL

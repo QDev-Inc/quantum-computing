@@ -7,6 +7,8 @@
   "main": "index.mjs",
   "files": [
     "index.mjs",
+    "tutor-handler.mjs",
+    "tutor-store.mjs",
     "tutor-core.mjs",
     "tutor-billing.mjs",
     "corpus.json"
@@ -14,8 +16,7 @@
   "scripts": {
     "test": "node --test",
     "build:corpus": "node ../../scripts/build_tutor_corpus.mjs",
-    "predeploy": "npm run build:corpus && node deploy-check.mjs",
-    "deploy": "npm run build:corpus && node deploy-check.mjs && sam build && sam deploy --profile ${QL_AWS_PROFILE:-ql-prod}"
+    "deploy": "node scripts/deploy.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.70.0",

@@ -3,6 +3,8 @@
  */
 // web/__tests__/app/pricing-page.test.tsx
 import "@testing-library/jest-dom";
+import { readFileSync } from "fs";
+import { join } from "path";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PricingPage, { metadata } from "@/app/pricing/page";
@@ -11,11 +13,28 @@ import { LocaleProvider, getDict, localeCode } from "@/i18n";
 import { TIERS, CREDIT_USD, formatCreditNumber } from "@/lib/pricing";
 import { liveFeatureKeys } from "@/lib/live-features";
 import {
+  TRUE_ONCE_METERED,
   UNDELIVERABLE_CLAIMS,
   modelEntitlement,
   presentTenseMetering,
   undeliverableClaimHits,
 } from "../_support/undeliverable-claims";
+
+// The sentences a build with the store open may not carry, read from the check
+// itself (an ES module this runner does not load).
+const CLOSED_STORE_PHRASES = [
+  ...readFileSync(join(__dirname, "../../../scripts/pricing/check-sales-copy.mjs"), "utf8")
+    .split("CLOSED_STORE_PHRASES = [")[1]
+    .split("];")[0]
+    .matchAll(/"([^"]+)"/g),
+].map((m) => m[1]);
+/** The sentences for a metered tutor whose store is still closed, read the same way. */
+const NOT_ON_SALE_YET_PHRASES = [
+  ...(readFileSync(join(__dirname, "../../../scripts/pricing/check-sales-copy.mjs"), "utf8")
+    .split("NOT_ON_SALE_YET_PHRASES = [")[1] ?? "")
+    .split("];")[0]
+    .matchAll(/"([^"]+)"/g),
+].map((m) => m[1]);
 
 // Only the network calls are stubbed. billingUrl/isBillingConfigured stay real
 // so the env-gating tests below still exercise the actual gate; getWallet in
@@ -292,13 +311,15 @@ describe("PricingPage", () => {
   it("names the tutor and sync on the Free card once they are configured", () => {
     setAuthEnv(true);
     process.env.NEXT_PUBLIC_TUTOR_URL = "https://tutor.example.com/";
+    process.env.NEXT_PUBLIC_TUTOR_METERED = "1";
     process.env.NEXT_PUBLIC_SYNC_URL = "https://sync.example.com/";
     try {
       renderPricing();
       expect(screen.getByText("Progress and saved circuits synced across devices")).toBeInTheDocument();
-      expect(screen.getByText("The AI tutor is free to try")).toBeInTheDocument();
+      expect(screen.getByText("10 free questions to the AI tutor")).toBeInTheDocument();
     } finally {
       delete process.env.NEXT_PUBLIC_TUTOR_URL;
+      delete process.env.NEXT_PUBLIC_TUTOR_METERED;
       delete process.env.NEXT_PUBLIC_SYNC_URL;
     }
   });
@@ -954,4 +975,105 @@ describe("PricingPage copy honesty", () => {
       expect(grouped).toEqual([]);
     }
   });
+});
+
+/**
+ * The page once the tutor charges credits (NEXT_PUBLIC_TUTOR_METERED=1), with the
+ * store closed and open. Everything it says about credits has to turn round, in
+ * both languages, and what is still not true has to stay unsaid.
+ */
+describe.each(SHIPPED_LOCALES)("PricingPage with a metered tutor (%s)", (locale) => {
+  const es = locale === "es";
+
+  function renderMetered(open: boolean) {
+    localStorage.setItem("qc:locale", locale);
+    setAuthEnv(true);
+    setBillingEnv(open);
+    process.env.NEXT_PUBLIC_TUTOR_URL = "https://tutor.example.com/";
+    process.env.NEXT_PUBLIC_TUTOR_METERED = "1";
+    return renderPricing().container;
+  }
+  afterEach(() => {
+    delete process.env.NEXT_PUBLIC_TUTOR_URL;
+    delete process.env.NEXT_PUBLIC_TUTOR_METERED;
+    setAuthEnv(false);
+    setBillingEnv(false);
+    localStorage.clear();
+  });
+  const claims = UNDELIVERABLE_CLAIMS.filter((c) => !TRUE_ONCE_METERED.includes(c.id));
+
+  it("reads the list it scans with", () => expect(CLOSED_STORE_PHRASES.length).toBeGreaterThan(10));
+
+  it.each([
+    ["closed", false],
+    ["open", true],
+  ])("store %s: says what credits buy, and nothing the site cannot do", (_name, open) => {
+    const text = renderMetered(open).textContent ?? "";
+    for (const phrase of CLOSED_STORE_PHRASES) expect(text.replace(/\s+/g, " ")).not.toContain(phrase);
+    expect(undeliverableClaimHits(text, locale, claims)).toEqual([]);
+    expect(text).not.toMatch(/\{\{|pricingUi\./);
+    expect(text).toMatch(es ? /pagan las preguntas al tutor de IA/ : /pay for questions to the AI tutor/);
+    // Hardware is still off, and the page still says so.
+    expect(text).toMatch(es ? /hardware no están disponibles por ahora/ : /hardware runs are not currently available/i);
+    // The rollover cap is not built, so it is not promised either way.
+    expect(text).not.toMatch(/\b3x\b|three times|tres veces|triple/i);
+  });
+
+  it("says plans are not on sale yet only while the store is closed", () => {
+    const said = (open: boolean) => {
+      const text = (renderMetered(open).textContent ?? "").replace(/\s+/g, " ");
+      cleanup();
+      return NOT_ON_SALE_YET_PHRASES.filter((phrase) => text.includes(phrase));
+    };
+    expect(said(false).length).toBeGreaterThan(0);
+    expect(said(true)).toEqual([]);
+  });
+
+  it("says a question starts only when the balance covers the longest answer", () => {
+    expect(renderMetered(true).textContent).toMatch(
+      es ? /tu saldo tiene que cubrir la respuesta más larga/ : /your balance has to cover the longest answer/,
+    );
+  });
+
+  it("says on each plan's card which models it has, from the server's own list", () => {
+    const container = renderMetered(false);
+    const card = (name: string) =>
+      Array.from(container.querySelectorAll("h3")).find((h) => h.textContent === name)!.closest("div")!.textContent ?? "";
+    expect(card("Plus")).toMatch(/Claude Haiku 4\.5 (and|y) Claude Sonnet 5/);
+    expect(card("Plus")).not.toMatch(/Opus|Fable/);
+    for (const label of ["Haiku", "Sonnet", "Opus", "Fable"]) expect(card("Pro")).toContain(label);
+    expect(card(es ? "Gratis" : "Free")).toMatch(es ? /10 preguntas gratis al tutor/ : /10 free questions to the AI tutor/);
+  });
+
+  it("makes one statement about how long credits last", () => {
+    const text = renderMetered(true).textContent ?? "";
+    // Subscription credits roll over while subscribed; purchased ones never expire.
+    expect(text).toMatch(es ? /se acumulan mientras estés suscrito/ : /roll over while you are subscribed/);
+    expect(text).toMatch(es ? /créditos comprados no expiran/i : /purchased credits never expire/i);
+    expect(text).not.toMatch(es ? /(?<!comprados )no expiran/ : /(?<!purchased )credits never expire/i);
+  });
+});
+
+it("the metered metadata says what credits pay for, in both languages", () => {
+  const read = () => {
+    let found: string[] = [];
+    jest.isolateModules(() => {
+      found = ["@/app/pricing/page", "@/app/es/pricing/page"].map((m) => require(m).metadata.description);
+    });
+    return found;
+  };
+  expect(read()).toEqual([metadata.description, metadataEs.description]);
+  setAuthEnv(true);
+  process.env.NEXT_PUBLIC_TUTOR_URL = "https://tutor.example.com/";
+  process.env.NEXT_PUBLIC_TUTOR_METERED = "1";
+  try {
+    const [en, es] = read();
+    expect(en).toMatch(/Credits pay for questions to the AI tutor/);
+    expect(es).toMatch(/Los créditos pagan las preguntas al tutor de IA/);
+    for (const d of [en, es]) expect(d).not.toMatch(/hardware/i);
+  } finally {
+    setAuthEnv(false);
+    delete process.env.NEXT_PUBLIC_TUTOR_URL;
+    delete process.env.NEXT_PUBLIC_TUTOR_METERED;
+  }
 });

@@ -130,6 +130,36 @@ describe("PrivacyPage", () => {
     expect(mail).toHaveAttribute("href", "mailto:info@quantumdev.io");
   });
 
+  // The tutor keeps records once it charges. The page names them in the same build
+  // that switches it on, and stays as it was until then.
+  it.each(["en", "es"] as const)("says what the paid tutor keeps, in %s, only while there is one", (locale) => {
+    const claims =
+      locale === "en"
+        ? [/how many free questions you have used/i, /credit balance/i, /30 days: your account's id, the model, the token counts and the credits/i, /do not keep the question or the answer/i, /deleting your data from your workspace does not remove/i]
+        : [/cuántas preguntas gratis has usado/i, /saldo de créditos/i, /30 días: el identificador de tu cuenta, el modelo, la cantidad de tokens y los créditos/i, /no guardamos la pregunta ni la respuesta/i, /borrar tus datos desde tu espacio de trabajo no elimina/i];
+    const { container: off, unmount } = renderPrivacy(locale);
+    for (const claim of claims) expect(off.textContent).not.toMatch(claim);
+    unmount();
+
+    const settings = {
+      NEXT_PUBLIC_TUTOR_URL: "https://tutor.example/",
+      NEXT_PUBLIC_TUTOR_METERED: "1",
+      NEXT_PUBLIC_COGNITO_USER_POOL_ID: "us-east-2_Pool",
+      NEXT_PUBLIC_COGNITO_CLIENT_ID: "client",
+      NEXT_PUBLIC_COGNITO_DOMAIN: "auth.example.com",
+      NEXT_PUBLIC_AWS_REGION: "us-east-2",
+    };
+    Object.assign(process.env, settings);
+    try {
+      const { container: on } = renderPrivacy(locale);
+      for (const claim of claims) expect(on.textContent).toMatch(claim);
+      expect(on.textContent).not.toContain("privacyUi.");
+      expect(on.textContent).toContain("2026-12-26");
+    } finally {
+      for (const k of Object.keys(settings)) delete process.env[k];
+    }
+  });
+
   it("carries its last-updated date", () => {
     renderPrivacy();
     // Moves with the claims. Amended 2026-09-04 to disclose the aggregate

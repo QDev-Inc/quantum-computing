@@ -21,11 +21,11 @@ The site is a static export. With no build-time settings it runs in full: every 
 | --- | --- |
 | `NEXT_PUBLIC_COGNITO_USER_POOL_ID`, `_CLIENT_ID`, `_DOMAIN`, `NEXT_PUBLIC_AWS_REGION` | Sign-in and the account wall |
 | `NEXT_PUBLIC_SYNC_URL` | Progress sync across devices |
-| `NEXT_PUBLIC_TUTOR_URL` | The lesson tutor |
+| `NEXT_PUBLIC_TUTOR_URL` with `NEXT_PUBLIC_TUTOR_METERED` set to `1` | The lesson tutor, and the copy that says what credits buy. Both are needed, and sign-in too |
 | `NEXT_PUBLIC_QPU_URL` | Hardware submission |
 | `NEXT_PUBLIC_REVIEW_PREFS_URL` | Review reminder emails |
 | `NEXT_PUBLIC_BILLING_URL` | The wallet and the Manage billing button for signed-in members |
-| `NEXT_PUBLIC_SALES_OPEN`, set to `1` | The store. It needs `NEXT_PUBLIC_BILLING_URL` too. Remove it to stop selling and leave members able to cancel |
+| `NEXT_PUBLIC_SALES_OPEN`, set to `1` | The store. It needs `NEXT_PUBLIC_BILLING_URL`, sign-in and both tutor settings, and the build fails while any of them is missing. Remove it to stop selling and leave members able to cancel |
 
 So the name can resolve before any backend exists.
 
@@ -137,9 +137,10 @@ curl -sI $B/learn/01-foundations/ | grep -i '^location'                         
 These are separate pieces of work, in this order.
 
 1. **Sign-in with a QDEV account.** QDEV's member accounts are a Cognito user pool in the QDEV account (`infra/accounts.yaml` in `qdev-home`). Learn needs an app client on that pool with `https://learn.quantumdev.io/auth/callback` as its callback and logout address, and the four `NEXT_PUBLIC_COGNITO_*` settings pointing at it. `infra/workspace/cognito.yaml` in this repository creates a pool of its own and is not the path any more.
-2. **Sync, tutor, review emails.** Deploy each stack fresh in the account that will run Learn, with `SiteOrigin=https://learn.quantumdev.io` (now the default) and the QDEV pool as its authorizer. Then set the matching `NEXT_PUBLIC_*` setting and rebuild.
-3. **Billing.** Follow the runbook in `lambda/stripe/README.md`. It says who does each step, in order: Stripe settings and a sandbox, the products and billing portal, the stack in the QDEV account, the webhook, the end-to-end check in the sandbox, and then the same on live. It needs sign-in (step 1) first. The store opens last, after the tutor spends credits, because that is what the credits are sold for. The rules in `CLAUDE.md` under "Monetization" still apply.
-4. **Hardware.** The Braket workload account and its spend fences are unchanged by the move. Whether they stay under the Delta Centric organization is undecided.
+2. **Sync and review emails.** Deploy each stack fresh in the account that will run Learn, with `SiteOrigin=https://learn.quantumdev.io` (now the default) and the QDEV pool as its authorizer. Then set the matching `NEXT_PUBLIC_*` setting and rebuild.
+3. **Billing.** Follow the runbook in `lambda/stripe/README.md`. It says who does each step, in order: Stripe settings and a sandbox, the products and billing portal, the stack in the QDEV account, the webhook, the end-to-end check in the sandbox, and then the same on live. It needs sign-in (step 1) first. The store opens last, after the tutor. The rules in `CLAUDE.md` under "Monetization" still apply.
+4. **The tutor.** Follow the runbook in `lambda/tutor/README.md`. It needs sign-in and the billing stack, whose wallet table it charges, so it comes after the deploy in step 3 and before the store opens. Credits are sold for tutor questions and nothing else.
+5. **Hardware.** The Braket workload account and its spend fences are unchanged by the move. Whether they stay under the Delta Centric organization is undecided.
 
 ## Addresses and subdomains
 

@@ -17,6 +17,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSy
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isSalesOpen, isTutorMetered } from '../lib/site-switches.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = join(HERE, '..', '..', 'web');
@@ -144,6 +145,15 @@ export function withNote(text, note, lang) {
   return `${text.slice(0, at)}\n\n${line}${text.slice(at)}`;
 }
 
+/**
+ * The note for this build. With the store open, or the tutor charging, the plain one is no longer true. The settings
+ * are the ones web/src/lib/live-features.ts reads.
+ */
+export function noteFor(entry, env = process.env) {
+  if (isSalesOpen(env) && entry.noteSalesOpen) return entry.noteSalesOpen;
+  return isTutorMetered(env) && entry.noteTutorMetered ? entry.noteTutorMetered : entry.note;
+}
+
 export async function run(outDir, { requireLab = false, log = console.log, warn = console.warn } = {}) {
   const requireWeb = createRequire(join(WEB, 'package.json'));
   const { pageDocument, linksIn } = await import(pathToFileURL(join(HERE, 'html-to-markdown.mjs')).href);
@@ -161,7 +171,7 @@ export async function run(outDir, { requireLab = false, log = console.log, warn 
       const file = htmlFileFor(path);
       if (!existsSync(join(outDir, file))) throw new Error(`pages.json ${entry.path}: ${file} is not in the export`);
       const page = pageDocument(read(outDir, file), absUrl(path));
-      const doc = { ...page, text: withNote(page.text, entry.note, lang) };
+      const doc = { ...page, text: withNote(page.text, noteFor(entry), lang) };
       const md = markdownFileFor(path);
       mkdirSync(dirname(join(outDir, md)), { recursive: true });
       writeFileSync(join(outDir, md), doc.text);

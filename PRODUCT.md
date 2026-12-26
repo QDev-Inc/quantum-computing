@@ -121,11 +121,11 @@ intervals clamped at 365 days, overdue credit on mature reviews. Validation
 blocks degenerate content that would mint schedule cards for zero effort.
 
 **AI tutor ("Ask the margin").** A Cmd/Ctrl-K slide-over that streams a
-Claude answer grounded in the lesson being read, live behind CloudFront. Metering
-is implemented but not deployed: reserve-before-stream, settle on real Bedrock
-token usage, with a tier-gated model roster (free tier metered at zero as the
-funnel; paid tiers add stronger models). **The roster is the product claim and is
-test-asserted.**
+Claude answer grounded in the lesson being read. Built, not yet deployed for
+learn.quantumdev.io. It needs a QDEV account. An account with no plan has 10
+free questions, once; after that an answer costs credits, held before it starts
+and settled on the tokens it really used. The plan decides which models it has.
+**The roster is the product claim and is test-asserted.**
 
 **Commercial model.** Three tiers — Free, Plus, Pro — at the prices published in
 `web/src/lib/pricing.ts` (`TIERS`, mirrored by `CATALOG` in

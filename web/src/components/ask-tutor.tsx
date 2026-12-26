@@ -1,38 +1,40 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/components/auth/auth-provider";
+import { LocaleLink } from "@/components/locale-link";
+import { MAX_QUESTION_CHARS, TRIAL_QUESTIONS } from "@/lib/tutor";
 import {
-  MAX_QUESTION_CHARS,
-  OUT_OF_SCOPE_MESSAGE,
-  TUTOR_ERROR_SENTINEL,
-  TUTOR_META_SENTINEL,
-  TUTOR_ROSTER,
-  TUTOR_MODEL_LABELS,
-} from "@/lib/tutor";
-import { sha256Hex } from "@/lib/sha256";
+  TutorRefusal,
+  askTutor,
+  readTutorAccount,
+  type TutorAccount,
+  type TutorCode,
+  type TutorReceipt,
+} from "@/lib/tutor-client";
+import { isBillingConfigured } from "@/lib/billing-client";
+import { isTutorMetered } from "@/lib/live-features";
+import { formatCreditNumber, typicalTutorCredits } from "@/lib/pricing";
+import { refreshWallet, walletSnapshot } from "@/lib/wallet-store";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { DRAWER_INERT_REGION_IDS, TUTOR_TRIGGER_ID } from "@/lib/layout-regions";
 import { getSectionBySlug } from "@/lib/sections";
-import { useLocale, sectionTitle } from "@/i18n";
+import { localeCode, sectionTitle, useLocale } from "@/i18n";
 
 /**
- * "Ask the margin" — a Socratic lesson tutor. A fixed affordance (and Cmd/Ctrl-K)
- * opens a slide-over that streams a Claude answer grounded in the CURRENT lesson.
- * The endpoint is a single streaming Lambda Function URL (see lambda/tutor/);
- * the client only sends { slug, question } and renders the streamed tokens.
+ * "Ask the margin": a Socratic lesson tutor. A fixed affordance (and Cmd/Ctrl-K)
+ * opens a panel that streams a Claude answer grounded in the CURRENT lesson.
+ * lib/tutor-client.ts speaks to the function in lambda/tutor/.
  *
- * It renders nothing unless (a) NEXT_PUBLIC_TUTOR_URL is configured and (b) the
- * learner is inside a /learn/<slug> lesson — so the static export and the home /
- * review pages are unaffected when the endpoint is absent.
+ * It renders nothing unless this build has a metered tutor (lib/live-features.ts)
+ * and the reader is inside a /learn/<slug> lesson.
+ *
+ * Who may ask, with which models, and what an answer cost are the server's to
+ * say. The panel asks for the first two every time it opens and shows the third
+ * after every answer; it works out nothing itself.
  */
-
-// Idle watchdog, RE-ARMED on every chunk. A total-duration cap armed once before
-// the fetch cannot tell a stalled connection from a long healthy answer: a stream
-// that dies two seconds in would pin the UI on "Asking…" for the rest of the
-// budget. Measuring silence instead surfaces a stall in seconds, and a slow but
-// live answer never trips it. The Lambda's own delta deadline is 45s.
-const STREAM_IDLE_TIMEOUT_MS = 30_000;
 
 // Everything the open panel marks inert, reusing the drawer's shared list (the
 // ids are owned by their elements in lib/layout-regions.ts) so aria-modal="true"
@@ -65,21 +67,27 @@ const subscribeNever = () => () => {};
 const serverShortcut = () => MAC_SHORTCUT;
 
 /**
- * Learner-facing copy for a non-ok response. The raw `request failed (403)` this
- * replaced was the user-visible outcome of the whole edge-protection layer: a
- * status code with no explanation and no retry guidance.
- *
- * 403 and 429 deliberately share one sentence. The WAF rate limit is the only
- * realistic cause of either: edge.yaml now returns 429, but a distribution
- * deployed before that change still blocks with WAF's default 403, so the two
- * must read identically for the copy to be true in both states.
+ * What the reader can do about a refusal. A code that is not here has nothing to
+ * do but read the sentence.
  */
-function transportErrorMessage(status: number, t: (k: string) => string): string {
-  if (status === 403 || status === 429) {
-    return t("tutor.rateLimited");
-  }
-  if (status >= 500) return t("tutor.unavailable");
-  return t("tutor.couldNotAnswer");
+const WAY_FORWARD: Partial<Record<TutorCode, "sign-in" | "pricing">> = {
+  sign_in: "sign-in",
+  not_in_plan: "pricing",
+  not_enough_credits: "pricing",
+  spending_paused: "pricing",
+  trial_used: "pricing",
+  trial_day_limit: "pricing",
+  trial_off: "pricing",
+  trial_paused: "pricing",
+};
+
+/** Why this member cannot ask anything now, or null when they can. */
+function blockedBy(account: TutorAccount): TutorCode | null {
+  if (account.access === "paused") return "spending_paused";
+  if (account.access === "none") return "trial_used";
+  if (account.access === "trial_off") return "trial_off";
+  if (account.access !== "trial" && account.credits <= 0) return "not_enough_credits";
+  return null;
 }
 
 function lessonSlug(pathname: string | null): string | null {
@@ -88,38 +96,27 @@ function lessonSlug(pathname: string | null): string | null {
   return m ? m[1] : null;
 }
 
-/** What a completed generation actually cost, parsed from the handler's
- *  opt-in trailer. Never inferred client-side — the server is the only thing
- *  that knows which model answered and what it debited. */
-type TutorCost = { model: string; label: string; credits: number };
-
-export type AskTutorProps = {
-  /** The signed-in learner's wallet, when metering is configured. Absent =
-   *  the free tutor exactly as before: no picker, no token, no trailer. */
-  wallet?: { tier: string; credits: number };
-  /** Cognito ID token. Rides x-tutor-auth, never Authorization — that header
-   *  belongs to the CloudFront OAC SigV4 signature in front of the Lambda. */
-  authToken?: string;
-};
-
-export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
-  const { t } = useLocale();
-  const url = process.env.NEXT_PUBLIC_TUTOR_URL;
+export function AskTutor() {
+  const { t, locale } = useLocale();
+  const enabled = isTutorMetered();
   const pathname = usePathname();
   const slug = lessonSlug(pathname);
-
-  // The roster is server-authoritative (tutor-billing.mjs); this mirrors it for
-  // the picker only. The handler re-checks entitlement, so a tampered client
-  // cannot buy itself a model — the worst it achieves is an in-band refusal.
-  const models = wallet ? TUTOR_ROSTER[wallet.tier] ?? TUTOR_ROSTER.free : null;
+  const { status: auth } = useAuth();
+  const signedIn = auth === "authenticated";
 
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
+  // The question the answer on screen belongs to.
+  const [asked, setAsked] = useState("");
   const [answer, setAnswer] = useState("");
-  const [model, setModel] = useState<string>("haiku-4-5");
-  const [cost, setCost] = useState<TutorCost | null>(null);
+  const [model, setModel] = useState<string>("");
+  const [receipt, setReceipt] = useState<TutorReceipt | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [stopped, setStopped] = useState(false);
+  const [error, setError] = useState<{ code: TutorCode; needed?: number } | null>(null);
+  // What the server says this member may do. null until it has answered.
+  const [account, setAccount] = useState<TutorAccount | null>(null);
+  const [accountError, setAccountError] = useState<TutorCode | null>(null);
   // Discrete state transitions for screen readers — see the status node below.
   const [srStatus, setSrStatus] = useState("");
   const shortcut = useSyncExternalStore(subscribeNever, platformShortcut, serverShortcut);
@@ -127,23 +124,59 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const accountRequest = useRef<AbortController | null>(null);
   // Mirrors `open` for the Cmd-K handler, which needs the current value but must
   // not branch inside a setState updater (React treats updaters as pure and
   // double-invokes them under StrictMode).
   const openRef = useRef(false);
+  // Set by Stop, read by the stream that is still running.
+  const stoppedRef = useRef(false);
   const trapFocus = useFocusTrap(dialogRef);
 
-  // Close the panel: abort any in-flight stream and restore focus to the trigger
-  // (the dialog claims aria-modal, so it must hand focus back on close). The ONE
-  // definition of closing — every path (button, Escape, scrim, Cmd-K) calls it.
+  const active = enabled && slug !== null;
+
+  // Close the panel and hand focus back to the trigger, as aria-modal requires.
+  // The ONE definition of closing: the button, Escape, the scrim and Cmd-K all
+  // call it. An answer in progress goes on in the background and is here when the
+  // panel opens again: it is being paid for either way.
   const close = useCallback(() => {
-    abortRef.current?.abort();
     setOpen(false);
     triggerRef.current?.focus();
   }, []);
 
+  /** Ask the server what this member may do. The latest call wins. */
+  const loadAccount = useCallback(async () => {
+    accountRequest.current?.abort();
+    const request = new AbortController();
+    accountRequest.current = request;
+    setAccountError(null);
+    try {
+      const next = await readTutorAccount(request.signal);
+      if (request.signal.aborted) return;
+      setAccount(next);
+      // Keep the chosen model only while the member still has it.
+      setModel((chosen) =>
+        next.models.some((m) => m.id === chosen) ? chosen : next.defaultModel ?? "",
+      );
+    } catch (e) {
+      if (request.signal.aborted) return;
+      setAccount(null);
+      setAccountError(e instanceof TutorRefusal ? e.code : "failed");
+    }
+  }, []);
+
+  // Every time the panel opens: credits may have been bought or spent elsewhere.
+  useEffect(() => {
+    if (!open || !active || !signedIn) return;
+    // The request sets state only once the server has answered.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadAccount();
+    return () => accountRequest.current?.abort();
+  }, [open, active, signedIn, loadAccount]);
+
   // Cmd/Ctrl-K toggles the panel.
   useEffect(() => {
+    if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -153,12 +186,20 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [close]);
+  }, [active, close]);
 
+  const blocked = account && blockedBy(account);
+  const canAsk = signedIn && account !== null && blocked === null;
+  // The panel always holds focus: the question once there is one to type, the
+  // dialog until then, and again when the last free question takes the form away.
   useEffect(() => {
     openRef.current = open;
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    if (!open) return;
+    const at = document.activeElement;
+    if (at === null || at === document.body || at === dialogRef.current || !dialogRef.current?.contains(at)) {
+      (inputRef.current ?? dialogRef.current)?.focus();
+    }
+  }, [open, canAsk]);
 
   // The modal contract, matching sidebar.tsx and section-gate-modal.tsx: mark the
   // background inert, lock body scroll, and handle Escape + Tab on DOCUMENT. The
@@ -196,161 +237,177 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
   }, [open, close, trapFocus]);
 
   // Abort an in-flight stream when the lesson changes OR the panel is torn down.
-  // Keying the cleanup on `slug` is what makes the abort-on-navigation promise
+  // The same goes for signing out. Keying the cleanup on `slug` is what makes the abort-on-navigation promise
   // real: this component is mounted in the ROOT layout, so an effect with an
   // empty dep array only ever fires when the layout itself unmounts — never on a
   // route change, despite the comment that used to claim otherwise.
-  useEffect(() => () => abortRef.current?.abort(), [slug]);
+  useEffect(() => () => abortRef.current?.abort(), [slug, signedIn]);
 
-  // Reset the transcript when the lesson changes, adjusting state during render
+  // Reset the transcript when the lesson or the member changes, adjusting state during render
   // (React's documented pattern for derived resets) so the stale answer is never
   // painted under the new lesson's name. `slug` and the "Grounded in" line
   // re-label instantly on navigation while answer/question/error did not, leaving
   // the previous lesson's text under the new lesson's title — a false provenance
   // claim, which is the one thing the grounding architecture exists to prevent.
-  const [groundedSlug, setGroundedSlug] = useState(slug);
-  if (slug !== groundedSlug) {
-    setGroundedSlug(slug);
+  const context = `${slug}|${signedIn}`;
+  const [groundedIn, setGroundedIn] = useState(context);
+  if (context !== groundedIn) {
+    setGroundedIn(context);
     setAnswer("");
+    setAsked("");
+    setReceipt(null);
     setError(null);
+    setBusy(false);
+    setStopped(false);
     setQuestion("");
     setSrStatus("");
+    if (!signedIn) {
+      setAccount(null);
+      setAccountError(null);
+    }
   }
 
   // Hooks above always run; the feature is inert without an endpoint or lesson.
-  if (!url || !slug) return null;
+  if (!enabled || !slug) return null;
 
   const section = getSectionBySlug(slug);
   const lessonTitle = section
     ? sectionTitle(t, slug, section.title)
     : slug;
-  // The refusal is not an answer — render it in the muted caption register so it
-  // does not read as grounded lesson prose in the learner's own words.
-  const refused = answer.trim() === OUT_OF_SCOPE_MESSAGE;
+  // Signed out, the notice below says all there is to say.
+  const signedInOrChecking = signedIn || auth === "configuring";
   const submitBlocked = busy || !question.trim();
+  const credits = (n: number) =>
+    t("tutor.credits", { n: formatCreditNumber(n, localeCode(locale)) }, n);
+
+  /** The balance or the free questions left, from the server's last word on it. */
+  const standing =
+    account === null || ["none", "trial_off", "paused"].includes(account.access)
+      ? null
+      : account.access === "trial"
+        ? t("tutor.trialLeft", { n: account.trialLeft ?? 0 }, account.trialLeft ?? 0)
+        : t("tutor.balance", { credits: credits(account.credits) });
+
+  /** Take an answered question out of the box, so a second Enter does not pay for
+   *  it again. What the member has typed since stays. */
+  const clearQuestion = (q: string) => setQuestion((now) => (now.trim() === q ? "" : now));
 
   const ask = async () => {
     const q = question.trim();
-    if (!q || busy) return;
+    if (!q || busy || !canAsk) return;
 
-    const controller = new AbortController();
-    abortRef.current = controller;
-    let timedOut = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const armWatchdog = () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, STREAM_IDLE_TIMEOUT_MS);
-    };
-    armWatchdog();
+    // An answer stopped earlier may still be finishing. This one replaces it.
+    abortRef.current?.abort();
+    stoppedRef.current = false;
+    const request = new AbortController();
+    abortRef.current = request;
+    const current = () => abortRef.current === request && !request.signal.aborted;
 
     setBusy(true);
+    setStopped(false);
     setError(null);
     setAnswer("");
-    setCost(null);
+    setAsked(q);
+    setReceipt(null);
     setSrStatus(t("tutor.thinking"));
     try {
-      // Metered requests carry the model and opt into the cost trailer; a
-      // free/unauthenticated one sends exactly the legacy body, so a learner
-      // who never signs in hits byte-identical behaviour to before metering.
-      const metered = Boolean(models && authToken);
-      const bodyStr = JSON.stringify(
-        metered ? { slug, question: q, model, meta: true } : { slug, question: q },
-      );
-      // CloudFront Origin Access Control requires the SHA-256 of the POST body in
-      // x-amz-content-sha256 (Lambda doesn't accept unsigned payloads through OAC).
-      // Guard for crypto.subtle, absent in non-secure/test contexts; the deployed
-      // HTTPS site always has it. When absent we omit the header rather than throw.
-      const headers: Record<string, string> = { "content-type": "application/json" };
-      if (typeof crypto !== "undefined" && crypto.subtle) {
-        headers["x-amz-content-sha256"] = await sha256Hex(bodyStr);
-      }
-      // Custom header, not Authorization: OAC owns Authorization for its SigV4
-      // signature, so a token there would be overwritten at the edge.
-      if (metered) headers["x-tutor-auth"] = authToken as string;
-      const res = await fetch(url, {
-        method: "POST",
-        headers,
-        body: bodyStr,
-        signal: controller.signal,
+      const paid = await askTutor({ slug, question: q, model: model || undefined }, request.signal, (text) => {
+        if (current() && !stoppedRef.current) setAnswer(text);
       });
-      if (!res.ok || !res.body) {
-        // The numeric status stays in the console for debugging; the learner gets
-        // copy that says what happened and what to do about it.
-        console.warn(`tutor request failed (${res.status})`);
-        throw new Error(transportErrorMessage(res.status, t));
-      }
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let acc = "";
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        armWatchdog();
-        acc += decoder.decode(value, { stream: true });
-        const marker = acc.indexOf(TUTOR_ERROR_SENTINEL);
-        if (marker !== -1) {
-          // The endpoint signalled a failure in-band — it had already committed
-          // a 200 status, so it can't fail the response. Show whatever streamed
-          // before the marker as the answer and surface the rest as an error,
-          // rather than letting the apology read like part of the answer.
-          setAnswer(acc.slice(0, marker).trimEnd());
-          setError(
-            acc.slice(marker + TUTOR_ERROR_SENTINEL.length).trim() ||
-              t("tutor.hitError")
-          );
-          setSrStatus("");
-          await reader.cancel();
-          return;
-        }
-        // The cost trailer, if the handler sent one. Split it off BEFORE
-        // rendering: it arrives mid-stream like any other chunk, and a
-        // half-received trailer must never appear as lesson prose. A malformed
-        // or truncated payload degrades to "no cost line" rather than throwing
-        // away an answer the learner already has.
-        const meta = acc.indexOf(TUTOR_META_SENTINEL);
-        if (meta !== -1) {
-          setAnswer(acc.slice(0, meta).trimEnd());
-          try {
-            setCost(JSON.parse(acc.slice(meta + TUTOR_META_SENTINEL.length)) as TutorCost);
-          } catch {
-            /* incomplete trailer — the answer stands on its own */
-          }
-          continue;
-        }
-        setAnswer(acc);
-      }
-      if (!acc.trim()) {
-        // A clean finish and a stream cut short are byte-identical on the wire
-        // (there is no terminal marker), so an EMPTY body is the only early end
-        // the client can detect — and it is unambiguous: the endpoint always
-        // writes either an answer, the refusal, or the sentinel. Report it as the
-        // failure it is instead of rendering an empty, authoritative answer.
-        setError(t("tutor.noAnswer"));
-        setSrStatus("");
-        return;
-      }
-      setSrStatus(t("tutor.answerReady"));
+      if (!current()) return;
+      setReceipt(paid);
+      clearQuestion(q);
+      setAccount((was) =>
+        was && {
+          ...was,
+          credits: paid.balance ?? was.credits,
+          trialLeft: paid.trialLeft ?? was.trialLeft,
+          access: was.access === "trial" && paid.trialLeft === 0 ? "none" : was.access,
+        },
+      );
+      setSrStatus(`${t("tutor.answerReady")} ${costOf(paid)}`);
     } catch (e) {
-      if (controller.signal.aborted) {
-        // Aborted by the watchdog → tell the learner; aborted by Close/navigation
-        // → the panel is gone or reset, so stay silent.
-        if (timedOut) setError(t("tutor.stopped"));
-      } else if (e instanceof TypeError) {
-        // fetch rejects with a TypeError for DNS/offline/CORS — its raw message
-        // ("Failed to fetch") is a developer string, not an explanation.
-        setError(t("tutor.unreachable"));
-      } else {
-        setError((e as Error).message);
-      }
+      if (!current()) return;
+      const { code, needed } = e instanceof TutorRefusal ? e : new TutorRefusal("failed");
+      setError({ code, needed });
       setSrStatus("");
+      // The plan, the balance or the trial is not what this panel thought.
+      if (code !== "sign_in") void loadAccount();
     } finally {
-      if (timer) clearTimeout(timer);
-      setBusy(false);
-      abortRef.current = null;
+      if (current()) {
+        setBusy(false);
+        abortRef.current = null;
+        // Another part of the site may be showing the balance.
+        if (isBillingConfigured() && walletSnapshot().wallet) void refreshWallet();
+      }
     }
+  };
+
+  // Hides the rest of the answer and keeps listening for what it cost. The server
+  // finishes the answer whether or not anyone is reading, so closing the
+  // connection would save nothing and lose the figure.
+  const stop = () => {
+    stoppedRef.current = true;
+    setStopped(true);
+    setBusy(false);
+    clearQuestion(asked);
+    setSrStatus(t("tutor.stopped"));
+    inputRef.current?.focus();
+  };
+
+  const costOf = (r: TutorReceipt) =>
+    r.trialLeft !== undefined
+      ? t("tutor.costTrial")
+      : r.credits > 0
+        ? credits(r.credits)
+        : t("tutor.costNothing");
+
+  /** One refusal: what happened, and the link that leads on from it. */
+  const notice = (code: TutorCode, extra?: { retry?: boolean; needed?: number }) => {
+    const way = WAY_FORWARD[code];
+    return (
+      <div
+        id="ask-tutor-notice"
+        data-code={code}
+        role="alert"
+        className="rounded-md border border-dashed border-(--border-strong) px-4 py-3 text-sm text-(--text-primary)"
+      >
+        <p>
+          {extra?.needed
+            ? t("tutor.creditsNeeded", { credits: credits(extra.needed) })
+            : t(`tutor.refusal.${code}`, {
+                n: TRIAL_QUESTIONS,
+                owed: credits(account?.creditsOwed ?? 0),
+              })}
+        </p>
+        {(way || extra?.retry) && (
+          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+            {way === "sign-in" && (
+              <Link
+                href={`/login?next=${encodeURIComponent(`/learn/${slug}`)}`}
+                className="font-medium underline underline-offset-4 focus-ring rounded"
+              >
+                {t("tutor.signIn")}
+              </Link>
+            )}
+            {way === "pricing" && (
+              <LocaleLink href="/pricing" className="font-medium underline underline-offset-4 focus-ring rounded">
+                {t("tutor.seePricing")}
+              </LocaleLink>
+            )}
+            {extra?.retry && (
+              <button
+                type="button"
+                onClick={() => void loadAccount()}
+                className="font-medium underline underline-offset-4 focus-ring rounded"
+              >
+                {t("tutor.checkAgain")}
+              </button>
+            )}
+          </p>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -415,6 +472,11 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
                   {t("tutor.groundedIn")}{" "}
                   <span className="text-accent-dark">{lessonTitle}</span>
                 </p>
+                {standing && (
+                  <p id="ask-tutor-balance" className="mt-1 font-mono text-xs text-(--text-primary) tabular-nums">
+                    {standing}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -442,31 +504,42 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
                   and LaTeX in the reply, so the model returns plain prose. Adding
                   a Markdown renderer here without relaxing that rule would render
                   nothing it does not already render correctly. */}
+              {asked && (
+                <p className="mb-3 text-sm text-caption">
+                  <span className="sr-only">{t("tutor.youAsked")} </span>
+                  {asked}
+                </p>
+              )}
               {answer ? (
                 <p
-                  className={`whitespace-pre-wrap text-[0.95rem] leading-relaxed ${
-                    refused ? "text-caption" : "text-(--ink)"
-                  }`}
+                  id="ask-tutor-answer"
+                  className="whitespace-pre-wrap text-[0.95rem] leading-relaxed text-(--ink)"
                 >
                   {answer}
                 </p>
               ) : (
-                <p className="text-sm text-caption">
-                  {busy
-                    ? t("tutor.thinking")
-                    : t("tutor.emptyHint")}
+                !(error || blocked || accountError || stopped) && signedInOrChecking && (
+                  <p className="text-sm text-caption">
+                    {busy
+                      ? t("tutor.thinking")
+                      : auth === "configuring" || (signedIn && !account)
+                        ? t("tutor.checking")
+                        : t("tutor.emptyHint")}
+                  </p>
+                )
+              )}
+              {stopped && <p className="mt-3 text-sm text-(--text-primary)">{t("tutor.stopped")}</p>}
+              {receipt?.cutShort && !stopped && (
+                <p
+                  id="ask-tutor-cut-short"
+                  className="mt-3 border-l border-dashed border-(--border-strong) pl-3 text-sm text-(--text-primary)"
+                >
+                  {t("tutor.cutShort")}
                 </p>
               )}
-              {/* What the answer actually cost, from the server's own trailer —
-                  never computed here. A free-model answer says "included"
-                  rather than "0 credits": a zero next to a currency-ish noun
-                  reads as a billing glitch, not as the funnel working. */}
-              {cost && (
-                <p className="mt-3 text-xs text-caption tabular-nums">
-                  {cost.label} ·{" "}
-                  {cost.credits > 0
-                    ? t("tutor.costCredits", { credits: cost.credits })
-                    : t("tutor.costIncluded")}
+              {receipt && (
+                <p id="ask-tutor-cost" className="mt-3 font-mono text-xs text-caption tabular-nums">
+                  {receipt.label} · {costOf(receipt)}
                 </p>
               )}
               {/* Two announcements per question — "Thinking", then "Answer ready"
@@ -474,13 +547,20 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
               <p role="status" className="sr-only">
                 {srStatus}
               </p>
-              {error && (
-                <p role="alert" className="mt-3 text-sm text-warm-dark">
-                  {error}
-                </p>
-              )}
+              <div className="mt-4 space-y-3 empty:hidden">
+                {/* One notice at a time: what went wrong with the last question,
+                    unless something now stands in the way of any question. */}
+                {!signedIn && auth !== "configuring"
+                  ? notice("sign_in")
+                  : accountError
+                    ? notice(accountError, { retry: accountError !== "sign_in" })
+                    : blocked && !busy
+                      ? notice(blocked, { retry: true })
+                      : error && notice(error.code, { needed: error.needed })}
+              </div>
             </div>
 
+            {canAsk && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -488,28 +568,37 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
               }}
               className="border-t border-(--bd) px-5 py-4"
             >
-              {/* Only rendered when metering is configured AND the tier has a
-                  choice to make — a free learner sees no picker at all rather
-                  than a one-option control implying a locked upgrade. */}
-              {models && models.length > 1 && (
-                <div className="mb-2">
-                  <label htmlFor="ask-tutor-model" className="sr-only">
-                    {t("tutor.modelLabel")}
-                  </label>
-                  <select
-                    id="ask-tutor-model"
-                    value={model}
-                    onChange={(e) => setModel(e.target.value)}
-                    className="w-full rounded-control border border-(--bd) bg-transparent px-2 py-1 text-xs text-(--mut) focus-ring"
-                  >
-                    {models.map((m: string) => (
-                      <option key={m} value={m}>
-                        {TUTOR_MODEL_LABELS[m] ?? m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              {/* Every model with its usual price before the question, not after.
+                  The names come from the server, so nothing here can be refused
+                  as not in the plan. */}
+              <div className="mb-2 flex items-center gap-2 text-xs text-caption">
+                {account.models.length > 1 ? (
+                  <>
+                    <label htmlFor="ask-tutor-model" className="shrink-0">
+                      {t("tutor.modelLabel")}
+                    </label>
+                    <select
+                      id="ask-tutor-model"
+                      value={model}
+                      onChange={(e) => setModel(e.target.value)}
+                      className="min-w-0 flex-1 rounded-control border border-(--bd) bg-(--field) px-2 py-1.5 text-xs text-(--ink) focus-ring"
+                    >
+                      {account.models.map((m) => {
+                        const n = typicalTutorCredits(m.label);
+                        return (
+                          <option key={m.id} value={m.id}>
+                            {n === undefined
+                              ? m.label
+                              : t("tutor.modelOption", { model: m.label, credits: credits(n) })}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </>
+                ) : (
+                  <p>{account.models[0]?.label}</p>
+                )}
+              </div>
               <label htmlFor="ask-tutor-input" className="sr-only">
                 {t("tutor.questionLabel")}
               </label>
@@ -526,9 +615,7 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
                 }}
                 rows={3}
                 // The SAME cap the handler enforces (single-sourced from
-                // tutor-core.mjs). Without it the server silently sliced a long
-                // paste mid-word and answered the fragment as though it were the
-                // whole question; the browser now stops the input at the keyboard.
+                // tutor-core.mjs), which refuses anything longer.
                 maxLength={MAX_QUESTION_CHARS}
                 placeholder={t("tutor.placeholder")}
                 className="w-full resize-y rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 text-sm text-(--ink) focus-ring"
@@ -537,19 +624,41 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
                 {/* A rows={3}, resize-y textarea reads as multi-line, but bare
                     Enter submits — so the escape hatch has to be stated. */}
                 <p className="text-xs text-caption">{t("tutor.enterHint")}</p>
-                <button
-                  type="submit"
-                  // aria-disabled, not disabled: a hard `disabled` flipping on
-                  // submit blurs the button under the pointer, evicting focus to
-                  // <body> and dropping it out of the focus trap's list for the
-                  // whole request. ask() already returns early when blocked.
-                  aria-disabled={submitBlocked}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-control surface-accent px-3.5 py-1.5 text-sm font-medium interactive focus-ring aria-disabled:opacity-60"
-                >
-                  {busy ? t("tutor.asking") : t("tutor.ask")}
-                </button>
+                {busy ? (
+                  // The same key as the submit button below, so pressing Ask does
+                  // not take the focused control away.
+                  <button
+                    key="submit"
+                    id="ask-tutor-stop"
+                    type="button"
+                    onClick={(e) => {
+                      // By the time the browser acts on this click the button is
+                      // the submit button again.
+                      e.preventDefault();
+                      stop();
+                    }}
+                    className="inline-flex shrink-0 items-center rounded-control border border-(--border-strong) px-3.5 py-1.5 text-sm font-medium text-(--ink) interactive focus-ring"
+                  >
+                    {t("tutor.stop")}
+                  </button>
+                ) : (
+                  <button
+                    key="submit"
+                    id="ask-tutor-submit"
+                    type="submit"
+                    // aria-disabled, not disabled: a hard `disabled` flipping on
+                    // submit blurs the button under the pointer, evicting focus to
+                    // <body> and dropping it out of the focus trap's list for the
+                    // whole request. ask() already returns early when blocked.
+                    aria-disabled={submitBlocked}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-control surface-accent px-3.5 py-1.5 text-sm font-medium interactive focus-ring aria-disabled:opacity-60"
+                  >
+                    {t("tutor.ask")}
+                  </button>
+                )}
               </div>
             </form>
+            )}
           </div>
         </>
       )}

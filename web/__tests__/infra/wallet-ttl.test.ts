@@ -124,6 +124,7 @@ describe("expiresAt never reaches a row DynamoDB TTL could vaporize", () => {
         "lambda/stripe/wallet-store.mjs",
         "lambda/qpu/qpu-core.mjs",
         "lambda/tutor/index.mjs",
+        "lambda/tutor/tutor-store.mjs",
       ]),
     );
   });

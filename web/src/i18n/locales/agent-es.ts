@@ -114,6 +114,29 @@ export const agentEs: TranslationDict = {
     source: "código fuente",
     glossary: "Términos del glosario en esta lección",
   },
+  // Ver la nota en agent-en.ts.
+  tutorApi: {
+    heading: "El tutor de las lecciones",
+    intro:
+      "El tutor responde una pregunta sobre una lección, a partir del texto de esa lección. Una pregunta gasta créditos de la persona o una de sus preguntas gratis, así que pregunta solo lo que la persona quiera preguntar.",
+    panel:
+      "En la página de una lección: pulsa `{{trigger}}`, escribe la pregunta en `#ask-tutor-input`, elige un modelo en `#ask-tutor-model` si aparece y pulsa `#ask-tutor-submit`. La respuesta está en `#ask-tutor-answer`, lo que costó en `#ask-tutor-cost`, y el saldo o las preguntas gratis que quedan en `#ask-tutor-balance`. Una negativa está en `#ask-tutor-notice`, con su código en `data-code`.",
+    address: "Por HTTP: `POST {{url}}` con un cuerpo JSON y `content-type: application/json`.",
+    auth: "Cabecera `x-tutor-auth`: el token de identidad de QDEV de la persona para este sitio. No hay acceso anónimo.",
+    hash: "Cabecera `x-amz-content-sha256`: el SHA-256 del cuerpo exacto, en hexadecimal y en minúsculas. Sin ella la respuesta es HTTP 403.",
+    request:
+      'Cuerpo: `{"slug":"<lección>","question":"<hasta {{max}} caracteres>"}`. Opcional: `model`, un id de la respuesta de estado, y `requestId`, de 8 a 64 letras, dígitos o guiones. Envía un `requestId` nuevo con cada pregunta nueva; una solicitud que repite otra reciente se rechaza como `duplicate` y no se cobra otra vez.',
+    status:
+      'El cuerpo `{"status":true}` no cuesta nada. Responde JSON: `access` (plan, credits, trial, trial_off, none o paused), `tier`, `credits`, `creditsOwed`, `models`, `defaultModel` y, sin plan, `trialLeft`: las preguntas gratis que se pueden hacer ahora.',
+    stream:
+      "La respuesta es HTTP 200 y texto plano, enviado a medida que se escribe; puede empezar con líneas en blanco. Una respuesta entera termina con `{{meta}}` y JSON: `model`, `label`, `cutShort` (llegó a su límite de longitud), `credits` (lo que costó) y `balance` o `trialLeft`. Un texto que termina sin esa línea y sin una negativa se cortó por el camino.",
+    refusal:
+      "Una negativa es `{{error}}` y JSON: `code`, y `message` en inglés. También es HTTP 200, puede llegar después de parte de una respuesta y nunca se cobra. Con `not_enough_credits` viene también `needed`: los créditos que el saldo tiene que cubrir antes de que empiece una respuesta, que es la más larga que podría dar ese modelo. Solo se cobra la longitud real.",
+    codes: "Códigos: {{codes}}.",
+    person:
+      "Algunos códigos le tocan a la persona. `sign_in`: abre {{login}} y deja que escriba su contraseña. `not_enough_credits`, `spending_paused` y `trial_used`: muéstrale {{pricing}}; pagar le corresponde a ella. `trial_paused` y `trial_day_limit`: las preguntas gratis vuelven a medianoche UTC.",
+    limit: "HTTP 429 significa demasiadas solicitudes desde una dirección. Espera unos minutos.",
+  },
   unavailable: {
     heading: "No disponible en este sitio",
     auth: "Las cuentas y el inicio de sesión no están abiertos.",
@@ -121,6 +144,7 @@ export const agentEs: TranslationDict = {
     tutor: "El tutor de las lecciones no responde preguntas.",
     reviewEmails: "No se envían correos de recordatorio de repaso.",
     billing: "No hay nada a la venta: no hay planes, créditos ni pagos.",
+    billingTutorMetered: "Los planes y las recargas no están a la venta en este sitio.",
     hardware:
       "Este sitio no ejecuta circuitos en hardware cuántico; los ejecuta el simulador de tu navegador. Los notebooks pueden hacerlo desde tu propia cuenta de AWS y a tu cargo.",
   },

@@ -111,9 +111,10 @@ Before issuing:
    deployed function is *still handing out today*, and a recipient should
    experience a gift arriving, never an allowance vanishing. Redeploying
    without the parameter turns the QPU into a hard 402 for everyone.
-3. **Leave `WALLET_TABLE` unset on `quantum-tutor`** until the Bedrock rate
-   table's provenance is settled. The gift does not need it, and the tutor's
-   tier gate keeps gift credits off inference regardless.
+3. **Know that the tutor spends gift credits too.** Any balance above zero buys
+   questions to the Plus models without a plan (`MODELS_FOR_CREDITS_WITHOUT_A_PLAN`
+   in `lambda/tutor/tutor-billing.mjs`), and a gifted credit is a credit like any
+   other there. If the gift must pay for hardware alone, that has to be built first.
 4. **Set `NEXT_PUBLIC_BILLING_URL`** on Amplify so a balance renders at all.
 5. **Raise the daily QPU cap for the cohort window.** `DAILY_CAP_MICROS` is
    $15/day *global across every user*; twenty recipients doing one 1,000-shot

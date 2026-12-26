@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "@/i18n";
+import { isTutorMetered } from "@/lib/live-features";
 
 // Bumped 2026-09-04 with the aggregate-telemetry amendment: "What we store"
 // gained storeAggregates and "Retention" now says what happens to the host's
@@ -8,12 +9,16 @@ import { useLocale } from "@/i18n";
 // audit, so this moves whenever privacyUi's claims do. Bumped 2026-12-06 when
 // the contact address became QDEV's.
 const LAST_UPDATED = "2026-12-06";
+// The page says more once the tutor charges credits, so it carries the date those
+// paragraphs were written.
+const LAST_UPDATED_METERED = "2026-12-26";
 // QDEV's address for anything about privacy, the one quantumdev.io's own
 // privacy page gives.
 const CONTACT_EMAIL = "info@quantumdev.io";
 
 export function PrivacyPageContent() {
   const { t } = useLocale();
+  const metered = isTutorMetered();
 
   return (
     <div className="max-w-3xl px-5 py-24 md:px-8">
@@ -41,6 +46,12 @@ export function PrivacyPageContent() {
             <li>{t("privacyUi.storeHardware")}</li>
           </ul>
           <p>{t("privacyUi.storeTutor")}</p>
+          {metered && (
+            <>
+              <p>{t("privacyUi.storeTutorRecords")}</p>
+              <p>{t("privacyUi.storeTutorLogs")}</p>
+            </>
+          )}
           <p>{t("privacyUi.storeAggregates")}</p>
         </Section>
 
@@ -59,6 +70,7 @@ export function PrivacyPageContent() {
 
         <Section title={t("privacyUi.retention")}>
           <p>{t("privacyUi.retentionDelete")}</p>
+          {metered && <p>{t("privacyUi.retentionTutor")}</p>}
           <p>{t("privacyUi.retentionLogs")}</p>
         </Section>
 
@@ -77,7 +89,7 @@ export function PrivacyPageContent() {
       </div>
 
       <p className="mt-12 text-xs text-caption">
-        {t("privacyUi.lastUpdated", { date: LAST_UPDATED })}
+        {t("privacyUi.lastUpdated", { date: metered ? LAST_UPDATED_METERED : LAST_UPDATED })}
       </p>
     </div>
   );

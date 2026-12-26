@@ -3,7 +3,7 @@
 import { useId } from "react";
 import Link from "next/link";
 import { isAuthConfigured } from "@/lib/auth-config";
-import { isSalesOpen, isTutorConfigured, liveFeatureKeys } from "@/lib/live-features";
+import { isSalesOpen, isTutorMetered, liveFeatureKeys } from "@/lib/live-features";
 import {
   CREDIT_USD,
   TIERS,
@@ -23,6 +23,8 @@ import {
   formatUsdWhole,
 } from "@/lib/pricing";
 import { isBillingConfigured } from "@/lib/billing-client";
+import { TRIAL_QUESTIONS } from "@/lib/tutor";
+import { planModels, trialModel } from "@/lib/tutor-plans";
 import { CostEstimator } from "@/components/pricing/cost-estimator";
 import { planState } from "@/lib/billing-plan";
 import { BillingUnavailable } from "@/components/pricing/billing-unavailable";
@@ -54,8 +56,15 @@ import { localeCode } from "@/i18n";
  * `bonus` is the grant's value over its own sticker price, both of which are
  * published on this page; it discloses nothing about what anything costs to serve.
  */
-function tierCopy(t: TFunction, tier: Tier, credits: (n: number) => string) {
+function tierCopy(
+  t: TFunction,
+  tier: Tier,
+  credits: (n: number) => string,
+  loc: string,
+) {
   const values = {
+    trial: TRIAL_QUESTIONS,
+    models: planModels(tier.id, loc),
     credits: credits(tier.monthlyCredits),
     bonus:
       tier.priceUsdPerMonth > 0
@@ -66,7 +75,9 @@ function tierCopy(t: TFunction, tier: Tier, credits: (n: number) => string) {
   };
   return {
     tagline: t(tier.taglineKey),
-    footnote: t(tier.footnoteKey),
+    footnote: t(
+      tier.id === "pro" && isTutorMetered() ? "pricingUi.proFootnoteMetered" : tier.footnoteKey,
+    ),
     features: liveFeatureKeys(tier.featureKeys).map((key) => t(key, values)),
   };
 }
@@ -109,6 +120,10 @@ export function PricingPageContent() {
   // subscriber can still cancel while the store is closed; everything that sells
   // needs the store open as well.
   const salesOpen = isSalesOpen();
+  // What credits buy. With a metered tutor every sentence about that is another
+  // one, under the same key with "Metered" at the end.
+  const metered = isTutorMetered();
+  const live = (key: string) => `pricingUi.${key}${metered ? "Metered" : ""}`;
   // The hero chip shows the wallet, and the tier cards need it to tell a
   // subscriber apart from a visitor.
   const { status: walletStatus, wallet, refetch } = useWallet();
@@ -129,11 +144,11 @@ export function PricingPageContent() {
     },
     {
       title: t("pricingUi.principleWallet"),
-      body: t("pricingUi.principleWalletBody", { min: minTop }),
+      body: t(live("principleWalletBody"), { min: minTop }),
     },
     {
       title: t("pricingUi.principleLine"),
-      body: t("pricingUi.principleLineBody"),
+      body: t(live("principleLineBody")),
     },
   ];
 
@@ -142,9 +157,22 @@ export function PricingPageContent() {
       q: t("pricingUi.faqLearningQ"),
       a: t(configured ? "pricingUi.faqLearningA" : "pricingUi.faqLearningANoAccount"),
     },
-    { q: t("pricingUi.faqCreditsQ"), a: t("pricingUi.faqCreditsA") },
+    { q: t("pricingUi.faqCreditsQ"), a: t(live("faqCreditsA")) },
+    ...(metered
+      ? [
+          {
+            q: t("pricingUi.faqTutorQ"),
+            a: t("pricingUi.faqTutorA", {
+              trial: TRIAL_QUESTIONS,
+              free: trialModel(),
+              plus: planModels("plus", loc),
+              pro: planModels("pro", loc),
+            }),
+          },
+        ]
+      : []),
     { q: t("pricingUi.faqExpireQ"), a: t("pricingUi.faqExpireA") },
-    { q: t("pricingUi.faqBackendsQ"), a: t("pricingUi.faqBackendsA") },
+    { q: t("pricingUi.faqBackendsQ"), a: t(live("faqBackendsA")) },
     {
       q: t("pricingUi.faqProviderQ"),
       a: t("pricingUi.faqProviderA", { date: PRICES_AS_OF }),
@@ -155,11 +183,13 @@ export function PricingPageContent() {
           // The bounds are interpolated, not spelled into the answer: prose copies
           // of a published figure are exactly how the advertised floor and the
           // enforced floor come apart.
-          a: t("pricingUi.faqBuyA", { min: TOPUP_MIN_USD, max: TOPUP_MAX_USD }),
+          a: t(live("faqBuyA"), { min: TOPUP_MIN_USD, max: TOPUP_MAX_USD }),
         }
       : {
           q: t("pricingUi.faqWhenQ"),
-          a: t(configured ? "pricingUi.faqWhenA" : "pricingUi.faqWhenANoAccount"),
+          a: metered
+            ? t("pricingUi.faqWhenAMetered", { trial: TRIAL_QUESTIONS })
+            : t(configured ? "pricingUi.faqWhenA" : "pricingUi.faqWhenANoAccount"),
         },
   ];
 
@@ -175,10 +205,10 @@ export function PricingPageContent() {
             <span>
               {t("pricingUi.headlineFree")}
             </span>
-            {t("pricingUi.headlineAfter")}
+            {t(live("headlineAfter"))}
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-(--mut) leading-relaxed">
-            {t(configured ? "pricingUi.heroBody" : "pricingUi.heroBodyNoAccount")}
+            {t(configured ? live("heroBody") : "pricingUi.heroBodyNoAccount")}
           </p>
           <div
             className="mt-8 flex flex-wrap items-center gap-3"
@@ -221,7 +251,7 @@ export function PricingPageContent() {
           </div>
           <p className="max-w-3xl text-base text-(--mut) mb-6">{t("pricingUi.tiersIntro")}</p>
 
-          {/* The not-yet-metered disclosure renders ABOVE the tier grid and the top-up,
+          {/* What credits buy today renders ABOVE the tier grid and the top-up,
               because every purchase control on this page is below it: two checkout
               buttons in the grid and the top-up's buy button. It used to sit after all
               three, which was survivable while its label read "Launch pricing:" and
@@ -233,7 +263,7 @@ export function PricingPageContent() {
             {salesOpen ? (
               <>
                 <span className="font-semibold">{t("pricingUi.launchPricing")}</span>
-                {t("pricingUi.launchPricingBody")}
+                {t(live("launchPricingBody"))}
               </>
             ) : plan?.live ? (
               // "Billing has not launched yet" is wrong to say to a subscriber.
@@ -244,7 +274,7 @@ export function PricingPageContent() {
             ) : (
               <>
                 <span className="font-semibold">{t("pricingUi.earlyAccess")}</span>
-                {t("pricingUi.earlyAccessBody")}
+                {t(live("earlyAccessBody"), { trial: TRIAL_QUESTIONS })}
               </>
             )}
           </div>
@@ -274,7 +304,7 @@ export function PricingPageContent() {
           <div className="grid gap-5 lg:grid-cols-3 items-start">
             {TIERS.map((tier) => {
               const featured = tier.id === "plus";
-              const copy = tierCopy(t, tier, credits);
+              const copy = tierCopy(t, tier, credits, loc);
               const displayName =
                 tier.id === "free" ? t("pricingUi.free") : tier.name;
               return (
@@ -417,7 +447,7 @@ export function PricingPageContent() {
             </span>
           </div>
           <p className="max-w-3xl text-base text-(--mut) mb-10">
-            {t("pricingUi.ratesIntro", { fee: TASK_FEE_CREDITS })}
+            {t(live("ratesIntro"), { fee: TASK_FEE_CREDITS })}
           </p>
 
           <div className="grid gap-5 lg:grid-cols-5">
@@ -429,19 +459,15 @@ export function PricingPageContent() {
                 {t("pricingUi.aiTutor")}
               </h3>
               <p className="px-6 pt-1 pb-4 text-sm text-(--mut)">
-                {t(isTutorConfigured() ? "pricingUi.tutorTypical" : "pricingUi.tutorTypicalNoTutor")}
+                {t(metered ? "pricingUi.tutorTypical" : "pricingUi.tutorTypicalNoTutor")}
               </p>
               {/* Named from the h3 that visually names it. Without this the two
                   rate tables are anonymous entries in a screen reader's table
                   list, which is the one place a reader chooses between them. */}
               <table className="w-full text-sm" aria-labelledby={tutorRatesHeadingId}>
                 <thead>
-                  {/* No "Tier" column. It rendered a plus/pro chip beside Sonnet, Opus,
-                      and Fable, which reads as "this tier unlocks this model" — an unlock
-                      the deployed tutor refuses to perform: the roster gate exists in
-                      lambda/tutor, but with no wallet table and no rate card it turns
-                      every paid model away and answers free. The column returns with
-                      the configuration, not before it. */}
+                  {/* No "Tier" column: which plan has which model is on the tier
+                      cards and in the FAQ, and only while the tutor is metered. */}
                   <tr className="border-t border-(--bd) text-left">
                     <th scope="col" className="px-6 py-2.5 font-medium text-caption">
                       {t("pricingUi.model")}

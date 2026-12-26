@@ -3,7 +3,7 @@
  */
 // web/__tests__/app/home-page.test.tsx
 import "@testing-library/jest-dom";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import HomePage, { metadata } from "@/app/page";
 import { getSections } from "@/lib/sections";
 import { GLOSSARY } from "@/lib/glossary";
@@ -44,6 +44,8 @@ const SYNC_URL = "https://sync.example.com/";
 function setFeatureEnv({ tutor = false, sync = false }: { tutor?: boolean; sync?: boolean }) {
   if (tutor) process.env.NEXT_PUBLIC_TUTOR_URL = TUTOR_URL;
   else delete process.env.NEXT_PUBLIC_TUTOR_URL;
+  if (tutor) process.env.NEXT_PUBLIC_TUTOR_METERED = "1";
+  else delete process.env.NEXT_PUBLIC_TUTOR_METERED;
   if (sync) process.env.NEXT_PUBLIC_SYNC_URL = SYNC_URL;
   else delete process.env.NEXT_PUBLIC_SYNC_URL;
 }
@@ -261,14 +263,27 @@ describe("HomePage (welcome page)", () => {
     expect(screen.getByText(/a path to real quantum hardware/i)).toBeInTheDocument();
   });
 
-  it("presents the AI tutor band with honest included-free copy", async () => {
+  it("leaves the tutor out while only its address is set, or nobody can sign in", async () => {
+    setFeatureEnv({ tutor: true });
+    await renderHome(); // no accounts
+    expect(screen.queryByText(/ai tutor|ask the margin/i)).not.toBeInTheDocument();
+    cleanup();
+    setAuthEnv(true);
+    delete process.env.NEXT_PUBLIC_TUTOR_METERED;
+    await renderHome();
+    expect(screen.queryByText(/ai tutor|ask the margin/i)).not.toBeInTheDocument();
+  });
+
+  it("presents the AI tutor band, and says what questions cost", async () => {
+    setAuthEnv(true);
     setFeatureEnv({ tutor: true });
     await renderHome();
     expect(screen.getByText(/an ai tutor in the margin/i)).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /an ai tutor that knows exactly where you are/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/included free for every learner/i)).toBeInTheDocument();
+    expect(screen.getByText(/a free account has 10 questions; after that, questions cost credits/i)).toBeInTheDocument();
+    expect(screen.queryByText(/included free/i)).not.toBeInTheDocument();
     // The real binding is metaKey OR ctrlKey — the copy must not be Mac-only.
     expect(screen.getByText(/press Cmd-K or Ctrl-K/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /meet it inside any lesson/i })).toHaveAttribute(

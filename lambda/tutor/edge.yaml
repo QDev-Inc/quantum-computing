@@ -3,7 +3,7 @@ Description: >
   Edge protection for the "Ask the margin" tutor Function URL: a CloudFront
   distribution (Origin Access Control -> the us-east-2 Lambda Function URL)
   fronted by a WAFv2 rate-based rule that sheds per-IP abuse (HTTP 429) BEFORE it
-  can fan out into paid Bedrock generations. CloudFront-scope WAF must live in
+  can fan out into paid model calls. CloudFront-scope WAF must live in
   us-east-1, so this is a SEPARATE stack from template.yaml (us-east-2); deploy it
   with the host part of that stack's TutorUrl output as FunctionUrlDomain.
   Caching is disabled so the streamed tutor response is never buffered/cached.
@@ -74,13 +74,13 @@ Resources:
                 # the origin and the Function URL's own Cors block never runs — the
                 # 429 leaves here with no Access-Control-Allow-Origin at all. The
                 # browser is cross-origin to this distribution (NEXT_PUBLIC_TUTOR_URL
-                # is the domain in this stack's own Outputs), and ask-tutor.tsx sends
+                # is the domain in this stack's own Outputs), and tutor-client.ts sends
                 # `content-type: application/json` plus `x-amz-content-sha256`, so
                 # every call is a CORS request. Streaming does not exempt it:
                 # res.body.getReader() only runs on a CORS-ok response. Without this
                 # header the browser DISCARDS the 429 — fetch rejects with TypeError,
-                # res.status is never observed, transportErrorMessage() never runs,
-                # and ask-tutor's catch maps TypeError to tutor.unreachable. The
+                # res.status is never observed, isRequestLimit() never runs,
+                # and tutor-client's catch maps TypeError to `unreachable`. The
                 # learner is told the tutor is down for a wait-a-minute condition,
                 # which is the confusion the 429 exists to remove.
                 #
@@ -127,18 +127,12 @@ Resources:
               # The cost, honestly: OPTIONS is no longer rate limited per IP by this
               # rule, so preflights become an unbounded request class on the one
               # distribution whose job is bounding spend. The Function URL's own CORS
-              # answers them, so there is NO Lambda invoke and therefore no Bedrock or
+              # answers them, so there is NO Lambda invoke and therefore no
               # model spend — but CloudFront per-request fees DO still apply, so this
-              # is cheap, not free. Two tutor-specific notes the QPU stack does not
-              # share: (1) this ACL has no managed rule group, so unlike the QPU edge
-              # an exempted OPTIONS is left inspected by no WAF rule at all here;
-              # (2) the live Function URL config carries no Access-Control-Max-Age
-              # — template.yaml asks for 3600 but PR #176's template changes were
-              # never deployed to the us-east-2 stack — so browsers fall back to a
-              # 5s preflight cache and OPTIONS runs roughly 1:1 with POST. Deploying
-              # template.yaml lands MaxAge and shrinks the class this exemption
-              # unmeters; do it alongside this stack. The money path — POST, which is what invokes
-              # Bedrock — stays fully counted. The inversion fails closed: anything
+              # is cheap, not free. This ACL has no managed rule group, so an exempted
+              # OPTIONS is inspected by no WAF rule here. template.yaml sets MaxAge
+              # to an hour, which keeps preflights rare. POST, which is what reaches
+              # the model, stays fully counted. The inversion fails closed: anything
               # not EXACTLY "OPTIONS", including a lowercase spoof, still matches and
               # is still rate limited.
               ScopeDownStatement:
@@ -186,8 +180,9 @@ Resources:
           - Id: TutorFunctionUrlOrigin
             DomainName: !Ref FunctionUrlDomain
             OriginAccessControlId: !GetAtt TutorOAC.Id
-            # Lambda Function URLs are HTTPS-only. The read timeout covers the
-            # 60s Lambda Timeout so a long streamed answer isn't cut off.
+            # Lambda Function URLs are HTTPS-only. The read timeout is how long the
+            # origin may stay SILENT, not how long an answer may take. The function
+            # writes something every 15 seconds (HEARTBEAT_MS), well inside it.
             CustomOriginConfig:
               OriginProtocolPolicy: https-only
               OriginSSLProtocols: [TLSv1.2]

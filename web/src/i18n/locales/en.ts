@@ -270,7 +270,7 @@ export const en: TranslationDict = {
     subtitle:
       "From circuit fundamentals to production hybrid workloads — a live playground, notebooks that run in your browser, and a path to real quantum hardware. Free, no install.",
     subtitleWithTutor:
-      "From circuit fundamentals to production hybrid workloads — a live playground, a path to real quantum hardware, and an AI tutor in the margin. Free, right in your browser.",
+      "From circuit fundamentals to production hybrid workloads — a live playground, a path to real quantum hardware, and an AI tutor in the margin. The lessons are free, right in your browser.",
     signUpFree: "Sign up free",
     signIn: "Sign in",
     signUpSoon: "Sign-up coming soon",
@@ -324,7 +324,7 @@ export const en: TranslationDict = {
     bandTutorKicker: "AI tutor",
     bandTutorTitle: "An AI tutor that knows exactly where you are",
     bandTutorBody:
-      "Every lesson carries Ask the margin: press Cmd-K or Ctrl-K, ask what confuses you, and a Claude-powered tutor streams an answer grounded in the exact page you are reading — no tab-switching, no pasting context. Included free for every learner.",
+      "Every lesson carries Ask the margin: press Cmd-K or Ctrl-K, ask what confuses you, and a Claude-powered tutor streams an answer grounded in the exact page you are reading — no tab-switching, no pasting context. A free account has {{trial}} questions; after that, questions cost credits.",
     bandTutorCta: "Meet it inside any lesson",
     toolChallengesTitle: "Challenges that grade themselves",
     toolChallengesBody:
@@ -670,9 +670,10 @@ export const en: TranslationDict = {
   },
   tutor: {
     ask: "Ask",
-    asking: "Asking…",
+    stop: "Stop",
     thinking: "Thinking…",
-    answerReady: "Answer ready",
+    checking: "Checking your account…",
+    answerReady: "Answer ready.",
     title: "Ask the margin",
     ariaAsk: "Ask about this lesson",
     ariaDialog: "Lesson tutor",
@@ -680,21 +681,56 @@ export const en: TranslationDict = {
     groundedIn: "Grounded in:",
     emptyHint:
       "Ask anything about this lesson. I answer only from the lesson text and will nudge you with a question before handing over the full answer.",
+    youAsked: "You asked:",
     questionLabel: "Your question",
     placeholder: "e.g. why does the Z-string only act on the lower modes?",
     enterHint: "Enter to send, Shift+Enter for a new line",
-    rateLimited: "Too many questions in a short window — give it a minute and try again.",
-    unavailable: "The tutor is unavailable right now — please try again shortly.",
-    couldNotAnswer: "The tutor could not answer that request — please try again.",
-    hitError: "The tutor hit an error. Please try again.",
-    noAnswer: "The tutor did not send an answer — please try again.",
-    stopped: "The tutor stopped responding — please try again.",
-    unreachable: "Could not reach the tutor — check your connection.",
     modelLabel: "Tutor model",
-    // "included" rather than "0 credits": a zero beside a currency-ish noun
-    // reads as a billing fault, when in fact it is the free tier working.
-    costCredits: "{{credits}} credits",
-    costIncluded: "included",
+    modelOption: "{{model}} (about {{credits}})",
+    credits: {
+      one: "{{n}} credit",
+      other: "{{n}} credits",
+    },
+    balance: "Balance: {{credits}}",
+    trialLeft: {
+      one: "{{n}} free question left",
+      other: "{{n}} free questions left",
+    },
+    costTrial: "free question",
+    costNothing: "no charge",
+    // The server finishes and charges the answer whether or not it is read.
+    stopped: "Stopped. The tutor had already started, so this question still counts.",
+    cutShort: "This answer reached its length limit and stops here. To go on, ask for the rest as a new question.",
+    signIn: "Sign in or create an account",
+    seePricing: "See plans and credits",
+    checkAgain: "Check again",
+    // With `needed` from the server, in place of refusal.not_enough_credits.
+    creditsNeeded:
+      "Your balance has to cover {{credits}} before this question starts: that is the longest answer this model could give. You pay only for the real length. Nothing was charged.",
+    // One sentence per code in TUTOR_CODES (lambda/tutor/tutor-core.mjs), and two
+    // for what only the browser can see. A test holds the two lists together.
+    refusal: {
+      sign_in: "The tutor needs a free QDEV account. A new account has {{n}} free questions. The lesson stays open without one.",
+      not_in_plan: "Your plan does not include that model. Choose another one, or see what each plan has.",
+      not_enough_credits: "Your credits do not cover this question. Nothing was charged.",
+      spending_paused:
+        "A refund or dispute left {{owed}} owed, so spending is paused until that is settled. Nothing was charged.",
+      trial_used: "You have used your {{n}} free questions. A plan has credits for more.",
+      trial_day_limit:
+        "You have sent too many free questions today, counting the ones that got no answer. You can ask again after midnight UTC.",
+      trial_off: "Free questions are not available right now. The ones you have left are not lost.",
+      trial_paused: "Free questions have run out for today, for everyone. They come back at midnight UTC. This one did not count.",
+      rate_limited: "Too many questions in a short time. Wait a minute and try again. Nothing was charged.",
+      duplicate: "This question was already sent. Nothing more was charged.",
+      unavailable: "The tutor is not available right now. Try again later. Nothing was charged.",
+      unknown_lesson: "The tutor does not have this lesson. Nothing was charged.",
+      bad_request: "The tutor could not read that question. Nothing was charged.",
+      too_long: "That question is too long. Shorten it and send it again. Nothing was charged.",
+      declined: "The tutor declined to answer that. Try asking it another way. Nothing was charged.",
+      failed: "Something went wrong before the answer was finished. Nothing was charged. Try again.",
+      unreachable: "Could not reach the tutor. Check your connection.",
+      interrupted: "The connection was lost before the answer was finished. If the tutor finished it, the question still counts.",
+    },
   },
   glossaryUi: {
     searchLabel: "Search glossary terms",
@@ -1145,8 +1181,6 @@ export const en: TranslationDict = {
     ratesIntro:
       "The full price list — no enterprise-sales veil. These are the rates metering will charge: QPU runs add a flat {{fee}}-credit task fee, and managed simulators bill by the minute. The browser simulator is free and always will be.",
     aiTutor: "AI tutor",
-    tutorTypical:
-      "Typical credits per question once tutor metering ships. Today every question is answered free by Claude Haiku, and the model is not selectable.",
     tutorTypicalNoTutor:
       "Typical credits per question once tutor metering ships. The tutor is not running on this site yet.",
     quantumHardware: "Quantum hardware",
@@ -1205,10 +1239,8 @@ export const en: TranslationDict = {
     tutorModel: "Tutor model to price",
     modelToPrice: "Model to price",
     // Renders directly above the model chips: the chips are a forecasting control,
-    // not an entitlement you can buy. The deployed tutor refuses every paid model
-    // (no wallet table, no rate card) and answers on the free-tier default.
-    modelNotSelectableYet:
-      "Not selectable yet — every question today is answered free by Claude Haiku. Price any model here to see what metering would cost.",
+    // not an entitlement you can buy. Shown while there is no metered tutor;
+    // modelToPriceNote takes its place when there is one.
     modelNotSelectableYetNoTutor:
       "Not selectable yet — the tutor is not running on this site yet. Price any model here to see what metering would cost.",
     // Two preset groups render on this page. They carried the same accessible
@@ -1278,7 +1310,7 @@ export const en: TranslationDict = {
     freeF3: "Progress and saved circuits synced across devices",
     freeF3Local:
       "Progress and saved circuits kept in your browser",
-    freeF4: "The AI tutor is free to try",
+    freeF4: "{{trial}} free questions to the AI tutor",
     plusTagline: "Monthly credits, included with your subscription.",
     plusFootnote: "Cancel anytime. Purchased credits never expire.",
     plusF0: "Everything in Free",
@@ -1290,10 +1322,51 @@ export const en: TranslationDict = {
     // price", which pricing.test.ts contradicts: parity is the asserted FLOOR.
     plusF1: "{{credits}} every month",
     plusF2: "Credits roll over while you are subscribed",
+    // The model names come from the server's own roster.
+    plusTutor: "Tutor models: {{models}}",
     proTagline: "The largest monthly credit bundle.",
     proFootnote: "For the heaviest users. Cancel anytime; credits never expire.",
     proF0: "Everything in Plus",
     proF1: "{{credits}} every month — a {{bonus}}% bonus over pay-as-you-go",
+    proTutor: "Tutor models: {{models}}",
+    // ---- the tutor charges credits (isTutorMetered) ----
+    // Each key replaces the one of the same name without "Metered". Everything here
+    // is true once the tutor is metered, whether or not the store is open; hardware
+    // runs are still not available.
+    headlineAfterMetered: ". The AI tutor runs on credits.",
+    heroBodyMetered:
+      "The entire curriculum, simulator, and playground are free, forever. Credits pay for questions to the AI tutor, because every answer costs real money to run. Hardware runs are not currently available. One credit is one cent, always.",
+    principleWalletBodyMetered:
+      "One credit is one cent, always. Plans include credits every month, and subscribers can top up from {{min}}. Purchased credits never expire.",
+    principleLineBodyMetered:
+      "Credits pay for questions to the AI tutor. The curriculum, the browser simulator, and the playground stay free. Runs on quantum hardware and minutes on the managed simulators will cost credits too, at the rates below, once this site offers them.",
+    launchPricingBodyMetered:
+      " credits pay for questions to the AI tutor. Hardware runs are not currently available, so credits do not buy those today. Purchased credits never expire.",
+    earlyAccessBodyMetered:
+      " plans and top-ups are not on sale yet, and these are the launch prices. The AI tutor is open: an account without a plan has {{trial}} free questions. Hardware runs are not currently available.",
+    ratesIntroMetered:
+      "The full price list. Tutor questions are charged today. The hardware and managed simulator rates are published ahead of time: hardware runs are not currently available. A hardware run will add a flat {{fee}}-credit task fee, and managed simulators will bill by the minute. The browser simulator is free and always will be.",
+    tutorTypical:
+      "Typical credits per question. A long question or a long answer costs more. The tutor shows the exact charge after each answer.",
+    faqCreditsAMetered:
+      "Questions to the AI tutor. Before an answer starts, your balance has to cover the longest answer the model could give. You pay only for the real length, and an answer that fails is not charged. One credit equals one cent. Hardware runs are not currently available, so credits do not pay for quantum compute today.",
+    faqTutorQ: "Which tutor models does each plan have?",
+    faqTutorA:
+      "An account without a plan has {{trial}} free questions to {{free}}, once. When the free questions of the whole site run out for a day, they come back at midnight UTC. Plus has {{plus}}. Pro has {{pro}}. If you cancel, purchased credits you have left still work with the Plus models.",
+    faqBackendsAMetered:
+      "Because the machines really do. A trapped-ion shot on IonQ lists at roughly 180 times a superconducting shot on Rigetti. We publish every backend's rate so the price of the physics is never a mystery. Hardware runs are not currently available on this site.",
+    faqBuyAMetered:
+      "Right on this page: pick a plan, or, with a plan, top up any whole-dollar amount from ${{min}} to ${{max}}. Checkout is a hosted Stripe page, and credits land in your wallet once the payment completes. Purchased credits never expire.",
+    faqWhenAMetered:
+      "Plans and top-ups are not on sale yet; the prices on this page are the launch prices. Until then an account has {{trial}} free questions to the AI tutor, and everything else you need to learn is free.",
+    modelToPriceNote: "Plus has {{plus}}. Pro has {{pro}}.",
+    priceTutorBodyMetered:
+      "Typical questions. Long derivations cost more. This is an estimate, not a charge.",
+    aboutCreditsPerQMetered: {
+      one: "{{model}} costs about {{count}} credit per question. {{note}}",
+      other: "{{model}} costs about {{count}} credits per question. {{note}}",
+    },
+    proFootnoteMetered: "For the heaviest users. Cancel anytime. Purchased credits never expire.",
     // Hardware technology descriptors for rate table
     techSuperconducting108: "Superconducting, 108 qubits",
     techSuperconducting: "Superconducting",
@@ -1328,6 +1401,11 @@ export const en: TranslationDict = {
       "if you run a circuit on real quantum hardware, a record of that run (device, shot count, cost, and a hash of the circuit) to enforce hardware spending limits",
     storeTutor:
       "If you ask the lesson tutor a question, the question and the surrounding lesson context are sent to our tutor service (AWS, us-east-2), which forwards them to Anthropic, the AI provider, to generate the answer.",
+    // The next three only while the tutor charges credits (isTutorMetered).
+    storeTutorRecords:
+      "For the tutor we also keep, under your account's id, how many free questions you have used, your plan and credit balance, and the credits set aside while an answer is being written. We do not keep the question or the answer.",
+    storeTutorLogs:
+      "Our service logs keep one record of each question for 30 days: your account's id, the model, the token counts and the credits it cost.",
     storeAggregates:
       "Separately from any account, our servers keep a daily count of how the site is used: how many people reached the site, how many people signed in, how many opened each lesson notebook, how many opened each course section, how many course sections a day's visitors reached, and which section a day's readers got furthest into. These counts are worked out after the fact from our web host's ordinary access logs — the records of the requests that fetch the site — and only the daily totals are kept. While a day is being counted, its requests are grouped by network address so that automated crawlers can be told apart from people, and so that one person opening the same notebook twice is counted once; those addresses are used for the count and then discarded, never written down. What we keep contains no addresses, no user agents, no request URLs and no identifier of any kind, and nothing that connects one day to another. On a quiet day, when only a handful of people visit, these totals are necessarily a coarse description of that handful's reading — but never of who they are.",
     whatWeDont: "What we don't collect",
@@ -1344,6 +1422,8 @@ export const en: TranslationDict = {
     retention: "Retention and deletion",
     retentionDelete:
       "Server-side data is kept until you delete it. Your workspace has a \"Delete account\" control that permanently removes your synced progress, your email preference, your account itself, and this device's local copy — in that order, and it stops and tells you if any step fails. There is no undo and no recovery period.",
+    retentionTutor:
+      "Deleting your data from your workspace does not remove the tutor's records: the number of free questions used, the plan and the credit balance stay on our servers. Write to the address below to ask about them.",
     retentionLogs:
       "Operational service logs (used for debugging and abuse prevention) are retained in AWS CloudWatch for 30 days and then deleted automatically. Our web host's access logs, which record the requests that fetch the site, are kept on the host's own schedule and are not retained by us; once a day we read the previous day's logs, produce the daily totals described above, and keep only those totals. The totals are kept indefinitely.",
     contact: "Contact",

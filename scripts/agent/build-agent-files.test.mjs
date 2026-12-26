@@ -16,6 +16,7 @@ import {
   served,
   siteUrlsIn,
   spanishPath,
+  noteFor,
   withNote,
 } from './build-agent-files.mjs';
 
@@ -128,6 +129,29 @@ test('a lesson description skips the header paragraph in either language', () =>
   const en = '# Foundations\n\nCanonical: https://learn.quantumdev.io/learn/01-foundations\nLanguage: en\nOther language: x\n\nIn the prerequisites you learned.\n';
   assert.equal(lessonDescription(es), 'En los prerrequisitos aprendiste a describir un cúbit.');
   assert.equal(lessonDescription(en), 'In the prerequisites you learned.');
+});
+
+test('the note follows the settings the build runs with', () => {
+  const entry = { note: 'plain', noteTutorMetered: 'metered', noteSalesOpen: 'open' };
+  const signIn = {
+    NEXT_PUBLIC_COGNITO_USER_POOL_ID: 'us-east-2_Pool',
+    NEXT_PUBLIC_COGNITO_CLIENT_ID: 'client',
+    NEXT_PUBLIC_COGNITO_DOMAIN: 'auth.example.com',
+    NEXT_PUBLIC_AWS_REGION: 'us-east-2',
+  };
+  const tutor = { ...signIn, NEXT_PUBLIC_TUTOR_URL: 'https://t.example/', NEXT_PUBLIC_TUTOR_METERED: '1' };
+  const store = { ...signIn, NEXT_PUBLIC_BILLING_URL: 'https://b.example/', NEXT_PUBLIC_SALES_OPEN: '1' };
+  assert.equal(noteFor(entry, {}), 'plain');
+  assert.equal(noteFor(entry, { NEXT_PUBLIC_TUTOR_URL: 'https://t.example/' }), 'plain');
+  assert.equal(noteFor(entry, tutor), 'metered');
+  assert.equal(noteFor(entry, { ...tutor, ...store }), 'open');
+  // The site needs every one of these before it opens a store or shows a tutor, so
+  // the note about it does too.
+  for (const name of Object.keys(tutor)) assert.equal(noteFor(entry, { ...tutor, [name]: '' }), 'plain', name);
+  for (const name of Object.keys(store)) assert.equal(noteFor(entry, { ...store, [name]: '' }), 'plain', name);
+  // A page with one note keeps it.
+  assert.equal(noteFor({ note: 'plain' }, { ...tutor, ...store }), 'plain');
+  assert.equal(noteFor({}, {}), undefined);
 });
 
 test('a page note goes under the canonical line, in the copy\'s language', () => {
