@@ -17,6 +17,14 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-26-open-in-playground": {
+    title: "Abre el circuito de una lección en el Playground, y lee todas las etiquetas de la esfera de Bloch",
+    body: "Las tarjetas de circuito en vivo y de paso a paso de una lección tienen ahora un enlace Abrir en el Playground, que lleva el circuito, con el ángulo que elegiste, a una página donde puedes cambiarlo. Las tarjetas de predicción, de reto y de corregir el circuito muestran el enlace cuando ya has respondido. En la esfera de Bloch, las seis etiquetas de estado tienen ahora el mismo tamaño y se ven enteras mientras la giras; antes |0⟩ salía cortada.",
+  },
+  "2026-12-26-lab-first-run": {
+    title: "Una celda que ejecutas antes de que Python esté listo ahora espera, en vez de no hacer nada",
+    body: "Si pulsabas Ejecutar mientras un cuaderno aún arrancaba, el laboratorio descartaba la ejecución sin avisar, sobre todo con una conexión lenta. Ahora la celda muestra [*] y se ejecuta cuando Python está listo. La lista de cuadernos también dice cuánto descarga el primer arranque, unos 25 MB, antes de que abras uno.",
+  },
   "2026-12-21-for-ai-agents": {
     title: "Una página para agentes de IA, y cada lección como archivo de texto",
     body: "Una página nueva, Para agentes de IA, explica qué puede leer aquí un asistente y cómo usar el curso con quien aprende: cada lección como archivo markdown en inglés y en español, el temario con cada comprobación como datos, las respuestas de referencia en un archivo aparte pensado para después de intentarlo, y cómo ejecutar los cuadernos en tu propia computadora sin cuenta de AWS.",
