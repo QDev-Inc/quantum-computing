@@ -194,16 +194,11 @@
     --phase-7: var(--q-gray-600);
   }
 
-  /* The site header's full height, for what is pinned beneath it: the 56px
-     bar and its hairline from lg, plus the 44px links row below it. */
+  /* The height of what stays pinned at the top of the page: the 56px bar and
+     its hairline, at every width. Below lg the row of site links under the
+     bar scrolls away with the page, so it is not counted here. */
   :root {
-    --site-nav-h: 101px;
-  }
-
-  @media (min-width: 64rem) {
-    :root {
-      --site-nav-h: 57px;
-    }
+    --site-nav-h: 57px;
   }
 
   html {

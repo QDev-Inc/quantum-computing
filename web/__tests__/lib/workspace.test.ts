@@ -52,14 +52,28 @@ describe("resolveValve — deterministic precedence", () => {
     expect(v.external).toBe(true);
   });
 
-  it("4. tracked 0 → start the curriculum (checked BEFORE continue, even with an incomplete module)", () => {
+  it("4. tracked 0, nothing opened → where to start (checked BEFORE continue, even with an incomplete module)", () => {
     const v = resolveValve({ due: 0, tracked: 0, daysUntilNext: null, firstIncomplete: incomplete });
     expect(v.kind).toBe("start");
     expect(v.headline).toBe("You have not graded a Rep yet.");
-    expect(v.cta).toBe("Start the curriculum");
-    // Derived from the manifest, never a hardcoded slug: a new first module
-    // moves this on its own. 00-linear-algebra became that module 2026-09-07.
-    expect(v.href).toBe("/learn/00-linear-algebra");
+    expect(v.cta).toBe("Find where to start");
+    // Not the first module for everyone: the home page's block picks one of
+    // three by what the reader can already do.
+    expect(v.href).toBe("/#where-to-start");
+  });
+
+  it("4b. tracked 0 but a lesson opened → back to that lesson", () => {
+    const v = resolveValve({ due: 0, tracked: 0, daysUntilNext: null, firstIncomplete: incomplete, started: true });
+    expect(v.kind).toBe("continue");
+    expect(v.headline).toBe("You have not graded a Rep yet.");
+    expect(v.href).toBe("/learn/02-hardware");
+  });
+
+  it("4c. cards but no lesson started → where to start, keeping the next-due line", () => {
+    const v = resolveValve({ due: 0, tracked: 3, daysUntilNext: 2, firstIncomplete: incomplete, started: false });
+    expect(v.kind).toBe("start");
+    expect(v.headline).toBe("Nothing is due. Next Rep in 2 days.");
+    expect(v.href).toBe("/#where-to-start");
   });
 
   it("falls back to a generic line when nothing is pending (daysUntilNext null)", () => {
@@ -201,6 +215,21 @@ describe("readWorkspace — module names follow the reader's language", () => {
     // "Continuar con": a bare "Continuar <noun phrase>" is not Spanish.
     expect(m.valve.cta).toBe("Continuar con Fundamentos de computación cuántica");
     expect(m.valve.cta).not.toContain(third.title);
+  });
+
+  it("continues the lesson last opened, as the home page does, not the first unfinished one", () => {
+    gradeCard("challenge:bell", "good", 0);
+    localStorage.setItem("ql-last", "03-algorithms");
+    localStorage.setItem("ql-total:03-algorithms", "9");
+    expect(readWorkspace(0).valve.href).toBe("/learn/03-algorithms");
+  });
+
+  it("sends a reader with cards and no lesson started to where to start, as /review does", () => {
+    gradeCard("challenge:bell", "good", 0);
+    const { valve } = readWorkspace(0);
+    expect(valve.kind).toBe("start");
+    expect(valve.href).toBe("/#where-to-start");
+    expect(valve.headline).toMatch(/^Nothing is due\. Next Rep in /);
   });
 
   it("takes the language it is handed over the saved one", () => {

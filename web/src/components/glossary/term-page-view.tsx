@@ -1,5 +1,6 @@
 import { termSlug, readableText, type GlossaryTerm } from "@/lib/glossary";
 import { GLOSSARY_ES, GLOSSARY_TERM_ES } from "@/lib/glossary-es";
+import { termOnward } from "@/lib/glossary-lessons";
 import { SITE_URL } from "@/lib/site";
 import { articleMetadata, truncateAtWord } from "@/lib/seo";
 import { localizePath } from "@/i18n/routes";
@@ -65,7 +66,9 @@ export function definedTermJsonLd(term: GlossaryTerm, locale: Locale): string {
   }).replace(/</g, "\\u003c");
 }
 
-export function GlossaryTermView({ term, locale }: { term: GlossaryTerm; locale: Locale }) {
+/** The page body. Called, not rendered, by the two routes: it reads the guides, so it is async. */
+export async function glossaryTermView(term: GlossaryTerm, locale: Locale) {
+  const [onwardEn, onwardEs] = await Promise.all([termOnward(term, "en"), termOnward(term, "es")]);
   return (
     <div className="relative overflow-hidden">
       <script
@@ -86,6 +89,8 @@ export function GlossaryTermView({ term, locale }: { term: GlossaryTerm; locale:
           definitionEs={
             <InlineMarkdown>{GLOSSARY_ES[term.term] ?? term.definition}</InlineMarkdown>
           }
+          onwardEn={onwardEn}
+          onwardEs={onwardEs}
         />
       </div>
     </div>

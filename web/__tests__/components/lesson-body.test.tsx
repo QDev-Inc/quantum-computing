@@ -365,3 +365,17 @@ describe("LessonBody progress", () => {
     expect(document.querySelector("[data-notebook-size]")).toHaveTextContent("2 exercises · about 20 min");
   });
 });
+
+describe("LessonBody as the reader's place", () => {
+  it("makes the lesson the one to come back to as soon as it is opened", () => {
+    renderBody([]);
+    expect(localStorage.getItem("ql-last")).toBe("01-foundations");
+  });
+
+  it("leaves the place alone when the reader arrives at a point inside the lesson", () => {
+    window.history.replaceState(null, "", "/learn/01-foundations#entanglement");
+    renderBody([]);
+    window.history.replaceState(null, "", "/");
+    expect(localStorage.getItem("ql-last")).toBeNull();
+  });
+});

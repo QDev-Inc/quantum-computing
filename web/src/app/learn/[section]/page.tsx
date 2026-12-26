@@ -119,8 +119,8 @@ export default async function SectionPage({ params }: PageProps) {
           keyboard users in the lesson body, not in front of the same 7-link
           learning-path block on every page turn. Its aside is position:fixed
           (out of flow), so DOM order changes tab order with zero visual
-          change — and the mobile FAB ends up last, matching its
-          bottom-corner position. */}
+          change. Below lg it is a drawer, opened by the menu button in the
+          site header's bar (lesson-menu-button.tsx). */}
       <Sidebar />
     </div>
   );

@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, act, waitFor, within } from "@testing-library/react";
 
 // The hardware group pulls COMPLETED runs from the QPU backend. Default: QPU off
 // (isQpuConfigured false) → the effect no-ops, hardware badges stay locked, and
@@ -47,6 +47,7 @@ jest.mock("@/lib/founding-ten", () => {
 });
 
 import { CredentialsWall } from "@/components/credentials-wall";
+import { getSections } from "@/lib/sections";
 import { LocaleProvider, translate } from "@/i18n";
 import * as qpu from "@/lib/qpu-client";
 import { epochDay } from "@/lib/review-schedule";
@@ -417,6 +418,17 @@ describe("CredentialsWall", () => {
     const section = screen.getByLabelText("Completion");
     // The completed module's medal shows "Earned"; the rest show "Locked".
     expect(section).toHaveTextContent(/Earned/);
+  });
+
+  it("links each completion medal to its lesson, under a name short enough to show whole", () => {
+    render(<CredentialsWall />);
+    const section = screen.getByLabelText("Completion");
+    const links = within(section).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(getSections().map((s) => `/learn/${s.slug}`));
+    expect(links[1]).toHaveTextContent(/^Prerequisites$/);
+    expect(section.querySelector(".truncate")).toBeNull();
+    // The full title still says which module it is.
+    expect(section).toHaveTextContent("Prerequisites: From Zero to Ready-for-Quantum");
   });
 
   it("earns mastery medals from retained CardStates (state conveyed by text, not just color)", () => {

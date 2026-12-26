@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { NotebookLink, NOTEBOOK_LANGUAGE } from "@/components/notebook-link";
 import { PrevNext } from "@/components/prev-next";
 import { SectionProgress } from "@/components/section-progress";
@@ -13,6 +13,7 @@ import { getSectionBySlug } from "@/lib/sections";
 import { SITE_NAME } from "@/lib/site";
 import { ChaptersProvider, ChaptersUnread, LessonRail, NOTEBOOKS_ANCHOR } from "@/components/lesson-chapters";
 import type { OutlineChapter } from "@/lib/lesson-outline";
+import { noteLessonOpened } from "@/lib/next-step";
 import { useLabNotebooks } from "@/hooks/use-lab-notebooks";
 
 interface LessonBodyProps {
@@ -104,6 +105,12 @@ export function LessonBody({
       ? `${sectionTitle(t, slug, section.title)} — ${SITE_NAME}`
       : null,
   );
+  // Opening a lesson can make it the one the home page and /review lead back
+  // to. Arriving at a point inside it (a glossary term, "Re-read" on a card,
+  // the placement quiz) is looking something up, and does not.
+  useEffect(() => {
+    if (!window.location.hash) noteLessonOpened(slug);
+  }, [slug]);
   // Read-only: the copies the lab has saved in this browser, for the cards below.
   const saved = useLabNotebooks(
     sectionDir,

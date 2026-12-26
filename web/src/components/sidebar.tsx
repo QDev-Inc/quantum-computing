@@ -2,14 +2,16 @@
 
 import { isModifiedClick, TransitionLink } from "@/components/transition-link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
+import { LessonMenuIcon, useLessonMenuOpen } from "@/components/lesson-menu-button";
 import { getSections, type Section } from "@/lib/sections";
 import { useSectionComplete, useCompletedCount } from "@/hooks/use-progress";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useChapterProgress } from "@/hooks/use-chapter-progress";
 import { useAnyChecksShown, useSectionChecks } from "@/hooks/use-check-progress";
 import { showsChecks } from "@/lib/check-progress";
-import { DRAWER_INERT_REGION_IDS } from "@/lib/layout-regions";
+import { DRAWER_INERT_REGION_IDS, LESSON_MENU_BUTTON_ID, LESSON_MENU_ID } from "@/lib/layout-regions";
+import { setLessonMenuOpen } from "@/lib/lesson-menu";
 import { useLocale, sectionTitle } from "@/i18n";
 
 function CheckBadge() {
@@ -95,15 +97,20 @@ function SidebarItem({
   );
 }
 
+/** Tailwind's lg, where the sidebar is always on screen and is no longer a drawer. */
+const WIDE_QUERY = "(min-width: 64rem)";
+
 export function Sidebar() {
   const pathname = usePathname();
   const sections = getSections();
   const { t } = useLocale();
-  const [open, setOpen] = useState(false);
-  const asideId = useId();
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  // Opened by the button docked in the site header's bar (lesson-menu-button).
+  const open = useLessonMenuOpen();
   const asideRef = useRef<HTMLElement>(null);
-  // The trap container wraps BOTH the X toggle and the drawer, so the visible
+  // Set when the reader closes the drawer without choosing a lesson: focus
+  // then goes back to the button that opened it.
+  const returnFocus = useRef(false);
+  // The trap container wraps BOTH the X button and the drawer, so the visible
   // close affordance sits inside the Tab cycle (X → drawer links → back to X)
   // instead of stranded outside the trap.
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -117,18 +124,23 @@ export function Sidebar() {
   const checksLegend = useAnyChecksShown(sections.map((s) => s.slug));
 
   const close = () => {
-    setOpen(false);
-    toggleRef.current?.focus();
+    returnFocus.current = true;
+    setLessonMenuOpen(false);
   };
+
+  // Leaving the lesson pages with the drawer open must not leave it open for
+  // the next lesson.
+  useEffect(() => () => setLessonMenuOpen(false), []);
 
   // While the mobile drawer is open, behave like a modal dialog: move focus into
   // it, trap Tab within it, mark the rest of the page inert (so AT and pointer/Tab
   // can't reach the background — making the aria-modal claim truthful), lock body
-  // scroll, close on Escape, and return focus to the toggle on close.
+  // scroll, close on Escape, and return focus to the menu button on close.
   useEffect(() => {
     if (!open) return;
-    const aside = asideRef.current;
-    aside?.focus();
+    // Accepted because the open drawer is visible from its first frame (see
+    // the transition classes below): focus on a hidden element is refused.
+    asideRef.current?.focus();
 
     // Every interactive region outside the drawer — header, lesson body,
     // footer, tutor pill — goes inert. The ids are shared constants
@@ -151,10 +163,23 @@ export function Sidebar() {
     };
     document.addEventListener("keydown", onKey);
 
+    // At lg the drawer becomes the sidebar and its close button is gone, so a
+    // screen that grows past it (a tablet turned on its side) closes the menu
+    // instead of leaving the page inert with no way out.
+    const wide = typeof window.matchMedia === "function" ? window.matchMedia(WIDE_QUERY) : null;
+    const onWide = () => {
+      if (wide?.matches) setLessonMenuOpen(false);
+    };
+    wide?.addEventListener("change", onWide);
+
     return () => {
       document.removeEventListener("keydown", onKey);
+      wide?.removeEventListener("change", onWide);
       for (const region of regions) region?.removeAttribute("inert");
       document.body.style.overflow = prevOverflow;
+      // After the header is live again: focus is refused inside inert content.
+      if (returnFocus.current) document.getElementById(LESSON_MENU_BUTTON_ID)?.focus();
+      returnFocus.current = false;
     };
     // trapFocus is a stable useCallback (keyed on the ref), so it never
     // re-triggers this open/close effect.
@@ -164,24 +189,19 @@ export function Sidebar() {
     // The wrapper is the focus-trap container (see wrapRef above). Every child
     // is position:fixed, so the div itself takes no space in the page flow.
     <div ref={wrapRef}>
-      {/* Mobile toggle — the system's primary-control recipe (.surface-accent:
-          neutral high-contrast fill, theme-aware icon ink). Never a gold
-          fill: white-on-accent fails WCAG 1.4.11 non-text contrast (see
-          contrast-guard.test.ts). Lifted above the modal scrim while open. */}
-      <button
-        ref={toggleRef}
-        onClick={() => (open ? close() : setOpen(true))}
-        aria-label={t("sidebar.toggleNav")}
-        aria-expanded={open}
-        aria-controls={asideId}
-        className={`lg:hidden fixed bottom-4 right-4 ${
-          open ? "z-[70]" : "z-50"
-        } p-3 rounded-md surface-accent interactive focus-ring`}
-      >
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={open ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
-        </svg>
-      </button>
+      {/* The drawer's own close button, drawn exactly where the menu button
+          sits in the header's bar: the header is inert while the drawer is
+          open, and this lies above the scrim. */}
+      {open && (
+        <button
+          type="button"
+          onClick={close}
+          aria-label={t("sidebar.closeMenu")}
+          className="fixed top-1.5 left-2 z-[70] inline-flex size-11 items-center justify-center rounded-md bg-(--bg-canvas) text-(--text-primary) interactive focus-ring md:left-5 lg:hidden"
+        >
+          <LessonMenuIcon open />
+        </button>
+      )}
 
       {/* Overlay — stacked above every non-drawer fixed element (site header
           and tutor pill are z-50) so nothing interactive floats on the scrim
@@ -194,24 +214,25 @@ export function Sidebar() {
       )}
 
       {/* Sidebar. Below lg the closed state pairs the slide-out transform with
-          visibility:hidden — visibility is discretely animatable, so it flips
-          to hidden only at the END of the slide-out (animation preserved) and
-          back to visible immediately on open. That removes the seven off-screen
+          visibility:hidden. Only the closed state transitions visibility, so it
+          flips to hidden at the END of the slide-out; the open state leaves it
+          out, because a transition would keep the drawer hidden for its first
+          frame and the browser would refuse it focus. That removes the seven off-screen
           links from the tab order and the accessibility tree while closed;
           lg+ (always-visible sidebar) is untouched. Height prefers the dynamic
           viewport (100dvh) so the drawer tail clears iOS Safari's toolbar,
           with the 100vh calc as the natural fallback. */}
       <aside
         ref={asideRef}
-        id={asideId}
+        id={LESSON_MENU_ID}
         tabIndex={-1}
         role={open ? "dialog" : undefined}
         aria-modal={open || undefined}
         aria-label={open ? t("sidebar.drawerLabel") : undefined}
-        className={`fixed top-(--site-nav-h) left-0 w-72 h-[calc(100vh-var(--site-nav-h))] supports-[height:100dvh]:h-[calc(100dvh-var(--site-nav-h))] overflow-y-auto border-r border-(--bd) bg-(--bg-canvas) p-6 outline-none transition-[transform,visibility] motion-reduce:transition-none lg:translate-x-0 ${
+        className={`fixed top-(--site-nav-h) left-0 w-72 h-[calc(100vh-var(--site-nav-h))] supports-[height:100dvh]:h-[calc(100dvh-var(--site-nav-h))] overflow-y-auto border-r border-(--bd) bg-(--bg-canvas) p-6 outline-none motion-reduce:transition-none lg:translate-x-0 ${
           open
-            ? "z-[60] translate-x-0 max-lg:visible"
-            : "z-40 -translate-x-full max-lg:invisible"
+            ? "z-[60] translate-x-0 transition-transform max-lg:visible"
+            : "z-40 -translate-x-full transition-[transform,visibility] max-lg:invisible"
         }`}
       >
         <p className="eyebrow mb-3">
@@ -256,7 +277,7 @@ export function Sidebar() {
                 // TransitionLink's own browser-owned-click guard, so the two
                 // can never drift.
                 if (isModifiedClick(e)) return;
-                setOpen(false);
+                setLessonMenuOpen(false);
               }}
             />
           ))}

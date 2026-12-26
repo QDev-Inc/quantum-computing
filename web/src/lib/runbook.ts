@@ -189,11 +189,23 @@ export function retentionSpectrum(states: CardState[]): RetentionSpectrum {
  * Using it for "next Rep in N days" would be a lie; this measures from `today`.
  */
 export function daysUntilNextDue(states: CardState[], today: number): number | null {
-  let min = Infinity;
+  const next = nextDue(states, today);
+  return next ? next.day - today : null;
+}
+
+/** The next epoch-day a card comes due, over the not-yet-due cards, and how many come due on it. */
+export function nextDue(states: CardState[], today: number): { day: number; count: number } | null {
+  let day = Infinity;
+  let count = 0;
   for (const s of states) {
-    if (s.dueEpochDay > today) min = Math.min(min, s.dueEpochDay - today);
+    if (s.dueEpochDay <= today || s.dueEpochDay > day) continue;
+    if (s.dueEpochDay < day) {
+      day = s.dueEpochDay;
+      count = 0;
+    }
+    count += 1;
   }
-  return Number.isFinite(min) ? min : null;
+  return count > 0 ? { day, count } : null;
 }
 
 /** Due cards that are ALSO in proven retention — the ones an "Again" resets to a

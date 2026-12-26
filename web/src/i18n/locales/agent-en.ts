@@ -140,11 +140,11 @@ export const agentEn: TranslationDict = {
     playground:
       "The circuit playground: write a circuit one instruction per line and see its state, probabilities and diagram. A circuit can be shared as a link; the format is on the For AI agents page.",
     review:
-      "The review queue: the checks you have answered come back on a spaced schedule. Each due item is the same named check group as on its lesson, answered the same way through the accessibility tree. Its schedule stays in this browser and moves with the Runbook backup.",
+      "The review queue: the checks you have answered come back on a spaced schedule. Each due item is the same named check group as on its lesson, answered the same way through the accessibility tree. When nothing is due the page gives the date of the next cards, the lesson to go on with, and a calendar file (.ics) for that date whose whole text is in the link's address. Its schedule stays in this browser and moves with the Runbook backup.",
     runbook:
       "The Runbook: what you have carried into long-term retention, your weekly streak and the days you practised, with a backup of your progress you can download, copy as text or paste back. It keeps its state in this browser.",
     workspace:
-      "The workspace: your progress laid out as a map of the course, with your records and what is within reach next. Its sections are a named radio group and its records named links. It reads this browser's progress.",
+      "Your progress, linked in the site menu under that name: what is due, the lesson to go on with, a map of the course, your records and what is within reach next. Its sections are a named radio group and its records named links. It reads this browser's progress.",
     credentials:
       "Credentials: medals earned in this browser for lessons finished and checks remembered, set out as a readable list. They are worked out from this browser's progress.",
   },

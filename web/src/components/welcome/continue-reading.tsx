@@ -1,33 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useChapterProgress, useLastLesson } from "@/hooks/use-chapter-progress";
-import { getSectionBySlug } from "@/lib/sections";
-import { sectionTitle, useLocale } from "@/i18n";
+import { NextLessonLink } from "@/components/next-lesson-link";
+import { useDueCount, useNextLesson } from "@/hooks/use-next-step";
+import { useLocale } from "@/i18n";
 
 /**
  * For a reader who has been here before: one line under the home page's
- * actions that takes them back to the lesson they were in. The lesson opens
- * at its first unread chapter by itself. A first-time visitor sees nothing.
+ * actions with what to do next. Cards that are due come first, then the
+ * lesson they are in or the one after it (lib/next-step). A lesson opens at
+ * its first unread chapter by itself. A first-time visitor sees nothing.
  */
 export function ContinueReading() {
   const { t } = useLocale();
-  const slug = useLastLesson();
-  const progress = useChapterProgress(slug ?? "");
-  const section = slug ? getSectionBySlug(slug) : undefined;
-  if (!section || !progress) return null;
+  const due = useDueCount();
+  const next = useNextLesson();
+  if (next === undefined) return null;
+  if (due === 0 && next?.kind === "start") return null;
 
-  const finished = progress.read >= progress.total;
   return (
-    <p className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1" data-continue-reading>
-      <Link href={`/learn/${section.slug}`} className="text-action focus-ring rounded-xs">
-        {t(finished ? "home.continueReview" : "home.continueReading", {
-          title: sectionTitle(t, section.slug, section.title),
-        })}
-      </Link>
-      <span className="mono-label tabular-nums">
-        {t("lesson.chaptersRead", { read: progress.read, total: progress.total })}
-      </span>
-    </p>
+    <div className="mt-6 flex flex-wrap items-baseline gap-x-8 gap-y-2" data-continue-reading>
+      {due > 0 && (
+        <Link href="/review" className="text-action focus-ring rounded-xs">
+          {t("home.reviewFirst", { count: due }, due)}
+        </Link>
+      )}
+      <NextLessonLink whenNew="nothing" />
+    </div>
   );
 }

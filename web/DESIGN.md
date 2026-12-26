@@ -33,8 +33,9 @@ Colour in a component is always a token: `text-(--text-secondary)`, `border-(--b
 
 ## Layout
 
-- **Nav.** The system's bar: sticky, 56px, the canvas at 80% over a 12px blur, a hairline bottom. The QDEV mark sits at the left with the product's lockup, "Learn", beside it. The links hang from the right in the label type, secondary ink, stepping to primary on hover. The current page's link is primary with a 1px ink underline on the bar's bottom edge. Below 1024px the links move to a second, scrollable row.
+- **Nav.** The system's bar: sticky, 56px, the canvas at 80% over a 12px blur, a hairline bottom. The QDEV mark sits at the left with the product's lockup, "Learn", beside it. The links hang from the right in the label type, secondary ink, stepping to primary on hover. The current page's link is primary with a 1px ink underline on the bar's bottom edge. Below 1024px the links move to a second, scrollable row under the bar; that row scrolls away with the page and only the bar stays pinned (`--site-nav-h`, 57px with its hairline). On a lesson page below 1024px the bar also holds the button that opens the lesson list, at its left; nothing floats over the text.
 - **Page edge.** Content hangs from the left edge with 32px of padding, 20px below 768px. There is no centred container.
+- **Where to start.** Three rows on hairlines above the home page's learning path. Each row opens with two squares, filled for what a reader of that row can already do and hollow for what they cannot, then the sentence that says the same, then the lesson.
 - **Sections.** Separated by a hairline and space, never by a colour band.
 - **Footer.** A hairline top, the mark and the links on one line, the copyright and the domain in mono on another.
 - **Lessons.** A fixed sidebar of the eight sections, the lesson at a reading measure, and an "On this page" rail from 1280px. A 1px ink line on the nav's hairline shows how far the reader has scrolled.

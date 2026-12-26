@@ -51,10 +51,12 @@ describe("a glossary term's chapter", () => {
 
   it("is missing only for the terms no lesson teaches", () => {
     expect(GLOSSARY.filter((t) => !t.anchor).map((t) => t.term).sort()).toEqual([
-      "Computational basis",
+      "Hermitian operator",
       "Hilbert space",
       "No-cloning theorem",
       "OpenFermion",
+      "Quantum teleportation",
+      "Superdense coding",
       "Trotterization",
     ]);
   });

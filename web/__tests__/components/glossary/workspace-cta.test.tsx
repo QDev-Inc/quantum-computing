@@ -23,11 +23,15 @@ describe("WorkspaceCta", () => {
     configured = false;
   });
 
-  it("says where progress is kept, and offers no sign-up, when auth is unconfigured", () => {
+  it("is not there at all when auth is unconfigured", () => {
+    const { container } = render(<WorkspaceCta />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("says where progress is kept when accounts are on and sync is not", () => {
+    configured = true;
     render(<WorkspaceCta />);
     expect(screen.getByText(/Your progress is kept in this browser\. Download a copy from the Runbook/)).toBeInTheDocument();
-    expect(screen.queryByText(/coming soon/i)).toBeNull();
-    expect(screen.queryByRole("link", { name: /sign up/i })).toBeNull();
   });
 
   it("links to /login?mode=signup when auth is configured", () => {
