@@ -353,6 +353,12 @@ describe("LessonBody progress", () => {
     expect(unread()).toBeNull();
   });
 
+  it("asks nothing more of a learner who has marked the lesson complete", () => {
+    localStorage.setItem("qc:section:01-foundations", "1");
+    renderBody([]);
+    expect(unread()).toBeNull();
+  });
+
   it("gives the notebook cards an id, for the links to them", () => {
     renderBody([{ filename: "01-first-circuit.ipynb", browserRunnable: true, exercises: 2, minutes: 20 }]);
     expect(document.getElementById("lesson-notebooks")).toHaveTextContent("Notebooks");

@@ -469,6 +469,7 @@ export const en: TranslationDict = {
     continueTo: "Mark read and continue: {{title}}",
     finishChapter: "Mark read",
     finishThen: "Mark read, next: {{title}}",
+    goOnTo: "Continue: {{title}}",
     minutesAfter: "about {{count}} min left after this one",
     // Every time below is an estimate from the lesson's or notebook's own
     // content, so each one says "about".
@@ -477,6 +478,7 @@ export const en: TranslationDict = {
     lengthTotal: "About {{count}} min to work through",
     lengthLeft: "About {{count}} min left",
     lengthDone: "All {{count}} chapters read",
+    lengthComplete: "Completed · about {{count}} min",
     lengthNotebooks: {
       one: "{{count}} notebook to practice in",
       other: "{{count}} notebooks to practice in",

@@ -15,6 +15,7 @@ import { useLocale } from "@/i18n";
 import { ChapterLocationContext } from "@/lib/chapter-location";
 import { checkAnchorId, type ChapterCheck } from "@/lib/lesson-checks";
 import { useCheckMarks } from "@/hooks/use-check-progress";
+import { useSectionComplete } from "@/hooks/use-progress";
 import { setSectionComplete } from "@/lib/progress-store";
 import {
   arrivedByHistory,
@@ -46,8 +47,8 @@ import { NotebookAnchor } from "./notebook-anchor";
  *
  * One chapter is open to begin with: the first the reader has not finished, or
  * the one their link points into. "Continue" at the foot of a chapter marks it
- * read, closes it and opens the next, so a 20,000 pixel page reads as ten
- * short ones. Nothing is animated; a chapter opens in place.
+ * read, closes it and opens the next one not read yet, so a 20,000 pixel page
+ * reads as ten short ones. Nothing is animated; a chapter opens in place.
  *
  * The reader's place (the open chapters and the block at the top of the
  * reading area) is kept under `ql-pos:<lesson>`. A reload or the back button
@@ -83,6 +84,8 @@ interface ChaptersApi {
   notebooks: NotebookTotals;
   open: ReadonlySet<number>;
   read: ReadonlySet<number>;
+  /** The learner has the whole lesson marked complete, whatever its chapters say. */
+  complete: boolean;
   toggle: (index: number) => void;
   continueFrom: (index: number, total: number) => void;
   setAll: (total: number, isOpen: boolean) => void;
@@ -120,6 +123,17 @@ const INPUT_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 /** What only a reader does. A scroll event alone is not one: the router and the browser scroll too. */
 const READER_EVENTS = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
+/**
+ * Where "continue" goes from a chapter: the next one not read yet, or null when
+ * every chapter after it is read. In a chapter that is itself read the reader is
+ * going over the lesson again, so with nothing left ahead it is the one that
+ * follows. Chapters skipped earlier are the "not read yet" link's to offer.
+ */
+function chapterAfter(index: number, total: number, read: ReadonlySet<number>): number | null {
+  for (let i = index + 1; i < total; i++) if (!read.has(i)) return i;
+  return read.has(index) && index + 1 < total ? index + 1 : null;
+}
+
 /** Put a chapter's heading at the top of the reading area. No smooth scroll: nothing slides. */
 function scrollToChapter(index: number) {
   document.querySelector(chapterAnchor(index))?.scrollIntoView({ block: "start" });
@@ -142,6 +156,7 @@ export function ChaptersProvider({
     () => "",
   );
   const read = useMemo(() => parseRead(snapshot), [snapshot]);
+  const complete = useSectionComplete(lesson);
   // The server and the first client render agree on chapter 0. The effect
   // below then moves a returning reader to where they left off.
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([0]));
@@ -304,6 +319,7 @@ export function ChaptersProvider({
       notebooks,
       open,
       read,
+      complete,
       toggle(index) {
         // Closing a chapter from its pinned heading takes thousands of pixels
         // out from under the reader, so the page follows the row it became.
@@ -318,6 +334,8 @@ export function ChaptersProvider({
         });
       },
       continueFrom(index, total) {
+        // Where the button said it goes, worked out before this mark is made.
+        const next = chapterAfter(index, total, read);
         setChapterRead(lesson, index, true);
         // Reading the last unread chapter finishes the section. The learner
         // can still clear the mark with the section's own control.
@@ -327,13 +345,14 @@ export function ChaptersProvider({
         }
         choose();
         touch();
-        const nextIndex = index + 1;
-        pendingScroll.current = nextIndex < total ? nextIndex : index;
+        // With nothing left ahead the reader stays at this chapter's row, now
+        // marked read, with the notebooks below.
+        pendingScroll.current = next ?? index;
         setOpen((prev) => {
-          const next = new Set(prev);
-          next.delete(index);
-          if (nextIndex < total) next.add(nextIndex);
-          return next;
+          const now = new Set(prev);
+          now.delete(index);
+          if (next !== null) now.add(next);
+          return now;
         });
       },
       setAll(total, isOpen) {
@@ -360,7 +379,7 @@ export function ChaptersProvider({
         setResume(null);
       },
     }),
-    [lesson, outline, notebooks, open, read, resume, touch, choose],
+    [lesson, outline, notebooks, open, read, complete, resume, touch, choose],
   );
 
   return <ChaptersContext.Provider value={api}>{children}</ChaptersContext.Provider>;
@@ -379,9 +398,9 @@ function ReadMark({ isRead }: { isRead: boolean }) {
   );
 }
 
-/** Minutes of chapters not read yet, leaving one chapter out if asked. */
-function minutesLeft(outline: OutlineChapter[], read: ReadonlySet<number>, except = -1): number {
-  return outline.reduce((sum, c, i) => (i === except || read.has(i) ? sum : sum + c.minutes), 0);
+/** Minutes of chapters not read yet, from one chapter on. */
+function minutesLeft(outline: OutlineChapter[], read: ReadonlySet<number>, from = 0): number {
+  return outline.reduce((sum, c, i) => (i < from || read.has(i) ? sum : sum + c.minutes), 0);
 }
 
 /** "about 45 min", or "about 3 h" once a figure in minutes stops being easy to picture. */
@@ -417,22 +436,25 @@ export function LessonRail({ total }: { total: number }) {
  * Under the lesson's title: about how long the lesson takes, which becomes how
  * long is left once a chapter has been read, and how many notebooks it has.
  * The minutes are the chapters' own estimates added up, so they cover the text
- * and its widgets and not the notebooks.
+ * and its widgets and not the notebooks. A lesson marked complete has nothing
+ * left to do, even where its chapters were never marked one by one.
  */
 export function LessonLength() {
   const { t } = useLocale();
   const chapters = useChapters();
   if (!chapters || chapters.outline.length === 0) return null;
-  const { outline, read, notebooks } = chapters;
+  const { outline, read, complete, notebooks } = chapters;
   const total = minutesLeft(outline, new Set());
   const left = minutesLeft(outline, read);
   return (
     <p data-lesson-length className="not-prose mt-4 text-sm text-(--text-secondary) tabular-nums">
       {left === 0
         ? t("lesson.lengthDone", { count: outline.length })
-        : left < total
-          ? t("lesson.lengthLeft", { count: left })
-          : t("lesson.lengthTotal", { count: total })}
+        : complete
+          ? t("lesson.lengthComplete", { count: total })
+          : left < total
+            ? t("lesson.lengthLeft", { count: left })
+            : t("lesson.lengthTotal", { count: total })}
       {notebooks.count > 0 && (
         <>
           {" · "}
@@ -451,12 +473,13 @@ export function LessonLength() {
 /**
  * Beside "Mark as complete": how many chapters have no read mark yet, as a link
  * to the first of them. The control stays usable either way; a learner who
- * knows the material can finish a lesson without opening every chapter.
+ * knows the material can finish a lesson without opening every chapter, and
+ * once they have, the link goes: the lesson is finished.
  */
 export function ChaptersUnread() {
   const { t } = useLocale();
   const chapters = useChapters();
-  if (!chapters) return null;
+  if (!chapters || chapters.complete) return null;
   const unread = chapters.outline.flatMap((c, i) => (chapters.read.has(i) ? [] : [c]));
   if (unread.length === 0) return null;
   return (
@@ -665,11 +688,12 @@ export function LessonChapter({
   // Outside a provider (a test, a preview) a chapter is simply open.
   const isOpen = chapters ? chapters.open.has(index) : true;
   const isRead = chapters ? chapters.read.has(index) : false;
-  const isLast = index === total - 1;
   const outline = chapters?.outline ?? NO_OUTLINE;
-  const next = isLast ? undefined : outline[index + 1];
+  const next = chapters ? chapterAfter(index, total, chapters.read) : null;
+  const nextTitle = next === null ? undefined : outline[next]?.title;
   const practice = outline[index]?.practice ?? [];
-  const after = chapters ? minutesLeft(outline, chapters.read, index) : 0;
+  // What is still to read further down. A finished lesson has nothing left.
+  const after = chapters && !chapters.complete ? minutesLeft(outline, chapters.read, index + 1) : 0;
   const bodyId = `${slug}-body`;
   const Heading = level === 3 ? "h3" : "h2";
 
@@ -846,10 +870,13 @@ export function LessonChapter({
             >
               {/* With checks left untried the label names only the record it
                   makes: "read". It still moves on, to the chapter it names; the
-                  hollow squares above are the way back to what was skipped. */}
-              {next
-                ? t(untried > 0 ? "lesson.finishThen" : "lesson.continueTo", { title: next.title })
-                : isLast || untried > 0
+                  hollow squares above are the way back to what was skipped. A
+                  chapter already read has no mark left to make. */}
+              {nextTitle !== undefined
+                ? t(isRead ? "lesson.goOnTo" : untried > 0 ? "lesson.finishThen" : "lesson.continueTo", {
+                    title: nextTitle,
+                  })
+                : next === null || untried > 0
                   ? t("lesson.finishChapter")
                   : t("lesson.continueChapter")}
             </button>

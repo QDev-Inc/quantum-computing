@@ -6,6 +6,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChaptersProvider, LessonChapter, LessonLength, LessonResume } from "@/components/lesson-chapters";
 import type { OutlineChapter, PracticeNotebook } from "@/lib/lesson-outline";
+import type { ChapterCheck } from "@/lib/lesson-checks";
 import { LocaleProvider } from "@/i18n";
 import { resetArrivalForTests } from "@/lib/lesson-position";
 
@@ -417,13 +418,14 @@ describe("how long, and what comes next", () => {
     },
     { anchor: "c2", title: "Gates", minutes: 10, practice: [] },
   ];
-  function Sized({ notebooks = 0 }: { notebooks?: number }) {
+  const untried: ChapterCheck[] = [{ id: "predict:p1", anchor: "predict:p1" }];
+  function Sized({ notebooks = 0, checks = [] }: { notebooks?: number; checks?: ChapterCheck[] }) {
     return (
       <LocaleProvider>
         <ChaptersProvider lesson="test-lesson" outline={outline} notebooks={{ count: 5, minutes: 180 }}>
           <LessonLength />
           {outline.map((c, i) => (
-            <LessonChapter key={c.anchor} index={i} total={3} minutes={c.minutes} widgets={0} notebooks={i === 2 ? notebooks : 0} slug={c.anchor} title={c.title}>
+            <LessonChapter key={c.anchor} index={i} total={3} minutes={c.minutes} widgets={0} notebooks={i === 2 ? notebooks : 0} checks={checks} slug={c.anchor} title={c.title}>
               <p>Body</p>
             </LessonChapter>
           ))}
@@ -459,11 +461,75 @@ describe("how long, and what comes next", () => {
     expect(button(2)).toHaveTextContent(/^Mark read$/);
   });
 
-  it("says at a chapter's foot how much is unread after it", () => {
+  it.each([
+    ["en", /^Mark read, next: Measurement$/, /^Mark read$/],
+    ["es", /^Marcar como leído, siguiente: Measurement$/, /^Marcar como leído$/],
+  ])("words the button as a mark, and still names the chapter, while a check is untried (%s)", (locale, first, last) => {
+    window.localStorage.setItem("qc:locale", locale);
+    render(<Sized checks={untried} />);
+    expect(button(0)).toHaveTextContent(first);
+    expect(button(2)).toHaveTextContent(last);
+  });
+
+  it("goes past a chapter already read to the next one that is not", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("ql-read:test-lesson", "1");
+    render(<Sized />);
+    expect(button(0)).toHaveTextContent(/^Mark read and continue: Gates$/);
+    await user.click(button(0));
+    expect(openOnes()).toEqual([2]);
+  });
+
+  it("opens no finished chapter when the one just read was the last left", async () => {
+    // A learner who had read everything but a chapter in the middle.
+    const user = userEvent.setup();
+    window.localStorage.setItem("ql-read:test-lesson", "0,2");
+    render(<Sized />);
+    expect(openOnes()).toEqual([1]);
+    expect(button(1)).toHaveTextContent(/^Mark read$/);
+    await user.click(button(1));
+    expect(window.localStorage.getItem("qc:section:test-lesson")).toBe("1");
+    expect(openOnes()).toEqual([]);
+    expect((Element.prototype.scrollIntoView as jest.Mock).mock.contexts).toEqual([chapter(1)]);
+  });
+
+  it.each([
+    ["en", /^Continue: Measurement$/],
+    ["es", /^Continuar: Measurement$/],
+  ])("leads a reader going over a finished lesson from chapter to chapter (%s)", async (locale, label) => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("qc:locale", locale);
+    window.localStorage.setItem("ql-read:test-lesson", "0,1,2");
+    render(<Sized checks={untried} />);
+    expect(button(0)).toHaveTextContent(label);
+    await user.click(button(0));
+    expect(openOnes()).toEqual([1]);
+  });
+
+  it("says at a chapter's foot how much is unread after it, and not what is unread before it", () => {
+    render(<Sized />);
+    expect(chapter(0)).toHaveTextContent("Chapter 1 of 3 · about 16 min left after this one");
+    expect(chapter(1)).toHaveTextContent("Chapter 2 of 3 · about 10 min left after this one");
+    // A reader who jumped to the last chapter has nothing after it, whatever they skipped.
+    expect(chapter(2)).toHaveTextContent(/Chapter 3 of 3$/);
+  });
+
+  it("leaves a chapter already read out of what is left after this one", () => {
     window.localStorage.setItem("ql-read:test-lesson", "2");
     render(<Sized />);
     expect(chapter(0)).toHaveTextContent("Chapter 1 of 3 · about 6 min left after this one");
-    expect(chapter(1)).toHaveTextContent("Chapter 2 of 3 · about 4 min left after this one");
+    expect(chapter(1)).toHaveTextContent(/Chapter 2 of 3$/);
+  });
+
+  it.each([
+    ["en", "Completed · about 20 min · 5 notebooks to practice in"],
+    ["es", "Completada · cerca de 20 min · 5 cuadernos para practicar"],
+  ])("tells a learner who marked the lesson complete how long it is, not what is left (%s)", (locale, line) => {
+    window.localStorage.setItem("qc:locale", locale);
+    window.localStorage.setItem("qc:section:test-lesson", "1");
+    render(<Sized />);
+    expect(length()).toHaveTextContent(line);
+    expect(chapter(0)).toHaveTextContent(locale === "en" ? /Chapter 1 of 3$/ : /Capítulo 1 de 3$/);
   });
 
   it("links the notebooks that practise a chapter at its foot, with their size", () => {
