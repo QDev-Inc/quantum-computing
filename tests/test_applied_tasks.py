@@ -75,6 +75,8 @@ def agreements(circuit):
     return both
 """,
         "def shows_entanglement(circuit):\n    a, b = agreements(circuit)\n    return a + b > 1.6",
+        # Separate limits that no unentangled pair can meet together.
+        "def shows_entanglement(circuit):\n    return min(agreements(circuit)) > 0.8",
     ],
 )
 def test_foundations_accepts_valid_answers(change):
@@ -101,6 +103,16 @@ def test_foundations_accepts_valid_answers(change):
         (
             "def shows_entanglement(circuit):\n    return agreements(circuit)[1] > 0.8",
             "True for two separate coins",
+        ),
+        (
+            "def shows_entanglement(circuit):\n    return min(agreements(circuit)) > 0.7",
+            "not on each alone",
+        ),
+        (
+            "def shows_entanglement(circuit):\n"
+            "    a, b = agreements(circuit)\n"
+            "    return a > 0.55 and b > 0.55",
+            "not on each alone",
         ),
         (
             "def shows_entanglement(circuit):\n    return min(agreements(circuit)) > 0.99",
@@ -188,10 +200,54 @@ def _edit(*pairs: tuple[str, str]) -> str:
     return text
 
 
+_STEP_DONE = "        angles = angles - learning_rate * gradient\n"
+_SAVED = '"energy": energy_now})\n\n    save_job_result'
+
+
+def _stops_when_flat(tolerance: float) -> str:
+    """The canonical script, leaving the loop when two energies in a row are this close."""
+    return _edit(
+        (
+            "    for step in range(start, steps):\n",
+            "    last = None\n    for step in range(start, steps):\n",
+        ),
+        (
+            _SAVED,
+            '"energy": energy_now})\n'
+            f"        if last is not None and abs(energy_now - last) < {tolerance}:\n"
+            "            break\n"
+            "        last = energy_now\n\n"
+            "    save_job_result",
+        ),
+    )
+
+
 @pytest.mark.parametrize(
     "answer",
     [
         JOB,
+        # The line as it stands in the brief's script.
+        _edit(('hp.get("learning_rate", "0.4")', 'hp["learning_rate"]')),
+        # A learning rate of its own, fast or slow, whatever the job is given.
+        _edit(('hp.get("learning_rate", "0.4")', '"0.5"')),
+        _edit(('hp.get("learning_rate", "0.4")', '"0.2"')),
+        # The lesson's other way to limit a bill: stop once the energy is flat.
+        *(_stops_when_flat(tolerance) for tolerance in (0.005, 0.01, 0.02, 0.05)),
+        _edit(
+            (
+                "        save_job_checkpoint(",
+                "        if (step + 1) % 5 == 0:\n          save_job_checkpoint(",
+            ),
+        ),
+        # The angles from before the update, with the step they belong to: that step is run again.
+        _edit(
+            (_STEP_DONE, "        old = angles\n" + _STEP_DONE),
+            (
+                '"angles": angles.tolist(),\n                             "energy"',
+                '"angles": old.tolist(),\n                             "energy"',
+            ),
+            ('start, tasks = state["step"] + 1,', 'start, tasks = state["step"],'),
+        ),
         # A checkpoint every third step.
         _edit(
             (
@@ -205,7 +261,20 @@ def _edit(*pairs: tuple[str, str]) -> str:
             ('"learning_rate", "0.4"', '"learning_rate", "0.3"'),
         ),
     ],
-    ids=["canonical", "every-third-step", "legacy-seed"],
+    ids=[
+        "canonical",
+        "learning-rate-from-the-brief",
+        "own-rate-0.5",
+        "own-rate-0.2",
+        "flat-0.005",
+        "flat-0.01",
+        "flat-0.02",
+        "flat-0.05",
+        "every-fifth-step",
+        "repeats-the-step",
+        "every-third-step",
+        "legacy-seed",
+    ],
 )
 def test_jobs_accepts_valid_answers(answer):
     assert PASSES in verdict(JOBS, 5, answer)
@@ -251,6 +320,49 @@ def test_jobs_accepts_valid_answers(answer):
             "max_tasks was 20",
         ),
         (_edit(("default_rng(seed)", "default_rng()")), "same seed"),
+        # The next job starts the optimization over and only carries the numbers forward.
+        (
+            _edit(
+                (
+                    'np.array(state["angles"])',
+                    "np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)",
+                )
+            ),
+            "not the angles that go with it",
+        ),
+        (
+            _edit(
+                (_STEP_DONE, "        old = angles\n" + _STEP_DONE),
+                (
+                    '"angles": angles.tolist(),\n                             "energy"',
+                    '"angles": old.tolist(),\n                             "energy"',
+                ),
+            ),
+            "before that step's update",
+        ),
+        (
+            _edit(("    return AwsDevice(arn)", "    return LocalSimulator()")),
+            "on the local simulator",
+        ),
+        (
+            _edit(
+                (
+                    "    return AwsDevice(arn)",
+                    '    return AwsDevice("arn:aws:braket:eu-north-1::device/qpu/iqm/Garnet")',
+                )
+            ),
+            "iqm/Garnet",
+        ),
+        (_edit((".cnot(0, 1).ry(0, a[2]).ry(1, a[3])", ".cnot(0, 1)")), "same circuit"),
+        (
+            _edit(
+                (
+                    "        counts = device.run(circuit, shots=shots).result().measurement_counts\n",
+                    "        counts = device.run_batch([circuit], shots=shots).results()[0].measurement_counts\n",
+                )
+            ),
+            "one device.run",
+        ),
     ],
     ids=[
         "60-steps",
@@ -263,6 +375,12 @@ def test_jobs_accepts_valid_answers(answer):
         "count",
         "cap",
         "seed",
+        "no-angles",
+        "stale-angles",
+        "always-local",
+        "always-garnet",
+        "other-circuit",
+        "batch",
     ],
 )
 def test_jobs_names_the_mistake(answer, says):
@@ -318,6 +436,22 @@ def test_hardware_example_follows_from_the_brief(spanish):
     wrong = 0.993**54 * 0.98**10
     assert f"{wrong:.2f}" in example and f"{int(np.ceil(2500 / wrong**2)):,}" in example
     assert 1.15 < wrong / totals["A"]["F"] < 1.25
+    # If the quantity is a parity of all 10 bits, a qubit keeps 2f - 1 and not f.
+    parity = {
+        n: devices[n]["f2q"] ** totals[n]["gates"] * (2 * devices[n]["readout"] - 1) ** 10
+        for n in "AC"
+    }
+    need = {n: 2500 / f**2 for n, f in parity.items()}
+    assert (
+        f"{parity['A']:.3f}" in example and f"{0.5 * parity['A'] / totals['A']['F']:.2f}" in example
+    )
+    assert f"{100 * (1 - parity['A'] / totals['A']['F']):.0f}%" in example
+    assert (
+        f"{int(np.ceil(need['A'])):,}" in example and need["A"] < 18_000 < devices["A"]["max_shots"]
+    )
+    assert f"{round(need['C'], -2):,.0f}" in example and need["C"] > devices["C"]["max_shots"]
+    assert f"${estimate_cost('IQM', shots=18_000):.2f}" in example
+    assert f"${9 * estimate_cost('IQM', shots=18_000):.2f}" in example
     # A tenth of a point of two-qubit fidelity, over 82 gates.
     ratio = (0.994 / 0.993) ** 82
     assert f"{100 * (ratio - 1):.1f}%" in example
@@ -368,6 +502,8 @@ def test_jobs_example_follows_from_the_script(spanish, tmp_path, monkeypatch):
         f"${tasks * 1.75:,.2f}",
         f"${200 * 9 * 1.75:,.0f}",
         f"${46 * 9 * 1.75:.2f}",
+        f"${15 * 9 * 1.75:.2f}",
+        f"${15 * (0.30 + 9 * 1.45):.2f}",  # the same 15 steps, one program set each
     ):
         assert figure in example, figure
 
@@ -431,6 +567,42 @@ def test_task_meter_counts_stops_and_restores():
     with pytest.raises(ValueError, match="zero or more"):
         with task_meter(stop_after=-1):
             pass
+
+
+def test_a_misread_bit_flips_a_parity():
+    """The Hardware lesson's 2f - 1 per qubit, by drawing the misreadings, and its numbers."""
+    flips = np.random.default_rng(11).random((200_000, 6)) < 0.015
+    kept = float(np.mean(1 - 2 * (flips.sum(axis=1) % 2)))
+    assert abs(kept - 0.97**6) < 0.01
+    assert abs(kept - 0.985**6) > 0.05
+    gates = 0.98**20
+    assert f"{gates * 0.985**6:.2f} {gates * 0.97**6:.2f}" == "0.61 0.56"
+    assert round(400 / (gates * 0.985**6) ** 2, -1) == 1080
+    assert round(400 / (gates * 0.97**6) ** 2, -1) == 1290
+
+
+def test_rehearse_on_hardware_sends_nothing(tmp_path):
+    import braket.aws
+
+    from lib.jobs import rehearse_on_hardware
+
+    original = braket.aws.AwsDevice
+    arn = "arn:aws:braket:eu-north-1::device/qpu/check/not-a-machine"
+    script = tmp_path / "job_script.py"
+    script.write_text(
+        "import os\n"
+        "from braket.aws import AwsDevice\n"
+        "from braket.circuits import Circuit\n"
+        "def main():\n"
+        '    device = AwsDevice(os.environ["AMZN_BRAKET_DEVICE_ARN"])\n'
+        "    for _ in range(3):\n"
+        "        device.run(Circuit().h(0), shots=10)\n",
+        "utf-8",
+    )
+    seen = rehearse_on_hardware(script, device=arn, entry_point="job_script:main")
+    assert (seen.opened, len(seen.circuits), seen.local_tasks) == ([arn], 1, 0)
+    assert "was not sent" in seen.stopped_by
+    assert braket.aws.AwsDevice is original
 
 
 def test_the_unentangled_limit_is_75_percent():

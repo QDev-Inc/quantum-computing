@@ -47,8 +47,8 @@ describe.each(pairs.map((p) => [p.en.slug, p] as const))("%s", (_slug, { en, es 
       expect(own).toHaveLength(all.length);
       if (all.length) expect(tasksIn(own[0])).toHaveLength(1);
     }
-    expect(tasksIn(es.text).map((q) => [q.id, q.rubric.length])).toEqual(
-      tasksIn(en.text).map((q) => [q.id, q.rubric.length]),
+    expect(tasksIn(es.text).map((q) => [q.id, q.rubric.length, q.minutes])).toEqual(
+      tasksIn(en.text).map((q) => [q.id, q.rubric.length, q.minutes]),
     );
   });
 });
@@ -63,6 +63,10 @@ describe.each(withTask.map((p) => [p.en.slug, p] as const))("%s: the task", (slu
     expect(qEs.hint?.trim()).toBeTruthy();
     for (const field of ["q", "a", "example", "hint"] as const) expect(qEs[field]).not.toBe(q[field]);
     expect(qEs.rubric.filter((line) => q.rubric.includes(line))).toEqual([]);
+  });
+
+  it("gives its own time, for the chapter's heading to show", () => {
+    expect(q.minutes).toBeGreaterThanOrEqual(30);
   });
 
   it("points to a notebook of its own lesson that runs in the browser", () => {
