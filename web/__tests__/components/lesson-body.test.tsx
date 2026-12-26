@@ -318,3 +318,10 @@ describe("LessonBody under a language the notebooks are not written in", () => {
     expect(screen.queryByText(NOTE_ES)).not.toBeInTheDocument();
   });
 });
+
+describe("LessonBody as the reader's place", () => {
+  it("makes the lesson the one to come back to as soon as it is opened", () => {
+    renderBody([]);
+    expect(localStorage.getItem("ql-last")).toBe("01-foundations");
+  });
+});

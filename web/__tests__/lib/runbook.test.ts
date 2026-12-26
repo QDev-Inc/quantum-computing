@@ -9,6 +9,7 @@ import {
   contributionCells,
   retentionSpectrum,
   daysUntilNextDue,
+  nextDue,
   dueRetained,
   RETENTION_BINS,
   RETENTION_STABILITY,
@@ -198,6 +199,14 @@ describe("retentionSpectrum", () => {
     const s = retentionSpectrum([]);
     expect(s.tracked).toBe(0);
     expect(s.bins.every((b) => b.count === 0)).toBe(true);
+  });
+});
+
+describe("nextDue", () => {
+  it("gives the soonest day still to come and how many cards come due on it", () => {
+    const states = [103, 108, 103, 95, 100].map((dueEpochDay) => card({ dueEpochDay }));
+    expect(nextDue(states, 100)).toEqual({ day: 103, count: 2 });
+    expect(nextDue([card({ dueEpochDay: 100 })], 100)).toBeNull();
   });
 });
 

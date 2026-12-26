@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { subscribe as subscribeProgress, getAllCardStates, dueCount } from "@/lib/review-store";
-import { parseProgress, progressSnapshot, subscribeRead } from "@/lib/chapter-store";
+import { lastLessonSnapshot, parseProgress, progressSnapshot, subscribeRead } from "@/lib/chapter-store";
 import { activeDays } from "@/lib/activity-log";
 import { completedCount } from "@/lib/progress-store";
 import { getAllMeasurements } from "@/lib/skill-measure";
@@ -55,13 +55,14 @@ function snapshot(): string {
     // once one of its chapters is read.
     let chaptersRead = 0;
     for (const s of getSections()) chaptersRead += parseProgress(progressSnapshot(s.slug))?.read ?? 0;
+    // The lesson last opened (the last field) is the one "Continue" names.
     // The qc:measure store feeds Z-Records: a NEW personal best changes the count,
     // an IMPROVED one changes only the gates sum — both must invalidate the snapshot
     // or Records shows stale bests until an unrelated store happens to change.
     const measurements = getAllMeasurements();
     let gatesSum = 0;
     for (const m of measurements) gatesSum += m.gates;
-    return `${today}|${activeDays().length}|${states.length}|${stabilitySum}|${dueCount()}|${done}|${measurements.length}|${gatesSum}|${retained}|${attemptedCount()}|${chaptersRead}`;
+    return `${today}|${activeDays().length}|${states.length}|${stabilitySum}|${dueCount()}|${done}|${measurements.length}|${gatesSum}|${retained}|${attemptedCount()}|${chaptersRead}|${lastLessonSnapshot()}`;
   } catch {
     return SERVER_SNAPSHOT;
   }

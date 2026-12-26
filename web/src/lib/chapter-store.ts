@@ -96,7 +96,18 @@ export function parseProgress(snapshot: string): { read: number; total: number }
   return snapshot && Number.isInteger(done) && Number.isInteger(total) ? { read: done, total } : null;
 }
 
-/** The lesson this reader last marked a chapter in, or "". */
+/**
+ * The reader opened a lesson. It becomes the one the home page offers on the
+ * way back in, whether or not a chapter gets marked read: someone who leaves
+ * halfway through chapter 1 still comes back to it.
+ */
+export function noteLessonOpened(lesson: string): void {
+  if (getRaw(LAST_KEY) === lesson) return;
+  setRaw(LAST_KEY, lesson);
+  notifyReadChange();
+}
+
+/** The lesson this reader last opened or marked a chapter in, or "". */
 export function lastLessonSnapshot(): string {
   return getRaw(LAST_KEY);
 }

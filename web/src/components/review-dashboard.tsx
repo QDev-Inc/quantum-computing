@@ -27,7 +27,11 @@ import { ReviewCard } from "@/components/quantum/review-card";
 // The lean primitives module, not ./widget-ui — this route's own chunk has no
 // use for the math kernel, the Dirac readout or CopyButton.
 import { CheckIcon, REVEAL_PANEL, VerdictBadge } from "@/components/quantum/error-card";
-import { useLocale } from "@/i18n";
+import { NextLessonLink } from "@/components/next-lesson-link";
+import { useNextDue } from "@/hooks/use-next-step";
+import { reviewReminderFilename, reviewReminderHref } from "@/lib/review-reminder";
+import { SITE_URL } from "@/lib/site";
+import { localeCode, useLocale } from "@/i18n";
 
 /**
  * The /review surface: resurfaces every card whose schedule has come due,
@@ -214,6 +218,57 @@ function StuckAnswer({ id, stored }: { id: string; stored: string }) {
       </summary>
       {answer !== null && <p className="mt-1 px-1 font-mono text-sm text-caption">{answer}</p>}
     </details>
+  );
+}
+
+/**
+ * What to do when nothing is due: the day the next cards are, a reminder for
+ * that day in the learner's own calendar (review email needs a server this
+ * site does not have), and the lesson to go on with. The date is the UTC day
+ * the schedule counts in, so by that date everywhere the cards are waiting.
+ */
+function WhatNext() {
+  const { t, locale } = useLocale();
+  const next = useNextDue();
+  const date = next
+    ? new Intl.DateTimeFormat(localeCode(locale), {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      }).format(next.day * 86_400_000)
+    : "";
+  return (
+    <div data-review-next className="mt-3 flex flex-col items-start gap-3">
+      {next && (
+        <p className="text-sm text-(--text-primary)">
+          {t("review.nextDue", { date, count: next.count }, next.count)}
+        </p>
+      )}
+      <NextLessonLink />
+      {next && <ReminderLink next={next} />}
+    </div>
+  );
+}
+
+/** The .ics file as an ordinary download link: its whole content is in the address. */
+function ReminderLink({ next }: { next: { day: number; count: number } }) {
+  const { t } = useLocale();
+  // Stamped once, when the link appears; the event itself is set by the day.
+  const [now] = useState(() => Date.now());
+  const href = reviewReminderHref(
+    {
+      day: next.day,
+      title: t("review.reminderTitle"),
+      description: t("review.reminderBody", { count: next.count }, next.count),
+      url: `${SITE_URL}/review`,
+    },
+    now,
+  );
+  return (
+    <a href={href} download={reviewReminderFilename(next.day)} className="text-action focus-ring rounded-xs">
+      {t("review.addReminder")}
+    </a>
   );
 }
 
@@ -411,22 +466,24 @@ export function ReviewDashboard() {
               <CheckIcon size="h-3 w-3" />
               {t("review.sessionCompleteTitle")}
             </p>
-            <p className="mt-1 text-xs text-caption">
-              {t("review.sessionCompleteSub")}
-            </p>
           </div>
         ))}
+      {/* Outside the status region: links in it would be read out as news. */}
+      {sessionComplete && (
+        <div className="mb-8">
+          <WhatNext />
+        </div>
+      )}
 
       {items.length === 0 ? (
-        <div className="rounded-card glass px-6 py-12 text-center">
-          <p className="text-base font-medium text-caption">
+        <div className="rounded-card glass px-6 py-12">
+          <p className="text-base font-medium text-(--text-primary)">
             {total === 0 ? t("review.emptyNoCards") : t("review.emptyUpToDate")}
           </p>
-          <p className="mt-2 text-sm text-caption">
-            {total === 0
-              ? t("review.emptyNoCardsHint")
-              : t("review.emptyUpToDateHint")}
-          </p>
+          {total === 0 && (
+            <p className="mt-2 text-sm text-caption">{t("review.emptyNoCardsHint")}</p>
+          )}
+          <WhatNext />
         </div>
       ) : (
         <ul role="list" className="m-0 list-none p-0">

@@ -386,6 +386,9 @@ function Medal({ cred, state }: { cred: Credential; state: MedalState }) {
     "out-of-reach": t("credentialsUi.outOfReachDetail", { requirement: cred.requirement }),
     unverified: cred.requirement,
   }[state];
+  // A completion medal is one lesson: its name is the lesson's short one, so it
+  // fits, and it opens that lesson. The full title is in the line below.
+  const lesson = cred.group === "completion" ? cred.id.slice("completion:".length) : null;
   return (
     <li
       className={`flex items-start gap-4 rounded-card border px-4 py-4 ${
@@ -396,8 +399,14 @@ function Medal({ cred, state }: { cred: Credential; state: MedalState }) {
     >
       <Seal state={state} />
       <div className="min-w-0">
-        <p className="flex items-center gap-2 text-sm font-semibold text-(--ink)">
-          <span className="truncate">{cred.title}</span>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-(--ink)">
+          {lesson ? (
+            <Link href={`/learn/${lesson}`} className="text-action focus-ring rounded-xs">
+              {t(`glossaryUi.short.${lesson}`)}
+            </Link>
+          ) : (
+            <span>{cred.title}</span>
+          )}
           <span
             className={`shrink-0 rounded-chip px-1.5 py-0.5 text-[0.6rem] font-medium uppercase tracking-wide ${chipTone}`}
           >
