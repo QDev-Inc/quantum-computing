@@ -1148,6 +1148,7 @@ export const es: TranslationDict = {
       check: "Comprobar",
       lockPrediction: "Fijar predicción",
       allowedGates: "Puertas permitidas:",
+      openPlayground: "Abrir en el Playground",
       qubits: {
         one: "{{count}} cúbit",
         other: "{{count}} cúbits",

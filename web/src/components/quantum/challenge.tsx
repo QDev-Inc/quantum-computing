@@ -14,6 +14,7 @@ import { usePersistentSolved } from "./use-persistent-solved";
 import { fitHash } from "@/lib/kept-work";
 import { useKeptSource } from "./use-kept-work";
 import { useLocale } from "@/i18n";
+import { PlaygroundLink } from "./playground-link";
 import { PythonErrorView, PythonTraceback } from "./python-error-view";
 import {
   BestGatesNote,
@@ -420,6 +421,12 @@ export function Challenge({
           />
         )}
         {missed && result.states && <StateCompare {...result.states} />}
+        {/* The circuit just checked. Editing it clears `result`, and the link. */}
+        {surface === "lesson" && !isPy && result && result.status !== "error" && (
+          <p className="mt-3">
+            <PlaygroundLink source={code} />
+          </p>
+        )}
       </div>
     </div>
   );

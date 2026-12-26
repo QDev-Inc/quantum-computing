@@ -1241,6 +1241,7 @@ export const en: TranslationDict = {
       check: "Check",
       lockPrediction: "Lock in prediction",
       allowedGates: "Allowed gates:",
+      openPlayground: "Open in Playground",
       qubits: {
         one: "{{count}} qubit",
         other: "{{count}} qubits",
