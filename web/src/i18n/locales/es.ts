@@ -413,7 +413,7 @@ export const es: TranslationDict = {
       title: "Aprendizaje automático cuántico",
       short: "Aprendizaje automático",
       summary:
-        "Circuitos variacionales como modelos: codifica datos, entrena puertas parametrizadas y juzga cuándo un modelo cuántico vale la pena.",
+        "Circuitos variacionales como modelos: codifica datos, entrena puertas parametrizadas y aprende qué limita a un modelo cuántico.",
     },
     "05-quantum-chemistry": {
       title: "Química cuántica y bioquímica",
@@ -434,13 +434,13 @@ export const es: TranslationDict = {
     "00-prereqs":
       "Toda la matemática que usa el currículo, construida desde cero: números complejos, vectores y matrices, probabilidad y el Python que necesitas para manejarlo. Sin título en física — termina esta sección y nada de lo que sigue se sentirá como un salto.",
     "01-foundations":
-      "Cúbits, superposición, entrelazamiento y medición — enseñados ejecutando circuitos, no solo mirando ecuaciones. Construirás tu primer estado de Bell en el navegador y entenderás por qué no se puede explicar clásicamente.",
+      "Cúbits, superposición, entrelazamiento y medición — enseñados ejecutando circuitos, no solo mirando ecuaciones. Construirás tu primer estado de Bell en el navegador y ejecutarás la prueba que lo distingue de un par de monedas copiadas.",
     "02-hardware":
       "Qué es físicamente un cúbit: circuitos superconductores, iones atrapados y átomos neutros, y cómo cada máquina equilibra velocidad y fidelidad. Explorarás el catálogo real de Braket, verás cómo el ruido limita cada máquina y cuánto cuesta el tiempo de QPU antes de gastar un centavo.",
     "03-algorithms":
       "El canon, con las manos: Deutsch-Jozsa, búsqueda de Grover, la transformada de Fourier cuántica y estimación de fase. Cada cuaderno construye el algoritmo puerta a puerta para que veas de dónde viene la ventaja cuántica — y dónde no.",
     "04-quantum-ml":
-      "Circuitos variacionales como modelos de aprendizaje automático: codifica datos en estados cuánticos, entrena puertas parametrizadas con PennyLane y juzga con honestidad cuándo un modelo cuántico vale la pena frente a una base clásica.",
+      "Circuitos variacionales como modelos de aprendizaje automático: codifica datos en estados cuánticos, entrena puertas parametrizadas con PennyLane y aprende qué decide si un modelo cuántico puede ayudar: la codificación, el costo de sus gradientes y las mesetas estériles.",
     "05-quantum-chemistry":
       "La aplicación para la que se inventaron las computadoras cuánticas. Mapea hamiltonianos moleculares a cúbits, ejecuta VQE para energías del estado base y simula moléculas reales con OpenFermion — la sección más grande del currículo.",
     "06-hybrid-jobs":
@@ -1754,11 +1754,18 @@ export const es: TranslationDict = {
     },
     job: {
       eyebrow: "Tareas independientes frente a Hybrid Job",
-      iterAria: "Número de iteraciones (tareas cuánticas)",
-      queue: "espera en cola / tarea",
-      queueAria: "Espera ilustrativa en la cola general por tarea independiente, en segundos",
-      compute: "cómputo / iteración",
-      computeAria: "Tiempo de cómputo cuántico por iteración, en segundos",
+      iterAria: "Número de iteraciones",
+      tasks: "tareas / iteración",
+      tasksAria: "Tareas cuánticas que envía cada iteración",
+      tasksValue: {
+        one: "{{count}} tarea por iteración",
+        other: "{{count}} tareas por iteración",
+      },
+      product: "tareas cuánticas: {{n}} iteraciones × {{per}} por iteración = {{tasks}}, a {{shots}} disparos cada una",
+      queue: "espera en cola / iteración",
+      queueAria: "Espera ilustrativa en la cola general por iteración independiente, en segundos",
+      compute: "ejecución / tarea",
+      computeAria: "Tiempo ilustrativo de ejecución en el dispositivo por tarea cuántica, en segundos",
       provider: "proveedor",
       providerAria: "Proveedor cuántico (tarifas de QPU por disparo)",
       instance: "instancia",
@@ -1772,7 +1779,7 @@ export const es: TranslationDict = {
       wallAria: "Barra de tiempo real de {{label}}: {{value}}.",
       costAria: "Barra de costo de {{label}}: {{value}}.",
       delta: "el acceso prioritario ahorra {{saved}} de tiempo real; la instancia gestionada añade {{added}}.",
-      honesty: "Dos datos son {{illustrative}}: la espera en cola (los tiempos reales de cola de un dispositivo varían mucho con la demanda) y el arranque único de {{s}}s del contenedor que este modelo supone para el Hybrid Job. Ese arranque fija el punto de equilibrio, así que una ejecución corta puede terminar antes de forma independiente. Las tarifas de QPU por tarea y por disparo son {{published}}; las tarifas por hora de las instancias de ML son precios bajo demanda representativos. La idea: un Hybrid Job cambia un pequeño cargo de instancia gestionada por una gran reducción de tiempo real gracias al acceso prioritario.",
+      honesty: "Tres datos son {{illustrative}}: la espera en cola (los tiempos reales de cola de un dispositivo varían mucho con la demanda), el tiempo de ejecución por tarea (depende del dispositivo, del circuito y de los disparos) y el arranque único de {{s}}s del contenedor que este modelo supone para el Hybrid Job. Ese arranque fija el punto de equilibrio, así que una ejecución corta puede terminar antes de forma independiente. Se supone que las tareas de una iteración esperan en la cola una sola vez y luego se ejecutan una tras otra, y que cada una se envía y se cobra como una tarea propia. En los dispositivos de AQT, IQM y Rigetti, un program set puede llevar hasta 100 circuitos en una sola tarea con una sola tarifa de tarea; este modelo no lo incluye. Las tarifas de QPU por tarea y por disparo son {{published}}; las tarifas por hora de las instancias de ML son precios bajo demanda representativos. La idea: un Hybrid Job cambia un pequeño cargo de instancia gestionada por una gran reducción de tiempo real gracias al acceso prioritario.",
       illustrative: "ilustrativos",
       published: "las publicadas por Braket",
     },

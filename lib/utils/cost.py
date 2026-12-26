@@ -45,6 +45,13 @@ PRICING = {
     "LocalSimulator": {"per_minute": 0.0},
 }
 
+# The least a managed simulator bills for ONE task, however short it runs. The Braket
+# developer guide's cost-tracking example shows a 4 ms SV1 run billed as 3 seconds
+# ($0.00375), and the SDK's own cost tracker applies the same constant
+# (braket.tracking.tracker.MIN_SIMULATOR_DURATION) to every on-demand simulator.
+# Mirrored by MIN_SIMULATOR_MINUTES in web/src/components/quantum/cost.ts.
+MIN_SIMULATOR_SECONDS = 3.0
+
 # Providers whose only device Amazon Braket has RETIRED. The rate stays in PRICING above
 # (history is part of the lesson), but every cost string this module produces says RETIRED
 # so an estimate can never be mistaken for a live quote, and lib.hardware.run_circuit
@@ -82,7 +89,11 @@ def is_per_shot(provider: str) -> bool:
 
 
 def estimate_cost(provider: str, shots: int = 1000, estimated_minutes: float = 1.0) -> float:
-    """Estimate the cost of running a quantum task.
+    """Estimate the cost of running ONE quantum task.
+
+    ``estimated_minutes`` is that task's simulator run time. A managed simulator bills at
+    least MIN_SIMULATOR_SECONDS per task, so many short tasks cost more than their summed
+    run time suggests: multiply this per-task figure by the task count, never the minutes.
 
     A retired provider still returns its historical rate — the arithmetic is what the
     curriculum teaches — but see ``is_retired`` / ``format_cost_warning`` before showing
@@ -104,7 +115,7 @@ def estimate_cost(provider: str, shots: int = 1000, estimated_minutes: float = 1
     pricing = PRICING[provider]
     if is_per_shot(provider):
         return pricing["per_task"] + pricing["per_shot"] * shots
-    return pricing["per_minute"] * estimated_minutes
+    return pricing["per_minute"] * max(estimated_minutes, MIN_SIMULATOR_SECONDS / 60)
 
 
 def format_cost_warning(provider: str, shots: int = 1000, estimated_minutes: float = 1.0) -> str:
@@ -116,9 +127,7 @@ def format_cost_warning(provider: str, shots: int = 1000, estimated_minutes: flo
     """
     cost = estimate_cost(provider, shots, estimated_minutes)  # validates provider + inputs
     pricing = PRICING[provider]
-    # Any zero-rate per-minute provider — today that is only LocalSimulator. (SV1 at 0
-    # estimated minutes also costs $0, but its rate is non-zero, so it is not mislabeled
-    # as local execution; see test_zero_minute_simulator_not_labeled_local.)
+    # Any zero-rate per-minute provider — today that is only LocalSimulator.
     if pricing.get("per_minute") == 0.0:
         return f"[{provider}] No cost (local execution)"
     if is_retired(provider):
@@ -136,7 +145,11 @@ def format_cost_warning(provider: str, shots: int = 1000, estimated_minutes: flo
     if is_per_shot(provider):  # per-shot QPUs — shots drive the cost
         return f"[{provider}] Estimated cost: ${cost:.4f} ({shots} shots + 1 task)"
     # per-minute managed simulators (SV1/DM1) — runtime drives the cost, shots do not
+    runtime = (
+        f"{MIN_SIMULATOR_SECONDS:g} s minimum per task"
+        if estimated_minutes < MIN_SIMULATOR_SECONDS / 60
+        else f"~{estimated_minutes:.1f} min"
+    )
     return (
-        f"[{provider}] Estimated cost: ${cost:.4f} "
-        f"(~{estimated_minutes:.1f} min @ ${pricing['per_minute']:.3f}/min)"
+        f"[{provider}] Estimated cost: ${cost:.4f} ({runtime} @ ${pricing['per_minute']:.3f}/min)"
     )

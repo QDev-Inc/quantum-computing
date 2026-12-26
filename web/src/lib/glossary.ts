@@ -438,7 +438,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     definition: "A way to get the exact gradient of a circuit's expectation value with respect to a gate angle from two evaluations, $\\tfrac{1}{2}[f(\\theta+\\tfrac{\\pi}{2}) - f(\\theta-\\tfrac{\\pi}{2})]$ — no finite differences.",
     seeAlso: ["Variational quantum circuit", "Expectation value"] },
   { term: "Cost function", section: "04-quantum-ml", anchor: "two-ways-to-learn", aliases: ["loss function", "objective function"],
-    definition: "The scalar a variational algorithm minimizes, computed from circuit measurements; using a local cost (one qubit) instead of a global one is the key mitigation for barren plateaus.",
+    definition: "The scalar a variational algorithm minimizes, computed from circuit measurements; using a local cost, such as an average over single qubits with the same minimum as the goal, instead of a global one is the key mitigation for barren plateaus.",
     seeAlso: ["Classical optimizer", "Barren plateau"] },
   { term: "Barren plateau", section: "04-quantum-ml", anchor: "the-catch-barren-plateaus", aliases: ["barren plateaus"],
     definition: "A training landscape where the cost gradient vanishes exponentially with qubit count ($\\mathrm{Var} \\sim 2^{-n}$), so the optimizer sees a flat surface; mitigated by local costs and structured ansätze.",

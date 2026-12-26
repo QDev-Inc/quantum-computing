@@ -219,12 +219,14 @@ Míralo ocurrir. La gráfica de abajo muestrea circuitos aleatorios y rastrea la
 Luego sube el deslizador de profundidad y observa cómo la banda local también empieza a inclinarse — la localidad compra entrenabilidad, no inmunidad, y Cerezo et al. muestran que el costo local también colapsa una vez que la profundidad crece bastante más allá del rango que ofrece este deslizador:
 
 ```qcard
-{"id":"qml-barren-plateau-1","prompt":"En una meseta estéril (barren plateau), ¿cómo escala la varianza del gradiente del costo con el número de qubits, y cuál es la mitigación más importante?","answer":"Para PQCs aleatorios y expresivos la varianza del gradiente se anula exponencialmente, aproximadamente como `2^-n`, dejando un paisaje plano. La mitigación más importante es usar una función de costo local (medir un qubit en lugar de todos)."}
+{"id":"qml-barren-plateau-1","prompt":"En una meseta estéril (barren plateau), ¿cómo escala la varianza del gradiente del costo con el número de qubits, y cuál es la mitigación más importante?","answer":"Para PQCs aleatorios y expresivos la varianza del gradiente se anula exponencialmente, aproximadamente como `2^-n`, dejando un paisaje plano. La mitigación más importante es una función de costo local: una hecha de términos que miden cada uno un qubit o unos pocos. Debe tener el mismo mínimo que la meta real, por ejemplo el promedio sobre todos los qubits y no un solo qubit."}
 ```
 
 ```qbarren
 {"depth": 2, "samples": 400}
 ```
+
+Usar un costo local solo ayuda si el nuevo costo sigue buscando la misma respuesta. Supón que la meta es un circuito que deje todos los qubits en $\ket{0}$. El costo global es la probabilidad de que la cadena completa no sea toda ceros. Medir solo el qubit 0 entrena bien y resuelve otro problema: queda satisfecho aunque los demás qubits tengan cualquier valor. Usa el promedio, sobre todos los qubits, de la probabilidad de que cada uno lea 1. Cada término mira un solo qubit, así que el gradiente sobrevive a profundidad baja, y el promedio llega a cero justo para el estado que buscabas.
 
 Las demás mitigaciones siguen la misma lógica: mantén las funciones de costo locales, mantén los ansätze estructurados (inspirados en el problema, no aleatorios), inicializa cerca de la identidad y entrena capa por capa. Las mesetas estériles (*barren plateaus*) son *la* razón por la que "simplemente hazlo más grande" falla en QML.
 
@@ -254,7 +256,7 @@ def circuit(params, x):
 
 PennyLane maneja diferenciación automática (parameter-shift en dispositivos de Braket y QPU, backprop en `default.qubit` de PennyLane), una biblioteca de optimizadores (descenso por gradiente, Adam, QNG), cambio de dispositivo en una línea (local → SV1 → QPU) e integración con PyTorch, TensorFlow y JAX.
 
-En el simulador local esos gradientes son gratis; un simulador gestionado (SV1) los mide por minuto. En una QPU, cada evaluación de parameter-shift es una tarea facturada — y un bucle de entrenamiento multiplica ese medidor rápido. Cotiza un solo paso de gradiente antes de creer que entrenar en hardware es casual:
+En el simulador local esos gradientes son gratis; un simulador gestionado (SV1) los mide por minuto, con al menos 3 segundos por tarea. En una QPU, cada evaluación de parameter-shift que se envía por separado es una tarea facturada — y un bucle de entrenamiento multiplica ese medidor rápido. (Algunas QPU aceptan muchos circuitos en una sola tarea; la lección de Hybrid Jobs explica estos program sets.) Cotiza un solo paso de gradiente antes de creer que entrenar en hardware es casual:
 
 ```qcostestimate
 {
@@ -290,7 +292,7 @@ La respuesta honesta: **a veces, y solo para los datos correctos.** Un modelo cu
       "id": "qml-barren-plateau",
       "q": "¿Qué es una meseta estéril (barren plateau), y nombra una mitigación?",
       "hint": "Se trata de cómo se comporta el gradiente al añadir qubits.",
-      "a": "Para PQCs aleatorios/expresivos la varianza del gradiente del costo se anula exponencialmente en el número de qubits (cerca de `2^-n`), así que el paisaje es plano y el optimizador no puede progresar. Mitigaciones: usa un costo LOCAL, mantén el ansatz superficial/estructurado/inspirado en el problema, inicializa cerca de la identidad, o entrena capa por capa."
+      "a": "Para PQCs aleatorios/expresivos la varianza del gradiente del costo se anula exponencialmente en el número de qubits (cerca de `2^-n`), así que el paisaje es plano y el optimizador no puede progresar. Mitigaciones: usa un costo LOCAL con el mismo mínimo que la meta real (como un promedio sobre todos los qubits), mantén el ansatz superficial/estructurado/inspirado en el problema, inicializa cerca de la identidad, o entrena capa por capa."
     },
     {
       "id": "qml-parameter-shift",

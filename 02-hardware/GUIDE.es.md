@@ -247,7 +247,7 @@ cada uno una defensa contra desperdiciar tiempo y dinero en hardware real:
 - **Simulador local** (gratis, instantáneo) — corre en tu laptop, vector de estado exacto hasta ~25
   cúbits (cada cúbit duplica la memoria: $2^n$ amplitudes). Tu predeterminado para desarrollo y
   depuración.
-- **SV1** (vector de estado, hasta 34 cúbits, $0.075/min) — exacto, administrado, para validar
+- **SV1** (vector de estado, hasta 34 cúbits, $0.075/min, mínimo de 3 segundos por tarea) — exacto, administrado, para validar
   algoritmos a una escala que tu laptop no puede sostener.
 - **DM1** (matriz de densidad, hasta 17 cúbits, $0.075/min) — el único simulador *gestionado* que modela
   **ruido**. Un vector de estado describe un único estado cuántico definido; una matriz de densidad también puede describir una mezcla probabilística de varios, llamada **estado mixto**, que es justo lo que produce el ruido. En local, el `LocalSimulator("braket_dm")` del SDK real ejecuta los mismos canales de ruido gratis en alrededor de una docena de cúbits; no forma parte del kernel del navegador, y por eso los notebooks modelan el ruido en NumPy. Aquí estudias el decaimiento que viste arriba antes de pagarle a una máquina real para
@@ -293,11 +293,15 @@ presupuesto.
 
 Ese último peldaño se mide por consumo, y el modelo tiene dos formas. Los QPU cobran **por tarea**
 (una tarifa fija cada vez que envías un circuito, $0.30) más **por disparo** (cada repetición; p. ej.
-$0.08 en IonQ). Los simuladores administrados cobran **por minuto** de cómputo. El simulador local es
-gratis.
+$0.08 en IonQ). Los simuladores administrados cobran **por minuto** de cómputo, con un mínimo de 3
+segundos por tarea. El simulador local es gratis.
+
+El mínimo decide la factura de los circuitos pequeños. Un par de Bell que a SV1 le toma 4 milisegundos se
+cobra como 3 segundos, es decir \$0.00375. Es poco una vez, y un bucle de entrenamiento que envía miles de
+tareas diminutas lo paga cada vez, así que cotiza esas contando tareas.
 
 ```qcard
-{"id":"hw-cost-model-1","prompt":"¿Cómo cobran los QPU por ejecutar un circuito en Amazon Braket, frente a los simuladores administrados?","answer":"Los QPU cobran por tarea (una tarifa fija cada vez que envías un circuito, p. ej. $0.30) más por disparo (cada repetición, p. ej. $0.08 en IonQ). Los simuladores administrados, en cambio, cobran por minuto de cómputo."}
+{"id":"hw-cost-model-1","prompt":"¿Cómo cobran los QPU por ejecutar un circuito en Amazon Braket, frente a los simuladores administrados?","answer":"Los QPU cobran por tarea (una tarifa fija cada vez que envías un circuito, p. ej. $0.30) más por disparo (cada repetición, p. ej. $0.08 en IonQ). Los simuladores administrados, en cambio, cobran por minuto de cómputo, con un mínimo de 3 segundos por tarea."}
 ```
 
 La aritmética importa: 1,000 disparos en IonQ (Forte) son \$0.30 + 1,000 × \$0.08 = \$80.30 — por
@@ -354,8 +358,8 @@ asumir que todo QPU factura como IonQ es cómo se equivocan las estimaciones:
 }
 ```
 
-Y el barrido de parámetros de arriba — la forma en que realmente se queman los presupuestos. Cada
-punto de un barrido es su propia tarea, y la tarifa fija viaja cada sola vez:
+Y el barrido de parámetros de arriba — la forma en que realmente se queman los presupuestos. Si envías
+los puntos uno por uno, cada uno es su propia tarea, y la tarifa fija viaja cada sola vez:
 
 ```qcostestimate
 {
