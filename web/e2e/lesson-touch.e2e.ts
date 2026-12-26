@@ -49,7 +49,7 @@ test.describe("a thumb on a notebook link", () => {
 const pinned = (page: Page) =>
   page.evaluate(() => {
     const group = document.querySelector<HTMLElement>('[role="group"][aria-label="Walkthrough"]')!;
-    const heading = group.closest("[data-chapter-index]")!.querySelector("[data-chapter-heading]")!;
+    const heading = group.closest("[data-chapter-index]")!.querySelector("[data-chapter-row]")!;
     const sphere = group.querySelector("canvas")!.getBoundingClientRect();
     return {
       clear: Math.round(sphere.top - heading.getBoundingClientRect().bottom),

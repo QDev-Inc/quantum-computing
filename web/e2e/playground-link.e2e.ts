@@ -76,7 +76,8 @@ test("coming back to the Playground keeps the reader's place in it", async ({ pa
 
 test("a circuit that leaves a qubit idle keeps the card's qubit count", async ({ page }) => {
   await page.goto(`${LESSON}#check-challenge-c6omjbc`);
-  const card = page.getByRole("group", { name: /Prepare the Bell state/ });
+  // The Ψ+ card further down asks for "the Bell state" too.
+  const card = page.getByRole("group", { name: /Prepare the Bell state \|Φ\+/ });
   await card.getByRole("textbox").fill("H 0");
   await card.getByRole("button", { name: "Check" }).click();
   await card.getByRole("link", { name: /^Open in Playground/ }).click();
