@@ -3,9 +3,11 @@
 ``SimulatedJob`` takes the arguments ``AwsQuantumJob.create`` takes and runs
 the entry point in this Python process, with the environment a real job
 container provides. ``run_entry_point`` runs a script file the way
-``python script.py`` would. Both work on a laptop and in the browser lab.
+``python script.py`` would. ``task_meter`` counts the tasks a script submits
+and can cut it off partway. All three work on a laptop and in the browser lab.
 """
 
+from lib.jobs.meter import task_meter
 from lib.jobs.simulated import SimulatedJob, run_entry_point
 
-__all__ = ["SimulatedJob", "run_entry_point"]
+__all__ = ["SimulatedJob", "run_entry_point", "task_meter"]
