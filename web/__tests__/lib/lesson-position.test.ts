@@ -8,6 +8,7 @@ import {
   parsePosition,
   positionTop,
   readPosition,
+  readingLine,
   resetArrivalForTests,
   writePosition,
 } from "@/lib/lesson-position";
@@ -148,5 +149,32 @@ describe("arrivedByHistory", () => {
     resetArrivalForTests();
     expect(arrivedByHistory()).toBe(false);
     entries.mockReturnValue([]);
+  });
+});
+
+describe("a place kept before Linear Algebra's quiz moved up", () => {
+  const LESSON = "00-linear-algebra";
+  const KEY = `ql-pos:${LESSON}`;
+  beforeEach(() => window.localStorage.clear());
+
+  it("returns the reader to the same chapters and block", () => {
+    // Written by the older page: Hands-On (8) at the reading line, the quiz (11) open too.
+    window.localStorage.setItem(KEY, '{"open":[8,11],"chapter":8,"block":2,"offset":40}');
+    expect(readPosition(LESSON)).toEqual({ open: [8, 9], chapter: 9, block: 2, offset: 40 });
+  });
+
+  it("is written back in the same numbers", () => {
+    writePosition(LESSON, { open: [9, 8], chapter: 8, block: 0, offset: 5 });
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({ open: [8, 11], chapter: 11, block: 0, offset: 5 });
+    expect(readPosition(LESSON)).toEqual({ open: [8, 9], chapter: 8, block: 0, offset: 5 });
+  });
+});
+
+describe("readingLine", () => {
+  it("is the site header's height, whatever the page is", () => {
+    expect(readingLine()).toBe(0);
+    document.documentElement.style.setProperty("--site-nav-h", "101px");
+    expect(readingLine()).toBe(101);
+    document.documentElement.style.removeProperty("--site-nav-h");
   });
 });
