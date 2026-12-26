@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { gzipSync } from "node:zlib";
+import { LAB_FIRST_START_MB, LAB_RUNTIME_FILES } from "../src/lib/lab-prefetch";
 import { assertSameOrigin, instrument } from "./_support/instrument";
 
 /**
@@ -37,6 +41,23 @@ async function runAllCells(page: Page, notebookPath: string): Promise<void> {
   await page.locator(".lm-Menu-itemLabel", { hasText: /^Run All Cells$/ }).click();
 }
 
+/**
+ * What these files weigh on the wire: the text and wasm the CDN compresses as
+ * gzip, everything else (wheels, the zipped standard library) as it is. Read
+ * from the export, because the local test server's own compression is not the
+ * CDN's.
+ */
+function transferredBytes(paths: Iterable<string>): number {
+  let total = 0;
+  for (const p of paths) {
+    const file = path.join(__dirname, "..", "out", p);
+    if (!existsSync(file) || statSync(file).isDirectory()) continue;
+    const body = readFileSync(file);
+    total += /\.(js|json|wasm|css|html|svg|ipynb|py)$/.test(file) ? gzipSync(body).length : body.length;
+  }
+  return total;
+}
+
 const outputs = (page: Page) => page.locator(".jp-OutputArea-output");
 
 test("01-first-circuit: real Pyodide, deterministic stdout, fully same-origin", async ({
@@ -49,6 +70,8 @@ test("01-first-circuit: real Pyodide, deterministic stdout, fully same-origin", 
   test.setTimeout(420_000);
 
   const { external } = instrument(page, baseURL, "lab");
+  const requested = new Set<string>();
+  page.on("request", (req) => requested.add(decodeURIComponent(new URL(req.url()).pathname)));
   await runAllCells(page, "01-foundations/notebooks/01-first-circuit.ipynb");
 
   // Deterministic output of the H-circuit cell (output TEXT, not a cell index, not
@@ -68,6 +91,13 @@ test("01-first-circuit: real Pyodide, deterministic stdout, fully same-origin", 
   await expect(outputs(page).filter({ hasText: "Traceback" })).toHaveCount(0);
 
   assertSameOrigin(external, "lab");
+
+  // The lesson page tells a learner what this start downloads. This is a fresh
+  // browser profile, so what it asked for is that download.
+  expect([...requested]).toEqual(expect.arrayContaining([...LAB_RUNTIME_FILES]));
+  const megabytes = transferredBytes(requested) / 1e6;
+  console.log(`[lab first start] ${requested.size} files, ${megabytes.toFixed(1)} MB compressed`);
+  expect(Math.abs(megabytes - LAB_FIRST_START_MB)).toBeLessThan(LAB_FIRST_START_MB * 0.15);
 });
 
 test("06-bloch-playground: matplotlib renders + ipywidgets degrades gracefully, fully same-origin", async ({

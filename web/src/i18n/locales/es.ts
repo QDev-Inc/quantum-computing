@@ -491,6 +491,8 @@ export const es: TranslationDict = {
     downloadNotebookAria: "Descargar {{label}} como archivo de cuaderno",
     openOnGithubAria: "Abrir en GitHub: {{label}}",
     notebooksLargerScreen: "Los cuadernos se usan mejor en una pantalla más grande.",
+    labFirstStart:
+      "El primer cuaderno que ejecutas en el navegador descarga unos {{mb}} MB. Puede tardar medio minuto, o más con una conexión lenta. Los siguientes arrancan más rápido.",
     notebooksInEnglish: "Los cuadernos están en inglés. Las explicaciones están en esta lección.",
     notebookLanguageBadge: "EN",
     notebookLanguageName: "En inglés",

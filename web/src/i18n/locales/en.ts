@@ -494,6 +494,8 @@ export const en: TranslationDict = {
     downloadNotebookAria: "Download {{label}} as a notebook file",
     openOnGithubAria: "Open on GitHub: {{label}}",
     notebooksLargerScreen: "Notebooks are easiest on a larger screen.",
+    labFirstStart:
+      "The first notebook you run in the browser downloads about {{mb}} MB. That can take half a minute, or longer on a slow connection. Later ones start faster.",
     // Shown only where the interface language differs from the notebooks'
     // (they are written in English), so an English reader never sees these.
     notebooksInEnglish: "The notebooks are in English. The explanations are in this lesson.",

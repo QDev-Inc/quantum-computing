@@ -2,6 +2,7 @@
 
 import type { AnchorHTMLAttributes } from "react";
 import { openNotebookForViewport } from "@/lib/notebook-launch";
+import { labIntentHandlers } from "@/lib/lab-prefetch";
 import { NotebookLanguageBadge } from "./notebook-language-badge";
 
 /**
@@ -22,7 +23,11 @@ export function NotebookAnchor({
   ...props
 }: AnchorHTMLAttributes<HTMLAnchorElement> & { run?: boolean }) {
   return (
-    <a {...props} onClick={run ? openNotebookForViewport : undefined}>
+    <a
+      {...props}
+      onClick={run ? openNotebookForViewport : undefined}
+      {...(run ? labIntentHandlers : undefined)}
+    >
       {children}
       <NotebookLanguageBadge className="ml-1.5 align-middle" />
     </a>
