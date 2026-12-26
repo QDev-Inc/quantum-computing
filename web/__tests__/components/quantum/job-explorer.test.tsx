@@ -42,7 +42,7 @@ describe("JobExplorer", () => {
           provider: "IonQ",
           instance: "ml.m5.large",
           queueWaitSec: 45,
-          iterSec: 6,
+          taskSec: 2,
         })}
       />
     );
@@ -92,6 +92,26 @@ describe("JobExplorer", () => {
     ).toBeInTheDocument();
   });
 
+  it("adds device time and instance charge, not only fees, when an iteration has more tasks", () => {
+    render(
+      <JobExplorer
+        source={JSON.stringify({ iterations: 60, tasksPerIteration: 1, queueWaitSec: 45, taskSec: 2 })}
+      />
+    );
+    // 60 x (45 + 2) = 47m standalone; 60s startup + 60 x 2 = 3m as a job.
+    expect(screen.getByRole("img", { name: "Standalone tasks wall-clock bar: 47m." })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Hybrid Job wall-clock bar: 3m." })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/adds \$0\.01/);
+
+    fireEvent.change(screen.getByRole("slider", { name: /quantum tasks each iteration submits/i }), {
+      target: { value: "8" },
+    });
+    // 60 x (45 + 16) = 61m; 60s + 60 x 16 = 17m.
+    expect(screen.getByRole("img", { name: "Standalone tasks wall-clock bar: 1h 1m." })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Hybrid Job wall-clock bar: 17m." })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/adds \$0\.03/);
+  });
+
   it("still accepts a config written before tasksPerIteration existed", () => {
     render(<JobExplorer source={JSON.stringify({ iterations: 60, shots: 1000, provider: "IonQ" })} />);
     expect(screen.queryByText(/qjob error/i)).not.toBeInTheDocument();
@@ -133,7 +153,12 @@ describe("JobExplorer", () => {
     // remainder past the hour rounds to 60 minutes.
     render(
       <JobExplorer
-        source={JSON.stringify({ iterations: 10, queueWaitSec: 600, iterSec: 119.9 })}
+        source={JSON.stringify({
+          iterations: 10,
+          tasksPerIteration: 1,
+          queueWaitSec: 600,
+          taskSec: 119.9,
+        })}
       />
     );
     expect(
@@ -146,7 +171,7 @@ describe("JobExplorer", () => {
     // addedCost is pure instance charge; ml.m5.large needs ~156s of wall-clock
     // to reach one displayed cent, so the whole low-iteration range used to
     // read "$0.00" while the sentence claimed the two paths were identical.
-    render(<JobExplorer source={JSON.stringify({ iterations: 1, iterSec: 6 })} />);
+    render(<JobExplorer source={JSON.stringify({ iterations: 1, tasksPerIteration: 1, taskSec: 6 })} />);
     const delta = screen.getByRole("status");
     expect(delta).toHaveTextContent(/adds \$0\.0021/);
   });

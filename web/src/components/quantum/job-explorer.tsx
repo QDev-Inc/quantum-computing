@@ -20,7 +20,7 @@ import { rich, useLocale } from "@/i18n";
 /**
  * Inline standalone-vs-hybrid job explorer rendered from a ```qjob fenced block
  * in the 06-hybrid-jobs GUIDE. Parses an optional JSON config (iterations, tasks per
- * iteration, shots, provider, instance, queue wait, per-iteration compute) and
+ * iteration, shots, provider, instance, queue wait, run time per task) and
  * contrasts running an iterative variational algorithm two ways:
  *
  *   STANDALONE — every iteration submits its tasks together, and they wait in the
@@ -63,7 +63,7 @@ const ITER = { min: 1, max: 500 } as const;
 const TASKS = { min: 1, max: 200 } as const;
 const SHOTS = { min: 1, max: 100000 } as const;
 const QUEUE = { min: 0, max: 600 } as const;
-const ITERSEC = { min: 0.1, max: 120 } as const;
+const TASKSEC = { min: 0.1, max: 120 } as const;
 
 // ---------------------------------------------------------------------------
 // Parsing + validation
@@ -71,13 +71,14 @@ const ITERSEC = { min: 0.1, max: 120 } as const;
 
 type Config = {
   iterations: number;
-  /** Circuit evaluations each iteration submits; every one is its own billed task. */
+  /** Circuit evaluations each iteration submits; submitted separately, each is one billed task. */
   tasksPerIteration: number;
   shots: number;
   provider: Provider;
   instance: InstanceType;
   queueWaitSec: number;
-  iterSec: number;
+  /** Illustrative device time per task. An iteration's tasks run one after another. */
+  taskSec: number;
 };
 
 type ParseResult = { ok: true; config: Config } | { ok: false; error: string };
@@ -91,7 +92,7 @@ const DEFAULTS: Config = {
   provider: "IonQ",
   instance: "ml.m5.large",
   queueWaitSec: 45,
-  iterSec: 6,
+  taskSec: 2,
 };
 
 function parseSource(source: string): ParseResult {
@@ -124,8 +125,8 @@ function parseSource(source: string): ParseResult {
   if (!sh.ok) return { ok: false, error: sh.error };
   const qw = readNumber(obj, "queueWaitSec", DEFAULTS.queueWaitSec, QUEUE.min, QUEUE.max);
   if (!qw.ok) return { ok: false, error: qw.error };
-  const isec = readNumber(obj, "iterSec", DEFAULTS.iterSec, ITERSEC.min, ITERSEC.max);
-  if (!isec.ok) return { ok: false, error: isec.error };
+  const ts = readNumber(obj, "taskSec", DEFAULTS.taskSec, TASKSEC.min, TASKSEC.max);
+  if (!ts.ok) return { ok: false, error: ts.error };
 
   const config: Config = {
     iterations: Math.round(it.value),
@@ -134,7 +135,7 @@ function parseSource(source: string): ParseResult {
     provider,
     instance,
     queueWaitSec: qw.value,
-    iterSec: isec.value,
+    taskSec: ts.value,
   };
   return { ok: true, config };
 }
@@ -350,7 +351,7 @@ export function JobExplorer({ source }: { source: string }) {
   const [iterations, setIterations] = useState(initial.iterations);
   const [tasksPerIteration, setTasksPerIteration] = useState(initial.tasksPerIteration);
   const [queueWaitSec, setQueueWaitSec] = useState(initial.queueWaitSec);
-  const [iterSec, setIterSec] = useState(initial.iterSec);
+  const [taskSec, setTaskSec] = useState(initial.taskSec);
   const [provider, setProvider] = useState<Provider>(initial.provider);
   const [instance, setInstance] = useState<InstanceType>(initial.instance);
 
@@ -362,6 +363,8 @@ export function JobExplorer({ source }: { source: string }) {
 
   const result = useMemo(() => {
     const n = iterations;
+    // More tasks per iteration means more device time as well as a bigger bill.
+    const iterSec = tasksPerIteration * taskSec;
 
     // Standalone: general-queue wall-clock; QPU cost only (no instance charge).
     const standaloneWall = standaloneWallClockSec(n, queueWaitSec, iterSec);
@@ -388,7 +391,7 @@ export function JobExplorer({ source }: { source: string }) {
       maxWall,
       maxCost,
     };
-  }, [iterations, tasks, queueWaitSec, iterSec, provider, instance, shots]);
+  }, [iterations, tasksPerIteration, tasks, queueWaitSec, taskSec, provider, instance, shots]);
 
   // Parse/error early-return happens only AFTER all hooks are called.
   if (!parsed.ok) {
@@ -473,18 +476,18 @@ export function JobExplorer({ source }: { source: string }) {
             valueWidth="w-12"
           />
 
-          {/* iter compute slider */}
+          {/* run time per task slider */}
           <LabeledSlider
             labelAbove
             label={t("widgets.job.compute")}
-            value={iterSec}
-            min={ITERSEC.min}
-            max={ITERSEC.max}
+            value={taskSec}
+            min={TASKSEC.min}
+            max={TASKSEC.max}
             step={0.1}
-            onChange={setIterSec}
+            onChange={setTaskSec}
             ariaLabel={t("widgets.job.computeAria")}
-            ariaValueText={t("widgets.common.seconds", { value: iterSec.toFixed(1) })}
-            display={`${iterSec.toFixed(1)}s`}
+            ariaValueText={t("widgets.common.seconds", { value: taskSec.toFixed(1) })}
+            display={`${taskSec.toFixed(1)}s`}
             rowClassName="flex flex-col gap-1"
             labelClassName="font-mono text-xs text-caption"
             valueWidth="w-12"
