@@ -121,7 +121,7 @@
           "title": "Your First Quantum Circuit",
           "runnable": true,
           "exercises": 2,
-          "minutes": 20,
+          "minutes": 25,
           "chapter": "The circuit model"
         },
         {
@@ -324,7 +324,7 @@
           "title": "Barren Plateaus",
           "runnable": true,
           "exercises": 2,
-          "minutes": 25,
+          "minutes": 30,
           "chapter": "The catch: barren plateaus"
         },
         {
