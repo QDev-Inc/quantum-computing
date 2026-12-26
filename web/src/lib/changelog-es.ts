@@ -17,6 +17,14 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-26-find-your-way": {
+    title: "Encuentra por dónde empezar, y qué hacer cuando vuelves",
+    body: "La página de inicio tiene un bloque Por dónde empezar: tres líneas sobre lo que ya sabes hacer, cada una con la lección por la que comenzar, y un enlace al cuestionario de ubicación. Cuando vuelves, la página de inicio pone primero las tarjetas de repaso pendientes y después la lección y el capítulo en los que estabas, o la lección siguiente si terminaste una. Cuando no hay nada pendiente, Repasar te da la fecha de tus próximas tarjetas y un recordatorio para ese día que puedes añadir a tu propio calendario, sin cuenta. Las medallas de Credenciales abren sus lecciones.",
+  },
+  "2026-12-26-menu-and-glossary-links": {
+    title: "Las lecciones, el glosario y tu progreso están en el menú, y en el móvil hay más espacio para leer",
+    body: "El menú de arriba tiene ahora Lecciones, Glosario y Tu progreso, una página con lo que está pendiente, lo que sigue y lo que has retenido. En el móvil, al desplazarte solo se queda en pantalla la barra superior, y el botón que abre la lista de lecciones está en esa barra en lugar de encima del texto. Cada término del glosario enlaza al capítulo que lo enseña, si hay uno, y muchas puertas y estados se abren en el Playground con un circuito cargado.",
+  },
   "2026-12-21-for-ai-agents": {
     title: "Una página para agentes de IA, y cada lección como archivo de texto",
     body: "Una página nueva, Para agentes de IA, explica qué puede leer aquí un asistente y cómo usar el curso con quien aprende: cada lección como archivo markdown en inglés y en español, el temario con cada comprobación como datos, las respuestas de referencia en un archivo aparte pensado para después de intentarlo, y cómo ejecutar los cuadernos en tu propia computadora sin cuenta de AWS.",

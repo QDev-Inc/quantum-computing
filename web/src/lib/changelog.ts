@@ -52,6 +52,22 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-26-find-your-way",
+    shipped: "2026-12-26",
+    kind: "new",
+    title: "Find where to start, and what to do next when you come back",
+    body: "The home page has a Where to start block: three lines about what you can already do, each with the lesson to begin at, and a link to the placement quiz. When you return, the home page puts due review cards first, then the lesson and chapter you were in, or the next lesson once one is finished. When nothing is due, Review gives the date of your next cards and a reminder for that day you can add to your own calendar, with no account. The medals on Credentials open their lessons.",
+    href: "/#where-to-start",
+  },
+  {
+    id: "2026-12-26-menu-and-glossary-links",
+    shipped: "2026-12-26",
+    kind: "improved",
+    title: "Lessons, glossary and your progress are in the menu, and phones get more room to read",
+    body: "The menu at the top now has Lessons, Glossary and Your progress, a page with what is due, what comes next and what you have retained. On a phone, only the top bar stays on screen as you scroll, and the button that opens the list of lessons sits in that bar instead of over the text. Each glossary term links to the chapter that teaches it where one does, and many gates and states open in the Playground with a circuit loaded.",
+    href: "/glossary",
+  },
+  {
     id: "2026-12-21-for-ai-agents",
     shipped: "2026-12-21",
     kind: "new",
