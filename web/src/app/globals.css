@@ -448,28 +448,6 @@
   }
 }
 
-/* Reading-progress rail: a thin bar whose scaleX tracks document scroll depth.
-   Pure CSS, no scroll listener. Resting state is collapsed (invisible), so where
-   unsupported or reduced-motion it just stays hidden — no layout shift. */
-.read-progress {
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll()) {
-    .read-progress {
-      animation: read-grow linear both;
-      animation-timeline: scroll(root block);
-    }
-  }
-}
-
-@keyframes read-grow {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
 ::selection {
   background: var(--surface-accent-muted);
   color: var(--text-primary);
@@ -613,4 +591,45 @@
   [data-chapter-body][data-closed] {
     display: none;
   }
+}
+
+/* A lesson chapter's heading while it is pinned under the nav, on a phone or a
+   short window (a phone on its side, a desktop at 200% zoom): one line, so the
+   text keeps the screen. In its own place the heading shows its whole title;
+   pinned, it is a reminder of where the reader is. The box around it keeps the
+   height it had, transparent and letting presses through, so nothing below
+   moves when it folds (lesson-chapters.tsx sets data-pinned). Unlayered, to win
+   over the utilities on the same elements. */
+@media (width < 48rem), (height < 30rem) {
+  [data-chapter-heading][data-pinned] {
+    pointer-events: none;
+  }
+  [data-chapter-heading][data-pinned] button {
+    pointer-events: auto;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 0;
+  }
+  [data-chapter-heading][data-pinned] [data-chapter-title] {
+    overflow: hidden;
+    font-size: var(--text-base);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-chapter-heading][data-pinned] [data-chapter-meta] {
+    display: none;
+  }
+}
+
+/* A glossary term in a lesson's prose (glossary-link.tsx): the text keeps its
+   own colour and weight, and a dotted underline says there is a definition
+   behind it. Solid, like any other link, under the pointer. */
+.prose a[data-glossary-term] {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: underline dotted 1px var(--text-tertiary);
+  text-underline-offset: 3px;
+}
+.prose a[data-glossary-term]:hover {
+  text-decoration: underline solid 1px currentColor;
 }

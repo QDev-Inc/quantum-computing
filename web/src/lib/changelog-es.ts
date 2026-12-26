@@ -17,6 +17,14 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-26-lesson-length-and-practice": {
+    title: "Las lecciones dicen cuánto duran, qué sigue y dónde practicar",
+    body: "Cada lección muestra cerca de cuántos minutos toma y, a medida que marcas capítulos como leídos, cerca de cuántos quedan; el botón al final de un capítulo nombra el siguiente. Un capítulo enlaza los cuadernos que lo practican, con su número de ejercicios y un tiempo aproximado. La primera mención de un término de otra lección enlaza a su página del glosario.",
+  },
+  "2026-12-26-lesson-chapters-on-phones": {
+    title: "Más espacio para el texto en el teléfono, y el cuestionario de Álgebra lineal en su lugar",
+    body: "Mientras lees un capítulo en un teléfono o en una ventana baja, su encabezado ocupa una línea en vez de hasta cuatro, y los capítulos cerrados muestran sus minutos. En Álgebra lineal, Compruébate viene justo después de los conceptos y no después de las referencias. Los capítulos que ya habías marcado como leídos siguen marcados.",
+  },
   "2026-12-21-for-ai-agents": {
     title: "Una página para agentes de IA, y cada lección como archivo de texto",
     body: "Una página nueva, Para agentes de IA, explica qué puede leer aquí un asistente y cómo usar el curso con quien aprende: cada lección como archivo markdown en inglés y en español, el temario con cada comprobación como datos, las respuestas de referencia en un archivo aparte pensado para después de intentarlo, y cómo ejecutar los cuadernos en tu propia computadora sin cuenta de AWS.",

@@ -2,7 +2,7 @@
 
 Real in-browser smoke tests that drive Chromium against the built static export.
 Separate from the Jest unit suite (`npm test`) — these are slower and exercise the
-actual deployed surfaces, not mocks. Seven specs, documented one section each below.
+actual deployed surfaces, not mocks. Nine specs, documented one section each below.
 
 `_support/instrument.ts` holds the shared harness: `instrument(page, baseURL,
 label)` installs the request/response/console/pageerror listeners and returns
@@ -215,3 +215,13 @@ local repro, ask for one:
 npx playwright test runnable-editor.e2e.ts --trace on
 npx playwright show-report
 ```
+
+## `lesson-progress.e2e.ts`
+
+A lesson's chapters against a real layout and a real store. It seeds
+`localStorage` with what the page wrote before Linear Algebra's quiz moved and
+checks that every mark sits on the chapter it was made on (`chapter-order.ts`);
+that a chapter's heading folds to one line when pinned on a phone and in a short
+window without moving the text; and that glossary links appear in prose only, at
+most four to a chapter, and lead to a page the browser's Back button returns
+from. It boots no kernel.

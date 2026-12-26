@@ -466,7 +466,30 @@ export const en: TranslationDict = {
     chapterOf: "Chapter {{n}} of {{total}}",
     equationRegion: "Equation, scrolls sideways",
     continueChapter: "Mark read and continue",
+    continueTo: "Mark read and continue: {{title}}",
     finishChapter: "Mark read",
+    finishThen: "Mark read, next: {{title}}",
+    minutesAfter: "about {{count}} min left after this one",
+    // Every time below is an estimate from the lesson's or notebook's own
+    // content, so each one says "about".
+    aboutMinutes: "about {{count}} min",
+    aboutHours: "about {{count}} h",
+    lengthTotal: "About {{count}} min to work through",
+    lengthLeft: "About {{count}} min left",
+    lengthDone: "All {{count}} chapters read",
+    lengthNotebooks: {
+      one: "{{count}} notebook to practice in",
+      other: "{{count}} notebooks to practice in",
+    },
+    chaptersUnread: {
+      one: "{{count}} chapter not read yet",
+      other: "{{count}} chapters not read yet",
+    },
+    practice: "Practice in a notebook",
+    practiceLocal: "runs on your own machine",
+    exerciseCount: { one: "{{count}} exercise", other: "{{count}} exercises" },
+    notebookCount: { one: "{{count}} notebook", other: "{{count}} notebooks" },
+    glossaryLink: "Glossary: {{term}}",
     checksTried: {
       one: "{{tried}} of {{count}} check tried",
       other: "{{tried}} of {{count}} checks tried",

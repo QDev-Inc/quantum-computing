@@ -4,7 +4,8 @@
 import "@testing-library/jest-dom";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ChaptersProvider, LessonChapter, LessonResume } from "@/components/lesson-chapters";
+import { ChaptersProvider, LessonChapter, LessonLength, LessonResume } from "@/components/lesson-chapters";
+import type { OutlineChapter, PracticeNotebook } from "@/lib/lesson-outline";
 import { LocaleProvider } from "@/i18n";
 import { resetArrivalForTests } from "@/lib/lesson-position";
 
@@ -393,5 +394,134 @@ describe("closed chapters in the static page", () => {
     window.location.hash = "#check-quiz-x";
     render(<WithCheck />);
     expect(openOnes()).toEqual([2]);
+  });
+});
+
+describe("how long, and what comes next", () => {
+  const notebook = (over: Partial<PracticeNotebook> = {}): PracticeNotebook => ({
+    filename: "04-stats.ipynb",
+    title: "Measurement & Statistics",
+    runnable: true,
+    exercises: 2,
+    minutes: 25,
+    href: "/lab/lab/index.html?path=04-stats.ipynb",
+    ...over,
+  });
+  const outline: OutlineChapter[] = [
+    { anchor: "c0", title: "The qubit", minutes: 4, practice: [] },
+    {
+      anchor: "c1",
+      title: "Measurement",
+      minutes: 6,
+      practice: [notebook(), notebook({ filename: "09-local.ipynb", title: "Local one", runnable: false, exercises: 1, minutes: 150 })],
+    },
+    { anchor: "c2", title: "Gates", minutes: 10, practice: [] },
+  ];
+  function Sized({ notebooks = 0 }: { notebooks?: number }) {
+    return (
+      <LocaleProvider>
+        <ChaptersProvider lesson="test-lesson" outline={outline} notebooks={{ count: 5, minutes: 180 }}>
+          <LessonLength />
+          {outline.map((c, i) => (
+            <LessonChapter key={c.anchor} index={i} total={3} minutes={c.minutes} widgets={0} notebooks={i === 2 ? notebooks : 0} slug={c.anchor} title={c.title}>
+              <p>Body</p>
+            </LessonChapter>
+          ))}
+        </ChaptersProvider>
+      </LocaleProvider>
+    );
+  }
+  const length = () => document.querySelector("[data-lesson-length]")!;
+  const button = (i: number) => chapter(i).querySelector<HTMLElement>("[data-chapter-continue]")!;
+
+  it("gives the lesson's length to a new reader, then what is left", async () => {
+    const user = userEvent.setup();
+    render(<Sized />);
+    expect(length()).toHaveTextContent("About 20 min to work through · 5 notebooks to practice in");
+    await user.click(button(0));
+    expect(length()).toHaveTextContent("About 16 min left");
+    await user.click(button(1));
+    await user.click(button(2));
+    expect(length()).toHaveTextContent("All 3 chapters read");
+  });
+
+  it("says it in Spanish", () => {
+    window.localStorage.setItem("qc:locale", "es");
+    render(<Sized />);
+    expect(length()).toHaveTextContent("Cerca de 20 min para recorrerla · 5 cuadernos para practicar");
+    expect(button(0)).toHaveTextContent("Marcar como leído y continuar: Measurement");
+  });
+
+  it("names the next chapter on the continue button, and the last chapter's only marks it read", () => {
+    render(<Sized />);
+    expect(button(0)).toHaveTextContent(/^Mark read and continue: Measurement$/);
+    expect(button(1)).toHaveTextContent(/^Mark read and continue: Gates$/);
+    expect(button(2)).toHaveTextContent(/^Mark read$/);
+  });
+
+  it("says at a chapter's foot how much is unread after it", () => {
+    window.localStorage.setItem("ql-read:test-lesson", "2");
+    render(<Sized />);
+    expect(chapter(0)).toHaveTextContent("Chapter 1 of 3 · about 6 min left after this one");
+    expect(chapter(1)).toHaveTextContent("Chapter 2 of 3 · about 4 min left after this one");
+  });
+
+  it("links the notebooks that practise a chapter at its foot, with their size", () => {
+    render(<Sized />);
+    expect(chapter(0).querySelector("[data-chapter-practice]")).toBeNull();
+    const items = [...chapter(1).querySelectorAll("[data-chapter-practice] li")];
+    expect(items.map((li) => li.textContent)).toEqual([
+      "Measurement & Statistics2 exercises · about 25 min",
+      // Hours once minutes stop being easy to picture, and where it runs.
+      "Local one1 exercise · about 3 h · runs on your own machine",
+    ]);
+    expect(items[0].querySelector("a")).toHaveAttribute("href", "/lab/lab/index.html?path=04-stats.ipynb");
+    // It comes before the control that ends the chapter.
+    expect(
+      items[0].compareDocumentPosition(button(1)) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("counts notebooks, not a minute of reading, on the row that lists them all", () => {
+    const { rerender } = render(<Sized notebooks={5} />);
+    expect(chapter(2).querySelector("[data-chapter-meta]")).toHaveTextContent(/^5 notebooks · about 3 h$/);
+    // A setup chapter links one notebook: it is still reading.
+    rerender(<Sized notebooks={1} />);
+    expect(chapter(2).querySelector("[data-chapter-meta]")).toHaveTextContent(/^10 min$/);
+  });
+
+  it("shows the minutes on every row at any width, inside the control's name", () => {
+    render(<Sized />);
+    const meta = chapter(1).querySelector("[data-chapter-meta]")!;
+    expect(meta.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(meta.closest("button")).toHaveAccessibleName(/Measurement.*6 min.*Not read yet/);
+  });
+});
+
+describe("the pinned heading", () => {
+  const head = (i: number) => chapter(i).querySelector<HTMLElement>("[data-chapter-heading]")!;
+  const scroll = () => act(() => void window.dispatchEvent(new Event("scroll")));
+
+  it("is marked while its chapter is scrolled behind it, and keeps its height so the text does not jump", () => {
+    render(<Lesson />);
+    expect(head(0)).not.toHaveAttribute("data-pinned");
+    pin(0, -1600);
+    scroll();
+    expect(head(0)).toHaveAttribute("data-pinned");
+    expect(head(0).style.height).toBe("60px");
+    pin(0, 117);
+    scroll();
+    expect(head(0)).not.toHaveAttribute("data-pinned");
+    expect(head(0).style.height).toBe("");
+  });
+
+  it("is let go when its chapter closes", async () => {
+    const user = userEvent.setup();
+    render(<Lesson />);
+    pin(0, -1600);
+    scroll();
+    await user.click(screen.getByRole("button", { name: /The qubit/ }));
+    expect(head(0)).not.toHaveAttribute("data-pinned");
+    expect(head(0).style.height).toBe("");
   });
 });
