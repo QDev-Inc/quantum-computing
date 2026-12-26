@@ -187,7 +187,7 @@
       "provider": "SV1",
       "shots": 1000,
       "minutes": 0.0,
-      "cost": 0.0
+      "cost": 0.00375
     },
     {
       "provider": "SV1",
@@ -211,7 +211,7 @@
       "provider": "DM1",
       "shots": 1000,
       "minutes": 0.0,
-      "cost": 0.0
+      "cost": 0.00375
     },
     {
       "provider": "DM1",
@@ -235,7 +235,7 @@
       "provider": "TN1",
       "shots": 1000,
       "minutes": 0.0,
-      "cost": 0.0
+      "cost": 0.013750000000000002
     },
     {
       "provider": "TN1",

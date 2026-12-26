@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-26-course-corrections",
+    shipped: "2026-12-26",
+    kind: "fixed",
+    title: "Corrections to what the course says about entanglement, cost limits and conjugates",
+    body: "Several statements were wrong. Matching 00 and 11 counts do not prove entanglement, because a copied coin gives them too: the first Foundations notebook now runs both and shows the test that separates them. In Hybrid Jobs, a run-time limit caps time, not what the quantum tasks cost, and the lesson's calculator and its notebook now multiply by the tasks each iteration submits. The lesson also explains program sets, which put up to 100 circuits in one task with one task fee on some devices. SV1's 3-second minimum charge per task is stated and included in the estimates, a local cost must share the real goal's minimum, and three Prerequisites checks now notice a missing complex conjugate, so those exercises ask for a little more than before.",
+    href: "/learn/01-foundations",
+  },
+  {
     id: "2026-12-21-for-ai-agents",
     shipped: "2026-12-21",
     kind: "new",

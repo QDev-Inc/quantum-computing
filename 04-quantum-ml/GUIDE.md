@@ -273,12 +273,19 @@ not immunity, and Cerezo et al. show the local cost collapses as well once depth
 range this slider offers:
 
 ```qcard
-{"id":"qml-barren-plateau-1","prompt":"In a barren plateau, how does the variance of the cost gradient scale with qubit count, and what is the single most important mitigation?","answer":"For random, expressive PQCs the gradient variance vanishes exponentially, roughly as `2^-n`, leaving a flat landscape. The single most important mitigation is using a local cost function (measuring one qubit instead of all)."}
+{"id":"qml-barren-plateau-1","prompt":"In a barren plateau, how does the variance of the cost gradient scale with qubit count, and what is the single most important mitigation?","answer":"For random, expressive PQCs the gradient variance vanishes exponentially, roughly as `2^-n`, leaving a flat landscape. The single most important mitigation is a local cost function: one built from terms that each measure one or a few qubits. It must have the same minimum as the real goal, for example the average over all qubits rather than one qubit alone."}
 ```
 
 ```qbarren
 {"depth": 2, "samples": 400}
 ```
+
+Going local only helps if the new cost still wants the same answer. Suppose the goal is a circuit
+that leaves every qubit in $\ket{0}$. The global cost is the chance that the full bitstring is not
+all zeros. Measuring qubit 0 alone trains well and solves a different problem: it is satisfied
+while the other qubits hold anything. Use the average over all qubits of the chance that each one
+reads 1. Each term looks at a single qubit, so the gradient survives at shallow depth, and the
+average reaches zero for exactly the state you wanted.
 
 The other mitigations follow the same logic: keep cost functions local, keep ansätze structured
 (problem-inspired, not random), initialize near the identity, and train layer-by-layer. Barren
@@ -314,8 +321,9 @@ PennyLane handles automatic differentiation (parameter-shift on Braket devices a
 optimizer library (gradient descent, Adam, QNG), one-line device switching (local → SV1 → QPU), and
 integration with PyTorch, TensorFlow, and JAX.
 
-On the local simulator those gradients are free; a managed simulator (SV1) meters them by the minute. On a QPU, every parameter-shift evaluation is a billed
-task — and a training loop multiplies that meter fast. Price a single gradient step before you
+On the local simulator those gradients are free; a managed simulator (SV1) meters them by the minute, at least 3 seconds per task. On a QPU, every parameter-shift evaluation submitted on its own is a billed
+task — and a training loop multiplies that meter fast. (Some QPUs accept many circuits in one task;
+the Hybrid Jobs lesson covers these program sets.) Price a single gradient step before you
 believe hardware training is casual:
 
 ```qcostestimate
@@ -356,7 +364,7 @@ yourself:
       "id": "qml-barren-plateau",
       "q": "What is a barren plateau, and name one mitigation?",
       "hint": "It is about how the gradient behaves as you add qubits.",
-      "a": "For random/expressive PQCs the variance of the cost gradient vanishes exponentially in qubit count (about `2^-n`), so the landscape is flat and the optimizer can't progress. Mitigations: use a LOCAL cost, keep the ansatz shallow/structured/problem-inspired, initialize near the identity, or train layer-by-layer."
+      "a": "For random/expressive PQCs the variance of the cost gradient vanishes exponentially in qubit count (about `2^-n`), so the landscape is flat and the optimizer can't progress. Mitigations: use a LOCAL cost with the same minimum as the real goal (such as an average over all qubits), keep the ansatz shallow/structured/problem-inspired, initialize near the identity, or train layer-by-layer."
     },
     {
       "id": "qml-parameter-shift",

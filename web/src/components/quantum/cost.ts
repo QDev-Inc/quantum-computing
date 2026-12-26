@@ -35,6 +35,12 @@ export const PRICING = {
 export type Provider = keyof typeof PRICING;
 
 /**
+ * The least a managed simulator bills for one task: 3 seconds, however short the
+ * run. Mirrors MIN_SIMULATOR_SECONDS in lib/utils/cost.py, where the source is.
+ */
+export const MIN_SIMULATOR_MINUTES = 3 / 60;
+
+/**
  * Rate keys whose device Amazon Braket has retired. Mirrors RETIRED_PROVIDERS in
  * lib/utils/cost.py, and exists for the same reason: the rate stays in the table
  * so the curriculum can teach it and price it historically, which means anything
@@ -77,7 +83,8 @@ export function estimateCost(provider: Provider, shots: number, minutes: number,
   const p = PRICING[provider];
   if (!p) throw new Error(`Unknown provider: ${provider}`);
   if ("perShot" in p) return tasks * (p.perTask + p.perShot * shots);
-  return p.perMinute * minutes * tasks;
+  // `minutes` is per task, so the minimum applies to each task, not to the sum.
+  return p.perMinute * Math.max(minutes, MIN_SIMULATOR_MINUTES) * tasks;
 }
 
 export function isPerShot(provider: Provider): boolean {

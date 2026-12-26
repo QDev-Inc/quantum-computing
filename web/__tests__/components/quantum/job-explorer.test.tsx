@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { JobExplorer } from "@/components/quantum/job-explorer";
 import { dispatchableDevices } from "@/components/quantum/devices";
 
@@ -42,7 +42,7 @@ describe("JobExplorer", () => {
           provider: "IonQ",
           instance: "ml.m5.large",
           queueWaitSec: 45,
-          iterSec: 6,
+          taskSec: 2,
         })}
       />
     );
@@ -67,6 +67,55 @@ describe("JobExplorer", () => {
     // of a $4,818 total, so a shots-less header made the figure unattributable.
     render(<JobExplorer source={JSON.stringify({ shots: 1000 })} />);
     expect(screen.getByText("1000 shots")).toBeInTheDocument();
+  });
+
+  it("multiplies the quantum bill by the tasks each iteration submits, and shows the product", () => {
+    // 50 iterations x 8 tasks x ($0.30 + 100 x $0.00145) = $178, the lesson's worked job.
+    render(
+      <JobExplorer
+        source={JSON.stringify({ iterations: 50, tasksPerIteration: 8, shots: 100, provider: "IQM" })}
+      />
+    );
+    expect(
+      screen.getByText("quantum tasks: 50 iterations × 8 per iteration = 400, at 100 shots each")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Standalone tasks cost bar: $178.00." })
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("slider", { name: /quantum tasks each iteration submits/i }), {
+      target: { value: "1" },
+    });
+    expect(screen.getByText(/50 iterations × 1 per iteration = 50,/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Standalone tasks cost bar: $22.25." })
+    ).toBeInTheDocument();
+  });
+
+  it("adds device time and instance charge, not only fees, when an iteration has more tasks", () => {
+    render(
+      <JobExplorer
+        source={JSON.stringify({ iterations: 60, tasksPerIteration: 1, queueWaitSec: 45, taskSec: 2 })}
+      />
+    );
+    // 60 x (45 + 2) = 47m standalone; 60s startup + 60 x 2 = 3m as a job.
+    expect(screen.getByRole("img", { name: "Standalone tasks wall-clock bar: 47m." })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Hybrid Job wall-clock bar: 3m." })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/adds \$0\.01/);
+
+    fireEvent.change(screen.getByRole("slider", { name: /quantum tasks each iteration submits/i }), {
+      target: { value: "8" },
+    });
+    // 60 x (45 + 16) = 61m; 60s + 60 x 16 = 17m.
+    expect(screen.getByRole("img", { name: "Standalone tasks wall-clock bar: 1h 1m." })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Hybrid Job wall-clock bar: 17m." })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/adds \$0\.03/);
+  });
+
+  it("still accepts a config written before tasksPerIteration existed", () => {
+    render(<JobExplorer source={JSON.stringify({ iterations: 60, shots: 1000, provider: "IonQ" })} />);
+    expect(screen.queryByText(/qjob error/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/60 iterations × 8 per iteration = 480,/)).toBeInTheDocument();
   });
 
   it("offers only providers with a device that is online today", () => {
@@ -104,7 +153,12 @@ describe("JobExplorer", () => {
     // remainder past the hour rounds to 60 minutes.
     render(
       <JobExplorer
-        source={JSON.stringify({ iterations: 10, queueWaitSec: 600, iterSec: 119.9 })}
+        source={JSON.stringify({
+          iterations: 10,
+          tasksPerIteration: 1,
+          queueWaitSec: 600,
+          taskSec: 119.9,
+        })}
       />
     );
     expect(
@@ -117,7 +171,7 @@ describe("JobExplorer", () => {
     // addedCost is pure instance charge; ml.m5.large needs ~156s of wall-clock
     // to reach one displayed cent, so the whole low-iteration range used to
     // read "$0.00" while the sentence claimed the two paths were identical.
-    render(<JobExplorer source={JSON.stringify({ iterations: 1, iterSec: 6 })} />);
+    render(<JobExplorer source={JSON.stringify({ iterations: 1, tasksPerIteration: 1, taskSec: 6 })} />);
     const delta = screen.getByRole("status");
     expect(delta).toHaveTextContent(/adds \$0\.0021/);
   });

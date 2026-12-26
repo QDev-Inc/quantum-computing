@@ -35,6 +35,12 @@ describe("estimateCost", () => {
   it("SV1 2 minutes = $0.15", () => {
     expect(estimateCost("SV1", 1000, 2, 1)).toBeCloseTo(0.15, 4);
   });
+  it("bills a short simulator task at the 3-second minimum, once per task", () => {
+    // AWS's own example: a 4 ms SV1 run is billed as 3 seconds, $0.00375.
+    expect(estimateCost("SV1", 1000, 0.004 / 60, 1)).toBeCloseTo(0.00375, 10);
+    expect(estimateCost("SV1", 1000, 0.004 / 60, 1000)).toBeCloseTo(3.75, 10);
+    expect(estimateCost("LocalSimulator", 1000, 0, 1000)).toBe(0);
+  });
   it("LocalSimulator is free", () => {
     expect(estimateCost("LocalSimulator", 1000, 5, 3)).toBe(0);
   });
