@@ -177,3 +177,55 @@ test("staged copy: opening saves nothing, a check survives a fresh kernel, the l
 
   assertSameOrigin(external, "lab");
 });
+
+test("Run All asked for while the kernel is still being fetched runs once it arrives", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+
+  // The lab's service worker makes its own requests, which page.route never
+  // sees. In a browser without one the lab makes them itself, so the kernel's
+  // script can be held; the kernel then runs without the lab's file drive.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "serviceWorker", { value: undefined });
+  });
+
+  // JupyterLab drops a run made before the notebook has a kernel connection,
+  // with no message (web/jupyterlite-build/run_when_ready.js). On a slow link
+  // or a busy machine that window is seconds long, and this suite used to hit
+  // it by chance: 150 s of no output, then a pass on retry. Hold the kernel's
+  // own script to be inside the window every time.
+  let plugin = "";
+  const held: string[] = [];
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/pyodide-kernel-extension\/static\/\d+\.[^/]+\.js/, async (route) => {
+    const file = new URL(route.request().url()).pathname;
+    // The first chunk is the plugin that registers the kernel, part of the
+    // lab's own start. Every later one is the kernel.
+    plugin ||= file;
+    if (file !== plugin) {
+      held.push(file);
+      await released;
+    }
+    await route.continue();
+  });
+
+  await page.goto(nbUrl("01-foundations/notebooks/01-first-circuit.ipynb"));
+  await expect(
+    page.locator(".jp-RenderedMarkdown a", { hasText: "Back to the lesson" }).first()
+  ).toBeVisible({ timeout: 120_000 });
+  await expect.poll(() => held.length, { timeout: 60_000 }).toBeGreaterThan(0);
+
+  await page.locator(".lm-MenuBar-itemLabel", { hasText: /^Run$/ }).click();
+  await page.locator(".lm-Menu-itemLabel", { hasText: /^Run All Cells$/ }).click();
+  // The cells say they are queued while there is nothing to run them yet.
+  await expect(page.locator(".jp-InputPrompt", { hasText: "[*]:" }).first()).toBeVisible();
+  await expect(outputs(page).filter({ hasText: "Qubit count: 1" })).toHaveCount(0);
+
+  release();
+  await expect(outputs(page).filter({ hasText: "Qubit count: 1" }).first()).toBeVisible({
+    timeout: 150_000,
+  });
+  await expect(outputs(page).filter({ hasText: "Traceback" })).toHaveCount(0);
+});

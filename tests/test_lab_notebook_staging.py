@@ -545,6 +545,41 @@ def test_a_page_without_the_script_fails_the_build(tmp_path):
         finalize_lab.assert_lesson_links(tmp_path, ORIGIN)
 
 
+def _emitted_lab(out: Path, build_js: str) -> Path:
+    """The few emitted files the run-when-ready step reads."""
+    (out / "build").mkdir()
+    (out / "build" / "1.js").write_text(build_js, encoding="utf-8")
+    config = {"jupyter-config-data": {"federated_extensions": [{"name": "kernel", "load": "k.js"}]}}
+    (out / "jupyter-lite.json").write_text(json.dumps(config), encoding="utf-8")
+    return out
+
+
+def test_the_lab_loads_the_run_when_ready_extension(tmp_path):
+    lab = _emitted_lab(
+        tmp_path, 'i("@jupyterlab/notebook");new T("@jupyterlab/notebook:INotebookCellExecutor")'
+    )
+    served = finalize_lab.install_run_when_ready(lab)
+    finalize_lab.install_run_when_ready(lab)  # a re-run lists it once
+    finalize_lab.assert_run_when_ready(lab)
+
+    config = json.loads((lab / "jupyter-lite.json").read_text(encoding="utf-8"))
+    names = [e["name"] for e in config["jupyter-config-data"]["federated_extensions"]]
+    assert names == ["kernel", finalize_lab.RUN_WHEN_READY_NAME]
+    # JupyterLite asks for /extensions/<name>/<load>, then for the container
+    # registered under <name>.
+    entry = config["jupyter-config-data"]["federated_extensions"][-1]
+    assert served == lab / "extensions" / entry["name"] / entry["load"]
+    assert f'var NAME = "{entry["name"]}";' in served.read_text(encoding="utf-8")
+
+
+def test_a_lab_without_the_cell_executor_fails_the_build(tmp_path):
+    """A jupyterlite bump that dropped the seam would leave the extension idle."""
+    lab = _emitted_lab(tmp_path, 'i("@jupyterlab/notebook")')
+    finalize_lab.install_run_when_ready(lab)
+    with pytest.raises(SystemExit, match="INotebookCellExecutor"):
+        finalize_lab.assert_run_when_ready(lab)
+
+
 def test_both_scripts_read_the_same_origin_from_site_ts():
     site_ts = REPO_ROOT / "web" / "src" / "lib" / "site.ts"
     assert prep.read_site_url(site_ts) == finalize_lab.site_url(site_ts)
