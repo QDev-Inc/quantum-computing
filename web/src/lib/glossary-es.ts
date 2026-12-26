@@ -152,7 +152,7 @@ export const GLOSSARY_ES: Record<string, string> = {
   "Parameter-shift rule":
     "Una forma de obtener el gradiente exacto del valor esperado de un circuito respecto a un ángulo de compuerta a partir de dos evaluaciones, $\\tfrac{1}{2}[f(\\theta+\\tfrac{\\pi}{2}) - f(\\theta-\\tfrac{\\pi}{2})]$ — sin diferencias finitas.",
   "Cost function":
-    "El escalar que minimiza un algoritmo variacional, calculado a partir de mediciones del circuito; usar un coste local (un cúbit) en lugar de uno global es la mitigación clave de las barren plateaus.",
+    "El escalar que minimiza un algoritmo variacional, calculado a partir de mediciones del circuito; usar un coste local, como un promedio sobre cúbits individuales con el mismo mínimo que la meta, en lugar de uno global es la mitigación clave de las barren plateaus.",
   "Barren plateau":
     "Un paisaje de entrenamiento en el que el gradiente del coste se anula exponencialmente con el número de cúbits ($\\mathrm{Var} \\sim 2^{-n}$), de modo que el optimizador ve una superficie plana; se mitiga con costes locales y ansätze estructurados.",
 

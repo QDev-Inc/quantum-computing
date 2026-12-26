@@ -10,7 +10,7 @@ computación cuántica — y habrás visto, en pantalla, lo que Einstein llamó
 «espeluznante». Todo aquí corre en vivo en tu navegador; sin instalación, sin cuenta de AWS, sin costo.
 
 > **Saldrás capacitado para** ubicar cualquier estado de un solo cúbit en la esfera de Bloch, impulsarlo
-> con puertas, razonar sobre la medición como muestreo, y preparar y verificar entrelazamiento con
+> con puertas, razonar sobre la medición como muestreo, y preparar y poner a prueba pares entrelazados con
 > el SDK de Amazon Braket. **Necesitarás primero:** el módulo de prerrequisitos (notación de Dirac,
 > vectores unitarios en $\mathbb{C}^2$, la regla de Born, NumPy básico). Si $\ket{\psi} = \alpha\ket{0} + \beta\ket{1}$
 > se lee con claridad, estás listo.
@@ -334,7 +334,7 @@ es la definición de **entrelazamiento**: una correlación sin análogo clásico
 {"id":"found-entanglement-1","prompt":"¿Qué hace que el estado de Bell `|Φ+⟩ = (|00⟩ + |11⟩)/√2` sea entrelazado en lugar de un producto de dos estados de un solo cúbit?","answer":"No hay forma de escribirlo como (algo para el cúbit 0) tensor (algo para el cúbit 1); los cúbits no tienen estados individuales, solo el par. Esa correlación sin análogo clásico es el entrelazamiento."}
 ```
 
-Aquí está la parte espeluznante, hecha innegable. Mide el cúbit 0 de un par de Bell y al instante sabes
+Aquí está la parte que parece espeluznante. Mide el cúbit 0 de un par de Bell y al instante sabes
 el cúbit 1, cada vez, sin importar lo lejos que estén. Mide los dos paneles de abajo muchas veces:
 el circuito entrelazado solo produce `00` y `11` (correlación perfecta), mientras que un simple producto de
 dos superposiciones — las mismas puertas, sin CNOT — se dispersa en los cuatro resultados (total
@@ -347,6 +347,15 @@ independencia):
   "product": "H 0\nH 1"
 }
 ```
+
+Que los resultados coincidan no basta para probar el entrelazamiento. Lanza una moneda, escribe el
+resultado en dos papeles, y cada papel por separado también es aleatorio y los dos siempre son iguales.
+La diferencia aparece en una segunda base: pon una Hadamard en ambos cúbits antes de medir y el par de
+Bell sigue coincidiendo siempre, mientras que la moneda copiada coincide solo cerca de la mitad de las
+veces. El notebook 1 ejecuta los dos casos. Si confías en que son dos cúbits y en que cada medición
+hace lo que dice, pasar las dos pruebas sí demuestra el entrelazamiento: ningún par sin entrelazar
+puede coincidir más del 75% de las veces, en promedio entre las dos. Sin esa confianza, unas respuestas
+preparadas de antemano aún podrían pasarlas; para descartarlas hace falta una prueba CHSH.
 
 Predice antes de ejecutar. Has visto la receta y la correlación — ahora comprométete con una respuesta *antes* de que el simulador la revele: ¿qué resultados de medición puede producir realmente el circuito entrelazador?
 
@@ -518,7 +527,7 @@ Completa estos notebooks en orden:
 
 2. **`notebooks/02-single-qubit-gates.ipynb`** — Aplica X, Z, H, S, T y Ry y observa sus efectos en |0> y |1>. Visualiza transformaciones de estado en la esfera de Bloch.
 
-3. **`notebooks/03-multi-qubit-gates.ipynb`** — Crea estados de Bell con CNOT. Verifica el entrelazamiento comprobando correlaciones de medición. Explora las puertas SWAP y Toffoli.
+3. **`notebooks/03-multi-qubit-gates.ipynb`** — Crea estados de Bell con CNOT. Comprueba las correlaciones que deben mostrar y por qué esos conteos por sí solos no prueban el entrelazamiento. Explora las puertas SWAP y Toffoli.
 
 4. **`notebooks/04-measurement-statistics.ipynb`** — Ejecuta circuitos con distintos números de shots. Observa cómo la precisión estadística mejora con más shots. Calcula valores esperados a partir de los conteos.
 

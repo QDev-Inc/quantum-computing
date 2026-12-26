@@ -231,7 +231,7 @@ simulators, each a defense against wasting time and money on real hardware:
 
 - **Local simulator** (free, instant) — runs on your laptop, exact state-vector up to ~25 qubits
   (each qubit doubles memory: $2^n$ amplitudes). Your default for development and debugging.
-- **SV1** (state vector, up to 34 qubits, $0.075/min) — exact, managed, for validating algorithms
+- **SV1** (state vector, up to 34 qubits, $0.075/min, 3-second minimum per task) — exact, managed, for validating algorithms
   at a scale your laptop can't hold.
 - **DM1** (density matrix, up to 17 qubits, $0.075/min) — the only *managed* simulator that models **noise**. A state vector describes one definite quantum state; a density matrix can also describe a probabilistic blend of them, called a **mixed state**, which is what noise produces. Locally, the real SDK's `LocalSimulator("braket_dm")` runs the same noise channels for free on about a dozen qubits; it is not part of the browser kernel, which is why the notebooks model noise in NumPy.
   This is where you study the decay you saw above before paying a real machine to show it to you.
@@ -275,10 +275,15 @@ run on a QPU only when the algorithm is proven.** Skipping rungs is how you burn
 
 That last rung is metered, and the model has two shapes. QPUs charge **per task** (a flat fee each
 time you submit a circuit, $0.30) plus **per shot** (each repetition; e.g. $0.08 on IonQ). Managed
-simulators charge **per minute** of compute. The local simulator is free.
+simulators charge **per minute** of compute, with a minimum of 3 seconds per task. The local
+simulator is free.
+
+The minimum decides the bill for small circuits. A Bell pair that takes SV1 4 milliseconds is billed
+as 3 seconds, which is \$0.00375. That is small once, and a training loop that submits thousands of
+tiny tasks pays it every time, so price those by counting tasks.
 
 ```qcard
-{"id":"hw-cost-model-1","prompt":"How do QPUs charge for running a circuit on Amazon Braket, versus managed simulators?","answer":"QPUs charge per task (a flat fee each time you submit a circuit, e.g. $0.30) plus per shot (each repetition, e.g. $0.08 on IonQ). Managed simulators instead charge per minute of compute."}
+{"id":"hw-cost-model-1","prompt":"How do QPUs charge for running a circuit on Amazon Braket, versus managed simulators?","answer":"QPUs charge per task (a flat fee each time you submit a circuit, e.g. $0.30) plus per shot (each repetition, e.g. $0.08 on IonQ). Managed simulators instead charge per minute of compute, with a 3-second minimum per task."}
 ```
 
 The arithmetic matters: 1,000 shots on IonQ (Forte) is \$0.30 + 1,000 × \$0.08 = \$80.30 — per
@@ -335,8 +340,8 @@ every QPU bills like IonQ is how estimates go wrong:
 }
 ```
 
-And the parameter sweep from above — the way budgets actually burn. Every point in a sweep is
-its own task, and the flat fee rides along every single time:
+And the parameter sweep from above — the way budgets actually burn. Submitted one by one, every
+point in a sweep is its own task, and the flat fee rides along every single time:
 
 ```qcostestimate
 {
