@@ -358,8 +358,8 @@ asumir que todo QPU factura como IonQ es cómo se equivocan las estimaciones:
 }
 ```
 
-Y el barrido de parámetros de arriba — la forma en que realmente se queman los presupuestos. Cada
-punto de un barrido es su propia tarea, y la tarifa fija viaja cada sola vez:
+Y el barrido de parámetros de arriba — la forma en que realmente se queman los presupuestos. Si envías
+los puntos uno por uno, cada uno es su propia tarea, y la tarifa fija viaja cada sola vez:
 
 ```qcostestimate
 {

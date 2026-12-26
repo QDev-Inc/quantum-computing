@@ -49,8 +49,10 @@ export function hybridWallClockSec(n: number, startupSec: number, iterSec: numbe
 // --- cost models ----------------------------------------------------------
 
 /**
- * Quantum tasks a loop submits. Every circuit evaluation is its own task, so a
- * parameter-shift gradient over P parameters makes 2P tasks per iteration.
+ * Quantum tasks a loop submits when each circuit evaluation is submitted on its own:
+ * a parameter-shift gradient over P parameters then makes 2P tasks per iteration.
+ * (A Braket program set packs up to 100 circuits into one task on AQT, IQM and
+ * Rigetti devices; this model does not cover that.)
  */
 export function totalTasks(iterations: number, tasksPerIteration: number): number {
   return iterations * tasksPerIteration;

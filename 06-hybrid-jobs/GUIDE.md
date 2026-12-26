@@ -31,12 +31,12 @@ The decision is not "hybrid jobs are better." A single circuit you are debugging
 A Hybrid Job changes the economics. Braket spins up a managed classical instance, runs your script there, and — crucially — the quantum tasks it submits get **priority access**: they jump to the front of the device queue and run back-to-back. You trade a per-hour instance charge for the elimination of all that repeated queueing. Move the sliders below to feel the trade — where the queue wait is real and the iteration count is high, the job wins on wall-clock by a landslide; for a handful of quick iterations, the standalone path is cheaper and simpler.
 
 ```qjob
-{ "iterations": 60, "tasksPerIteration": 8, "shots": 1000, "provider": "IonQ", "instance": "ml.m5.large", "queueWaitSec": 45, "iterSec": 6 }
+{ "iterations": 60, "tasksPerIteration": 8, "shots": 1000, "provider": "IonQ", "instance": "ml.m5.large", "queueWaitSec": 45, "taskSec": 2 }
 ```
 
 **Use a Hybrid Job when** your algorithm iterates between quantum and classical steps (VQE, QAOA, QML training), needs priority access, benefits from parametric compilation, runs longer than a few minutes, or wants checkpointing and metrics. **Use standalone tasks when** you are running a single circuit, exploring interactively, or genuinely do not need priority.
 
-Before moving on, price one turn of that prepare-measure-update loop yourself. An iteration is rarely one task: a parameter-shift gradient needs two circuit evaluations per parameter, and every evaluation is its own task with its own flat fee. The tasks-per-iteration slider above is that count, and it multiplies the whole quantum bill.
+Before moving on, price one turn of that prepare-measure-update loop yourself. A parameter-shift gradient needs two circuit evaluations per parameter. Submitted one by one, as the loops in this course do, every evaluation is its own task with its own flat fee. The tasks-per-iteration slider above is that count, and it multiplies the whole quantum bill.
 
 ```qcostestimate
 {"id":"hybrid-cost-iteration-1","prompt":"Your VQE ansatz has 4 parameters and the optimizer takes one gradient step on IonQ. The parameter-shift rule needs 2 evaluations per parameter, so the iteration submits 4 × 2 = 8 tasks at 100 shots each. What does that single iteration cost in quantum charges?","provider":"IonQ","shots":100,"tasks":8,"hint":"Each of the 8 shift evaluations is its own task: a flat {perTask} fee plus {shots} shots × {perShot}. The trap is pricing an iteration like one submission — one gradient step alone is 2 × P tasks, each paying both fees."}
@@ -176,10 +176,12 @@ The quantum stream deserves the same head math at job scale. You priced one iter
 {"id":"hybrid-cost-full-job-1","prompt":"Price the whole quantum stream of a job: a 4-parameter VQE runs 50 parameter-shift iterations on IQM — 4 × 2 = 8 tasks per iteration, 400 tasks in total, at 100 shots each. Ignoring the classical instance, what do the quantum charges come to?","provider":"IQM","shots":100,"tasks":400,"hint":"A job buys priority, not a discount: all 400 tasks pay the standalone rates — {perTask} each, plus {shots} shots × {perShot}. $120.00 is the task fees alone and $58.00 is the shots alone; the job pays both streams."}
 ```
 
+That bill has a shortcut on some machines. On AQT, IQM and Rigetti devices, one task can carry a [program set](https://docs.aws.amazon.com/braket/latest/developerguide/braket-constructing-circuit.html): up to 100 circuits, or one parametric circuit with up to 100 sets of angles, for a single task fee. Every shot is still charged. Pack each gradient step of the job above into one program set and it pays 50 task fees instead of 400, for the same 40,000 shots. The saving is largest when each circuit needs few shots, because then the task fees are most of the bill.
+
 Three separate controls keep a job in bounds, and each one limits a different thing:
 
 - **Time.** `stopping_condition={"maxRuntimeInSeconds": N}` ends the job after N seconds of wall-clock. That caps the instance charge. It does not cap the quantum charge, because a fast loop can submit many tasks before the time runs out.
-- **Tasks.** A counter in your script. Add one before every `device.run(...)` and stop the loop when it reaches the number you priced.
+- **Tasks.** A counter in your script. Add one before every `device.run(...)` and stop the loop when it reaches the number you priced. With PennyLane the plugin submits the tasks for you, and may pack several circuits into one, so there is no call to count. Run the loop inside `with Tracker() as tracker:` (from `braket.tracking`) and check `tracker.qpu_tasks_cost()`, or `tracker.simulator_tasks_cost()` for SV1, after each step.
 - **QPU money.** A Braket [spending limit](https://docs.aws.amazon.com/braket/latest/developerguide/braket-pricing.html), which is optional and set per QPU device. Braket rejects any task whose estimated cost is more than what is left of the limit. It counts on-demand tasks and tasks from hybrid jobs. It does not cover simulators, managed notebooks, a job's instance cost or reservations.
 
 Add an in-script check that returns early once the energy reaches a target (the dashed line in the dashboard above) or stops changing by more than a `tol`: it ends a job that succeeded, while the three limits end one that did not. CloudWatch alarms and AWS Budget alerts (templates in `infra/`) tell you about spend after it happens. As a rule of thumb the instance runs **\$0.10–\$3.85/hour** depending on type, and the quantum charges are unchanged from standalone — so the cheapest job is the one that converges fast and shuts down promptly.

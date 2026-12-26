@@ -321,8 +321,9 @@ PennyLane handles automatic differentiation (parameter-shift on Braket devices a
 optimizer library (gradient descent, Adam, QNG), one-line device switching (local → SV1 → QPU), and
 integration with PyTorch, TensorFlow, and JAX.
 
-On the local simulator those gradients are free; a managed simulator (SV1) meters them by the minute, at least 3 seconds per task. On a QPU, every parameter-shift evaluation is a billed
-task — and a training loop multiplies that meter fast. Price a single gradient step before you
+On the local simulator those gradients are free; a managed simulator (SV1) meters them by the minute, at least 3 seconds per task. On a QPU, every parameter-shift evaluation submitted on its own is a billed
+task — and a training loop multiplies that meter fast. (Some QPUs accept many circuits in one task;
+the Hybrid Jobs lesson covers these program sets.) Price a single gradient step before you
 believe hardware training is casual:
 
 ```qcostestimate

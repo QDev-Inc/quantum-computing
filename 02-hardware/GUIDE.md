@@ -340,8 +340,8 @@ every QPU bills like IonQ is how estimates go wrong:
 }
 ```
 
-And the parameter sweep from above — the way budgets actually burn. Every point in a sweep is
-its own task, and the flat fee rides along every single time:
+And the parameter sweep from above — the way budgets actually burn. Submitted one by one, every
+point in a sweep is its own task, and the flat fee rides along every single time:
 
 ```qcostestimate
 {

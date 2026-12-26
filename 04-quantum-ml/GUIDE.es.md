@@ -256,7 +256,7 @@ def circuit(params, x):
 
 PennyLane maneja diferenciación automática (parameter-shift en dispositivos de Braket y QPU, backprop en `default.qubit` de PennyLane), una biblioteca de optimizadores (descenso por gradiente, Adam, QNG), cambio de dispositivo en una línea (local → SV1 → QPU) e integración con PyTorch, TensorFlow y JAX.
 
-En el simulador local esos gradientes son gratis; un simulador gestionado (SV1) los mide por minuto, con al menos 3 segundos por tarea. En una QPU, cada evaluación de parameter-shift es una tarea facturada — y un bucle de entrenamiento multiplica ese medidor rápido. Cotiza un solo paso de gradiente antes de creer que entrenar en hardware es casual:
+En el simulador local esos gradientes son gratis; un simulador gestionado (SV1) los mide por minuto, con al menos 3 segundos por tarea. En una QPU, cada evaluación de parameter-shift que se envía por separado es una tarea facturada — y un bucle de entrenamiento multiplica ese medidor rápido. (Algunas QPU aceptan muchos circuitos en una sola tarea; la lección de Hybrid Jobs explica estos program sets.) Cotiza un solo paso de gradiente antes de creer que entrenar en hardware es casual:
 
 ```qcostestimate
 {
