@@ -7,7 +7,10 @@ import {
   TOPUP_MIN_USD,
   TOPUP_MAX_USD,
 } from "@/lib/billing-client";
-import { defaultNavigate, routeIfSignedOut } from "@/components/pricing/navigate";
+import { rememberCheckout } from "@/lib/pending-checkout";
+import { walletSnapshot } from "@/lib/wallet-store";
+import { defaultNavigate, pricingPath, routeIfSignedOut } from "@/components/pricing/navigate";
+import { useLeaving } from "@/components/pricing/use-leaving";
 import { formatCreditNumber, roundCredits } from "@/lib/pricing";
 import { useLocale, localeCode } from "@/i18n";
 
@@ -19,10 +22,17 @@ const PRESETS = [5, 20, 50, 100];
  * preview keeps the 1:1 peg visible. A signed-out click routes to sign-up.
  * `navigate` is injectable for tests (jsdom locks window.location).
  */
-export function TopUp({ navigate = defaultNavigate }: { navigate?: (url: string) => void }) {
+export function TopUp({
+  held = false,
+  navigate = defaultNavigate,
+}: {
+  /** Not usable yet: this member's plan and balance are still loading. */
+  held?: boolean;
+  navigate?: (url: string) => void;
+}) {
   const { t, locale } = useLocale();
   const [amount, setAmount] = useState("20");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useLeaving();
   // A refusal reason, never a message. The message used to be an English literal
   // set here, the only setError("…") string in web/src, rendered inside
   // role="alert" under Spanish copy — while the sibling CheckoutButton took the
@@ -37,6 +47,7 @@ export function TopUp({ navigate = defaultNavigate }: { navigate?: (url: string)
   const [error, setError] = useState<"failed" | "needsPlan" | null>(null);
   const inputId = useId();
   const hintId = useId();
+  const heldId = useId();
 
   /** A credit figure with its localized, plural-aware unit. */
   const credits = (n: number) =>
@@ -50,7 +61,7 @@ export function TopUp({ navigate = defaultNavigate }: { navigate?: (url: string)
   const invalid = !valid && amount !== "";
 
   async function go() {
-    if (!valid) return;
+    if (!valid || held) return;
     // Double-submit guard in code rather than `disabled={busy}`, which would blur
     // the button mid-flight and leave a keyboard buyer at <body> with an alert
     // asking them to retry a control they can no longer reach. `disabled` stays
@@ -59,10 +70,11 @@ export function TopUp({ navigate = defaultNavigate }: { navigate?: (url: string)
     setBusy(true);
     setError(null);
     try {
-      const url = await startTopUp(parsed);
+      const url = await startTopUp(parsed, locale);
+      rememberCheckout(null, walletSnapshot().wallet);
       navigate(url); // leaves the page
     } catch (e) {
-      if (routeIfSignedOut(e, navigate)) return;
+      if (routeIfSignedOut(e, navigate, pricingPath(locale))) return;
       const needsPlan = e instanceof BillingHttpError && e.status === 403;
       setError(needsPlan ? "needsPlan" : "failed");
       setBusy(false);
@@ -138,8 +150,9 @@ export function TopUp({ navigate = defaultNavigate }: { navigate?: (url: string)
         <button
           type="button"
           onClick={go}
-          disabled={!valid}
+          disabled={!valid || held}
           aria-busy={busy}
+          aria-describedby={held ? heldId : undefined}
           className={`surface-accent inline-flex items-center rounded-control px-4 py-2 text-sm font-semibold interactive focus-ring disabled:opacity-60 ${
             busy ? "opacity-60" : ""
           }`}
@@ -154,6 +167,11 @@ export function TopUp({ navigate = defaultNavigate }: { navigate?: (url: string)
         </button>
       </div>
 
+      {held && (
+        <p id={heldId} className="mt-3 text-xs text-caption">
+          {t("pricingUi.checkingPlan")}
+        </p>
+      )}
       {invalid && (
         <p id={hintId} className="mt-3 text-xs text-warm-dark">
           {t("pricingUi.invalidAmount", {

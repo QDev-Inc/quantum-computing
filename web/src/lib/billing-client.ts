@@ -5,6 +5,7 @@
 // so this module is import-safe before the auth bridge configures Amplify.
 
 import { isAuthConfigured } from "./auth-config";
+import type { Locale } from "@/i18n/types";
 import { TOPUP_MIN_USD, TOPUP_MAX_USD, type TierLookupKey } from "./pricing";
 
 /** All credit top-up lookup keys, matching the backend CATALOG + Stripe. */
@@ -32,13 +33,27 @@ export interface Wallet {
    * Optional because a deployed Lambda may predate the field; treat absent as 0.
    */
   clawbackOwedCredits?: number;
+  /**
+   * When the paid period ends, in unix seconds. This field and the two below
+   * are optional because an older backend does not send them; treat a missing
+   * one as null or false. lib/billing-plan.ts is where they are read.
+   */
+  currentPeriodEnd?: number | null;
+  /** The member has cancelled and the plan stops at currentPeriodEnd. */
+  cancelAtPeriodEnd?: boolean;
+  /** The member has a Stripe customer, so the billing portal will open. */
+  hasBillingAccount?: boolean;
 }
 
-/** A billing round trip the server refused — carries the status for triage. */
+/**
+ * A billing round trip the server refused — carries the status for triage, and
+ * the `error` code from the body when the server sent one.
+ */
 export class BillingHttpError extends Error {
   constructor(
     op: string,
     readonly status: number,
+    readonly code: string | null = null,
   ) {
     super(`billing ${op} failed (${status})`);
     this.name = "BillingHttpError";
@@ -50,6 +65,21 @@ export class BillingAuthError extends Error {
   constructor() {
     super("not signed in");
     this.name = "BillingAuthError";
+  }
+}
+
+/** /checkout refused because this account already has a subscription. */
+export function isAlreadySubscribed(e: unknown): boolean {
+  return e instanceof BillingHttpError && e.status === 409 && e.code === "already_subscribed";
+}
+
+/** The `error` string of a refusal, or null when the body is not that shape. */
+async function refusalCode(res: Response): Promise<string | null> {
+  try {
+    const body = (await res.json()) as { error?: unknown } | null;
+    return typeof body?.error === "string" ? body.error : null;
+  } catch {
+    return null;
   }
 }
 
@@ -94,7 +124,7 @@ async function billingFetch<T>(op: string, path: string, init?: RequestInit): Pr
     ...init,
     headers: { authorization: auth, ...init?.headers },
   });
-  if (!res.ok) throw new BillingHttpError(op, res.status);
+  if (!res.ok) throw new BillingHttpError(op, res.status, await refusalCode(res));
   return (await res.json()) as T;
 }
 
@@ -109,21 +139,25 @@ async function createSession(body: Record<string, unknown>): Promise<string> {
 
 /**
  * Create a Checkout Session for a subscription tier or a fixed credit pack and
- * return its hosted URL. The caller redirects the browser there.
+ * return its hosted URL. The caller redirects the browser there. The locale
+ * picks Checkout's language and which pricing page a cancel returns to.
  */
-export async function startCheckout(lookupKey: CheckoutLookupKey): Promise<string> {
-  return createSession({ lookupKey });
+export async function startCheckout(
+  lookupKey: CheckoutLookupKey,
+  locale?: Locale,
+): Promise<string> {
+  return createSession({ lookupKey, ...(locale && { locale }) });
 }
 
 /**
  * Create a Checkout Session for a custom whole-dollar top-up (credits are
  * granted 1:1 at the $0.01 peg, computed server-side).
  */
-export async function startTopUp(amountUsd: number): Promise<string> {
+export async function startTopUp(amountUsd: number, locale?: Locale): Promise<string> {
   if (!Number.isInteger(amountUsd) || amountUsd < TOPUP_MIN_USD || amountUsd > TOPUP_MAX_USD) {
     throw new Error(`top-up must be a whole dollar amount from ${TOPUP_MIN_USD} to ${TOPUP_MAX_USD}`);
   }
-  return createSession({ amountUsd });
+  return createSession({ amountUsd, ...(locale && { locale }) });
 }
 
 /** Open the Stripe Billing Portal for the signed-in customer; returns its URL. */

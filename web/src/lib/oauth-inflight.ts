@@ -73,13 +73,18 @@ export const OAUTH_NEXT_KEY = "qc:oauth:next";
  * Tabs and newlines are stripped by the URL parser, which lets "/\t/evil"
  * collapse into "//evil". All three are refused before the path is used, and
  * the path is then resolved the way a browser would to confirm it stays here.
+ *
+ * Resolving also collapses dot segments, so "/.//evil.example" keeps this origin
+ * but has the path "//evil.example". The router navigates to that path by itself,
+ * where it is a protocol-relative URL again, so the RESOLVED path is checked too.
  */
 export function isSafeNext(path: string | null | undefined): path is string {
   if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return false;
   // Backslashes and control characters.
   if (/[\\\u0000-\u001f\u007f]/.test(path)) return false;
   try {
-    return new URL(path, "https://same.invalid").origin === "https://same.invalid";
+    const url = new URL(path, "https://same.invalid");
+    return url.origin === "https://same.invalid" && !url.pathname.startsWith("//");
   } catch {
     return false;
   }

@@ -8,6 +8,7 @@
 // Accounts have their own switch: isAuthConfigured() in auth-config.ts.
 
 import { isAuthConfigured } from "@/lib/auth-config";
+import { isBillingConfigured } from "@/lib/billing-client";
 
 /** The lesson tutor ("Ask the margin") answers questions. */
 export function isTutorConfigured(): boolean {
@@ -17,6 +18,16 @@ export function isTutorConfigured(): boolean {
 /** Signed-in progress follows the learner across devices. */
 export function isSyncConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SYNC_URL);
+}
+
+/**
+ * Plans and top-ups can be bought. Separate from isBillingConfigured() so that
+ * closing the store hides only what sells: a member keeps the wallet and the
+ * Manage billing button, which is how a plan is cancelled. Off unless the value
+ * is exactly "1".
+ */
+export function isSalesOpen(): boolean {
+  return process.env.NEXT_PUBLIC_SALES_OPEN === "1" && isBillingConfigured();
 }
 
 /**

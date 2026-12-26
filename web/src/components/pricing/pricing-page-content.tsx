@@ -3,7 +3,7 @@
 import { useId } from "react";
 import Link from "next/link";
 import { isAuthConfigured } from "@/lib/auth-config";
-import { isTutorConfigured, liveFeatureKeys } from "@/lib/live-features";
+import { isSalesOpen, isTutorConfigured, liveFeatureKeys } from "@/lib/live-features";
 import {
   CREDIT_USD,
   TIERS,
@@ -24,9 +24,14 @@ import {
 } from "@/lib/pricing";
 import { isBillingConfigured } from "@/lib/billing-client";
 import { CostEstimator } from "@/components/pricing/cost-estimator";
-import { CheckoutButton } from "@/components/pricing/checkout-button";
+import { planState } from "@/lib/billing-plan";
+import { BillingUnavailable } from "@/components/pricing/billing-unavailable";
 import { CheckoutReturnNotice } from "@/components/pricing/checkout-return-notice";
-import { ManagePlan } from "@/components/pricing/manage-plan";
+import { ManageBillingButton } from "@/components/pricing/manage-billing-button";
+import { pricingPath } from "@/components/pricing/navigate";
+import { PaidPlanAction } from "@/components/pricing/paid-plan-action";
+import { PlanStatus } from "@/components/pricing/plan-status";
+import { planHeadingId, useChosenPlan } from "@/components/pricing/use-chosen-plan";
 import { WalletBadge } from "@/components/pricing/wallet-badge";
 import { useWallet } from "@/components/pricing/use-wallet";
 import { TopUp } from "@/components/pricing/top-up";
@@ -100,10 +105,15 @@ export function PricingPageContent() {
   const loc = localeCode(locale);
   const configured = isAuthConfigured();
   const billingLive = isBillingConfigured();
-  // One fetch for the page: the hero chip renders it, and the tier cards need it
-  // to tell a subscriber apart from a visitor. Null while it is in flight, and
-  // permanently null for a signed-out or unconfigured visitor.
-  const wallet = useWallet();
+  // Two switches. The wallet and Manage billing need only the backend, so a
+  // subscriber can still cancel while the store is closed; everything that sells
+  // needs the store open as well.
+  const salesOpen = isSalesOpen();
+  // The hero chip shows the wallet, and the tier cards need it to tell a
+  // subscriber apart from a visitor.
+  const { status: walletStatus, wallet, refetch } = useWallet();
+  const plan = wallet && planState(wallet);
+  const chosenPlan = useChosenPlan(salesOpen);
   const exampleShots = 1000;
   const tutorRatesHeadingId = useId();
   const hardwareRatesHeadingId = useId();
@@ -139,7 +149,7 @@ export function PricingPageContent() {
       q: t("pricingUi.faqProviderQ"),
       a: t("pricingUi.faqProviderA", { date: PRICES_AS_OF }),
     },
-    billingLive
+    salesOpen
       ? {
           q: t("pricingUi.faqBuyQ"),
           // The bounds are interpolated, not spelled into the answer: prose copies
@@ -199,7 +209,12 @@ export function PricingPageContent() {
               visit, with no acknowledgement that nothing was charged. */}
           <CheckoutReturnNotice outcome="cancelled" />
           <div className="flex items-center gap-4 mb-4">
-            <h2 id="tiers-heading" className="font-display text-display-xl text-(--ink)">
+            <h2
+              id="tiers-heading"
+              // Focus lands here when "Check again" below brings the plan back.
+              {...(billingLive && { tabIndex: -1 })}
+              className={`font-display text-display-xl text-(--ink)${billingLive ? " focus-ring" : ""}`}
+            >
               {t("pricingUi.tiersHeading")}
             </h2>
             <div className="flex-1 h-px bg-(--border-hairline)" />
@@ -215,10 +230,16 @@ export function PricingPageContent() {
               compares document position against every purchase control, so this cannot
               drift back silently. */}
           <div className="mb-12 rounded-card border border-warm/30 bg-warm/5 px-5 py-4 text-sm text-(--mut)">
-            {billingLive ? (
+            {salesOpen ? (
               <>
                 <span className="font-semibold">{t("pricingUi.launchPricing")}</span>
                 {t("pricingUi.launchPricingBody")}
+              </>
+            ) : plan?.live ? (
+              // "Billing has not launched yet" is wrong to say to a subscriber.
+              <>
+                <span className="font-semibold">{t("pricingUi.salesClosed")}</span>
+                {t("pricingUi.salesClosedBody")}
               </>
             ) : (
               <>
@@ -227,6 +248,28 @@ export function PricingPageContent() {
               </>
             )}
           </div>
+
+          {/* The way into the billing portal when no tier card carries it: the
+              wallet did not load, the plan has ended and its invoices remain, or
+              the subscription has no active tier because a payment failed. */}
+          {billingLive && walletStatus === "error" && (
+            <div className="mb-8">
+              <BillingUnavailable
+                refetch={refetch}
+                returnTo={pricingPath(locale)}
+                headingId="tiers-heading"
+              />
+            </div>
+          )}
+          {plan && plan.heldTier === null && plan.canManageBilling && (
+            <section aria-labelledby="your-billing-heading" className="mb-8 flex max-w-[36rem] flex-col gap-3">
+              <h3 id="your-billing-heading" className="text-sm font-semibold text-(--ink)">
+                {t("pricingUi.yourBilling")}
+              </h3>
+              <PlanStatus plan={plan} />
+              <ManageBillingButton returnTo={pricingPath(locale)} />
+            </section>
+          )}
 
           <div className="grid gap-5 lg:grid-cols-3 items-start">
             {TIERS.map((tier) => {
@@ -257,7 +300,10 @@ export function PricingPageContent() {
                       {t("pricingUi.bestForRegulars")}
                     </span>
                   )}
-                  <h3 className="font-display text-display-md text-(--ink)">
+                  <h3
+                    className={`font-display text-display-md text-(--ink)${salesOpen ? " focus-ring" : ""}`}
+                    {...(salesOpen && { id: planHeadingId(tier.id), tabIndex: -1 })}
+                  >
                     {displayName}
                   </h3>
                   <p className="mt-1 text-sm text-(--mut) min-h-10">{copy.tagline}</p>
@@ -304,31 +350,29 @@ export function PricingPageContent() {
                   <div className="mt-7 pt-5 border-t border-(--bd)">
                     {tier.id === "free" ? (
                       <SignupCta size="sm" t={t} />
-                    ) : billingLive && tier.checkoutLookupKey ? (
-                      // A subscriber's own tier offers the portal, not a second
-                      // subscription to the plan they already hold.
-                      wallet?.tier === tier.id ? (
-                        <ManagePlan />
-                      ) : (
-                        <CheckoutButton
-                          lookupKey={tier.checkoutLookupKey}
-                          label={t("pricingUi.getTier", { name: tier.name })}
-                        />
-                      )
                     ) : (
-                      <div className="flex flex-col gap-2">
-                        <span className="inline-flex w-fit items-center rounded-control border border-(--bd) px-4 py-2 text-sm font-medium text-caption">
-                          {t("pricingUi.launchingSoon")}
-                        </span>
-                        {configured && (
-                          <Link
-                            href="/login?mode=signup"
-                            className="text-sm font-medium text-accent-dark hover:underline underline-offset-4 focus-ring rounded w-fit"
-                          >
-                            {t("pricingUi.startFreeWhileWait")}
-                          </Link>
-                        )}
-                      </div>
+                      <PaidPlanAction
+                        tier={tier}
+                        walletStatus={walletStatus}
+                        plan={plan}
+                        salesOpen={salesOpen}
+                        chosen={chosenPlan === tier.id}
+                        notOnSale={
+                          <div className="flex flex-col gap-2">
+                            <span className="inline-flex w-fit items-center rounded-control border border-(--bd) px-4 py-2 text-sm font-medium text-caption">
+                              {t("pricingUi.launchingSoon")}
+                            </span>
+                            {configured && (
+                              <Link
+                                href="/login?mode=signup"
+                                className="text-sm font-medium text-accent-dark hover:underline underline-offset-4 focus-ring rounded w-fit"
+                              >
+                                {t("pricingUi.startFreeWhileWait")}
+                              </Link>
+                            )}
+                          </div>
+                        }
+                      />
                     )}
                     <p className="mt-3 text-xs text-caption">{copy.footnote}</p>
                   </div>
@@ -337,9 +381,11 @@ export function PricingPageContent() {
             })}
           </div>
 
-          {billingLive && (
+          {/* The server refuses a top-up without a paid tier, so a member known
+              not to have one is not shown a button that can only fail. */}
+          {salesOpen && walletStatus !== "error" && (!plan || plan.heldTier) && (
             <div className="mt-8">
-              <TopUp />
+              <TopUp held={walletStatus === "loading"} />
             </div>
           )}
         </section>

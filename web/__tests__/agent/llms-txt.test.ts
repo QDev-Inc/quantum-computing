@@ -23,11 +23,13 @@ const SWITCHES = [
   "NEXT_PUBLIC_TUTOR_URL",
   "NEXT_PUBLIC_SYNC_URL",
   "NEXT_PUBLIC_BILLING_URL",
+  "NEXT_PUBLIC_SALES_OPEN",
   "NEXT_PUBLIC_QPU_URL",
   "NEXT_PUBLIC_REVIEW_PREFS_URL",
   "NEXT_PUBLIC_COGNITO_USER_POOL_ID",
   "NEXT_PUBLIC_COGNITO_CLIENT_ID",
   "NEXT_PUBLIC_COGNITO_DOMAIN",
+  "NEXT_PUBLIC_AWS_REGION",
 ];
 const saved: Record<string, string | undefined> = {};
 beforeEach(() => {
@@ -128,6 +130,22 @@ describe("llms.txt", () => {
     const added = on.split("\n").filter((l) => !off.split("\n").includes(l));
     expect(removed).toEqual(["- The lesson tutor does not answer questions."]);
     expect(added).toEqual([]);
+  });
+
+  it("keeps saying nothing is for sale until the store opens, whatever else is on", () => {
+    // Billing needs accounts, so those are on throughout.
+    process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID = "us-east-2_Pool";
+    process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID = "client";
+    process.env.NEXT_PUBLIC_COGNITO_DOMAIN = "auth.example.com";
+    process.env.NEXT_PUBLIC_AWS_REGION = "us-east-2";
+    const off = llmsTxt();
+    process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
+    expect(llmsTxt()).toBe(off);
+    process.env.NEXT_PUBLIC_SALES_OPEN = "1";
+    const open = llmsTxt();
+    expect(open).not.toBe(off);
+    // Opening the store only removes a line.
+    expect(open.split("\n").filter((l) => !off.split("\n").includes(l))).toEqual([]);
   });
 
   it("is served as plain text", async () => {

@@ -3,7 +3,8 @@
  */
 // web/__tests__/app/pricing-page.test.tsx
 import "@testing-library/jest-dom";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import PricingPage, { metadata } from "@/app/pricing/page";
 import { metadata as metadataEs } from "@/app/es/pricing/page";
 import { LocaleProvider, getDict, localeCode } from "@/i18n";
@@ -26,15 +27,25 @@ jest.mock("@/lib/billing-client", () => ({
   startCheckout: jest.fn(),
   startTopUp: jest.fn(),
 }));
-import { getWallet } from "@/lib/billing-client";
+import { getWallet, openPortal, startCheckout, type Wallet } from "@/lib/billing-client";
+import { clearWallet } from "@/lib/wallet-store";
+
+// Who is looking. "unconfigured" is what a build without accounts reports, and
+// what every test gets unless it says otherwise.
+let mockAuthStatus = "unconfigured";
+jest.mock("@/components/auth/auth-provider", () => ({
+  useAuth: () => ({ status: mockAuthStatus }),
+}));
 
 // Default for every test: no wallet answers, which is what a signed-out visitor
 // gets. Reset per test rather than once, so a test that installs a subscriber
 // cannot leak that wallet into the ones after it and quietly change which
 // controls the tier cards render.
 beforeEach(() => {
-  (getWallet as jest.Mock).mockRejectedValue(new Error("401"));
+  mockAuthStatus = "unconfigured";
+  (getWallet as jest.Mock).mockReset().mockRejectedValue(new Error("401"));
 });
+afterEach(() => act(() => clearWallet()));
 
 function renderPricing() {
   return render(
@@ -57,6 +68,15 @@ function setAuthEnv(configured: boolean) {
     else delete process.env[key];
   }
 }
+
+/** The billing backend and the store, the two switches this page reads. */
+function setBillingEnv(billing: boolean, sales = billing) {
+  if (billing) process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
+  else delete process.env.NEXT_PUBLIC_BILLING_URL;
+  if (sales) process.env.NEXT_PUBLIC_SALES_OPEN = "1";
+  else delete process.env.NEXT_PUBLIC_SALES_OPEN;
+}
+afterEach(() => setBillingEnv(false));
 
 describe("PricingPage", () => {
   afterEach(() => setAuthEnv(false));
@@ -135,9 +155,9 @@ describe("PricingPage", () => {
     expect(note.parentElement?.textContent).toMatch(/nothing is metered today/i);
   });
 
-  it("switches to live checkout + custom top-up when billing is configured", () => {
+  it("switches to live checkout + custom top-up when the store is open", () => {
     setAuthEnv(true);
-    process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
+    setBillingEnv(true);
     try {
       renderPricing();
       // Paid tiers become real checkout buttons; the teaser is gone.
@@ -154,49 +174,19 @@ describe("PricingPage", () => {
       expect(screen.getByText("How do I buy credits?")).toBeInTheDocument();
       expect(screen.queryByText("When can I buy credits?")).not.toBeInTheDocument();
     } finally {
-      delete process.env.NEXT_PUBLIC_BILLING_URL;
+      setBillingEnv(false);
     }
   });
 
-  it("offers a subscriber the portal on their own tier, and checkout on the others", async () => {
-    // The cards rendered CheckoutButton for Plus and Pro whenever billing was
-    // live, regardless of who was looking, and /checkout consults hasPaidTier
-    // only for mode "payment" — so an active Plus subscriber saw an enabled "Get
-    // Plus" that opens Checkout for a SECOND Plus subscription. Meanwhile POST
-    // /portal and openPortal() were fully built with no consumer in web/src, so
-    // a subscriber had no on-site way to change or cancel.
+  it("shows both buy buttons to a signed-out visitor, without asking for a wallet", () => {
     setAuthEnv(true);
-    process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
-    (getWallet as jest.Mock).mockResolvedValue({
-      tier: "plus",
-      credits: 1890,
-      subscriptionStatus: "active",
-    });
-    try {
-      renderPricing();
-      expect(await screen.findByText("Current plan")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Get Plus" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Manage billing" })).toBeInTheDocument();
-      // The upgrade is still purchasable.
-      expect(screen.getByRole("button", { name: "Get Pro" })).toBeInTheDocument();
-    } finally {
-      delete process.env.NEXT_PUBLIC_BILLING_URL;
-    }
-  });
-
-  it("shows both buy buttons when no wallet answers (signed out)", async () => {
-    setAuthEnv(true);
-    process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
-    (getWallet as jest.Mock).mockRejectedValue(new Error("401"));
-    try {
-      renderPricing();
-      await waitFor(() => expect(getWallet).toHaveBeenCalled());
-      expect(screen.getByRole("button", { name: "Get Plus" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Get Pro" })).toBeInTheDocument();
-      expect(screen.queryByText("Current plan")).not.toBeInTheDocument();
-    } finally {
-      delete process.env.NEXT_PUBLIC_BILLING_URL;
-    }
+    setBillingEnv(true);
+    mockAuthStatus = "unauthenticated";
+    renderPricing();
+    expect(screen.getByRole("button", { name: "Get Plus" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Get Pro" })).toBeEnabled();
+    expect(screen.queryByText("Current plan")).not.toBeInTheDocument();
+    expect(getWallet).not.toHaveBeenCalled();
   });
 
   it("acknowledges a cancelled checkout on the page Stripe returns to", () => {
@@ -311,6 +301,200 @@ describe("PricingPage", () => {
       delete process.env.NEXT_PUBLIC_TUTOR_URL;
       delete process.env.NEXT_PUBLIC_SYNC_URL;
     }
+  });
+});
+
+/** What the page offers, by who is looking and which switches are on. */
+describe("PricingPage plans and the wallet", () => {
+  const PLUS: Wallet = {
+    tier: "plus",
+    credits: 1890,
+    subscriptionStatus: "active",
+    hasBillingAccount: true,
+  };
+  const FREE: Wallet = { tier: "free", credits: 0, subscriptionStatus: null };
+  const buyControls = () =>
+    screen.queryAllByRole("button", { name: /^(Get (Plus|Pro)|Buy )/ });
+
+  function signedIn(wallet: Wallet | Error, { sales = true } = {}) {
+    setAuthEnv(true);
+    setBillingEnv(true, sales);
+    mockAuthStatus = "authenticated";
+    if (wallet instanceof Error) (getWallet as jest.Mock).mockRejectedValue(wallet);
+    else (getWallet as jest.Mock).mockResolvedValue(wallet);
+  }
+  afterEach(() => {
+    setAuthEnv(false);
+    localStorage.clear();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("with no settings, sells nothing, asks nothing and ignores ?plan=", () => {
+    const { container } = renderPricing();
+    const plain = container.innerHTML.replace(/_r_\w+_/g, "id");
+    expect(buyControls()).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /billing/i })).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/Renews automatically|Your billing|Checking your plan/);
+    expect(getWallet).not.toHaveBeenCalled();
+    cleanup();
+
+    // The sales switch means nothing without a backend to buy from, and only
+    // the exact value "1" turns it on.
+    process.env.NEXT_PUBLIC_SALES_OPEN = "1";
+    window.history.replaceState({}, "", "/pricing?plan=plus");
+    const again = renderPricing();
+    expect(again.container.innerHTML.replace(/_r_\w+_/g, "id")).toBe(plain);
+  });
+
+  it.each(["true", "0", "", " 1"])("SALES_OPEN=%p keeps the store closed", (value) => {
+    setAuthEnv(true);
+    setBillingEnv(true, false);
+    process.env.NEXT_PUBLIC_SALES_OPEN = value;
+    mockAuthStatus = "unauthenticated";
+    renderPricing();
+    expect(buyControls()).toHaveLength(0);
+    expect(screen.getAllByText("Launching soon")).toHaveLength(2);
+    expect(screen.getByText("When can I buy credits?")).toBeInTheDocument();
+  });
+
+  it("a direct load holds the buy buttons, then shows a subscriber their plan", async () => {
+    signedIn(PLUS);
+    mockAuthStatus = "configuring";
+    const { rerender } = renderPricing();
+    for (const button of buyControls()) expect(button).toBeDisabled();
+    expect(buyControls()).toHaveLength(3);
+    expect(getWallet).not.toHaveBeenCalled();
+
+    mockAuthStatus = "authenticated";
+    rerender(
+      <LocaleProvider>
+        <PricingPage />
+      </LocaleProvider>,
+    );
+    expect(await screen.findByText("Current plan")).toBeInTheDocument();
+    expect(getWallet).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Manage billing for Plus" })).toBeEnabled();
+  });
+
+  it("never offers a subscriber a second plan, and says how to change", async () => {
+    signedIn(PLUS);
+    renderPricing();
+    await screen.findByText("Current plan");
+    expect(screen.queryByRole("button", { name: /^Get / })).not.toBeInTheDocument();
+    const pro = screen.getByRole("heading", { level: 3, name: "Pro" }).closest("div")!;
+    expect(pro).toHaveTextContent(
+      "To change to Pro, cancel Plus in Manage billing, then choose Pro here when Plus ends.",
+    );
+    // One way into the portal, on their own card.
+    expect(screen.getAllByRole("button", { name: /^Manage billing/ })).toHaveLength(1);
+    // Top-ups are for subscribers, so that control is theirs.
+    expect(screen.getByRole("button", { name: "Buy 2,000 credits" })).toBeEnabled();
+  });
+
+  it("offers a signed-in free account both plans", async () => {
+    signedIn(FREE);
+    renderPricing();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Get Plus" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Get Pro" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /^Manage billing/ })).not.toBeInTheDocument();
+    // Top-ups need a plan first; the server refuses one without it.
+    expect(screen.queryByRole("button", { name: /^Buy / })).not.toBeInTheDocument();
+  });
+
+  it("keeps Manage billing, and sells nothing, when the wallet does not load", async () => {
+    signedIn(new Error("502"));
+    renderPricing();
+    expect(await screen.findByText("Balance unavailable.")).toBeInTheDocument();
+    expect(buyControls()).toHaveLength(0);
+    (openPortal as jest.Mock).mockRejectedValue(new Error("500"));
+    await userEvent.click(screen.getByRole("button", { name: "Manage billing" }));
+    expect(openPortal).toHaveBeenCalledTimes(1);
+
+    (getWallet as jest.Mock).mockResolvedValue(PLUS);
+    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByText("Current plan")).toBeInTheDocument();
+    expect(screen.queryByText("Balance unavailable.")).not.toBeInTheDocument();
+    // The button that had focus is gone; the heading above the plans takes it.
+    expect(screen.getByRole("heading", { name: "Three ways to fund the wallet" })).toHaveFocus();
+  });
+
+  it("offers both plans again after a declined first payment", async () => {
+    signedIn({ ...FREE, subscriptionStatus: "incomplete", hasBillingAccount: true });
+    renderPricing();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Get Plus" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Get Pro" })).toBeEnabled();
+    expect(screen.queryByText("Payment failed.")).not.toBeInTheDocument();
+  });
+
+  it("leaves a former subscriber a way to their invoices, and both plans on offer", async () => {
+    signedIn({ ...FREE, subscriptionStatus: "canceled", hasBillingAccount: true });
+    renderPricing();
+    const billing = await screen.findByRole("region", { name: "Your billing" });
+    expect(within(billing).getByRole("button", { name: "Manage billing" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Get Plus" })).toBeEnabled();
+  });
+
+  it("an unpaid subscription with no tier is told to settle it, not sold another", async () => {
+    signedIn({ ...FREE, subscriptionStatus: "unpaid", hasBillingAccount: true });
+    renderPricing();
+    const billing = await screen.findByRole("region", { name: "Your billing" });
+    expect(billing).toHaveTextContent("Payment failed.");
+    expect(screen.queryByRole("button", { name: /^Get / })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/already have a subscription with a problem/i)).toHaveLength(2);
+  });
+
+  it("closing the store takes away buying and leaves cancelling", async () => {
+    signedIn(PLUS, { sales: false });
+    const { container } = renderPricing();
+    expect(await screen.findByRole("button", { name: "Manage billing for Plus" })).toBeEnabled();
+    expect(screen.getByTestId("wallet-badge")).toHaveTextContent("1,890 credits");
+    expect(buyControls()).toHaveLength(0);
+    expect(screen.queryByText("Top up any amount")).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/billing has not launched yet/i);
+    expect(container).toHaveTextContent(/new plans and top-ups cannot be bought right now/i);
+    // Changing plans needs a store to buy the next one from.
+    expect(container).not.toHaveTextContent(/To change to Pro/);
+  });
+
+  it.each([
+    ["en", "Get Plus", /\$19 every month\. Renews automatically until you cancel\./],
+    ["es", "Obtener Plus", /\$19 cada mes\. Se renueva automáticamente hasta que canceles\./],
+  ] as const)("states the renewal terms beside the subscribe button (%s)", (locale, name, terms) => {
+    localStorage.setItem("qc:locale", locale);
+    setAuthEnv(true);
+    setBillingEnv(true);
+    mockAuthStatus = "unauthenticated";
+    renderPricing();
+    const button = screen.getByRole("button", { name });
+    // Its description, so it is read out with the button.
+    expect(button).toHaveAccessibleDescription(terms);
+    const text = screen.getByText(terms);
+    expect(text.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The terms page is not written, so nothing links to it.
+    expect(screen.queryByRole("link", { name: /terms|condiciones/i })).not.toBeInTheDocument();
+  });
+
+  it("opens at the plan picked before sign-up, and starts no checkout", async () => {
+    signedIn(FREE);
+    window.history.replaceState({}, "", "/pricing?plan=pro");
+    renderPricing();
+    expect(screen.getByRole("heading", { level: 3, name: "Pro" })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Get Pro" })).toBeEnabled());
+    const chosen = screen.getByText(/this is the plan you chose/i);
+    expect(chosen.closest("div.glass")).toContainElement(
+      screen.getByRole("button", { name: "Get Pro" }),
+    );
+    expect(startCheckout).not.toHaveBeenCalled();
+    // A reload does not steal focus again.
+    expect(window.location.search).toBe("");
+  });
+
+  it.each(["free", "enterprise", "%22%3E"])("ignores ?plan=%s", (plan) => {
+    signedIn(FREE);
+    window.history.replaceState({}, "", `/pricing?plan=${plan}`);
+    renderPricing();
+    expect(document.body).toHaveFocus();
+    expect(screen.queryByText(/this is the plan you chose/i)).not.toBeInTheDocument();
   });
 });
 
@@ -448,12 +632,12 @@ describe("PricingPage copy honesty", () => {
     "advertises no capability the deployed system cannot perform (billing live, %s)",
     (locale) => {
       setAuthEnv(true);
-      process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
+      setBillingEnv(true);
       try {
         const { container } = renderPricingIn(locale);
         assertNoUndeliverableClaims(container.textContent ?? "", locale);
       } finally {
-        delete process.env.NEXT_PUBLIC_BILLING_URL;
+        setBillingEnv(false);
       }
     },
   );
@@ -600,7 +784,7 @@ describe("PricingPage copy honesty", () => {
       // neutral one it replaced. What let that ship was an assertion that the text is
       // present ANYWHERE on the page, which position cannot fail. So assert position.
       setAuthEnv(true);
-      process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
+      setBillingEnv(true);
       try {
         const { container } = renderPricingIn(locale);
         const section = container.querySelector('[aria-labelledby="tiers-heading"]');
@@ -647,7 +831,7 @@ describe("PricingPage copy honesty", () => {
           locale === "es" ? /todavía nada las descuenta/i : /nothing draws them down yet/i,
         );
       } finally {
-        delete process.env.NEXT_PUBLIC_BILLING_URL;
+        setBillingEnv(false);
       }
     },
   );
@@ -661,13 +845,13 @@ describe("PricingPage copy honesty", () => {
     expect(closed.textContent).toMatch(/none of it is metered yet/i);
 
     setAuthEnv(true);
-    process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
+    setBillingEnv(true);
     try {
       const { container: live } = renderPricing();
       expect(live.textContent).toMatch(/nothing draws them down yet/i);
       expect(live.textContent).toMatch(/buys nothing today/i);
     } finally {
-      delete process.env.NEXT_PUBLIC_BILLING_URL;
+      setBillingEnv(false);
     }
   });
 
@@ -687,7 +871,7 @@ describe("PricingPage copy honesty", () => {
     // credits" on the buy button — on its most number-dense surface. Billing live so
     // the top-up widget and its buy button are mounted too.
     setAuthEnv(true);
-    process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
+    setBillingEnv(true);
     try {
       const { container } = renderPricingIn("es");
       const text = container.textContent ?? "";
@@ -695,7 +879,7 @@ describe("PricingPage copy honesty", () => {
       // Non-vacuity: the figures ARE rendered, with the translated unit.
       expect(text).toMatch(/\d\s*créditos\b/);
     } finally {
-      delete process.env.NEXT_PUBLIC_BILLING_URL;
+      setBillingEnv(false);
     }
   });
 

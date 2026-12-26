@@ -6,6 +6,7 @@ import {
   startCheckout,
   openPortal,
   getWallet,
+  isAlreadySubscribed,
   isBillingConfigured,
   billingUrl,
   BillingAuthError,
@@ -64,6 +65,29 @@ test("startCheckout posts the lookup key with a bearer token and returns the URL
   expect(init.method).toBe("POST");
   expect(init.headers.authorization).toBe("Bearer idtok");
   expect(JSON.parse(init.body)).toEqual({ lookupKey: "ql_plus_monthly" });
+});
+
+test("startCheckout and startTopUp send the reader's language when given one", async () => {
+  const { startTopUp } = await import("@/lib/billing-client");
+  (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => ({ url: "u" }) });
+  await startCheckout("ql_plus_monthly", "es");
+  await startTopUp(20, "en");
+  const bodies = (global.fetch as jest.Mock).mock.calls.map(([, init]) => JSON.parse(init.body));
+  expect(bodies).toEqual([
+    { lookupKey: "ql_plus_monthly", locale: "es" },
+    { amountUsd: 20, locale: "en" },
+  ]);
+});
+
+test("a 409 already_subscribed is recognised, and no other refusal is", async () => {
+  const refuse = async (status: number, body: unknown) => {
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status, json: async () => body });
+    return startCheckout("ql_pro_monthly").catch((e: unknown) => e);
+  };
+  expect(isAlreadySubscribed(await refuse(409, { error: "already_subscribed" }))).toBe(true);
+  expect(isAlreadySubscribed(await refuse(409, { error: "conflict" }))).toBe(false);
+  expect(isAlreadySubscribed(await refuse(500, { error: "already_subscribed" }))).toBe(false);
+  expect(isAlreadySubscribed(await refuse(409, null))).toBe(false);
 });
 
 test("startCheckout throws BillingAuthError when there is no token", async () => {

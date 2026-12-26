@@ -123,7 +123,7 @@ describe("clearStaleOAuthHandshake", () => {
 });
 
 describe("isSafeNext refuses every way off the site", () => {
-  it.each(["/workspace", "/learn/01-foundations#bell", "/glossary/qubit?x=1"])("allows %s", (p) => {
+  it.each(["/workspace", "/learn/01-foundations#bell", "/glossary/qubit?x=1", "/workspace?next=//a"])("allows %s", (p) => {
     expect(isSafeNext(p)).toBe(true);
   });
 
@@ -133,6 +133,13 @@ describe("isSafeNext refuses every way off the site", () => {
     ["backslash later in the path", "/a\\b"],
     ["tab that the URL parser drops", "/\t/evil.example"],
     ["newline that the URL parser drops", "/\n/evil.example"],
+    // Dot segments leave the origin alone and collapse the path to "//evil.example",
+    // which the router then navigates to as a URL of its own.
+    ["single dot segment", "/.//evil.example/x"],
+    ["double dot segment", "/pricing/..//evil.example/x"],
+    ["encoded single dot segment", "/%2e//evil.example"],
+    ["encoded double dot segment", "/a/%2e%2e//evil.example"],
+    ["dot segments behind a query", "/.//evil.example?x=1#y"],
     ["absolute URL", "https://evil.example/"],
     ["scheme-only", "javascript:alert(1)"],
     ["relative path", "workspace"],

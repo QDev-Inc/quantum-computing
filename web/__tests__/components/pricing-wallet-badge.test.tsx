@@ -3,25 +3,14 @@
  */
 // web/__tests__/components/pricing-wallet-badge.test.tsx
 import "@testing-library/jest-dom";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { WalletBadge } from "@/components/pricing/wallet-badge";
-import { useWallet } from "@/components/pricing/use-wallet";
 import { LocaleProvider } from "@/i18n";
 import type { Wallet } from "@/lib/billing-client";
 
-jest.mock("@/lib/billing-client", () => ({
-  getWallet: jest.fn(),
-  isBillingConfigured: jest.fn(),
-}));
-import { getWallet, isBillingConfigured } from "@/lib/billing-client";
-
-afterEach(() => jest.clearAllMocks());
-
 /**
- * The badge is presentational now — the page owns the single getWallet() call
- * (useWallet), because the tier cards need the same answer and two fetches for
- * one page would be two requests for one truth. The fetch behaviour it used to
- * own is exercised below through a probe that mounts the hook.
+ * The badge is presentational: the page reads the shared wallet and hands it
+ * down. How that wallet is fetched is tested in use-wallet.test.tsx.
  */
 function renderBadge(wallet: Wallet | null) {
   return render(
@@ -84,35 +73,4 @@ test("a wallet with no debt field renders exactly as before", () => {
 test("renders nothing without a wallet", () => {
   renderBadge(null);
   expect(screen.queryByTestId("wallet-badge")).not.toBeInTheDocument();
-});
-
-describe("useWallet", () => {
-  function Probe() {
-    const wallet = useWallet();
-    return <span data-testid="probe">{wallet ? wallet.tier : "none"}</span>;
-  }
-
-  test("fetches once when billing is configured", async () => {
-    (isBillingConfigured as jest.Mock).mockReturnValue(true);
-    (getWallet as jest.Mock).mockResolvedValue(PLUS);
-    render(<Probe />);
-    await waitFor(() => expect(screen.getByTestId("probe")).toHaveTextContent("plus"));
-    expect(getWallet).toHaveBeenCalledTimes(1);
-  });
-
-  test("never calls the API when billing is not configured", () => {
-    (isBillingConfigured as jest.Mock).mockReturnValue(false);
-    render(<Probe />);
-    expect(screen.getByTestId("probe")).toHaveTextContent("none");
-    expect(getWallet).not.toHaveBeenCalled();
-  });
-
-  test("stays silent when the fetch fails (signed out / transient)", async () => {
-    // A pricing page must never break because the wallet did not answer.
-    (isBillingConfigured as jest.Mock).mockReturnValue(true);
-    (getWallet as jest.Mock).mockRejectedValue(new Error("401"));
-    render(<Probe />);
-    await waitFor(() => expect(getWallet).toHaveBeenCalled());
-    expect(screen.getByTestId("probe")).toHaveTextContent("none");
-  });
 });

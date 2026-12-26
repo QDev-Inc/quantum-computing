@@ -92,6 +92,38 @@ describe("AuthForm", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/workspace"));
   });
 
+  it.each([
+    ["/pricing?plan=plus", "/pricing?plan=plus"],
+    ["/es/pricing?plan=pro", "/es/pricing?plan=pro"],
+    // Same site only.
+    ["//evil.example.com/x", "/workspace"],
+    ["https://evil.example.com/x", "/workspace"],
+    ["/\\evil.example.com", "/workspace"],
+  ])("signing in with next=%s goes to %s", async (next, destination) => {
+    mockSearch = `next=${encodeURIComponent(next)}`;
+    signIn.mockResolvedValue({ isSignedIn: true });
+    render(<AuthForm />);
+    fill("Email", "a@b.com");
+    fill("Password", "Password1");
+    fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(destination));
+  });
+
+  it("a new account confirmed on the way to a plan goes back to that plan", async () => {
+    mockSearch = `mode=signup&next=${encodeURIComponent("/pricing?plan=plus")}`;
+    signUp.mockResolvedValue({ isSignUpComplete: false });
+    confirmSignUp.mockResolvedValue({ isSignUpComplete: true });
+    signIn.mockResolvedValue({ isSignedIn: true });
+    render(<AuthForm />);
+    fill("Email", "new@b.com");
+    fill("Password", "Password1");
+    fill("Confirm password", "Password1");
+    fireEvent.click(screen.getByRole("button", { name: /create account/i }));
+    fireEvent.change(await screen.findByLabelText(/code/i), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: /confirm/i }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/pricing?plan=plus"));
+  });
+
   it("replaces a squatting session instead of dying on UserAlreadyAuthenticatedException", async () => {
     // First attempt hits the stale session; after the sign-out, the retry must
     // sign in as the identity the user actually asked for.

@@ -3,10 +3,12 @@
  */
 // web/__tests__/components/pricing-manage-plan.test.tsx
 import "@testing-library/jest-dom";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ManagePlan } from "@/components/pricing/manage-plan";
 import { LocaleProvider } from "@/i18n";
+import { planState } from "@/lib/billing-plan";
+import type { Wallet } from "@/lib/billing-client";
 
 jest.mock("@/lib/billing-client", () => ({
   openPortal: jest.fn(),
@@ -19,6 +21,12 @@ jest.mock("@/lib/billing-client", () => ({
 }));
 import { openPortal, BillingAuthError } from "@/lib/billing-client";
 
+const plan = (over: Partial<Wallet> = {}) =>
+  planState({ tier: "plus", credits: 1890, subscriptionStatus: "active", ...over });
+/** A date in the future whatever day the suite runs. */
+const NEXT_YEAR = new Date().getFullYear() + 1;
+const PERIOD_END = Date.UTC(NEXT_YEAR, 2, 15, 12) / 1000;
+
 let navigate: jest.Mock;
 beforeEach(() => {
   navigate = jest.fn();
@@ -28,12 +36,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function renderManagePlan(locale: "en" | "es" = "en") {
+function renderManagePlan(locale: "en" | "es" = "en", over: Partial<Wallet> = {}) {
   cleanup();
   localStorage.setItem("qc:locale", locale);
   return render(
     <LocaleProvider>
-      <ManagePlan navigate={navigate} />
+      <ManagePlan plan={plan(over)} navigate={navigate} />
     </LocaleProvider>,
   );
 }
@@ -45,13 +53,13 @@ test("marks the card as the current plan and offers the portal", () => {
   // plan the caller already holds (hasPaidTier is consulted only for mode
   // "payment"), which is what this control exists to prevent.
   expect(screen.queryByRole("button", { name: /^Get / })).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Manage billing" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Manage billing for Plus" })).toBeEnabled();
 });
 
 test("sends the browser to the Billing Portal URL", async () => {
   (openPortal as jest.Mock).mockResolvedValue("https://billing.stripe.com/p/1");
   renderManagePlan();
-  await userEvent.click(screen.getByRole("button", { name: "Manage billing" }));
+  await userEvent.click(screen.getByRole("button", { name: "Manage billing for Plus" }));
   await waitFor(() =>
     expect(navigate).toHaveBeenCalledWith("https://billing.stripe.com/p/1"),
   );
@@ -60,24 +68,64 @@ test("sends the browser to the Billing Portal URL", async () => {
 test("a signed-out click routes to sign-up", async () => {
   (openPortal as jest.Mock).mockRejectedValue(new BillingAuthError());
   renderManagePlan();
-  await userEvent.click(screen.getByRole("button", { name: "Manage billing" }));
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith("/login?mode=signup"));
+  await userEvent.click(screen.getByRole("button", { name: "Manage billing for Plus" }));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith("/login?mode=signup&next=%2Fpricing"));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("a failed portal open reports it and keeps the button focused", async () => {
   (openPortal as jest.Mock).mockRejectedValue(new Error("500"));
   renderManagePlan();
-  await userEvent.click(screen.getByRole("button", { name: "Manage billing" }));
+  await userEvent.click(screen.getByRole("button", { name: "Manage billing for Plus" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(/billing portal/i);
   expect(navigate).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Manage billing" })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Manage billing for Plus" })).toHaveFocus();
 });
 
 test("localizes both the marker and the failure", async () => {
   (openPortal as jest.Mock).mockRejectedValue(new Error("500"));
   renderManagePlan("es");
   expect(screen.getByText("Plan actual")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Gestionar la facturación" }));
+  await userEvent.click(screen.getByRole("button", { name: "Gestionar la facturación de Plus" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(/portal de facturación/i);
+});
+
+test("says when the plan renews, in the reader's language", () => {
+  renderManagePlan("en", { currentPeriodEnd: PERIOD_END });
+  expect(screen.getByText(`Renews on March 15, ${NEXT_YEAR}`)).toBeInTheDocument();
+  renderManagePlan("es", { currentPeriodEnd: PERIOD_END });
+  expect(screen.getByText(`Se renueva el 15 de marzo de ${NEXT_YEAR}`)).toBeInTheDocument();
+});
+
+test("a cancelled plan says when it ends, and never that it renews", () => {
+  renderManagePlan("en", { currentPeriodEnd: PERIOD_END, cancelAtPeriodEnd: true });
+  expect(screen.getByText(/^Ends on March 15/)).toHaveTextContent(/will not renew/i);
+  expect(screen.queryByText(/^Renews/)).not.toBeInTheDocument();
+});
+
+test("shows no date when the backend sent none", () => {
+  renderManagePlan();
+  expect(screen.queryByText(/Renews on|Ends on/)).not.toBeInTheDocument();
+});
+
+test("a failed payment is said in words beside the way to fix it", () => {
+  renderManagePlan("en", { subscriptionStatus: "past_due", currentPeriodEnd: PERIOD_END });
+  const notice = screen.getByText("Payment failed.").closest("p")!;
+  expect(notice).toHaveTextContent(/update your card/i);
+  // Caution is a dashed outline in this system, never a colour.
+  expect(notice.className).toContain("border-dashed");
+  expect(screen.queryByText(/^Renews/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Manage billing/ })).toBeEnabled();
+});
+
+test("coming back with the browser's Back button frees the button", async () => {
+  // The browser restores the page as it was, mid-navigation, reading "Starting…".
+  (openPortal as jest.Mock).mockResolvedValue("https://billing.stripe.com/p/1");
+  renderManagePlan();
+  await userEvent.click(screen.getByRole("button", { name: "Manage billing for Plus" }));
+  expect(await screen.findByRole("button", { name: "Starting…" })).toBeInTheDocument();
+  const restored = new Event("pageshow");
+  Object.defineProperty(restored, "persisted", { value: true });
+  fireEvent(window, restored);
+  expect(screen.getByRole("button", { name: "Manage billing for Plus" })).toBeInTheDocument();
 });
