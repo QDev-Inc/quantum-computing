@@ -259,13 +259,19 @@ test("Run All asked for while the kernel is still being fetched runs once it arr
   });
 
   // Every queued cell ran, once and in order, as far as this setup can go. The
-  // fifth code cell imports the course's library from the file drive, which
-  // needs the service worker taken away above, so Run All stops there.
+  // first code cell that imports the course's library needs the file drive,
+  // which needs the service worker taken away above, so Run All stops there.
   const raised = outputs(page).filter({ hasText: "Traceback" });
   await expect(raised).toHaveCount(1, { timeout: 60_000 });
   await expect(raised).toContainText("No module named 'lib'");
-  const prompts = page.locator(".jp-Notebook .jp-CodeCell .jp-InputArea .jp-InputPrompt");
+  // Which cell that is comes from the notebook, so adding a cell above it does
+  // not fail this test.
+  const cells = page.locator(".jp-Notebook .jp-CodeCell");
+  const sources = await cells.locator(".jp-InputArea-editor").allTextContents();
+  const ran = sources.findIndex((source) => /from lib\b/.test(source)) + 1;
+  expect(ran).toBeGreaterThan(1);
+  const prompts = cells.locator(".jp-InputArea .jp-InputPrompt");
   await expect
-    .poll(async () => (await prompts.allTextContents()).slice(0, 6))
-    .toEqual(["[1]:", "[2]:", "[3]:", "[4]:", "[5]:", "[ ]:"]);
+    .poll(async () => (await prompts.allTextContents()).slice(0, ran + 1))
+    .toEqual([...Array.from({ length: ran }, (_, i) => `[${i + 1}]:`), "[ ]:"]);
 });
