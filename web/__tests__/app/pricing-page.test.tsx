@@ -47,12 +47,13 @@ beforeEach(() => {
 });
 afterEach(() => act(() => clearWallet()));
 
+const pricingTree = () => (
+  <LocaleProvider>
+    <PricingPage />
+  </LocaleProvider>
+);
 function renderPricing() {
-  return render(
-    <LocaleProvider>
-      <PricingPage />
-    </LocaleProvider>,
-  );
+  return render(pricingTree());
 }
 
 const COGNITO_ENV = {
@@ -209,27 +210,32 @@ describe("PricingPage", () => {
     expect(screen.queryByTestId("checkout-cancelled")).not.toBeInTheDocument();
   });
 
-  it("gates sign-up CTAs on the Cognito env (configured)", () => {
+  it("asks for an account in the free tier's place only where one is asked for", () => {
     setAuthEnv(true);
-    renderPricing();
-    const signups = screen.getAllByRole("link", { name: "Sign up free" });
-    expect(signups.length).toBeGreaterThanOrEqual(2); // Free card + closing CTA
-    for (const link of signups) {
-      expect(link).toHaveAttribute("href", "/login?mode=signup");
+    process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT = "1";
+    try {
+      renderPricing();
+      const doors = screen.getAllByRole("link", { name: "Sign in or create an account" });
+      expect(doors.length).toBeGreaterThanOrEqual(2); // Free card + closing CTA
+      for (const link of doors) {
+        expect(link).toHaveAttribute("href", "/login");
+      }
+      expect(
+        screen.getAllByRole("link", { name: "Start free while you wait" }).length
+      ).toBe(2);
+    } finally {
+      delete process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT;
     }
-    expect(
-      screen.getAllByRole("link", { name: "Start free while you wait" }).length
-    ).toBe(2);
-    expect(screen.queryByText("Sign-up coming soon")).not.toBeInTheDocument();
   });
 
-  it("offers the first lesson, and no sign-up teaser, when auth is not configured", () => {
+  it.each([false, true])("offers the first lesson, and no account, with sign-in on: %s", (signIn) => {
+    setAuthEnv(signIn);
     renderPricing();
     expect(screen.queryByText("Sign-up coming soon")).not.toBeInTheDocument();
     for (const link of screen.getAllByRole("link", { name: "Start the first lesson" })) {
       expect(link).toHaveAttribute("href", "/learn/00-prereqs");
     }
-    expect(screen.queryByRole("link", { name: "Sign up free" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Sign (in|up)/ })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Start free while you wait" })
     ).not.toBeInTheDocument();
@@ -284,9 +290,14 @@ describe("PricingPage", () => {
 
   it("stays consistent with the account-gate story (never 'no account required')", () => {
     setAuthEnv(true);
-    renderPricing();
-    expect(screen.queryByText(/no account required/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/just a free account/i)).toBeInTheDocument();
+    process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT = "1";
+    try {
+      renderPricing();
+      expect(screen.queryByText(/no account required/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/just a free account/i)).toBeInTheDocument();
+    } finally {
+      delete process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT;
+    }
   });
 
   it("names the tutor and sync on the Free card once they are configured", () => {
@@ -487,6 +498,20 @@ describe("PricingPage plans and the wallet", () => {
     expect(startCheckout).not.toHaveBeenCalled();
     // A reload does not steal focus again.
     expect(window.location.search).toBe("");
+  });
+
+  // The header's Sign in link reads the address when it is pressed.
+  it("keeps the plan in the address until the visitor is signed in, whichever sign-in they press", () => {
+    signedIn(FREE);
+    mockAuthStatus = "configuring";
+    window.history.replaceState({}, "", "/pricing?plan=plus");
+    const { rerender } = renderPricing();
+    expect(screen.getByRole("heading", { level: 3, name: "Plus" })).toHaveFocus();
+    expect(window.location.search).toBe("?plan=plus");
+    mockAuthStatus = "unauthenticated";
+    rerender(pricingTree());
+    expect(window.location.search).toBe("?plan=plus");
+    expect(screen.getByText(/this is the plan you chose/i)).toBeInTheDocument();
   });
 
   it.each(["free", "enterprise", "%22%3E"])("ignores ?plan=%s", (plan) => {

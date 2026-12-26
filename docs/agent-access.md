@@ -21,11 +21,14 @@ suite, not a review.
   when the export holds it; `AGENT_REQUIRE_LAB=1` (set in `amplify.yml`) makes
   a missing lab fatal.
 - **R2. No claim about a backend that is off.** Sign-in, sync, the tutor,
-  review emails, billing and hardware runs are never offered. They appear only
-  in a generated "Not available on this site" list, built from the
-  live-features switches (`web/src/lib/agent/availability.ts`). When a switch
-  turns on, its line disappears and nothing positive is added automatically:
-  turning a backend on in the agent files is a deliberate edit. The patterns
+  review emails, billing and hardware runs are never offered while they are
+  off. They appear only in a generated "Not available on this site" list, built
+  from the live-features switches (`web/src/lib/agent/availability.ts`). When a
+  switch turns on, its line disappears. For sign-in and billing the other half
+  is written already, behind the same switches: "Using a QDEV account"
+  (`web/src/lib/agent/account-tasks.ts`; see below). For any other backend
+  nothing positive is added automatically, and describing it is a deliberate
+  edit. The patterns
   (`claimHits` in `__tests__/_support/agent-copy.ts`) cover all six backends
   in both languages, and a match preceded by a negation in its clause does not
   count.
@@ -45,6 +48,10 @@ suite, not a review.
   `/pricing` (nothing is on sale), `/changelog` (a dated history, which may
   name a retired address) and `/privacy` (which of its sections describe
   something that is off). The note sits under the copy's `Canonical:` line.
+  `noteWhen` gives `/pricing` and `/privacy` other wordings once a setting
+  makes the first one false (`if`: any of the settings named; `all`: every one
+  of them); `noteFor` in the postbuild picks by the build's
+  own environment.
 - **R4. Answers live in a separate layer**, never inline with the question.
   See "The answer decision" below.
 - **R5. Every widget kind and every public page has an agent path**, or an
@@ -119,6 +126,30 @@ conferred by joining and subscribing, both off here, so it stays out of
 `Access-Control-Allow-Origin: *`, and the lesson markdown with
 `X-Robots-Tag: noindex` (lessons stay out of search until the founder decides
 otherwise; see "Left out").
+
+## Using a QDEV account
+
+Every action a person can take has a path an assistant can follow, and the
+password and the payment are handed to the person in words. While sign-in is on,
+`llms.txt` and `/agents#account` list these, each only while its switch is on:
+
+| Task | Link | Control | Needs |
+|---|---|---|---|
+| Sign in | `/login?next=<path>` | `sign-in-with-qdev` | sign-in |
+| Create an account | `https://quantumdev.io/account/?from=learn#sign-up` | `create-qdev-account` | sign-in |
+| Check the plan and credits | `/workspace#billing` | section `billing` | billing |
+| Buy a plan | `/pricing?plan=plus`, `/pricing?plan=pro` | heading `plan-plus`, `plan-pro` | the store |
+| Cancel, change the card | `/workspace#billing` | "Manage billing" | billing |
+| Keep progress made before signing in | `/workspace`; the same notice is on any page after signing in | `add-earlier-progress`, or `remove-earlier-progress` to delete it | sign-in |
+| Sign out | any page | `account-sign-out`, in the account menu | sign-in |
+| Delete the progress kept here | `/workspace` | `delete-learn-data`; in its panel, the box `delete-signed-out-progress` | sign-in |
+| Close the account | `https://quantumdev.io/account/#settings-close` | `close-qdev-account` | sign-in |
+
+The ids are a contract. They live in `web/src/lib/account-ids.ts`, the
+components take them from there, and tests pin the names. A sign-in that did not
+finish returns to `/login` with `?error=` (`cancelled`, `failed`, `expired`,
+`incomplete` or `timeout`) and says the reason in an alert. Each browser tab
+signs in by itself; signing out in one signs out all of them.
 
 ## The answer decision
 

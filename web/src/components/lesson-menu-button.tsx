@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { isAccountRequired } from "@/lib/auth-config";
 import { LESSON_MENU_BUTTON_ID, LESSON_MENU_ID } from "@/lib/layout-regions";
 import { lessonMenuOpen, setLessonMenuOpen, subscribeLessonMenu } from "@/lib/lesson-menu";
 import { getSectionBySlug } from "@/lib/sections";
@@ -46,7 +47,8 @@ export function LessonMenuButton() {
   // A plain static server serves the page as /learn/<slug>.html.
   const slug = /^\/learn\/([^/]+?)(?:\.html|\/)?$/.exec(pathname ?? "")?.[1];
   if (!slug || !getSectionBySlug(slug)) return null;
-  if (status !== "unconfigured" && status !== "authenticated") return null;
+  // Behind the wall the lesson is not on the page yet, so there is no menu to open.
+  if (isAccountRequired() && status !== "authenticated") return null;
 
   return (
     <button

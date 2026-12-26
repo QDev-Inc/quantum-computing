@@ -11,6 +11,8 @@ import {
   ownedLocalKeys,
   claimAnonBucket,
   anonBucketSize,
+  discardAnonBucket,
+  resetOwnerForTests,
 } from "@/lib/progress-owner";
 
 const SUB = "310b5550-a0f1-70b3-8b4d-9e2a21e1b855";
@@ -31,7 +33,18 @@ describe("owner identity", () => {
     // A fresh module read (what a reload does) must resolve the same owner
     // SYNCHRONOUSLY — storage reads happen long before auth hydrate resolves,
     // and guessing "anon" first would flash the wrong bucket on every load.
-    expect(localStorage.getItem("qc-owner:active")).toBe(SUB);
+    expect(sessionStorage.getItem("qc-owner:active")).toBe(SUB);
+  });
+
+  // A session is a tab's own. While this note was shared, a new signed-out tab
+  // first showed the signed-in member's bucket and then wiped the note.
+  it("keeps the active owner to this tab", () => {
+    setCurrentOwner(SUB);
+    expect(localStorage.getItem("qc-owner:active")).toBeNull();
+    localStorage.setItem("qc-owner:active", "another-tab");
+    setCurrentOwner(null);
+    resetOwnerForTests();
+    expect(currentOwner()).toBe(ANON_OWNER);
   });
 
   it("returns to the anonymous bucket on sign-out", () => {
@@ -70,6 +83,26 @@ describe("key translation", () => {
     expect(isDeviceGlobalKey("qc:locale")).toBe(true);
     expect(toLocalKey("qc:locale", SUB)).toBe("qc:locale");
     expect(toCanonicalKey("qc:locale", SUB)).toBe("qc:locale");
+  });
+});
+
+describe("the marks kept beside the progress", () => {
+  const marks = { "ql-tried:anon": '["a"]', "ql-peeked:anon": '{"a":1}', "ql-keep:anon:run:cell-1": "code" };
+  beforeEach(() => Object.entries(marks).forEach(([k, v]) => localStorage.setItem(k, v)));
+
+  it("move into the account with the progress, where the account has none of its own", () => {
+    localStorage.setItem(`ql-tried:${SUB}`, '["mine"]');
+    claimAnonBucket(SUB);
+    expect({ ...localStorage }).toEqual({
+      [`ql-tried:${SUB}`]: '["mine"]',
+      [`ql-peeked:${SUB}`]: '{"a":1}',
+      [`ql-keep:${SUB}:run:cell-1`]: "code",
+    });
+  });
+
+  it("go with it when it is refused", () => {
+    discardAnonBucket();
+    expect(localStorage).toHaveLength(0);
   });
 });
 

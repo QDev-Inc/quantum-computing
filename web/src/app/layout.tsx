@@ -5,6 +5,7 @@ import { AskTutor } from "@/components/ask-tutor";
 import { ProgressSync } from "@/components/progress-sync";
 import { Footer } from "@/components/footer";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { AccountNotice } from "@/components/auth/account-notice";
 import { AuthWall } from "@/components/auth/auth-wall";
 import { LocaleProvider } from "@/i18n";
 import { LocaleRouteSync } from "@/components/locale-route-sync";
@@ -92,6 +93,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <SkipToContent />
               <Nav />
               <main id="main" tabIndex={-1} className="outline-none">
+                <AccountNotice />
                 <AuthWall>{children}</AuthWall>
               </main>
               <Footer />

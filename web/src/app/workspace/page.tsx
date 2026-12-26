@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/auth/auth-provider";
+import { useAuth, type AuthStatus } from "@/components/auth/auth-provider";
+import { isAccountRequired } from "@/lib/auth-config";
+import { loginPath } from "@/lib/login-path";
 import { isQpuConfigured } from "@/lib/qpu-client";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { WorkspaceBudgetProvider } from "@/components/workspace/budget-provider";
@@ -40,20 +43,16 @@ function Container({ children }: { children: React.ReactNode }) {
 export default function WorkspacePage() {
   const { t } = useLocale();
   const router = useRouter();
-  const { status, email, signOut } = useAuth();
+  const { status, signOut } = useAuth();
+  // Only on a build that asks for an account does this page send anyone away.
+  const turnedAway = isAccountRequired() && status === "unauthenticated";
 
   useEffect(() => {
-    if (status === "unauthenticated") router.replace("/login");
-  }, [status, router]);
+    if (turnedAway) router.replace(loginPath("/workspace"));
+  }, [turnedAway, router]);
 
-  const handleSignOut = async () => {
-    await signOut();
-    router.replace("/");
-  };
-
-  // Signed in but configured → /login is the honest door. Keep the h1 so the page is
-  // never heading-less, even mid-redirect.
-  if (status === "unauthenticated") {
+  // Keep the h1 so the page is never heading-less, even mid-redirect.
+  if (turnedAway) {
     return (
       <Container>
         <PageHeading />
@@ -73,32 +72,31 @@ export default function WorkspacePage() {
     );
   }
 
-  // "unconfigured" AND "authenticated" both render THE BENCH — the cockpit is pure
-  // localStorage + build-time manifest and is fully truthful without an account.
+  // Signed in or not, everyone gets THE BENCH — the cockpit is pure localStorage +
+  // build-time manifest and is fully truthful without an account.
   return (
     <WorkspaceBudgetProvider>
-      <Bench status={status} email={email} onSignOut={() => void handleSignOut()} />
+      <Bench status={status} onSignOut={() => void signOut()} />
     </WorkspaceBudgetProvider>
   );
 }
 
-/** The bare h1 (+ nothing else) — the guaranteed heading for the redirect/loading shells. */
+/** The bare h1 (+ nothing else) — the guaranteed heading for the redirect/loading shells.
+ *  Named as the nav link that leads here, which is there unless an account is required. */
 function PageHeading() {
   const { t } = useLocale();
   return (
     <h1 className="font-display text-display-lg tracking-tight text-(--ink)">
-      {t("workspaceUi.title")}
+      {t(isAccountRequired() ? "workspaceUi.title" : "workspaceUi.titleLocal")}
     </h1>
   );
 }
 
 function Bench({
   status,
-  email,
   onSignOut,
 }: {
-  status: "authenticated" | "unconfigured";
-  email: string | null;
+  status: AuthStatus;
   onSignOut: () => void;
 }) {
   const model = useWorkspace();
@@ -112,7 +110,7 @@ function Bench({
           credits are granted asynchronously by the webhook. Renders nothing unless
           ?checkout=success is on the URL. */}
       <CheckoutReturnNotice outcome="success" />
-      <Masthead email={authed ? email : null} local={!authed} />
+      <Masthead local={!authed} />
       {authed && <ClaimAnonProgress />}
 
       {model === null ? (
@@ -156,9 +154,9 @@ function Bench({
                 sectionsTotal={model.sectionsTotal}
               />
               {authed ? (
-                <ConsolePanel email={email} onSignOut={onSignOut} />
+                <ConsolePanel onSignOut={onSignOut} />
               ) : (
-                <UnconfiguredNote />
+                <NoAccountNote accounts={status !== "unconfigured"} />
               )}
             </aside>
           </div>
@@ -180,12 +178,23 @@ function Bench({
   );
 }
 
-/** The rail's one note when accounts are not enabled on this build (§4). */
-function UnconfiguredNote() {
+/** The rail's one note when nobody is signed in: where the progress on this page is
+ *  kept, and the way to sign in where this build has accounts. */
+function NoAccountNote({ accounts }: { accounts: boolean }) {
   const { t } = useLocale();
   return (
     <div className="rounded-card border border-(--bd) bg-(--surface-1) px-5 py-4 text-sm text-caption">
-      {t("workspaceUi.noAccounts")}
+      {t(accounts ? "workspaceUi.signedOut" : "workspaceUi.noAccounts")}
+      {accounts && (
+        <p className="mt-3">
+          <Link
+            href={loginPath("/workspace")}
+            className="focus-ring rounded-xs font-medium text-(--text-primary) underline underline-offset-4"
+          >
+            {t("auth.signIn")}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

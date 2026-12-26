@@ -1,13 +1,21 @@
 "use client";
 
 import { useLocale } from "@/i18n";
+import { isBillingConfigured } from "@/lib/billing-client";
+import { QDEV_CLOSE_ACCOUNT_URL } from "@/lib/qdev-account";
 
 // Bumped 2026-09-04 with the aggregate-telemetry amendment: "What we store"
 // gained storeAggregates and "Retention" now says what happens to the host's
 // access logs. A policy change nobody can date is a policy change nobody can
 // audit, so this moves whenever privacyUi's claims do. Bumped 2026-12-06 when
-// the contact address became QDEV's.
-const LAST_UPDATED = "2026-12-06";
+// the contact address became QDEV's. Bumped 2026-12-26 when signing in became
+// QDEV's own page: no email address or password reaches this site, deleting
+// covers what Learn holds, and closing the account happens on quantumdev.io.
+// The page is the same whatever is switched on, so every sentence has to be
+// true with a feature on and with it off. The one exception is what closing an
+// account does to a plan: it shows only where plans exist, in the words the
+// workspace uses.
+const LAST_UPDATED = "2026-12-26";
 // QDEV's address for anything about privacy, the one quantumdev.io's own
 // privacy page gives.
 const CONTACT_EMAIL = "info@quantumdev.io";
@@ -35,10 +43,11 @@ export function PrivacyPageContent() {
           <p>{t("privacyUi.storeCircuits")}</p>
           <p>{t("privacyUi.storeServerIntro")}</p>
           <ul className="list-disc space-y-1 pl-5">
-            <li>{t("privacyUi.storeEmail")}</li>
+            <li>{t("privacyUi.storeAccount")}</li>
             <li>{t("privacyUi.storeProgress")}</li>
             <li>{t("privacyUi.storePrefs")}</li>
             <li>{t("privacyUi.storeHardware")}</li>
+            <li>{t("privacyUi.storeBilling")}</li>
           </ul>
           <p>{t("privacyUi.storeTutor")}</p>
           <p>{t("privacyUi.storeAggregates")}</p>
@@ -59,6 +68,16 @@ export function PrivacyPageContent() {
 
         <Section title={t("privacyUi.retention")}>
           <p>{t("privacyUi.retentionDelete")}</p>
+          <p>
+            {t("privacyUi.retentionClose")}{" "}
+            <a
+              href={QDEV_CLOSE_ACCOUNT_URL}
+              className="text-accent-dark underline underline-offset-2 focus-ring rounded"
+            >
+              {t("privacyUi.retentionCloseLink")}
+            </a>
+            .{isBillingConfigured() && ` ${t("deleteAccount.closeEndsPlan")}`}
+          </p>
           <p>{t("privacyUi.retentionLogs")}</p>
         </Section>
 

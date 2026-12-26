@@ -81,10 +81,13 @@ the same kernel.
 
 ## Operating Context
 
-- **An account is mandatory and is the product's spine.** Only `/`, `/pricing`,
+- **An account is optional** (the default since 2026-12-26, for the founder to confirm). Every lesson and tool opens
+  without one; an account is for buying, the wallet, sync and the tutor, and it is
+  a QDEV account, which gives Learn no email address. The rest of this bullet is
+  the earlier arrangement, which a build now has only with
+  `NEXT_PUBLIC_REQUIRE_ACCOUNT=1`. Only `/`, `/pricing`,
   `/login`, `/auth/callback`, `/privacy`, and `/founding-ten/*` are public;
-  everything else sits behind a free Cognito account (email/password or Google,
-  with self-serve deletion). Honest caveat, documented in the code: under static
+  everything else sits behind a free account. Honest caveat, documented in the code: under static
   export the wall is an **access gate, not a confidentiality boundary** — lesson
   content remains recoverable from the static payload.
 - **The account carries synced state** across devices: module completion, review

@@ -48,14 +48,23 @@ jest.mock("aws-amplify/auth/cognito", () => ({
 const getCurrentUser = jest.fn();
 const fetchAuthSession = jest.fn();
 const amplifySignOut = jest.fn();
+const signInWithRedirect = jest.fn();
 jest.mock("aws-amplify/auth", () => ({
   getCurrentUser: () => getCurrentUser(),
   fetchAuthSession: () => fetchAuthSession(),
   signOut: () => amplifySignOut(),
+  signInWithRedirect: (...a: unknown[]) => signInWithRedirect(...a),
 }));
 
-/** A session whose ID token carries the given email claim — the shape BOTH a
- *  native-SRP and a Google-federated sign-in produce. */
+const leaveSite = jest.fn();
+jest.mock("@/lib/leave-site", () => ({ leaveSite: (...a: unknown[]) => leaveSite(...a) }));
+
+const LOGOUT = "https://auth.example/logout?client_id=testclient&logout_uri=http%3A%2F%2Flocalhost%2F";
+
+/** The ID token QDEV's sign-in gives Learn: who, and no email address. */
+const qdevSession = (sub = "u1") => ({ tokens: { idToken: { payload: { sub } } } });
+
+/** A session whose ID token carries an email claim, which only the badge reads. */
 const sessionWithEmail = (email: string) => ({
   tokens: { idToken: { payload: { email } } },
 });
@@ -63,6 +72,7 @@ const sessionWithEmail = (email: string) => ({
 jest.mock("@/lib/auth-config", () => ({
   amplifyAuthConfig: () => ({ Auth: { Cognito: {} } }),
   cognitoConfig: () => ({ userPoolClientId: "testclient" }),
+  hostedLogoutUrl: () => LOGOUT,
 }));
 
 // hashEmail stays real by default (the digest is deterministic and near-instant),
@@ -76,28 +86,33 @@ jest.mock("@/lib/founding-ten", () => {
 
 import AmplifyAuthBridge from "@/components/auth/amplify-auth-bridge";
 import { hashEmail } from "@/lib/founding-ten";
+import { currentOwner, setCurrentOwner } from "@/lib/progress-owner";
 
 function setup() {
   const onStatus = jest.fn();
-  const onEmail = jest.fn();
   const onEmailHash = jest.fn();
+  const onElsewhere = jest.fn();
   let registered: () => Promise<void> = async () => {};
+  let signIn: (next: string | null) => Promise<void> = async () => {};
+  const registerSignIn = jest.fn((fn: typeof signIn) => {
+    signIn = fn;
+  });
   const registerSignOut = jest.fn((fn: () => Promise<void>) => {
     registered = fn;
   });
   const view = render(
     <AmplifyAuthBridge
       onStatus={onStatus}
-      onEmail={onEmail}
       onEmailHash={onEmailHash}
+      onElsewhere={onElsewhere}
+      registerSignIn={registerSignIn}
       registerSignOut={registerSignOut}
     />
   );
-  return { onStatus, onEmail, onEmailHash, registerSignOut, getRegistered: () => registered, view };
+  return { onStatus, onEmailHash, onElsewhere, getRegistered: () => registered, getSignIn: () => signIn, view };
 }
 
 const lastStatus = (m: jest.Mock) => m.mock.calls.at(-1)?.[0];
-const lastEmail = (m: jest.Mock) => m.mock.calls.at(-1)?.[0];
 const lastEmailHash = (m: jest.Mock) => m.mock.calls.at(-1)?.[0];
 
 describe("AmplifyAuthBridge", () => {
@@ -110,14 +125,18 @@ describe("AmplifyAuthBridge", () => {
     hubUnsub.mockClear();
     getCurrentUser.mockReset();
     fetchAuthSession.mockReset();
-    amplifySignOut.mockReset();
+    amplifySignOut.mockReset().mockResolvedValue(undefined);
+    signInWithRedirect.mockReset().mockResolvedValue(undefined);
+    leaveSite.mockReset();
+    sessionStorage.clear();
+    setCurrentOwner(null);
     (hashEmail as jest.Mock).mockReset().mockImplementation(actualFoundingTen.hashEmail);
   });
 
-  // The Google sign-in deadlock. Amplify keeps its OAuth handshake in
+  // The abandoned sign-in deadlock. Amplify keeps its OAuth handshake in
   // localStorage while this bridge puts tokens in sessionStorage, and it blocks
   // getCurrentUser() on an untimed, unrejectable promise while `inflightOAuth`
-  // reads "true". An abandoned "Continue with Google" therefore hung hydrate()
+  // reads "true". An abandoned sign-in therefore hung hydrate()
   // on every later page load. The clear must happen BEFORE configure, because
   // configure is what arms that gate.
   it("clears a stale OAuth handshake, before Amplify.configure arms the gate", () => {
@@ -164,7 +183,7 @@ describe("AmplifyAuthBridge", () => {
     );
   });
 
-  it("hydrates to authenticated with the user email", async () => {
+  it("hashes the email claim, when a token has one, for the badge lookup", async () => {
     getCurrentUser.mockResolvedValue({ userId: "u1" });
     fetchAuthSession.mockResolvedValue(sessionWithEmail("a@b.com"));
     let h!: ReturnType<typeof setup>;
@@ -172,7 +191,6 @@ describe("AmplifyAuthBridge", () => {
       h = setup();
     });
     expect(lastStatus(h.onStatus)).toBe("authenticated");
-    expect(lastEmail(h.onEmail)).toBe("a@b.com");
     // The hash is a THIRD await inside hydrate() (getCurrentUser, fetchAuthSession,
     // then the real Web Crypto digest) — unlike the mocked promises above, a real
     // crypto.subtle.digest can settle a tick later than the one `act()` flush this
@@ -200,45 +218,27 @@ describe("AmplifyAuthBridge", () => {
       h = setup();
     });
     expect(lastStatus(h.onStatus)).toBe("authenticated");
-    expect(lastEmail(h.onEmail)).toBe("a@b.com");
     await waitFor(() => expect(lastEmailHash(h.onEmailHash)).toBe(null));
     // The rejection must not have been swallowed by hydrate's OUTER catch: if it
     // had, this second, later assertion would see the status flipped back.
     expect(lastStatus(h.onStatus)).toBe("authenticated");
   });
 
-  // THE 2026-07-28 OUTAGE, pinned. The old hydrate called fetchUserAttributes,
-  // which is a GetUser network call requiring the aws.cognito.signin.user.admin
-  // scope — a scope Google-federated (hosted-UI) access tokens do not carry, so
-  // every Google sign-in exchanged tokens successfully and was then reported
-  // "unauthenticated" (three cognito-idp 400s, a 15s hang, and a "didn't
-  // complete" banner — with a live session squatting in sessionStorage). Hydrate
-  // must therefore never depend on a scope-gated attributes API: the email comes
-  // from the ID token's claim, which both token kinds carry.
-  it("never calls a scope-gated attributes API — a session alone authenticates (the Google-token outage)", async () => {
-    getCurrentUser.mockResolvedValue({ userId: "google_123" });
-    fetchAuthSession.mockResolvedValue(sessionWithEmail("gadiel@example.com"));
-    let h!: ReturnType<typeof setup>;
-    await act(async () => {
-      h = setup();
-    });
-    expect(lastStatus(h.onStatus)).toBe("authenticated");
-    expect(lastEmail(h.onEmail)).toBe("gadiel@example.com");
-  });
-
-  it("still authenticates (email null) when the session has no readable email claim", async () => {
-    // A malformed/empty payload must degrade to a nameless session, never to
-    // "unauthenticated" — that lie is exactly what locked Google users out.
+  // QDEV gives no app a member's email address (the owner's decision of
+  // 2026-12-21), and tokens from its sign-in page carry no scope to look one up.
+  // Hydrate once depended on a call that needs that scope, and reported every such
+  // sign-in as signed out. The account's id is all it may need.
+  it("a token with the account's id and no email is a full session", async () => {
     getCurrentUser.mockResolvedValue({ userId: "u1" });
-    fetchAuthSession.mockResolvedValue({ tokens: { idToken: { payload: {} } } });
+    fetchAuthSession.mockResolvedValue(qdevSession("member-1"));
     let h!: ReturnType<typeof setup>;
     await act(async () => {
       h = setup();
     });
     expect(lastStatus(h.onStatus)).toBe("authenticated");
-    expect(lastEmail(h.onEmail)).toBe(null);
-    // No email claim means no badge lookup is even possible.
+    expect(currentOwner()).toBe("member-1");
     expect(lastEmailHash(h.onEmailHash)).toBe(null);
+    expect(hashEmail).not.toHaveBeenCalled();
   });
 
   it("resolves unauthenticated when there is no current user", async () => {
@@ -265,7 +265,6 @@ describe("AmplifyAuthBridge", () => {
       hubCb!({ payload: { event: "signedIn" } });
     });
     expect(lastStatus(h.onStatus)).toBe("authenticated");
-    expect(lastEmail(h.onEmail)).toBe("c@d.com");
     const expectedHash = await hashEmail("c@d.com");
     await waitFor(() => expect(lastEmailHash(h.onEmailHash)).toBe(expectedHash));
 
@@ -273,7 +272,6 @@ describe("AmplifyAuthBridge", () => {
       hubCb!({ payload: { event: "signedOut" } });
     });
     expect(lastStatus(h.onStatus)).toBe("unauthenticated");
-    expect(lastEmail(h.onEmail)).toBe(null);
     expect(lastEmailHash(h.onEmailHash)).toBe(null);
   });
 
@@ -289,7 +287,6 @@ describe("AmplifyAuthBridge", () => {
       hubCb!({ payload: { event: "tokenRefresh_failure" } });
     });
     expect(lastStatus(h.onStatus)).toBe("unauthenticated");
-    expect(lastEmail(h.onEmail)).toBe(null);
     expect(lastEmailHash(h.onEmailHash)).toBe(null);
   });
 
@@ -346,7 +343,6 @@ describe("AmplifyAuthBridge", () => {
     // badge from showing under this new email while the digest is in flight; the
     // real hash for THIS account has not landed yet.
     expect(lastStatus(h.onStatus)).toBe("authenticated");
-    expect(lastEmail(h.onEmail)).toBe("late-hash@x.com");
     expect(h.onEmailHash).toHaveBeenCalledTimes(1);
     expect(lastEmailHash(h.onEmailHash)).toBe(null);
 
@@ -365,10 +361,220 @@ describe("AmplifyAuthBridge", () => {
     expect(lastEmailHash(h.onEmailHash)).toBe(null);
   });
 
-  it("registers a signOut that settles to unauthenticated even when amplify rejects", async () => {
+  it("signs in through QDEV's page: no provider named, no scope or address of its own", async () => {
+    getCurrentUser.mockRejectedValue(new Error("no user"));
+    let h!: ReturnType<typeof setup>;
+    await act(async () => {
+      h = setup();
+    });
+    await act(async () => {
+      await h.getSignIn()("/pricing?plan=plus");
+    });
+    expect(signInWithRedirect).toHaveBeenCalledTimes(1);
+    expect(signInWithRedirect).toHaveBeenCalledWith();
+    expect(sessionStorage.getItem("qc:oauth:next")).toBe("/pricing?plan=plus");
+  });
+
+  it.each([null, "//evil.example.com/x", "https://evil.example.com"])(
+    "keeps no destination for next=%s, and forgets the one before",
+    async (next) => {
+      sessionStorage.setItem("qc:oauth:next", "/learn/03-algorithms");
+      getCurrentUser.mockRejectedValue(new Error("no user"));
+      let h!: ReturnType<typeof setup>;
+      await act(async () => {
+        h = setup();
+      });
+      await act(async () => {
+        await h.getSignIn()(next);
+      });
+      expect(sessionStorage.getItem("qc:oauth:next")).toBeNull();
+    },
+  );
+
+  it("drops a handshake left by the last try before starting another", async () => {
+    getCurrentUser.mockRejectedValue(new Error("no user"));
+    let h!: ReturnType<typeof setup>;
+    await act(async () => {
+      h = setup();
+    });
+    const key = "CognitoIdentityServiceProvider.testclient.inflightOAuth";
+    localStorage.setItem(key, "true");
+    let atRedirect: string | null = "unset";
+    signInWithRedirect.mockImplementation(async () => {
+      atRedirect = localStorage.getItem(key);
+    });
+    await act(async () => {
+      await h.getSignIn()(null);
+    });
+    expect(atRedirect).toBeNull();
+  });
+
+  it("a trip outlives a Learn page opened in another tab before it is back", async () => {
+    const K = "CognitoIdentityServiceProvider.testclient.";
+    getCurrentUser.mockRejectedValue(new Error("no user"));
+    signInWithRedirect.mockImplementation(async () => {
+      localStorage.setItem(K + "inflightOAuth", "true");
+      localStorage.setItem(K + "oauthPKCE", "verifier");
+      localStorage.setItem(K + "oauthState", "xyz");
+    });
+    let h!: ReturnType<typeof setup>;
+    await act(async () => {
+      h = setup();
+    });
+    await act(async () => {
+      await h.getSignIn()("/review");
+    });
+    // Nothing is left where the other tab clears it, or where it would block that tab.
+    expect(localStorage.getItem(K + "inflightOAuth")).toBeNull();
+    h.view.unmount();
+
+    window.history.replaceState({}, "", "/auth/callback?code=abc&state=xyz");
+    const atConfigure: (string | null)[] = [];
+    configure.mockImplementation(() => {
+      for (const n of ["inflightOAuth", "oauthPKCE", "oauthState"]) atConfigure.push(localStorage.getItem(K + n));
+    });
+    await act(async () => {
+      setup();
+    });
+    expect(atConfigure).toEqual(["true", "verifier", "xyz"]);
+  });
+
+  describe("a sign-out in another tab", () => {
+    const K = "CognitoIdentityServiceProvider.testclient.";
+    /** What the other tab leaves behind, a moment after this one signed in. */
+    const endedElsewhere = () => localStorage.setItem("qc-session:ended", String(Date.now() + 1000));
+
+    async function signedInTab() {
+      getCurrentUser.mockResolvedValue({ userId: "u1" });
+      fetchAuthSession.mockResolvedValue(qdevSession("member-1"));
+      sessionStorage.setItem(K + "u1.refreshToken", "secret");
+      sessionStorage.setItem("unrelated", "keep");
+      let h!: ReturnType<typeof setup>;
+      await act(async () => {
+        h = setup();
+      });
+      expect(lastStatus(h.onStatus)).toBe("authenticated");
+      return h;
+    }
+    const expectEnded = (h: ReturnType<typeof setup>) => {
+      expect(lastStatus(h.onStatus)).toBe("unauthenticated");
+      expect(currentOwner()).toBe("anon");
+      expect(sessionStorage.getItem(K + "u1.refreshToken")).toBeNull();
+      expect(sessionStorage.getItem("unrelated")).toBe("keep");
+      // This page stays where it is: something may be open in it.
+      expect(leaveSite).not.toHaveBeenCalled();
+      expect(amplifySignOut).not.toHaveBeenCalled();
+    };
+
+    it("ends an open tab's session at once", async () => {
+      const h = await signedInTab();
+      endedElsewhere();
+      await act(async () => {
+        window.dispatchEvent(new StorageEvent("storage", { key: "qc-session:ended" }));
+      });
+      expectEnded(h);
+    });
+
+    it("ends it at the next load when the tab was asleep", async () => {
+      const first = await signedInTab();
+      first.view.unmount();
+      endedElsewhere();
+      let h!: ReturnType<typeof setup>;
+      await act(async () => {
+        h = setup();
+      });
+      expectEnded(h);
+    });
+
+    it("does not touch a session that began after it", async () => {
+      localStorage.setItem("qc-session:ended", String(Date.now() - 1000));
+      const h = await signedInTab();
+      await act(async () => {
+        window.dispatchEvent(new StorageEvent("storage", { key: "qc-session:ended" }));
+      });
+      expect(lastStatus(h.onStatus)).toBe("authenticated");
+      h.view.unmount();
+      await act(async () => {
+        h.view = setup().view;
+      });
+      expect(currentOwner()).toBe("member-1");
+    });
+
+    it("signing out here writes it down for the others", async () => {
+      const h = await signedInTab();
+      await act(async () => {
+        await h.getRegistered()();
+      });
+      expect(Number(localStorage.getItem("qc-session:ended"))).toBeGreaterThan(0);
+      expect(sessionStorage.getItem("qc-session:began")).toBeNull();
+    });
+  });
+
+  it("works with the browser's storage blocked: the page is signed out, not broken", async () => {
+    getCurrentUser.mockRejectedValue(new Error("no user"));
+    const blocked = () => {
+      throw new DOMException("denied", "SecurityError");
+    };
+    const spies = (["localStorage", "sessionStorage"] as const).map((k) => jest.spyOn(window, k, "get").mockImplementation(blocked));
+    let h!: ReturnType<typeof setup>;
+    try {
+      await act(async () => {
+        h = setup();
+      });
+      expect(lastStatus(h.onStatus)).toBe("unauthenticated");
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+  });
+
+  it("a trip that cannot start rejects; one that finds a session moves the visitor on", async () => {
+    getCurrentUser.mockRejectedValueOnce(new Error("no user"));
+    let h!: ReturnType<typeof setup>;
+    await act(async () => {
+      h = setup();
+    });
+    signInWithRedirect.mockRejectedValueOnce(new Error("offline"));
+    await expect(h.getSignIn()(null)).rejects.toThrow("offline");
+
     getCurrentUser.mockResolvedValue({ userId: "u1" });
-    fetchAuthSession.mockResolvedValue(sessionWithEmail("a@b.com"));
-    amplifySignOut.mockRejectedValue(new Error("network"));
+    fetchAuthSession.mockResolvedValue(qdevSession());
+    signInWithRedirect.mockRejectedValueOnce(
+      Object.assign(new Error("signed in"), { name: "UserAlreadyAuthenticatedException" }),
+    );
+    await act(async () => {
+      await h.getSignIn()(null);
+    });
+    expect(lastStatus(h.onStatus)).toBe("authenticated");
+  });
+
+  it.each([
+    ["Amplify succeeds", () => Promise.resolve()],
+    ["Amplify rejects", () => Promise.reject(new Error("network"))],
+  ])("signing out ends the QDEV session too when %s, and never reports signed-out while leaving", async (_, impl) => {
+    getCurrentUser.mockResolvedValue({ userId: "u1" });
+    fetchAuthSession.mockResolvedValue(qdevSession("member-1"));
+    let h!: ReturnType<typeof setup>;
+    await act(async () => {
+      h = setup();
+    });
+    amplifySignOut.mockImplementation(() => {
+      hubCb!({ payload: { event: "signedOut" } });
+      return impl();
+    });
+    await act(async () => {
+      await h.getRegistered()();
+    });
+    // "unauthenticated" would start a page's own redirect, which could beat this one.
+    expect(lastStatus(h.onStatus)).toBe("configuring");
+    expect(h.onStatus).not.toHaveBeenCalledWith("unauthenticated");
+    expect(currentOwner()).toBe("anon");
+    expect(leaveSite).toHaveBeenCalledTimes(1);
+    expect(leaveSite).toHaveBeenCalledWith(LOGOUT);
+  });
+
+  it("reads the session again when Back restores the page it was leaving", async () => {
+    getCurrentUser.mockResolvedValueOnce({ userId: "u1" });
+    fetchAuthSession.mockResolvedValue(qdevSession());
     let h!: ReturnType<typeof setup>;
     await act(async () => {
       h = setup();
@@ -376,9 +582,11 @@ describe("AmplifyAuthBridge", () => {
     await act(async () => {
       await h.getRegistered()();
     });
+    getCurrentUser.mockRejectedValue(new Error("no user"));
+    await act(async () => {
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    });
     expect(lastStatus(h.onStatus)).toBe("unauthenticated");
-    expect(lastEmail(h.onEmail)).toBe(null);
-    expect(lastEmailHash(h.onEmailHash)).toBe(null);
   });
 
   it("unsubscribes the Hub listener on unmount", async () => {

@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useAuth } from "./auth-provider";
 import { useLocale } from "@/i18n";
+import { SignInLink } from "./sign-in-link";
+import { SIGN_IN_LINK_ID, SIGN_OUT_BUTTON_ID } from "@/lib/account-ids";
 
 // Keep in sync with the menuitems rendered below (Workspace, Sign out): the roving
 // tabindex / arrow-key model is hand-indexed against this count.
 const ITEM_COUNT = 2;
 
 export function AccountMenu() {
-  const { status, email, signOut } = useAuth();
+  const { status, signOut } = useAuth();
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(0);
@@ -44,12 +46,12 @@ export function AccountMenu() {
 
   if (status !== "authenticated") {
     return (
-      <Link
-        href="/login"
+      <SignInLink
+        id={SIGN_IN_LINK_ID}
         className="inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium text-(--mut) hover:text-(--ink) interactive focus-ring"
       >
         {t("auth.signIn")}
-      </Link>
+      </SignInLink>
     );
   }
 
@@ -132,11 +134,11 @@ export function AccountMenu() {
           setOpen((v) => !v);
         }}
         onKeyDown={onTriggerKeyDown}
-        // Narrower cap on phones: at 12rem the signed-in email alone outgrew
-        // the header's top row and pushed the page into sideways scroll. The
-        // span truncates, so a long address loses characters, not the layout.
+        // Narrower cap on phones: at 12rem a long label alone outgrew the
+        // header's top row and pushed the page into sideways scroll. The span
+        // truncates, so it loses characters, not the layout.
         // min-w-0 matters as much as the caps: without it the button's
-        // automatic minimum is the FULL email's min-content (nested truncation
+        // automatic minimum is the FULL label's min-content (nested truncation
         // needs min-w-0 at every flex level), so it refuses to shrink inside
         // the nav's action rail and overflows left across the centered pill
         // ("PricingReview") the moment the signed-in cluster outgrows its grid
@@ -144,7 +146,8 @@ export function AccountMenu() {
         // yields width first.
         className="inline-flex min-w-0 max-w-[8rem] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-(--mut) hover:text-(--ink) interactive focus-ring sm:max-w-[12rem]"
       >
-        <span className="truncate">{email}</span>
+        {/* QDEV gives Learn no name and no email address for a member. */}
+        <span className="truncate">{t("auth.yourAccount")}</span>
         <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
@@ -177,6 +180,7 @@ export function AccountMenu() {
           </Link>
           <button
             type="button"
+            id={SIGN_OUT_BUTTON_ID}
             role="menuitem"
             tabIndex={focusedIndex === 1 ? 0 : -1}
             ref={(el) => {

@@ -720,9 +720,8 @@ export const VERDICT_LABEL: Record<"solved" | "wrong" | "error", string> = {
   error: "widgets.verdict.error",
 };
 
-// LiveStatus is now single-sourced in ../live-status and shared with the auth
-// surface (password-checklist.tsx). Re-exported here so the explorables keep
-// importing it from "./widget-ui" unchanged.
+// LiveStatus is single-sourced in ../live-status. Re-exported here so the
+// explorables keep importing it from "./widget-ui" unchanged.
 export { LiveStatus } from "../live-status";
 
 export const primaryActionClass =

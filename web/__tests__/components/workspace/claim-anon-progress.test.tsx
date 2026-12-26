@@ -4,9 +4,12 @@
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ClaimAnonProgress } from "@/components/workspace/claim-anon-progress";
+import { LocaleProvider } from "@/i18n";
 import { setCurrentOwner } from "@/lib/progress-owner";
 
 const SUB = "310b5550-a0f1-70b3-8b4d-9e2a21e1b855";
+
+jest.mock("next/navigation", () => ({ usePathname: () => "/workspace" }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -54,5 +57,21 @@ describe("ClaimAnonProgress", () => {
     fireEvent.click(screen.getByRole("button", { name: /not mine/i }));
     expect(localStorage.getItem("qc:card:a")).toBeNull();
     expect(localStorage.getItem(`qc:o:${SUB}:card:a`)).toBeNull();
+  });
+
+  it("asks in Spanish too, with the ids agents are given", () => {
+    localStorage.setItem("qc:card:a", "1");
+    localStorage.setItem("qc:locale", "es");
+    setCurrentOwner(SUB);
+    render(
+      <LocaleProvider>
+        <ClaimAnonProgress />
+      </LocaleProvider>,
+    );
+    const panel = screen.getByRole("region", { name: "Progreso sin asignar en este dispositivo" });
+    expect(panel).toHaveTextContent(/1\s*elemento sin asignar/);
+    expect(panel).not.toHaveTextContent(/progress|account|unclaimed/i);
+    expect(document.getElementById("add-earlier-progress")).toHaveTextContent("Añadir a mi cuenta");
+    expect(document.getElementById("remove-earlier-progress")).toHaveTextContent("No es mío, quitarlo");
   });
 });

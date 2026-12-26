@@ -4,7 +4,8 @@ Description: >
   quantum-stripe: billing for the Quantum Learner credit wallet. One HTTP API
   v2 Lambda with three Cognito-authorized routes (POST /checkout, POST /portal,
   GET /wallet) and one PUBLIC, Stripe-signature-verified route (POST /webhook)
-  that is the sole writer of credits and tier. One DynamoDB table holds pk-
+  that is the sole writer of credits and tier. A second Lambda, on no API, ends
+  a member's plan when their account is closed. One DynamoDB table holds pk-
   prefixed rows (WALLET#<sub>, EVENT#<id> with TTL, RECEIPT#<pi> with none — a
   refund can arrive long after the idempotency marker has aged out — and
   GRANT#<invoice or session id>, also with none); money -> credits is exactly
@@ -301,6 +302,55 @@ Resources:
       LogGroupName: !Sub /aws/lambda/${StripeFunction}
       RetentionInDays: !Ref LogRetentionInDays
 
+  # ---- Ending a plan when an account is closed ----
+  # quantumdev.io invokes this by name before it deletes a member's account
+  # (close-member.mjs has the contract). It has NO Events on purpose: no API, no
+  # URL, no schedule. Whoever holds lambda:InvokeFunction on it can end any
+  # member's plan, so that permission belongs to one role, the one that closes
+  # accounts, and is granted there.
+  CloseMemberFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${NamePrefix}-close-member"
+      Runtime: nodejs22.x
+      Handler: close-member.handler
+      MemorySize: 256
+      # Shorter than the caller's own 15 seconds, so the caller always gets an
+      # answer to act on. The function stops starting work early enough for the
+      # last Stripe request to end inside this (CLOSE_CLIENT_OPTIONS), and
+      # template.test.mjs holds the numbers together.
+      Timeout: 10
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref WalletTable
+          STACK_PREFIX: !Ref NamePrefix
+          SECRET_ID: !Ref StripeSecretName
+      Policies:
+        - Statement:
+            # Read one kind of row, and write nothing. The webhook records the
+            # cancellation, as it records every other one.
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt WalletTable.Arn
+              Condition:
+                ForAllValues:StringLike:
+                  dynamodb:LeadingKeys: ["WALLET#*"]
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${StripeSecretName}-*"
+      Tags:
+        Project: quantum
+        Feature: billing
+        CostCategory: billing
+
+  CloseMemberLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${CloseMemberFunction}
+      RetentionInDays: !Ref LogRetentionInDays
+
   # ---- Human notification path (pattern from lambda/sync + lambda/qpu) ----
   # This stack takes real money and grants the credits it buys, so silent
   # failure is unacceptable: a throwing function may drop a paid webhook (a
@@ -327,6 +377,62 @@ Resources:
       Dimensions:
         - Name: FunctionName
           Value: !Ref StripeFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+  CloseMemberErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${NamePrefix}-close-member-errors"
+      AlarmDescription: >-
+        The function that ends a plan when an account is closed threw or timed
+        out. It throws only when it cannot start: no secret, or a Stripe key
+        that belongs to another stack. Until it is fixed, no member with a plan
+        can close their QDEV account, and nobody is told but them.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref CloseMemberFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+  # It answers ok:false inside a SUCCESSFUL invocation, which the alarm above
+  # cannot see.
+  MemberNotClosedMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref CloseMemberLogGroup
+      FilterPattern: '"close-member: plan NOT ended"'
+      MetricTransformations:
+        - MetricNamespace: !Ref MetricNamespace
+          MetricName: MemberNotClosed
+          MetricValue: "1"
+          Unit: Count
+
+  MemberNotClosedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${NamePrefix}-member-not-closed"
+      AlarmDescription: >-
+        A member tried to close their QDEV account and their Learn plan could not
+        be ended, so nothing was deleted and they were told to try again. The log
+        line has a short code, the member id and Stripe's error code. Most likely
+        Stripe was slow or down, and the next try works. A StripePermissionError
+        means the function key may not write Subscriptions. If the member does not
+        come back, cancel the plan in Stripe by hand.
+      Namespace: !Ref MetricNamespace
+      MetricName: MemberNotClosed
       Statistic: Sum
       Period: 300
       EvaluationPeriods: 1
@@ -721,3 +827,13 @@ Outputs:
   AlertsTopicArn:
     Description: The SNS topic every CloudWatch alarm in this stack notifies.
     Value: !Ref AlertsTopic
+  CloseMemberFunctionName:
+    Description: >-
+      The function quantumdev.io calls before it deletes a member's account, so a
+      plan ends with the account. Give this name to the accounts stack there.
+    Value: !Ref CloseMemberFunction
+  CloseMemberFunctionArn:
+    Description: >-
+      The same function's ARN, for the one lambda:InvokeFunction permission the
+      accounts stack's role needs.
+    Value: !GetAtt CloseMemberFunction.Arn

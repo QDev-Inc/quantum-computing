@@ -114,6 +114,45 @@ export const agentEs: TranslationDict = {
     source: "código fuente",
     glossary: "Términos del glosario en esta lección",
   },
+  account: {
+    heading: "Usar una cuenta de QDEV",
+    intro:
+      "Cada enlace abre el lugar donde se hace una cosa, y cada control nombrado aquí conserva su id en todos los idiomas. La contraseña, la tarjeta y el sí final a un pago son de la persona: entrégale la página y espera. Nunca pidas una contraseña ni un número de tarjeta en el chat.",
+    note: "No hace falta una cuenta; el progreso se queda en el navegador que usas.",
+    noteSynced:
+      "No hace falta una cuenta; el progreso se queda en el navegador que usas, y también se guarda con la cuenta de QDEV de quien inicia sesión.",
+    noteRequired:
+      "Los archivos listados aquí no necesitan cuenta. Abrir una lección o una herramienta en un navegador pide una cuenta gratuita de QDEV.",
+    toolsSynced:
+      "Las descripciones siguientes son de un navegador donde nadie ha iniciado sesión. Cuando alguien inicia sesión, el mismo progreso se guarda también con su cuenta de QDEV y aparece en cada navegador desde el que entra.",
+    signInTitle: "Iniciar sesión",
+    signIn:
+      "pulsa \"{{button}}\" (id `{{id}}`). Se abre la página de QDEV para que la persona escriba su contraseña, y después vuelve a la ruta de `next`, que puede ser cualquier ruta de este sitio. Un intento fallido vuelve a esta página con el motivo en palabras. Cada pestaña del navegador inicia sesión por separado: una pestaña nueva avisa cuando la persona tiene la sesión iniciada en otra.",
+    claimTitle: "Conservar el progreso hecho antes de iniciar sesión",
+    claim:
+      "no está en la cuenta hasta que la persona lo diga. Después de iniciar sesión, un aviso arriba de la página lo ofrece: el botón con id `{{add}}` lo añade a la cuenta, y el botón con id `{{remove}}` lo borra del navegador sin vuelta atrás.",
+    createTitle: "Crear una cuenta de QDEV",
+    create: "en quantumdev.io, gratis (id `{{id}}` en la página de inicio de sesión). Después, vuelve a este sitio para iniciar sesión.",
+    planTitle: "Consultar el plan y los créditos",
+    plan: "con la sesión iniciada, la sección con id `billing` da el plan, el saldo de créditos y la fecha del próximo pago.",
+    buyTitle: "Comprar {{plan}}",
+    buy: "abre la lista de precios en ese plan (encabezado con id `{{heading}}`). Lee a la persona el precio y las condiciones de renovación que se muestran allí. \"{{button}}\" pide iniciar sesión si hace falta y abre una página de Stripe donde la persona escribe su propio correo y su tarjeta.",
+    topUpTitle: "Comprar créditos extra",
+    topUp: "los paquetes de créditos están en la misma página y abren el mismo tipo de página de Stripe. Son para quienes tienen un plan activo.",
+    cancelTitle: "Cancelar un plan o cambiar la tarjeta",
+    cancel:
+      "pulsa \"{{button}}\" en la sección con id `billing`. Abre la página de facturación de Stripe, donde se cancela el plan, se cambia la tarjeta y se leen las facturas.",
+    signOutTitle: "Cerrar sesión",
+    signOut: "abre el menú de la cuenta en la cabecera y pulsa \"{{button}}\" (id `{{id}}`). También cierra la sesión en la página de QDEV.",
+    deleteDataTitle: "Eliminar el progreso guardado aquí",
+    deleteData:
+      "con la sesión iniciada, pulsa el botón con id `{{id}}` y escribe la palabra que pide. Elimina el progreso sincronizado, la preferencia de correo y la copia de este navegador, sin vuelta atrás, así que hazlo solo si la persona lo pidió. El progreso hecho en el navegador sin iniciar sesión se queda, salvo que se marque la casilla con id `{{box}}`, que aparece cuando lo hay.",
+    closeTitle: "Cerrar la cuenta de QDEV",
+    close: "en quantumdev.io, con la contraseña de la persona (id `{{id}}` en la página del espacio de trabajo). Elimina antes el progreso guardado aquí.",
+    closeWithPlanTitle: "Cerrar la cuenta de QDEV",
+    closeWithPlan:
+      "en quantumdev.io, con la contraseña de la persona (id `{{id}}` en la página del espacio de trabajo). Termina de inmediato un plan de Learn, sin reembolso por el tiempo restante, y se pierden los créditos sin usar, también los comprados: díselo antes a la persona. Elimina antes el progreso guardado aquí.",
+  },
   unavailable: {
     heading: "No disponible en este sitio",
     auth: "Las cuentas y el inicio de sesión no están abiertos.",

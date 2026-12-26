@@ -12,6 +12,7 @@ import { sectionTitle } from "@/i18n/section-title";
 import { getSections } from "@/lib/sections";
 import { GATE_NAMES, MAX_QUBITS } from "@/components/quantum/qsim-dsl";
 import { MAX_SHARE_NAME, encodeShareHash } from "@/lib/circuit-url";
+import { accountTasks, syncedToolsNote } from "@/lib/agent/account-tasks";
 import { unavailableLines } from "@/lib/agent/availability";
 import { TOOL_PATHS } from "@/lib/agent/llms";
 import { PLAYGROUND_TO_QCSIM } from "@/lib/agent/qcsim-python";
@@ -35,7 +36,13 @@ import {
 export const PLAYGROUND_EXAMPLE_SRC = "H 0\nCNOT 0 1";
 export const playgroundExampleUrl = (): string => abs(`/playground#${encodeShareHash({ src: PLAYGROUND_EXAMPLE_SRC })}`);
 
-export const AGENTS_SECTIONS = ["files", "teaching", "run-locally", "playground", "browser-only", "not-available"] as const;
+export const AGENTS_SECTIONS = ["files", "teaching", "run-locally", "playground", "browser-only", "account", "not-available"] as const;
+export type AgentsSection = (typeof AGENTS_SECTIONS)[number];
+
+/** The sections this build has: "account" only while someone can sign in. */
+export function agentsSections(): AgentsSection[] {
+  return AGENTS_SECTIONS.filter((id) => id !== "account" || accountTasks("en").length > 0);
+}
 
 const linkClass = "text-(--text-primary) underline underline-offset-2 focus-ring rounded-xs";
 
@@ -83,12 +90,15 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
   const t = (key: string, values?: Record<string, string | number>) => agentT(locale, key, values);
   const p = (key: string, values?: Record<string, string | number>) => t(`agentsPage.${key}`, values);
   const unavailable = unavailableLines(locale);
-  const sectionHeading: Record<(typeof AGENTS_SECTIONS)[number], string> = {
+  const account = accountTasks(locale);
+  const synced = syncedToolsNote(locale);
+  const sectionHeading: Record<AgentsSection, string> = {
     files: p("files.heading"),
     teaching: p("teaching.heading"),
     "run-locally": p("run.heading"),
     playground: p("playground.heading"),
     "browser-only": p("browserOnly.heading"),
+    account: t("agent.account.heading"),
     "not-available": t("agent.unavailable.heading"),
   };
   const files: Array<[string, string]> = [
@@ -109,7 +119,7 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
         <nav aria-label={p("onThisPage")} className="mt-8">
           <p className="eyebrow mb-3">{p("onThisPage")}</p>
           <ul className="space-y-1 text-sm">
-            {AGENTS_SECTIONS.map((id) => (
+            {agentsSections().map((id) => (
               <li key={id}>
                 <a href={`#${id}`} className={linkClass}>
                   {sectionHeading[id]}
@@ -222,7 +232,7 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
         </Section>
 
         <Section id="browser-only" title={sectionHeading["browser-only"]}>
-          <p>{p("browserOnly.intro")}</p>
+          <p>{synced ?? p("browserOnly.intro")}</p>
           <ul className="space-y-3">
             {TOOL_PATHS.map((path) => (
               <li key={path}>
@@ -240,6 +250,22 @@ export function AgentsPageContent({ locale }: { locale: Locale }) {
             </a>
           </p>
         </Section>
+
+        {account.length > 0 && (
+          <Section id="account" title={sectionHeading.account}>
+            <p>{t("agent.account.intro")}</p>
+            <ul className="space-y-3">
+              {account.map((a) => (
+                <li key={`${a.title} ${a.href}`}>
+                  <a href={a.href} className={linkClass}>
+                    {a.title}
+                  </a>
+                  : {withCode(a.text)}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         <Section id="not-available" title={sectionHeading["not-available"]}>
           {unavailable.length ? (

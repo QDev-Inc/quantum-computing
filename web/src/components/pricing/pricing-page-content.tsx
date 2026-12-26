@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { isAuthConfigured } from "@/lib/auth-config";
+import { isAccountRequired } from "@/lib/auth-config";
 import { isSalesOpen, isTutorConfigured, liveFeatureKeys } from "@/lib/live-features";
 import {
   CREDIT_USD,
@@ -78,19 +78,17 @@ function SignupCta({
   size?: "base" | "sm";
   t: TFunction;
 }) {
-  const configured = isAuthConfigured();
   const pad = size === "base" ? "px-6 py-3 text-base" : "px-4 py-2 text-sm";
-  return configured ? (
+  return isAccountRequired() ? (
     <Link
-      href="/login?mode=signup"
+      href="/login"
       className={`surface-accent inline-flex items-center rounded-control font-semibold interactive focus-ring ${pad}`}
     >
-      {t("pricingUi.signUpFree")}
+      {t("auth.signInOrCreate")}
     </Link>
   ) : (
-    // With accounts off there is nothing to sign up for and nothing is needed:
-    // the lessons open as they are. A "coming soon" teaser would advertise a
-    // backend that is off (docs/agent-access.md, R2).
+    // The free tier needs nothing: the lessons open as they are, whether or not
+    // this build has accounts.
     <Link
       href="/learn/00-prereqs"
       className={`surface-accent inline-flex items-center rounded-control font-semibold interactive focus-ring ${pad}`}
@@ -103,7 +101,9 @@ function SignupCta({
 export function PricingPageContent() {
   const { t, locale } = useLocale();
   const loc = localeCode(locale);
-  const configured = isAuthConfigured();
+  // Whether the free tier needs an account. Buying always does, and the buy
+  // buttons send a signed-out visitor to sign in by themselves.
+  const required = isAccountRequired();
   const billingLive = isBillingConfigured();
   // Two switches. The wallet and Manage billing need only the backend, so a
   // subscriber can still cancel while the store is closed; everything that sells
@@ -140,7 +140,7 @@ export function PricingPageContent() {
   const faqs = [
     {
       q: t("pricingUi.faqLearningQ"),
-      a: t(configured ? "pricingUi.faqLearningA" : "pricingUi.faqLearningANoAccount"),
+      a: t(required ? "pricingUi.faqLearningA" : "pricingUi.faqLearningANoAccount"),
     },
     { q: t("pricingUi.faqCreditsQ"), a: t("pricingUi.faqCreditsA") },
     { q: t("pricingUi.faqExpireQ"), a: t("pricingUi.faqExpireA") },
@@ -159,7 +159,7 @@ export function PricingPageContent() {
         }
       : {
           q: t("pricingUi.faqWhenQ"),
-          a: t(configured ? "pricingUi.faqWhenA" : "pricingUi.faqWhenANoAccount"),
+          a: t(required ? "pricingUi.faqWhenA" : "pricingUi.faqWhenANoAccount"),
         },
   ];
 
@@ -178,7 +178,7 @@ export function PricingPageContent() {
             {t("pricingUi.headlineAfter")}
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-(--mut) leading-relaxed">
-            {t(configured ? "pricingUi.heroBody" : "pricingUi.heroBodyNoAccount")}
+            {t(required ? "pricingUi.heroBody" : "pricingUi.heroBodyNoAccount")}
           </p>
           <div
             className="mt-8 flex flex-wrap items-center gap-3"
@@ -362,9 +362,9 @@ export function PricingPageContent() {
                             <span className="inline-flex w-fit items-center rounded-control border border-(--bd) px-4 py-2 text-sm font-medium text-caption">
                               {t("pricingUi.launchingSoon")}
                             </span>
-                            {configured && (
+                            {required && (
                               <Link
-                                href="/login?mode=signup"
+                                href="/login"
                                 className="text-sm font-medium text-accent-dark hover:underline underline-offset-4 focus-ring rounded w-fit"
                               >
                                 {t("pricingUi.startFreeWhileWait")}
@@ -602,7 +602,7 @@ export function PricingPageContent() {
             {t("pricingUi.ctaHeading")}
           </h2>
           <p className="mt-4 max-w-[36rem] mx-auto text-base text-(--mut)">
-            {t(configured ? "pricingUi.ctaBody" : "pricingUi.ctaBodyNoAccount")}
+            {t(required ? "pricingUi.ctaBody" : "pricingUi.ctaBodyNoAccount")}
           </p>
           <div className="mt-8 flex justify-center">
             <SignupCta t={t} />
