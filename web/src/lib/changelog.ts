@@ -550,6 +550,11 @@ export interface SilentChange {
  */
 export const SILENT: readonly SilentChange[] = [
   {
+    pr: 317,
+    reason:
+      "Groundwork for paid plans. The store is closed and no billing backend or sign-in is configured on the live site, so the plan, renewal and billing controls this adds are not shown to anyone, and the pricing and workspace pages render as before. Opening the store gets its own announcement.",
+  },
+  {
     pr: 286,
     reason:
       "The error card shown when an interactive block fails gains a data-widget-error attribute and nothing else. It is invisible: the card looks and reads the same. The attribute lets the nightly browser walkthrough find a failed block on any page.",
