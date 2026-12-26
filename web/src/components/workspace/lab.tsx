@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Panel } from "./panel";
 import { getRepoUrl } from "@/lib/manifest";
 import { openNotebookForViewport } from "@/lib/notebook-launch";
+import { labIntentHandlers } from "@/lib/lab-prefetch";
 import type { WorkspaceSection } from "@/lib/workspace";
 import { sectionShort, useLocale } from "@/i18n";
 import { NOTEBOOK_LANGUAGE, NotebookLanguageBadge } from "../notebook-language-badge";
@@ -134,6 +135,7 @@ export function Lab({
                 <a
                   href={nb.href}
                   onClick={openNotebookForViewport}
+                  {...labIntentHandlers}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 text-xs font-semibold text-accent-dark interactive focus-ring rounded-control"

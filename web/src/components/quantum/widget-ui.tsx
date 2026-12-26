@@ -62,7 +62,7 @@ export function PlayIcon({ playing = false }: { playing?: boolean } = {}) {
 }
 
 /** One gate pill. `active` highlights it (e.g. the scrubber's current gate). */
-export function GateChip({ label, active = false }: { label: string; active?: boolean }) {
+export function GateChip({ label, active = false }: { label: ReactNode; active?: boolean }) {
   return (
     <span
       // "step" fits the scrubber's gate sequence; React drops the attribute

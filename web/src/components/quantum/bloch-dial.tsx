@@ -60,7 +60,10 @@ export function BlochDial({
   const { x, y, z } = vector ?? blochVector(state ?? zeroState(1));
   const k = size / 132;
   const c = size / 2;
-  const r = 52 * k;
+  // The side labels need 4 (clear of the state's tip) + three characters at
+  // 0.6em of 9 = 20.2 beside the disc, and the svg clips at its edge: at 52,
+  // |−⟩ lost its bar and |+⟩ its bracket.
+  const r = 45 * k;
   const px = c + r * x;
   const py = c - r * z;
   // Depth cue for the discarded Y axis: radius/opacity scale with y so |i> (y=+1)
@@ -126,10 +129,10 @@ export function BlochDial({
           6.4:1 dark) — the same tier the 3D sphere's labels already use via
           .text-caption. They were fill-gray-400 with no dark: variant, which
           computes ~2.5:1 on the light glass at this 9-12px size. */}
-      <text x={c} y={c - r - 4 * k} textAnchor="middle" fontSize={fs} className="fill-(--mut) font-mono">|0⟩</text>
-      <text x={c} y={c + r + 11 * k} textAnchor="middle" fontSize={fs} className="fill-(--mut) font-mono">|1⟩</text>
-      <text x={c + r + 2 * k} y={c + 3 * k} textAnchor="start" fontSize={fs} className="fill-(--mut) font-mono">|+⟩</text>
-      <text x={c - r - 2 * k} y={c + 3 * k} textAnchor="end" fontSize={fs} className="fill-(--mut) font-mono">|−⟩</text>
+      <text x={c} y={c - r - 6 * k} textAnchor="middle" fontSize={fs} className="fill-(--mut) font-mono">|0⟩</text>
+      <text x={c} y={c + r + 13 * k} textAnchor="middle" fontSize={fs} className="fill-(--mut) font-mono">|1⟩</text>
+      <text x={c + r + 4 * k} y={c + 3 * k} textAnchor="start" fontSize={fs} className="fill-(--mut) font-mono">|+⟩</text>
+      <text x={c - r - 4 * k} y={c + 3 * k} textAnchor="end" fontSize={fs} className="fill-(--mut) font-mono">|−⟩</text>
     </svg>
   );
 }

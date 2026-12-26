@@ -16,6 +16,7 @@ import {
   WidgetCard,
 } from "./widget-ui";
 import { usePrefersReducedMotion, useWebGL } from "./use-display-caps";
+import { PlaygroundLink } from "./playground-link";
 import { formatRadians, percentSR } from "./format";
 import { useLocale } from "@/i18n";
 
@@ -169,6 +170,9 @@ export function WavefunctionScrubber({ source }: { source: string }) {
           labelClassName="font-mono text-sm text-caption"
         />
       )}
+      <div className="border-t border-(--bd) px-4 py-3">
+        <PlaygroundLink source={source} theta={theta} />
+      </div>
     </WidgetCard>
   );
 }

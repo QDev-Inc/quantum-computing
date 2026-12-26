@@ -33,3 +33,14 @@ describe("BlochBuilder (3D branch)", () => {
     expect(container.querySelector('[role="status"]')).not.toContainElement(sr);
   });
 });
+
+describe("the state builder's formula", () => {
+  it("sets the phase as a superscript, and spells it out for a reader of the text", () => {
+    const { container } = render(<BlochBuilder />);
+    expect(container.textContent).not.toContain("e^{");
+    const sup = container.querySelector("sup")!;
+    expect(sup).toHaveTextContent("iφ");
+    expect(sup.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByText(/e\^\(iφ\)/)).toHaveTextContent("e^(iφ) sin(θ/2)|1⟩");
+  });
+});

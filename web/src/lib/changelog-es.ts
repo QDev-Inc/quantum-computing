@@ -33,6 +33,14 @@ export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
     title: "Las lecciones, el glosario y tu progreso están en el menú, y en el móvil hay más espacio para leer",
     body: "El menú de arriba tiene ahora Lecciones, Glosario y Tu progreso, una página con lo que está pendiente, lo que sigue y lo que has retenido. En el móvil, al desplazarte solo se queda en pantalla la barra superior, y el botón que abre la lista de lecciones está en esa barra en lugar de encima del texto. Cada término del glosario enlaza al capítulo que lo enseña, si hay uno, y muchas puertas y estados se abren en el Playground con un circuito cargado.",
   },
+  "2026-12-26-open-in-playground": {
+    title: "Abre el circuito de una lección en el Playground, y lee todas las etiquetas de la esfera de Bloch",
+    body: "Las tarjetas de circuito en vivo y de paso a paso de una lección tienen ahora un enlace Abrir en el Playground, que lleva el circuito, con el ángulo que elegiste, a una página donde puedes cambiarlo. Las tarjetas de predicción, de reto y de corregir el circuito muestran el enlace cuando ya has respondido. En la esfera de Bloch, las seis etiquetas de estado tienen ahora el mismo tamaño y se ven enteras mientras la giras, y la esfera que sigue tu desplazamiento en Fundamentos ya no queda detrás del título del capítulo.",
+  },
+  "2026-12-26-lab-first-run": {
+    title: "Una celda que ejecutas antes de que Python esté listo ahora espera, en vez de no hacer nada",
+    body: "Si pulsabas Ejecutar mientras un cuaderno aún arrancaba, el laboratorio descartaba la ejecución sin avisar, sobre todo con una conexión lenta. Ahora la celda muestra [*] y se ejecuta cuando Python está listo. La lista de cuadernos también dice cuánto descarga el primer arranque, unos 25 MB, antes de que abras uno.",
+  },
   "2026-12-21-for-ai-agents": {
     title: "Una página para agentes de IA, y cada lección como archivo de texto",
     body: "Una página nueva, Para agentes de IA, explica qué puede leer aquí un asistente y cómo usar el curso con quien aprende: cada lección como archivo markdown en inglés y en español, el temario con cada comprobación como datos, las respuestas de referencia en un archivo aparte pensado para después de intentarlo, y cómo ejecutar los cuadernos en tu propia computadora sin cuenta de AWS.",

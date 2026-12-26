@@ -3,6 +3,7 @@
 import { humanizeNotebook, notebookHref, notebookLinkHref } from "@/lib/manifest";
 import { notebookDownloadPath } from "@/lib/agent/urls";
 import { openNotebookForViewport } from "@/lib/notebook-launch";
+import { labIntentHandlers } from "@/lib/lab-prefetch";
 import { CopyButton } from "./copy-button";
 import { useLocale } from "@/i18n";
 import type { NotebookStatus } from "@/lib/lab-saves";
@@ -191,6 +192,7 @@ export function NotebookLink({
               target="_blank"
               rel="noopener noreferrer"
               onClick={openNotebookForViewport}
+              {...labIntentHandlers}
               className="px-3 py-1.5 text-xs font-medium rounded-lg surface-accent interactive focus-ring"
               aria-label={t("lesson.runAria", { label: name })}
             >

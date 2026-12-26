@@ -85,6 +85,21 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     href: "/glossary",
   },
   {
+    id: "2026-12-26-open-in-playground",
+    shipped: "2026-12-26",
+    kind: "new",
+    title: "Open a lesson's circuit in the Playground, and read every label on the Bloch sphere",
+    body: "The live circuit and step-through cards in a lesson now have an Open in Playground link, which takes the circuit, and the angle you set, to a page where you can change it. Prediction, challenge and debugging cards show the link once you have answered. On the Bloch sphere, all six state labels are now the same size and stay whole as you turn it, and the sphere that follows your scrolling in Foundations no longer slides behind the chapter heading.",
+    href: "/playground",
+  },
+  {
+    id: "2026-12-26-lab-first-run",
+    shipped: "2026-12-26",
+    kind: "fixed",
+    title: "A notebook cell you run before Python is ready now waits instead of doing nothing",
+    body: "If you pressed Run while a notebook was still starting, the lab dropped the run without a message, most often on a slow connection. The cell now shows [*] and runs when Python is ready. The notebook list also says what the first start downloads, about 25 MB, before you open one.",
+  },
+  {
     id: "2026-12-21-for-ai-agents",
     shipped: "2026-12-21",
     kind: "new",

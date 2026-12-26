@@ -1,7 +1,7 @@
 """Finalize the emitted JupyterLite output: lock it same-origin, and brand it.
 
-Two jobs, both post-processing what ``jupyter lite build`` just wrote into
-``../public/lab``, and both ASSERTED at the end so a jupyterlite (or Pyodide)
+Four jobs, all post-processing what ``jupyter lite build`` just wrote into
+``../public/lab``, and all ASSERTED at the end so a jupyterlite (or Pyodide)
 bump cannot silently revert them.
 
 1. Same-origin lock
@@ -55,6 +55,11 @@ bump cannot silently revert them.
    learners to ITS lesson, not production's, so every app page gets a small
    script that swaps the canonical origin for ``location.origin`` at click
    time. On the canonical site it does nothing. Asserted like the rest.
+
+4. A cell run before the kernel exists waits for it
+   JupyterLab drops such a run without a word. ``run_when_ready.js`` (which says
+   why, and how it plugs in) is copied into the lab output and listed as a
+   prebuilt extension in the root config, which every app merges.
 
 Usage::
 
@@ -118,6 +123,17 @@ SPINNER_DARK = "#F3F5F7"
 
 #: Marks the injected script, so a re-run never adds it twice and the assertion can find it.
 LESSON_LINKS_ID = "ql-lesson-links"
+
+
+#: The extension that keeps a cell run asked for before the kernel exists. The
+#: name is the one run_when_ready.js registers itself under.
+RUN_WHEN_READY = Path(__file__).resolve().parent / "run_when_ready.js"
+RUN_WHEN_READY_NAME = "quantum-learner-lab"
+RUN_WHEN_READY_ENTRY = {
+    "name": RUN_WHEN_READY_NAME,
+    "extension": "./extension",
+    "load": "static/run_when_ready.js",
+}
 
 
 def lesson_links_script(canonical: str) -> str:
@@ -210,6 +226,41 @@ def stage_brand_mark(out: Path, source: Path = SITE_MARK) -> Path:
     dest = out / BRAND_MARK_NAME
     shutil.copyfile(source, dest)
     return dest
+
+
+def install_run_when_ready(out: Path, source: Path = RUN_WHEN_READY) -> Path:
+    """Copy the run-when-ready extension in and list it in the root config, once."""
+    dest = out / "extensions" / RUN_WHEN_READY_NAME / RUN_WHEN_READY_ENTRY["load"]
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, dest)
+
+    root = out / "jupyter-lite.json"
+    data = json.loads(root.read_text(encoding="utf-8"))
+    settings = _settings(data)
+    others = [
+        entry
+        for entry in settings.get("federated_extensions", [])
+        if entry.get("name") != RUN_WHEN_READY_NAME
+    ]
+    settings["federated_extensions"] = [*others, dict(RUN_WHEN_READY_ENTRY)]
+    root.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    return dest
+
+
+def assert_run_when_ready(out: Path) -> None:
+    """The extension is served and listed, and the lab still has the plugin it replaces."""
+    settings = _settings(json.loads((out / "jupyter-lite.json").read_text(encoding="utf-8")))
+    if RUN_WHEN_READY_ENTRY not in settings.get("federated_extensions", []):
+        raise SystemExit(f"  ERROR: {RUN_WHEN_READY_NAME} is not listed in jupyter-lite.json")
+    served = out / "extensions" / RUN_WHEN_READY_NAME / RUN_WHEN_READY_ENTRY["load"]
+    if not served.is_file():
+        raise SystemExit(f"  ERROR: {served} is missing")
+    # A jupyterlite bump that renamed the token or stopped sharing the package
+    # would leave the extension with nothing to provide.
+    built = "".join(p.read_text(encoding="utf-8") for p in sorted((out / "build").rglob("*.js")))
+    for needed in ("@jupyterlab/notebook:INotebookCellExecutor", '"@jupyterlab/notebook"'):
+        if needed not in built:
+            raise SystemExit(f"  ERROR: the lab no longer carries {needed}, which {served} needs")
 
 
 def brand_logo_style(app_name: str) -> str:
@@ -342,6 +393,10 @@ def main(argv: list[str]) -> int:
     print("  OK: branding + theme override verified in the emitted output")
     assert_lesson_links(out, canonical)
     print(f"  OK: lesson links follow this lab's origin (canonical {canonical})")
+
+    install_run_when_ready(out)
+    assert_run_when_ready(out)
+    print("  OK: a cell run before the kernel exists waits for it")
     return 0
 
 
