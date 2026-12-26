@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, type ReactNode } from "react";
+import { ModuleFeedback } from "@/components/module-feedback";
 import { NotebookLink, NOTEBOOK_LANGUAGE } from "@/components/notebook-link";
 import { PrevNext } from "@/components/prev-next";
 import { SectionProgress } from "@/components/section-progress";
 import { TableOfContents } from "@/components/table-of-contents";
 import type { Heading } from "@/lib/extract-headings";
 import type { NotebookEntry } from "@/lib/content";
+import type { FormQuestions } from "@/lib/feedback/questions";
 import { sectionTitle, useLocale } from "@/i18n";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { getSectionBySlug } from "@/lib/sections";
@@ -32,6 +34,8 @@ interface LessonBodyProps {
   /** Outline of the Spanish GUIDE. */
   headingsEs: Heading[];
   notebooks: NotebookEntry[];
+  /** This module's feedback questions in both languages; null when it has none. */
+  feedback?: FormQuestions | null;
 }
 
 /**
@@ -85,6 +89,7 @@ export function LessonBody({
   headingsEn,
   headingsEs,
   notebooks,
+  feedback = null,
 }: LessonBodyProps) {
   const { locale, t } = useLocale();
   const spanish = locale === "es";
@@ -194,6 +199,8 @@ export function LessonBody({
           <ChaptersUnread />
           <p className="text-sm text-caption">{t("lesson.completionSaved")}</p>
         </div>
+
+        <ModuleFeedback slug={slug} questions={feedback} />
 
         <div>
           <PrevNext currentSlug={slug} />

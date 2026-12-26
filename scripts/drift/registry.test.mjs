@@ -172,6 +172,8 @@ test("every out-of-scope name is really declared, with a reason and a clears-whe
   // would silently excuse a future function of the same name.
   assert.deepEqual(OUT_OF_SCOPE.map((o) => o.fn).sort(), [
     "quantum-altivum-ai-redirect-canary",
+    "quantum-feedback-digest",
+    "quantum-feedback-submit",
     "quantumlearner-redirect-canary",
   ]);
   const declared = new Set(declaredInTemplates().map((d) => d.fn));

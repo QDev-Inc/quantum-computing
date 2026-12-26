@@ -1,0 +1,654 @@
+{
+  "00-linear-algebra": {
+    "title": "Linear Algebra: The Math Behind Quantum Computing",
+    "questions": [
+      {
+        "id": "linalg-second-explanation",
+        "text": "Which topic needs one more worked example?",
+        "improves": "Add a worked example to the topic picked most.",
+        "options": [
+          {
+            "id": "elimination",
+            "text": "Solving 2 equations by elimination"
+          },
+          {
+            "id": "shapes",
+            "text": "Which shapes can be added or multiplied"
+          },
+          {
+            "id": "order",
+            "text": "Why A @ B and B @ A differ"
+          },
+          {
+            "id": "transpose",
+            "text": "Why (A @ B).T flips the order"
+          },
+          {
+            "id": "none",
+            "text": "None of them"
+          }
+        ]
+      },
+      {
+        "id": "linalg-notebook-time",
+        "text": "This module says to allow 45 to 75 minutes for each notebook. How long did yours take?",
+        "improves": "Correct the stated time, or split the exercises if most people run over or stop partway.",
+        "options": [
+          {
+            "id": "under",
+            "text": "Less than 45 minutes"
+          },
+          {
+            "id": "within",
+            "text": "45 to 75 minutes"
+          },
+          {
+            "id": "over",
+            "text": "More than 75 minutes"
+          },
+          {
+            "id": "unfinished",
+            "text": "I started one and did not finish it"
+          },
+          {
+            "id": "unopened",
+            "text": "I have not opened one"
+          }
+        ]
+      },
+      {
+        "id": "linalg-starting-level",
+        "text": "Did this module start at the right level for you?",
+        "improves": "Reword the \"Who should skip this module\" list, or add an algebra or Python warm-up before it.",
+        "options": [
+          {
+            "id": "right",
+            "text": "Yes"
+          },
+          {
+            "id": "known",
+            "text": "I knew most of it already"
+          },
+          {
+            "id": "algebra",
+            "text": "I needed more algebra first"
+          },
+          {
+            "id": "python",
+            "text": "I needed more Python first"
+          }
+        ]
+      }
+    ]
+  },
+  "00-prereqs": {
+    "title": "Prerequisites: From Zero to Ready-for-Quantum",
+    "questions": [
+      {
+        "id": "prereqs-read-twice",
+        "text": "Which part did you have to read more than once?",
+        "improves": "Rewrite the section picked most, and check its notebook covers the same step.",
+        "options": [
+          {
+            "id": "unitary",
+            "text": "Inner products and unitary matrices"
+          },
+          {
+            "id": "probability",
+            "text": "Probability and expectation values"
+          },
+          {
+            "id": "complex",
+            "text": "Complex numbers and phase"
+          },
+          {
+            "id": "dirac",
+            "text": "Dirac notation"
+          },
+          {
+            "id": "bloch",
+            "text": "The Bloch sphere"
+          },
+          {
+            "id": "none",
+            "text": "None of them"
+          }
+        ]
+      },
+      {
+        "id": "prereqs-amplitudes",
+        "text": "What helped you most to understand a qubit's 2 amplitudes?",
+        "improves": "Put the explanation picked most first in section 4, and add another if many do not understand them yet.",
+        "options": [
+          {
+            "id": "coin",
+            "text": "The spinning coin"
+          },
+          {
+            "id": "code",
+            "text": "The NumPy code"
+          },
+          {
+            "id": "formula",
+            "text": "The formula"
+          },
+          {
+            "id": "sphere",
+            "text": "The Bloch sphere"
+          },
+          {
+            "id": "not-yet",
+            "text": "I do not understand them yet"
+          }
+        ]
+      },
+      {
+        "id": "prereqs-placement-quiz",
+        "text": "How did the 10-question Placement Quiz go?",
+        "improves": "Add practice on what people miss if many finish under 7. Move the quiz higher if most skip it.",
+        "options": [
+          {
+            "id": "ready",
+            "text": "7 or more right"
+          },
+          {
+            "id": "under",
+            "text": "Fewer than 7 right"
+          },
+          {
+            "id": "skipped",
+            "text": "I skipped it"
+          }
+        ]
+      }
+    ]
+  },
+  "01-foundations": {
+    "title": "Quantum Computing Foundations",
+    "questions": [
+      {
+        "id": "foundations-unclear",
+        "text": "Which idea is still unclear?",
+        "improves": "Rewrite that section and add a check to it.",
+        "options": [
+          {
+            "id": "phase",
+            "text": "Global phase and relative phase"
+          },
+          {
+            "id": "rotations",
+            "text": "Gates as rotations of the Bloch sphere"
+          },
+          {
+            "id": "cnot",
+            "text": "What CNOT does when its control is in superposition"
+          },
+          {
+            "id": "entanglement",
+            "text": "Why matching results alone do not prove entanglement"
+          },
+          {
+            "id": "none",
+            "text": "None of them"
+          }
+        ]
+      },
+      {
+        "id": "foundations-circuits",
+        "text": "Where did you get stuck in \"Build and debug entangled states\"?",
+        "improves": "Rewrite the hints on that exercise, or add an easier one before it.",
+        "options": [
+          {
+            "id": "psi-plus",
+            "text": "Building |Ψ+⟩, where the 2 qubits always disagree"
+          },
+          {
+            "id": "debug",
+            "text": "Finding the bug in someone else's circuit"
+          },
+          {
+            "id": "ghz-code",
+            "text": "Writing the GHZ circuit in Braket Python"
+          },
+          {
+            "id": "none",
+            "text": "I did not get stuck"
+          },
+          {
+            "id": "skipped",
+            "text": "I skipped those exercises"
+          }
+        ]
+      },
+      {
+        "id": "foundations-write-alone",
+        "text": "Could you write a 2-qubit circuit in Braket Python now?",
+        "improves": "Add code practice before notebook 1 if many cannot write one yet.",
+        "options": [
+          {
+            "id": "alone",
+            "text": "Yes, without looking anything up"
+          },
+          {
+            "id": "with-lesson",
+            "text": "Yes, with the lesson open"
+          },
+          {
+            "id": "no",
+            "text": "Not yet"
+          }
+        ]
+      }
+    ]
+  },
+  "02-hardware": {
+    "title": "Quantum Hardware on Amazon Braket",
+    "questions": [
+      {
+        "id": "hardware-choosing",
+        "text": "If you had to choose a machine for a circuit today, which step would be hardest?",
+        "improves": "Add a worked choice of machine that spends its time on that step.",
+        "options": [
+          {
+            "id": "specs",
+            "text": "Reading a device's specifications"
+          },
+          {
+            "id": "noise",
+            "text": "Judging how much noise the circuit can take"
+          },
+          {
+            "id": "swaps",
+            "text": "Counting the extra SWAP gates"
+          },
+          {
+            "id": "cost",
+            "text": "Estimating the bill"
+          },
+          {
+            "id": "none",
+            "text": "None, I could choose one"
+          }
+        ]
+      },
+      {
+        "id": "hardware-cost-estimates",
+        "text": "How did the 5 cost estimates go?",
+        "improves": "Explain the mistake picked most just before the first estimate, or cut estimates if there are too many.",
+        "options": [
+          {
+            "id": "right",
+            "text": "I got most of them right"
+          },
+          {
+            "id": "fees",
+            "text": "I mixed up the task fee and the shot price"
+          },
+          {
+            "id": "tasks",
+            "text": "I miscounted the tasks"
+          },
+          {
+            "id": "too-many",
+            "text": "There were too many of them"
+          },
+          {
+            "id": "skipped",
+            "text": "I skipped them"
+          }
+        ]
+      },
+      {
+        "id": "hardware-first-addition",
+        "text": "This module uses simulators only. What should we add first?",
+        "improves": "Build the one picked most.",
+        "options": [
+          {
+            "id": "results",
+            "text": "Real machine results next to the simulated ones"
+          },
+          {
+            "id": "walkthrough",
+            "text": "A recorded run, from the code to the bill"
+          },
+          {
+            "id": "own-account",
+            "text": "Steps to run it in my own AWS account"
+          },
+          {
+            "id": "nothing",
+            "text": "Nothing, simulators were enough"
+          }
+        ]
+      }
+    ]
+  },
+  "03-algorithms": {
+    "title": "Quantum Algorithms",
+    "questions": [
+      {
+        "id": "algorithms-explain",
+        "text": "Which algorithm would you find hardest to explain to a coworker?",
+        "improves": "Rework that section. Phase estimation is the only one of the 5 with no widget on the page, so build one if it leads.",
+        "options": [
+          {
+            "id": "deutsch-jozsa",
+            "text": "Deutsch-Jozsa"
+          },
+          {
+            "id": "grover",
+            "text": "Grover's search"
+          },
+          {
+            "id": "qft",
+            "text": "The quantum Fourier transform"
+          },
+          {
+            "id": "phase-estimation",
+            "text": "Phase estimation"
+          },
+          {
+            "id": "qaoa",
+            "text": "QAOA"
+          },
+          {
+            "id": "none",
+            "text": "None, I could explain all 5"
+          }
+        ]
+      },
+      {
+        "id": "algorithms-kickback",
+        "text": "When did phase kickback make sense to you?",
+        "improves": "Move the explanation to where it works, or add a step by step version if many still do not follow it.",
+        "options": [
+          {
+            "id": "first-read",
+            "text": "When I first read about it"
+          },
+          {
+            "id": "exercises",
+            "text": "After the exercises that prepare |−⟩"
+          },
+          {
+            "id": "later",
+            "text": "Later, in Deutsch-Jozsa or Grover"
+          },
+          {
+            "id": "not-yet",
+            "text": "It does not make sense yet"
+          }
+        ]
+      },
+      {
+        "id": "algorithms-notebooks",
+        "text": "How far did you get in the 6 notebooks?",
+        "improves": "Shorten or split the notebooks where most people stop.",
+        "options": [
+          {
+            "id": "all",
+            "text": "I finished all 6"
+          },
+          {
+            "id": "early",
+            "text": "I stopped at Deutsch-Jozsa or Grover"
+          },
+          {
+            "id": "middle",
+            "text": "I stopped at the Fourier transform or phase estimation"
+          },
+          {
+            "id": "late",
+            "text": "I stopped at QAOA or amplitude estimation"
+          },
+          {
+            "id": "unopened",
+            "text": "I have not opened one"
+          }
+        ]
+      }
+    ]
+  },
+  "04-quantum-ml": {
+    "title": "Quantum Machine Learning",
+    "questions": [
+      {
+        "id": "qml-hardest-step",
+        "text": "Which step would be hardest with your own data?",
+        "improves": "Add a worked example of that step on a small real dataset.",
+        "options": [
+          {
+            "id": "encoding",
+            "text": "Choosing an encoding"
+          },
+          {
+            "id": "circuit",
+            "text": "Designing the circuit"
+          },
+          {
+            "id": "gradients",
+            "text": "Computing gradients with the parameter-shift rule"
+          },
+          {
+            "id": "kernel",
+            "text": "Choosing between a kernel and a trained circuit"
+          },
+          {
+            "id": "plateau",
+            "text": "Telling a barren plateau from an ordinary stall"
+          },
+          {
+            "id": "none",
+            "text": "None of them"
+          }
+        ]
+      },
+      {
+        "id": "qml-background",
+        "text": "How much machine learning did you know before this module?",
+        "improves": "Add a short machine learning primer if most people arrive without what the module asks for.",
+        "options": [
+          {
+            "id": "trained",
+            "text": "I had trained models, SVMs included"
+          },
+          {
+            "id": "some",
+            "text": "I knew loss and gradient descent, but not SVMs"
+          },
+          {
+            "id": "little",
+            "text": "Little or none"
+          }
+        ]
+      },
+      {
+        "id": "qml-fit",
+        "text": "Can you tell whether quantum machine learning suits a problem you have?",
+        "improves": "Add a comparison with a classical model on real data if many need an example.",
+        "options": [
+          {
+            "id": "suits",
+            "text": "Yes, and it does"
+          },
+          {
+            "id": "classical",
+            "text": "Yes, and a classical model is the better choice"
+          },
+          {
+            "id": "example",
+            "text": "No, I need to see an example with real data"
+          },
+          {
+            "id": "no-problem",
+            "text": "I do not have a problem in mind"
+          }
+        ]
+      }
+    ]
+  },
+  "05-quantum-chemistry": {
+    "title": "Quantum Chemistry & Biochemistry",
+    "questions": [
+      {
+        "id": "chemistry-hardest-part",
+        "text": "Which part was hardest to follow?",
+        "improves": "Rewrite that section with one more step between the idea and the equation.",
+        "options": [
+          {
+            "id": "second-quantization",
+            "text": "Second quantization"
+          },
+          {
+            "id": "jordan-wigner",
+            "text": "The Z-string in Jordan-Wigner"
+          },
+          {
+            "id": "tapering",
+            "text": "Reducing H2 from 4 qubits to 1"
+          },
+          {
+            "id": "ansatz",
+            "text": "Choosing an ansatz"
+          },
+          {
+            "id": "active-space",
+            "text": "Choosing an active space"
+          },
+          {
+            "id": "none",
+            "text": "I followed all of it"
+          }
+        ]
+      },
+      {
+        "id": "chemistry-background",
+        "text": "Which background did you need more of?",
+        "improves": "Add a short primer on it, or link the lesson that teaches it where it is first used.",
+        "options": [
+          {
+            "id": "chemistry",
+            "text": "Basic chemistry, such as orbitals and bonds"
+          },
+          {
+            "id": "eigenvalues",
+            "text": "Eigenvalues and Hermitian matrices"
+          },
+          {
+            "id": "algorithms",
+            "text": "Phase estimation and variational circuits"
+          },
+          {
+            "id": "none",
+            "text": "None"
+          }
+        ]
+      },
+      {
+        "id": "chemistry-next-example",
+        "text": "Which example should come after H2?",
+        "improves": "Write that example next.",
+        "options": [
+          {
+            "id": "lih",
+            "text": "LiH, worked step by step"
+          },
+          {
+            "id": "drug",
+            "text": "A drug binding to a protein"
+          },
+          {
+            "id": "material",
+            "text": "A catalyst or a battery material"
+          },
+          {
+            "id": "classical",
+            "text": "H2 again, next to a classical method"
+          }
+        ]
+      }
+    ]
+  },
+  "06-hybrid-jobs": {
+    "title": "Production Hybrid Quantum-Classical Jobs",
+    "questions": [
+      {
+        "id": "jobs-real-job",
+        "text": "What would stop you from submitting a real job this week?",
+        "improves": "Write a step by step guide for the obstacle picked most.",
+        "options": [
+          {
+            "id": "account",
+            "text": "Setting up an AWS account and permissions"
+          },
+          {
+            "id": "script",
+            "text": "Writing the entry-point script"
+          },
+          {
+            "id": "cost",
+            "text": "Not knowing what it would cost"
+          },
+          {
+            "id": "no-need",
+            "text": "I have nothing that needs one"
+          },
+          {
+            "id": "nothing",
+            "text": "Nothing"
+          }
+        ]
+      },
+      {
+        "id": "jobs-simulated-to-real",
+        "text": "What is still unclear about going from a simulated job to a real one?",
+        "improves": "Add a side by side of a simulated and a real job that covers that point.",
+        "options": [
+          {
+            "id": "switch",
+            "text": "What the RUN_ON_AWS switch changes"
+          },
+          {
+            "id": "queue",
+            "text": "How the queue and priority access work"
+          },
+          {
+            "id": "outputs",
+            "text": "Where results, metrics and logs go"
+          },
+          {
+            "id": "bill",
+            "text": "What the instance and the tasks each cost"
+          },
+          {
+            "id": "nothing",
+            "text": "Nothing"
+          }
+        ]
+      },
+      {
+        "id": "jobs-limits",
+        "text": "Which of the 3 cost controls could you not set up yet?",
+        "improves": "Add an example to copy for that control.",
+        "options": [
+          {
+            "id": "time",
+            "text": "The cap on run time"
+          },
+          {
+            "id": "tasks",
+            "text": "The task counter in the script"
+          },
+          {
+            "id": "spending",
+            "text": "The Braket spending limit on a QPU"
+          },
+          {
+            "id": "none",
+            "text": "I could set up all 3"
+          }
+        ]
+      }
+    ]
+  }
+}

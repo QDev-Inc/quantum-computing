@@ -562,6 +562,20 @@ export const en: TranslationDict = {
     olderCopyOpenLabAria: "Open the lab's file browser: {{label}}",
     olderCopyReset:
       "The lab opens your copy, so you do not see later corrections. To get the current notebook, close it in the lab, then right-click the file in the lab's file browser and choose Delete. On a touch screen, press and hold the file instead; if no menu opens, you need a mouse or trackpad. Your changes to it are deleted too.",
+    // The form at the foot of a module. Its questions are in lib/feedback/questions.ts.
+    feedback: {
+      title: "Help improve this module",
+      intro:
+        "Your answers show us what to change here. Answer as many as you like. We store them without your name or account.",
+      comment: "Anything else we should change?",
+      commentHint: "Please leave out names, email addresses and anything private.",
+      send: "Send feedback",
+      sending: "Sending…",
+      clear: "Clear answers",
+      empty: "Pick an answer or write a comment first.",
+      failed: "Your feedback was not sent. Your answers are still here, so you can try again.",
+      sent: "Thank you. We received your feedback on this module.",
+    },
   },
   gate: {
     sectionPreview: "Section preview",
@@ -1299,7 +1313,7 @@ export const en: TranslationDict = {
       "The short version: your learning progress lives in your browser. Signing in is optional and uses your QDEV account. When you are signed in and sync is open, we keep a copy of that progress so it can follow you across devices, and you can delete that copy yourself.",
     whatWeStore: "What we store",
     storeLocal:
-      "Without an account, everything — lesson progress, review cards, widget state — is stored only in your browser's local storage. Nothing identifies you and nothing leaves your device except the requests that fetch the site itself.",
+      "Without an account, everything — lesson progress, review cards, widget state — is stored only in your browser's local storage. Nothing identifies you and nothing leaves your device except the requests that fetch the site itself and anything you choose to send us, such as feedback on a module.",
     storeCircuits:
       "Circuits you save in the playground follow the same rule: they live in your browser's local storage and, if you sign in, are included in the synced progress snapshot described below.",
     storeServerIntro:
@@ -1316,6 +1330,8 @@ export const en: TranslationDict = {
       "if you buy a plan or credits, your plan, your credit balance and a record of each payment. Stripe, our payment provider, takes your email address and card on its own page; your card details never reach us",
     storeTutor:
       "If you ask the lesson tutor a question, the question and the surrounding lesson context are sent to our tutor service (AWS, us-east-2), which forwards them to Anthropic, the AI provider, to generate the answer.",
+    storeFeedback:
+      "If you send feedback at the end of a module, we store the answers you picked, your comment, the module, the page's language and the date (AWS, us-east-2). We store no name, email address, account or network address with it, signed in or not. The comment is stored as you wrote it, so leave out anything private. A weekly summary, comments included, goes to our own inbox.",
     storeAggregates:
       "Separately from any account, our servers keep a daily count of how the site is used: how many people reached the site, how many people signed in, how many opened each lesson notebook, how many opened each course section, how many course sections a day's visitors reached, and which section a day's readers got furthest into. These counts are worked out after the fact from our web host's ordinary access logs — the records of the requests that fetch the site — and only the daily totals are kept. While a day is being counted, its requests are grouped by network address so that automated crawlers can be told apart from people, and so that one person opening the same notebook twice is counted once; those addresses are used for the count and then discarded, never written down. What we keep contains no addresses, no user agents, no request URLs and no identifier of any kind, and nothing that connects one day to another. On a quiet day, when only a handful of people visit, these totals are necessarily a coarse description of that handful's reading — but never of who they are.",
     whatWeDont: "What we don't collect",
@@ -1336,6 +1352,8 @@ export const en: TranslationDict = {
       "Your account belongs to QDEV. Delete your Learn data first, because once the account is closed you cannot sign in here to do it. On quantumdev.io you can",
     retentionCloseLink:
       "close your QDEV account",
+    retentionFeedback:
+      "Module feedback is deleted from our database about 12 months after you send it. Nothing in it says who sent it, so we cannot find yours to remove it sooner.",
     retentionLogs:
       "Operational service logs (used for debugging and abuse prevention) are retained in AWS CloudWatch for 30 days and then deleted automatically. Our web host's access logs, which record the requests that fetch the site, are kept on the host's own schedule and are not retained by us; once a day we read the previous day's logs, produce the daily totals described above, and keep only those totals. The totals are kept indefinitely.",
     contact: "Contact",

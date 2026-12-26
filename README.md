@@ -30,7 +30,7 @@ A single repository that teaches quantum computing **from "I've never seen a com
 - **In-browser, zero-install notebooks**: 42 of the 50 notebooks run entirely in your browser via **JupyterLite + Pyodide**, with a custom NumPy simulator (`qcsim`) that drop-in replaces the Braket SDK.
 - **A shared Python toolkit** (`lib/`) of circuits, device abstractions, QML, and quantum-chemistry building blocks the notebooks import instead of reinventing.
 - **Production AWS infrastructure as code** (`infra/`) — least-privilege IAM, encrypted result storage with lifecycle cleanup, and a hard monthly budget alarm.
-- **Six serverless backends** (`lambda/`) — the streaming lesson tutor, per-user progress sync, the hard-capped real-QPU submission path, an opt-in review-email sender, the Stripe checkout/webhook, and product analytics — each an independently tested Node.js Lambda with its own SAM template.
+- **Seven serverless backends** (`lambda/`) — the streaming lesson tutor, per-user progress sync, the hard-capped real-QPU submission path, an opt-in review-email sender, the Stripe checkout/webhook, product analytics, and module feedback — each an independently tested Node.js Lambda with its own SAM template.
 - **A CI gate and an auto-deploy pipeline** so `main` is always green and the live site is always built from a passing commit.
 
 > **Philosophy:** prototype on the **free local simulator** first, validate, then spend. Real QPU/managed-simulator runs are always opt-in and cost-estimated before execution. (Hardware runs are not currently available on learn.quantumdev.io; in this repo, running against your own AWS account bills you.)
@@ -331,7 +331,8 @@ quantum-computing/
 │   ├── tutor/               #   "Ask the margin" lesson tutor: streaming Bedrock Lambda (see its README)
 │   ├── sync/                #   versioned per-user progress KV behind a Cognito-authorized API
 │   ├── qpu/                 #   hard-capped real-QPU submission path (see its README)
-│   └── review-email/        #   opt-in spaced-repetition reminder sender (see its README)
+│   ├── review-email/        #   opt-in spaced-repetition reminder sender (see its README)
+│   └── feedback/            #   end-of-module feedback and its weekly summary (see its README)
 │
 ├── infra/                   # AWS infrastructure as code
 │   ├── cloudformation/      #   main + s3 + iam + budget + (optional) notebook
@@ -472,7 +473,7 @@ npm run build    # static export → web/out/
 
 ## The serverless backends (`lambda/`)
 
-The static site is backed by six small, independently deployed Node.js Lambdas — each a self-contained npm package with its own SAM `template.yaml`, tests that stub AWS, and (where noted) a README with deploy and ops details. CI matrixes over all six:
+The static site is backed by seven small, independently deployed Node.js Lambdas — each a self-contained npm package with its own SAM `template.yaml`, tests that stub AWS, and (where noted) a README with deploy and ops details. CI matrixes over all seven:
 
 | Backend | What it does | Docs |
 |---|---|---|
@@ -482,11 +483,12 @@ The static site is backed by six small, independently deployed Node.js Lambdas �
 | [`lambda/review-email/`](lambda/review-email/) | Scheduled sender that emails only opted-in learners with spaced-repetition cards actually due, with tokenized unsubscribe | [`README`](lambda/review-email/README.md) |
 | [`lambda/stripe/`](lambda/stripe/) | Checkout + the signed webhook behind the credit wallet — exactly-once grants, refund/dispute clawback | header comment in [`index.mjs`](lambda/stripe/index.mjs) |
 | [`lambda/analytics/`](lambda/analytics/) | Aggregation endpoint for first-party product analytics | header comment in [`index.mjs`](lambda/analytics/index.mjs) |
+| [`lambda/feedback/`](lambda/feedback/) | Stores the anonymous feedback form at the foot of each lesson and emails a weekly summary | [`README`](lambda/feedback/README.md) |
 
 Local dev loop for any of them:
 
 ```bash
-cd lambda/<tutor|sync|qpu|review-email|stripe|analytics>
+cd lambda/<tutor|sync|qpu|review-email|stripe|analytics|feedback>
 npm ci
 npm test        # node --test, offline (AWS clients stubbed)
 ```
