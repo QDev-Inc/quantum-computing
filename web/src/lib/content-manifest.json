@@ -13,22 +13,34 @@
         {
           "filename": "01-linear-equations.ipynb",
           "title": "Linear Equations",
-          "runnable": true
+          "runnable": true,
+          "exercises": 6,
+          "minutes": 45,
+          "chapter": "1. Linear equations, and what \"solving\" means"
         },
         {
           "filename": "02-matrices-add-subtract.ipynb",
           "title": "Matrices: Adding and Subtracting",
-          "runnable": true
+          "runnable": true,
+          "exercises": 8,
+          "minutes": 55,
+          "chapter": "2. Matrices: adding, subtracting, scaling"
         },
         {
           "filename": "03-matrix-multiplication.ipynb",
           "title": "Matrix Multiplication",
-          "runnable": true
+          "runnable": true,
+          "exercises": 12,
+          "minutes": 70,
+          "chapter": "3. Matrix multiplication"
         },
         {
           "filename": "04-transpose-submatrix-properties.ipynb",
           "title": "Transpose, Submatrices, and Properties",
-          "runnable": true
+          "runnable": true,
+          "exercises": 10,
+          "minutes": 75,
+          "chapter": "4. Transpose, submatrices, and the properties that hold"
         }
       ]
     },
@@ -42,37 +54,58 @@
         {
           "filename": "01-python-numpy-warmup.ipynb",
           "title": "Python & NumPy Warm-Up",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 25,
+          "chapter": "1. Python and NumPy warm-up"
         },
         {
           "filename": "02-linear-algebra-for-quantum.ipynb",
           "title": "Linear Algebra for Quantum",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 25,
+          "chapter": "2. Linear algebra for quantum"
         },
         {
           "filename": "03-probability-and-measurement.ipynb",
           "title": "Probability and Measurement (No Quantum Yet)",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 25,
+          "chapter": "3. Probability and measurement (no quantum yet)"
         },
         {
           "filename": "03b-complex-numbers.ipynb",
           "title": "Complex Numbers and Euler's Formula",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "3. Probability and measurement (no quantum yet)"
         },
         {
           "filename": "04-what-is-a-qubit.ipynb",
           "title": "What Is a Qubit, in Words",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 25,
+          "chapter": "4. What is a qubit, in words"
         },
         {
           "filename": "05-dirac-notation-decoded.ipynb",
           "title": "Dirac Notation, Decoded",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 25,
+          "chapter": "5. Dirac notation, decoded"
         },
         {
           "filename": "06-bloch-sphere-playground.ipynb",
           "title": "Bloch-Sphere Playground",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "6. Bloch-sphere playground"
         }
       ]
     },
@@ -86,27 +119,42 @@
         {
           "filename": "01-first-circuit.ipynb",
           "title": "Your First Quantum Circuit",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 20,
+          "chapter": "The circuit model"
         },
         {
           "filename": "02-single-qubit-gates.ipynb",
           "title": "Single-Qubit Gates",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 25,
+          "chapter": "The circuit model"
         },
         {
           "filename": "03-multi-qubit-gates.ipynb",
           "title": "Multi-Qubit Gates & Entanglement",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "Entanglement"
         },
         {
           "filename": "04-measurement-statistics.ipynb",
           "title": "Measurement & Statistics",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "Build and debug entangled states"
         },
         {
           "filename": "05-circuit-composition.ipynb",
           "title": "Circuit Composition",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "Build and debug entangled states"
         }
       ]
     },
@@ -120,32 +168,50 @@
         {
           "filename": "01-device-discovery.ipynb",
           "title": "Device Discovery",
-          "runnable": false
+          "runnable": false,
+          "exercises": 3,
+          "minutes": 35,
+          "chapter": "Choosing a device"
         },
         {
           "filename": "02-ionq-exploration.ipynb",
           "title": "IonQ Trapped-Ion Exploration",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "The three hardware families"
         },
         {
           "filename": "03-iqm-exploration.ipynb",
           "title": "IQM Superconducting Exploration",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "Connectivity \u2014 the wiring constraint"
         },
         {
           "filename": "04-quera-analog.ipynb",
           "title": "QuEra Analog Hamiltonian Simulation",
-          "runnable": false
+          "runnable": false,
+          "exercises": 5,
+          "minutes": 45,
+          "chapter": "The three hardware families"
         },
         {
           "filename": "05-simulator-comparison.ipynb",
           "title": "Simulator Comparison",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 35,
+          "chapter": "The simulator ladder \u2014 your defense"
         },
         {
           "filename": "06-noise-and-errors.ipynb",
           "title": "Noise and Error Mitigation",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 35,
+          "chapter": "Noise \u2014 the defining reality of NISQ"
         }
       ]
     },
@@ -159,32 +225,50 @@
         {
           "filename": "01-deutsch-jozsa.ipynb",
           "title": "Deutsch-Jozsa Algorithm",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "Deutsch\u2013Jozsa: one query is enough"
         },
         {
           "filename": "02-grovers-search.ipynb",
           "title": "Grover's Search Algorithm",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "Grover's search: amplitude amplification"
         },
         {
           "filename": "03-qft.ipynb",
           "title": "Quantum Fourier Transform",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "The Quantum Fourier Transform: interference reads periodicity"
         },
         {
           "filename": "04-qpe.ipynb",
           "title": "Quantum Phase Estimation",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "Quantum Phase Estimation: reading an eigenphase"
         },
         {
           "filename": "05-qaoa-maxcut.ipynb",
           "title": "QAOA for MaxCut",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "Variational algorithms and QAOA"
         },
         {
           "filename": "06-amplitude-estimation.ipynb",
           "title": "Amplitude Estimation",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "Amplitude estimation, and a check"
         }
       ]
     },
@@ -198,37 +282,58 @@
         {
           "filename": "01-data-encoding.ipynb",
           "title": "Quantum Data Encoding",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "Getting data in: encoding"
         },
         {
           "filename": "02-quantum-kernels.ipynb",
           "title": "Quantum Kernel Methods",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "Two ways to learn"
         },
         {
           "filename": "03-variational-classifier.ipynb",
           "title": "Variational Quantum Classifier",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 30,
+          "chapter": "Two ways to learn"
         },
         {
           "filename": "04-pennylane-braket.ipynb",
           "title": "PennyLane + Braket Integration",
-          "runnable": false
+          "runnable": false,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "The tooling: PennyLane + Braket"
         },
         {
           "filename": "05-qnn-architecture.ipynb",
           "title": "Quantum Neural Network Architectures",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 30,
+          "chapter": "QNN architectures"
         },
         {
           "filename": "06-barren-plateaus.ipynb",
           "title": "Barren Plateaus",
-          "runnable": true
+          "runnable": true,
+          "exercises": 2,
+          "minutes": 25,
+          "chapter": "The catch: barren plateaus"
         },
         {
           "filename": "07-hybrid-ml-job.ipynb",
           "title": "QML as a Hybrid Job",
-          "runnable": false
+          "runnable": false,
+          "exercises": 2,
+          "minutes": 35,
+          "chapter": "The tooling: PennyLane + Braket"
         }
       ]
     },
@@ -242,42 +347,66 @@
         {
           "filename": "01-molecular-hamiltonians.ipynb",
           "title": "Molecular Hamiltonians",
-          "runnable": true
+          "runnable": true,
+          "exercises": 4,
+          "minutes": 40,
+          "chapter": "The Molecule as a Matrix"
         },
         {
           "filename": "02-fermion-qubit-mapping.ipynb",
           "title": "Fermion-to-Qubit Mappings",
-          "runnable": true
+          "runnable": true,
+          "exercises": 4,
+          "minutes": 40,
+          "chapter": "Fermions Become Qubits"
         },
         {
           "filename": "03-vqe-h2.ipynb",
           "title": "VQE for Hydrogen (H2)",
-          "runnable": true
+          "runnable": true,
+          "exercises": 4,
+          "minutes": 35,
+          "chapter": "Minimizing the Energy"
         },
         {
           "filename": "04-vqe-lih.ipynb",
           "title": "VQE for Lithium Hydride (LiH)",
-          "runnable": false
+          "runnable": false,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "Scaling Up: Basis Sets and Active Space"
         },
         {
           "filename": "05-ansatz-design.ipynb",
           "title": "Ansatz Design Comparison",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "Designing the Ansatz"
         },
         {
           "filename": "06-active-space.ipynb",
           "title": "Active Space & Symmetry Reduction",
-          "runnable": true
+          "runnable": true,
+          "exercises": 4,
+          "minutes": 30,
+          "chapter": "Scaling Up: Basis Sets and Active Space"
         },
         {
           "filename": "07-excited-states.ipynb",
           "title": "Excited States with SSVQE",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "Where This Matters"
         },
         {
           "filename": "08-hybrid-chemistry-job.ipynb",
           "title": "Production VQE Hybrid Job",
-          "runnable": false
+          "runnable": false,
+          "exercises": 4,
+          "minutes": 40,
+          "chapter": "Drawing a Chemical Bond"
         }
       ]
     },
@@ -291,37 +420,58 @@
         {
           "filename": "01-first-hybrid-job.ipynb",
           "title": "Your First Hybrid Job",
-          "runnable": true
+          "runnable": true,
+          "exercises": 4,
+          "minutes": 35,
+          "chapter": "Inside a Hybrid Job"
         },
         {
           "filename": "02-parametric-compilation.ipynb",
           "title": "Parametric Compilation",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 30,
+          "chapter": "Compile Once, Run a Thousand Times"
         },
         {
           "filename": "03-monitoring-metrics.ipynb",
           "title": "Real-Time Monitoring",
-          "runnable": true
+          "runnable": true,
+          "exercises": 4,
+          "minutes": 35,
+          "chapter": "The Job Lifecycle and Its Metrics"
         },
         {
           "filename": "04-checkpointing.ipynb",
           "title": "Checkpointing & Recovery",
-          "runnable": true
+          "runnable": true,
+          "exercises": 4,
+          "minutes": 45,
+          "chapter": "Surviving Failure"
         },
         {
           "filename": "05-custom-containers.ipynb",
           "title": "Custom Containers",
-          "runnable": false
+          "runnable": false,
+          "exercises": 4,
+          "minutes": 35,
+          "chapter": "Bringing Your Own Environment"
         },
         {
           "filename": "06-pennylane-jobs.ipynb",
           "title": "PennyLane Hybrid Jobs",
-          "runnable": false
+          "runnable": false,
+          "exercises": 4,
+          "minutes": 30,
+          "chapter": "PennyLane and CUDA-Q"
         },
         {
           "filename": "07-production-patterns.ipynb",
           "title": "Production Patterns",
-          "runnable": true
+          "runnable": true,
+          "exercises": 3,
+          "minutes": 40,
+          "chapter": "Keeping the Bill in Check"
         }
       ]
     }

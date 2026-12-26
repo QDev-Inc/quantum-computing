@@ -17,6 +17,8 @@ import { getContent } from "@/lib/content";
 import { getSectionBySlug } from "@/lib/sections";
 import { linkedSection, sectionName } from "@/lib/lesson-links";
 import { getRepoUrl, notebookPathFilename } from "@/lib/manifest";
+import { extractHeadings } from "@/lib/extract-headings";
+import { practiceIn } from "@/lib/lesson-outline";
 import { termSlug, termsInSection, type SectionSlug } from "@/lib/glossary";
 import { GLOSSARY_TERM_ES } from "@/lib/glossary-es";
 import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
@@ -131,9 +133,17 @@ export async function lessonMarkdown(slug: string, locale: Locale, opts: LessonM
     ...(locale === "es" ? [t("agent.pageLanguage")] : []),
   ];
 
+  const practice = practiceIn(section.dirName, content.markdown, guide === content.markdownEs ? guide : content.markdown);
+  const headings = extractHeadings(guide);
   const notebooks = content.notebooks.map((nb) => {
     const name = nb.title ?? nb.filename;
-    return `- **${name}** (\`${nb.filename}\`) · ${t("agent.md.runsInBrowser")}: ${nb.browserRunnable ? t("agent.md.yes") : t("agent.md.no")} · [${t("agent.md.openInLab")}](${abs(notebookLabPath(section.dirName, nb.filename))}) · [${t("agent.md.download")}](${abs(notebookDownloadPath(section.dirName, nb.filename))}) · [${t("agent.md.source")}](${notebookSourceUrl(section.dirName, nb.filename)})`;
+    const chapter = headings.find((h) => h.slug === practice.get(nb.filename));
+    const size = [
+      `${t("agent.md.exercises")}: ${nb.exercises ?? 0}`,
+      `${t("agent.md.about")} ${nb.minutes ?? 0} min`,
+      ...(chapter ? [`${t("agent.md.practises")} [${chapter.text}](${lessonUrl}#${chapter.slug})`] : []),
+    ].join(" · ");
+    return `- **${name}** (\`${nb.filename}\`) · ${size} · ${t("agent.md.runsInBrowser")}: ${nb.browserRunnable ? t("agent.md.yes") : t("agent.md.no")} · [${t("agent.md.openInLab")}](${abs(notebookLabPath(section.dirName, nb.filename))}) · [${t("agent.md.download")}](${abs(notebookDownloadPath(section.dirName, nb.filename))}) · [${t("agent.md.source")}](${notebookSourceUrl(section.dirName, nb.filename)})`;
   });
   const terms = termsInSection(slug as SectionSlug).map((term) => {
     const name = locale === "es" ? (GLOSSARY_TERM_ES[term.term] ?? term.term) : term.term;
