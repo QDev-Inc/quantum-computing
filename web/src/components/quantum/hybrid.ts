@@ -30,8 +30,9 @@ export type InstanceType = keyof typeof INSTANCES;
 // --- wall-clock models ----------------------------------------------------
 
 /**
- * Standalone tasks: every iteration is a separate quantum task that waits in the
- * device's general queue before it runs. Wall-clock ~ n * (queue wait + compute).
+ * Standalone tasks: every one of the `n` iterations submits its tasks together and
+ * waits in the device's general queue before they run, because the next iteration
+ * needs their results. Wall-clock ~ n * (queue wait + compute).
  */
 export function standaloneWallClockSec(n: number, queueWaitSec: number, iterSec: number): number {
   return n * (queueWaitSec + iterSec);
@@ -48,7 +49,16 @@ export function hybridWallClockSec(n: number, startupSec: number, iterSec: numbe
 // --- cost models ----------------------------------------------------------
 
 /**
- * QPU cost for `n` task iterations of `shots` each, at the given provider's rates.
+ * Quantum tasks a loop submits. Every circuit evaluation is its own task, so a
+ * parameter-shift gradient over P parameters makes 2P tasks per iteration.
+ */
+export function totalTasks(iterations: number, tasksPerIteration: number): number {
+  return iterations * tasksPerIteration;
+}
+
+/**
+ * QPU cost for `n` TASKS (see totalTasks; not iterations) of `shots` each, at the
+ * given provider's rates.
  * Per-shot providers: n * (perTask + perShot * shots). Per-minute simulators do
  * not apply here (Hybrid Jobs charge QPU tasks at the same standalone rates).
  */
@@ -64,7 +74,7 @@ export function instanceCost(instance: InstanceType, wallClockSec: number): numb
 }
 
 /**
- * Total Hybrid Job cost = QPU task cost + classical instance cost over the job's
+ * Total Hybrid Job cost = QPU cost of `n` tasks + classical instance cost over the job's
  * wall-clock. (Standalone runs pay only the QPU cost — no managed instance.)
  */
 export function jobTotalCost(

@@ -37,7 +37,8 @@ WORKED_EXAMPLES = [
     estimate_cost("QuEra", shots=100),  # $1.30 — 04-quera-analog notebook (QuEra $0.01/shot)
     estimate_cost("IonQ", shots=1000),  # $80.30 — 02-hardware worked example (Forte $0.08/shot)
     estimate_cost("IonQ", shots=2000),  # $160.30 — the qcostestimate Rep
-    50 * estimate_cost("IonQ", shots=1000),  # $4,015 — 06 production-patterns job total
+    50 * 8 * estimate_cost("IonQ", shots=1000),  # $32,120 — 06 production-patterns job total
+    estimate_cost("SV1", estimated_minutes=0),  # $0.00375 — the 3-second minimum per task
     # Rep-corpus hint arithmetic (the qcostestimate Reps' worked sub-totals);
     # each is derived from PRICING so a repricing invalidates the prose.
     4 * PRICING["IonQ"]["per_task"],  # $1.20 — 02-hardware split-run: 4 saved task fees

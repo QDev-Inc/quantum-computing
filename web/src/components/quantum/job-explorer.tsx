@@ -8,6 +8,7 @@ import {
   hybridWallClockSec,
   jobTotalCost,
   qpuCost,
+  totalTasks,
   standaloneWallClockSec,
   type InstanceType,
 } from "./hybrid";
@@ -18,13 +19,13 @@ import { rich, useLocale } from "@/i18n";
 
 /**
  * Inline standalone-vs-hybrid job explorer rendered from a ```qjob fenced block
- * in the 06-hybrid-jobs GUIDE. Parses an optional JSON config (iterations, shots,
- * provider, instance, queue wait, per-iteration compute) and contrasts running an
- * iterative variational algorithm two ways:
+ * in the 06-hybrid-jobs GUIDE. Parses an optional JSON config (iterations, tasks per
+ * iteration, shots, provider, instance, queue wait, per-iteration compute) and
+ * contrasts running an iterative variational algorithm two ways:
  *
- *   STANDALONE — every iteration is its own quantum task that waits in the device's
- *   general queue (illustrative queue estimate) and pays only the QPU per-task /
- *   per-shot rate (no managed instance).
+ *   STANDALONE — every iteration submits its tasks together, and they wait in the
+ *   device's general queue once (illustrative queue estimate). Each task pays the
+ *   QPU per-task / per-shot rate; there is no managed instance.
  *
  *   HYBRID JOB — tasks get priority access and run back-to-back after a one-time
  *   container startup, trading a small SageMaker instance charge for a large
@@ -59,6 +60,7 @@ const INSTANCE_KEYS = Object.keys(INSTANCES) as InstanceType[];
 
 // --- clamp ranges (contract) ----------------------------------------------
 const ITER = { min: 1, max: 500 } as const;
+const TASKS = { min: 1, max: 200 } as const;
 const SHOTS = { min: 1, max: 100000 } as const;
 const QUEUE = { min: 0, max: 600 } as const;
 const ITERSEC = { min: 0.1, max: 120 } as const;
@@ -69,6 +71,8 @@ const ITERSEC = { min: 0.1, max: 120 } as const;
 
 type Config = {
   iterations: number;
+  /** Circuit evaluations each iteration submits; every one is its own billed task. */
+  tasksPerIteration: number;
   shots: number;
   provider: Provider;
   instance: InstanceType;
@@ -80,6 +84,9 @@ type ParseResult = { ok: true; config: Config } | { ok: false; error: string };
 
 const DEFAULTS: Config = {
   iterations: 60,
+  // One parameter-shift gradient step of a 4-parameter ansatz (2 x 4), the case the
+  // lesson prices right after this widget. A config that omits the field gets this.
+  tasksPerIteration: 8,
   shots: 1000,
   provider: "IonQ",
   instance: "ml.m5.large",
@@ -111,6 +118,8 @@ function parseSource(source: string): ParseResult {
 
   const it = readNumber(obj, "iterations", DEFAULTS.iterations, ITER.min, ITER.max);
   if (!it.ok) return { ok: false, error: it.error };
+  const tk = readNumber(obj, "tasksPerIteration", DEFAULTS.tasksPerIteration, TASKS.min, TASKS.max);
+  if (!tk.ok) return { ok: false, error: tk.error };
   const sh = readNumber(obj, "shots", DEFAULTS.shots, SHOTS.min, SHOTS.max);
   if (!sh.ok) return { ok: false, error: sh.error };
   const qw = readNumber(obj, "queueWaitSec", DEFAULTS.queueWaitSec, QUEUE.min, QUEUE.max);
@@ -120,6 +129,7 @@ function parseSource(source: string): ParseResult {
 
   const config: Config = {
     iterations: Math.round(it.value),
+    tasksPerIteration: Math.round(tk.value),
     shots: Math.round(sh.value),
     provider,
     instance,
@@ -338,6 +348,7 @@ export function JobExplorer({ source }: { source: string }) {
   const initial = parsed.ok ? parsed.config : DEFAULTS;
 
   const [iterations, setIterations] = useState(initial.iterations);
+  const [tasksPerIteration, setTasksPerIteration] = useState(initial.tasksPerIteration);
   const [queueWaitSec, setQueueWaitSec] = useState(initial.queueWaitSec);
   const [iterSec, setIterSec] = useState(initial.iterSec);
   const [provider, setProvider] = useState<Provider>(initial.provider);
@@ -347,17 +358,19 @@ export function JobExplorer({ source }: { source: string }) {
 
   const shots = initial.shots;
 
+  const tasks = totalTasks(iterations, tasksPerIteration);
+
   const result = useMemo(() => {
     const n = iterations;
 
     // Standalone: general-queue wall-clock; QPU cost only (no instance charge).
     const standaloneWall = standaloneWallClockSec(n, queueWaitSec, iterSec);
-    const standaloneCost = qpuCost(provider, n, shots);
+    const standaloneCost = qpuCost(provider, tasks, shots);
 
     // Hybrid Job: priority back-to-back after a one-time container startup; QPU
     // cost + the managed instance charge over the job's wall-clock.
     const hybridWall = hybridWallClockSec(n, STARTUP_SEC, iterSec);
-    const hybridCost = jobTotalCost(provider, instance, n, shots, hybridWall);
+    const hybridCost = jobTotalCost(provider, instance, tasks, shots, hybridWall);
 
     const savedWall = Math.max(0, standaloneWall - hybridWall);
     const addedCost = Math.max(0, hybridCost - standaloneCost);
@@ -375,7 +388,7 @@ export function JobExplorer({ source }: { source: string }) {
       maxWall,
       maxCost,
     };
-  }, [iterations, queueWaitSec, iterSec, provider, instance, shots]);
+  }, [iterations, tasks, queueWaitSec, iterSec, provider, instance, shots]);
 
   // Parse/error early-return happens only AFTER all hooks are called.
   if (!parsed.ok) {
@@ -420,6 +433,24 @@ export function JobExplorer({ source }: { source: string }) {
             ariaLabel={t("widgets.job.iterAria")}
             ariaValueText={t("widgets.common.nIterations", { n: iterations })}
             display={iterations}
+            rowClassName="flex flex-col gap-1"
+            labelClassName="font-mono text-xs text-caption"
+            valueWidth="w-12"
+          />
+
+          {/* tasks per iteration slider */}
+          <LabeledSlider
+            labelAbove
+            label={t("widgets.job.tasks")}
+            value={tasksPerIteration}
+            min={TASKS.min}
+            max={TASKS.max}
+            step={1}
+            parse={(s) => parseInt(s, 10)}
+            onChange={setTasksPerIteration}
+            ariaLabel={t("widgets.job.tasksAria")}
+            ariaValueText={t("widgets.job.tasksValue", undefined, tasksPerIteration)}
+            display={tasksPerIteration}
             rowClassName="flex flex-col gap-1"
             labelClassName="font-mono text-xs text-caption"
             valueWidth="w-12"
@@ -478,6 +509,11 @@ export function JobExplorer({ source }: { source: string }) {
             />
           </div>
         </div>
+
+        {/* The product the bill is built on. Not a live region: the delta line is. */}
+        <p className="font-mono text-sm tabular-nums text-(--ink)">
+          {t("widgets.job.product", { n: iterations, per: tasksPerIteration, tasks, shots })}
+        </p>
 
         {/* Compared cards */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -31,12 +31,12 @@ La decisión no es «los hybrid jobs son mejores». Un solo circuito que depuras
 Un Hybrid Job cambia la economía. Braket levanta una instancia clásica administrada, ejecuta tu script ahí y — lo crucial — las tareas cuánticas que envía obtienen **acceso prioritario**: saltan al frente de la cola del dispositivo y corren una tras otra. Cambias un cargo por hora de instancia a cambio de eliminar toda esa espera repetida en cola. Mueve los controles de abajo para sentir el equilibrio: donde la espera en cola es real y el conteo de iteraciones es alto, el job gana en tiempo de reloj de pared de forma contundente; para un puñado de iteraciones rápidas, la vía independiente es más barata y sencilla.
 
 ```qjob
-{ "iterations": 60, "shots": 1000, "provider": "IonQ", "instance": "ml.m5.large", "queueWaitSec": 45, "iterSec": 6 }
+{ "iterations": 60, "tasksPerIteration": 8, "shots": 1000, "provider": "IonQ", "instance": "ml.m5.large", "queueWaitSec": 45, "iterSec": 6 }
 ```
 
 **Usa un Hybrid Job cuando** tu algoritmo itera entre pasos cuánticos y clásicos (VQE, QAOA, entrenamiento QML), necesita acceso prioritario, se beneficia de la compilación paramétrica, corre más de unos minutos, o quiere checkpointing y métricas. **Usa tareas independientes cuando** ejecutas un solo circuito, exploras de forma interactiva o genuinamente no necesitas prioridad.
 
-Antes de seguir, cotiza un giro de ese bucle preparar-medir-actualizar tú mismo. Una iteración nunca es una sola tarea: un gradiente por parameter-shift necesita dos evaluaciones de circuito por parámetro, y cada evaluación es su propia tarea con su propia tarifa fija.
+Antes de seguir, cotiza un giro de ese bucle preparar-medir-actualizar tú mismo. Una iteración rara vez es una sola tarea: un gradiente por parameter-shift necesita dos evaluaciones de circuito por parámetro, y cada evaluación es su propia tarea con su propia tarifa fija. El control de tareas por iteración de arriba es ese conteo, y multiplica toda la factura cuántica.
 
 ```qcostestimate
 {"id":"hybrid-cost-iteration-1","prompt":"Tu ansatz de VQE tiene 4 parámetros y el optimizador da un paso de gradiente en IonQ. La regla de parameter-shift necesita 2 evaluaciones por parámetro, así que la iteración envía 4 × 2 = 8 tareas a 100 shots cada una. ¿Cuánto cuesta esa sola iteración en cargos cuánticos?","provider":"IonQ","shots":100,"tasks":8,"hint":"Cada una de las 8 evaluaciones de shift es su propia tarea: una tarifa fija {perTask} más {shots} shots × {perShot}. La trampa es cotizar una iteración como un solo envío — un solo paso de gradiente ya son 2 × P tareas, cada una pagando ambas tarifas."}
@@ -176,7 +176,13 @@ El flujo cuántico merece la misma aritmética mental a escala de job. Cotizaste
 {"id":"hybrid-cost-full-job-1","prompt":"Cotiza todo el flujo cuántico de un job: un VQE de 4 parámetros corre 50 iteraciones de parameter-shift en IQM — 4 × 2 = 8 tareas por iteración, 400 tareas en total, a 100 shots cada una. Ignorando la instancia clásica, ¿a cuánto llegan los cargos cuánticos?","provider":"IQM","shots":100,"tasks":400,"hint":"Un job compra prioridad, no un descuento: las 400 tareas pagan las tarifas independientes — {perTask} cada una, más {shots} shots × {perShot}. $120.00 son solo las tarifas de tarea y $58.00 son solo los shots; el job paga ambos flujos."}
 ```
 
-Controla el gasto con `stopping_condition={"maxRuntimeInSeconds": N}` — la perilla de runtime de Braket, un tope duro de reloj de pared — más una revisión dentro del script que regresa antes cuando la energía alcanza un objetivo (la línea punteada del dashboard de arriba) o deja de cambiar más que una `tol`, alarmas de CloudWatch y alertas de AWS Budget (plantillas en `infra/`). Las dos se complementan, no se sustituyen: la revisión dentro del script termina un job que tuvo éxito, `stopping_condition` termina uno que no. Como regla práctica, la instancia corre a **\$0.10–\$3.85/hora** según el tipo, y los cargos cuánticos no cambian respecto a independientes — así que el job más barato es el que converge rápido y se apaga de inmediato.
+Tres controles separados mantienen un job dentro de sus límites, y cada uno limita algo distinto:
+
+- **Tiempo.** `stopping_condition={"maxRuntimeInSeconds": N}` termina el job tras N segundos de reloj de pared. Eso pone tope al cargo de la instancia. No pone tope al cargo cuántico, porque un bucle rápido puede enviar muchas tareas antes de que se acabe el tiempo.
+- **Tareas.** Un contador en tu script. Suma uno antes de cada `device.run(...)` y detén el bucle cuando llegue al número que cotizaste.
+- **Dinero en QPU.** Un [límite de gasto](https://docs.aws.amazon.com/braket/latest/developerguide/braket-pricing.html) de Braket, que es opcional y se fija por dispositivo QPU. Braket rechaza cualquier tarea cuyo costo estimado supere lo que queda del límite. Cuenta las tareas bajo demanda y las de hybrid jobs. No cubre simuladores, notebooks administrados, el costo de la instancia de un job ni reservas.
+
+Añade una revisión dentro del script que regrese antes cuando la energía alcance un objetivo (la línea punteada del dashboard de arriba) o deje de cambiar más que una `tol`: esa termina un job que tuvo éxito, mientras que los tres límites terminan uno que no. Las alarmas de CloudWatch y las alertas de AWS Budget (plantillas en `infra/`) te avisan del gasto cuando ya ocurrió. Como regla práctica, la instancia corre a **\$0.10–\$3.85/hora** según el tipo, y los cargos cuánticos no cambian respecto a independientes — así que el job más barato es el que converge rápido y se apaga de inmediato.
 
 Una palanca más está fuera del job por completo: a qué QPU lo apuntas. La tarifa fija por tarea es la misma en todos lados, así que redirigir un job mueve solo el flujo por shot — a veces de forma dramática:
 
@@ -250,9 +256,9 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
     },
     {
       "id": "mix-jobs-plateau-runs-up-the-bill",
-      "q": "El costo de un job tiene dos flujos. Nómbralos. Luego di qué lección de la sección de aprendizaje automático advierte que ambos pueden seguir creciendo mientras el resultado deja de mejorar, y qué configuras para ponerle tope.",
+      "q": "El costo de un job tiene dos flujos. Nómbralos. Luego di qué lección de la sección de aprendizaje automático advierte que ambos pueden seguir creciendo mientras el resultado deja de mejorar, y qué configuras para poner tope a cada flujo.",
       "hint": "Un flujo es clásico y se cobra por tiempo. El otro es cuántico y se cobra por cantidad. Ahora imagina un optimizador dando pasos que no llevan a ninguna parte.",
-      "a": "La instancia clásica, que se cobra mientras el contenedor está en marcha, y las tareas cuánticas, que se cobran por tarea y por shot. En una meseta estéril los gradientes se desvanecen, así que el optimizador sigue iterando sin avanzar mientras ambos flujos siguen cobrando. Ponle tope con un tiempo máximo de ejecución en la condición de parada y una comprobación de convergencia en el script."
+      "a": "La instancia clásica, que se cobra mientras el contenedor está en marcha, y las tareas cuánticas, que se cobran por tarea y por shot. En una meseta estéril los gradientes se desvanecen, así que el optimizador sigue iterando sin avanzar mientras ambos flujos siguen cobrando. Una comprobación de convergencia en el script termina el bucle antes. Un tiempo máximo de ejecución en la condición de parada pone tope al cargo de la instancia. Un contador de tareas en el script, o un límite de gasto de Braket en la QPU, pone tope al cargo cuántico."
     }
   ]
 }

@@ -3,6 +3,7 @@ import {
   standaloneWallClockSec,
   hybridWallClockSec,
   qpuCost,
+  totalTasks,
   instanceCost,
   jobTotalCost,
   paramTimeNaive,
@@ -34,6 +35,13 @@ describe("hybrid cost models", () => {
     const expected = 10 * (PRICING.IonQ.perTask + PRICING.IonQ.perShot * 1000);
     expect(qpuCost("IonQ", 10, 1000)).toBeCloseTo(expected, 10);
     expect(qpuCost("IonQ", 10, 1000)).toBeCloseTo(803, 10); // 10*(0.3+80) — Forte $0.08/shot
+  });
+  it("charges every task of every iteration, not one task per iteration", () => {
+    // The lesson's own case: 50 parameter-shift steps over 4 parameters on IQM, 100 shots.
+    const tasks = totalTasks(50, 8);
+    expect(tasks).toBe(400);
+    expect(qpuCost("IQM", tasks, 100)).toBeCloseTo(178, 10); // $120 in fees + $58 in shots
+    expect(qpuCost("IQM", tasks, 100)).toBeCloseTo(8 * qpuCost("IQM", 50, 100), 10);
   });
   it("qpuCost is 0 for per-minute simulators (no per-task/shot rate)", () => {
     expect(qpuCost("SV1", 10, 1000)).toBe(0);

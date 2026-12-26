@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { JobExplorer } from "@/components/quantum/job-explorer";
 import { dispatchableDevices } from "@/components/quantum/devices";
 
@@ -67,6 +67,35 @@ describe("JobExplorer", () => {
     // of a $4,818 total, so a shots-less header made the figure unattributable.
     render(<JobExplorer source={JSON.stringify({ shots: 1000 })} />);
     expect(screen.getByText("1000 shots")).toBeInTheDocument();
+  });
+
+  it("multiplies the quantum bill by the tasks each iteration submits, and shows the product", () => {
+    // 50 iterations x 8 tasks x ($0.30 + 100 x $0.00145) = $178, the lesson's worked job.
+    render(
+      <JobExplorer
+        source={JSON.stringify({ iterations: 50, tasksPerIteration: 8, shots: 100, provider: "IQM" })}
+      />
+    );
+    expect(
+      screen.getByText("quantum tasks: 50 iterations × 8 per iteration = 400, at 100 shots each")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Standalone tasks cost bar: $178.00." })
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("slider", { name: /quantum tasks each iteration submits/i }), {
+      target: { value: "1" },
+    });
+    expect(screen.getByText(/50 iterations × 1 per iteration = 50,/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Standalone tasks cost bar: $22.25." })
+    ).toBeInTheDocument();
+  });
+
+  it("still accepts a config written before tasksPerIteration existed", () => {
+    render(<JobExplorer source={JSON.stringify({ iterations: 60, shots: 1000, provider: "IonQ" })} />);
+    expect(screen.queryByText(/qjob error/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/60 iterations × 8 per iteration = 480,/)).toBeInTheDocument();
   });
 
   it("offers only providers with a device that is online today", () => {
