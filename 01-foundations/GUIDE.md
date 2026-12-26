@@ -351,8 +351,10 @@ independence):
 Matching outcomes alone are not proof of entanglement. Flip one coin, write the result on two
 slips of paper, and the slips are also random one by one and always equal. The difference shows
 in a second basis: put a Hadamard on both qubits before measuring and the Bell pair still agrees
-every time, while the copied coin agrees only about half the time. Notebook 1 runs both. Even
-that does not rule out every scheme with answers prepared in advance; a CHSH test does.
+every time, while the copied coin agrees only about half the time. Notebook 1 runs both. If you
+trust that these are two qubits and that each measurement does what it says, passing both tests does
+show entanglement: no unentangled pair can agree more than 75% of the time, averaged over the two.
+Without that trust, answers prepared in advance could still pass; ruling those out takes a CHSH test.
 
 Predict before you run. You have seen the recipe and the correlation — now commit to an answer *before* the simulator reveals it: which measurement outcomes can the entangling circuit actually produce?
 

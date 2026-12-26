@@ -352,8 +352,10 @@ Que los resultados coincidan no basta para probar el entrelazamiento. Lanza una 
 resultado en dos papeles, y cada papel por separado también es aleatorio y los dos siempre son iguales.
 La diferencia aparece en una segunda base: pon una Hadamard en ambos cúbits antes de medir y el par de
 Bell sigue coincidiendo siempre, mientras que la moneda copiada coincide solo cerca de la mitad de las
-veces. El notebook 1 ejecuta los dos casos. Ni siquiera eso descarta todos los esquemas con respuestas
-preparadas de antemano; para eso hace falta una prueba CHSH.
+veces. El notebook 1 ejecuta los dos casos. Si confías en que son dos cúbits y en que cada medición
+hace lo que dice, pasar las dos pruebas sí demuestra el entrelazamiento: ningún par sin entrelazar
+puede coincidir más del 75% de las veces, en promedio entre las dos. Sin esa confianza, unas respuestas
+preparadas de antemano aún podrían pasarlas; para descartarlas hace falta una prueba CHSH.
 
 Predice antes de ejecutar. Has visto la receta y la correlación — ahora comprométete con una respuesta *antes* de que el simulador la revele: ¿qué resultados de medición puede producir realmente el circuito entrelazador?
 
