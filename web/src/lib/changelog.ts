@@ -550,6 +550,11 @@ export interface SilentChange {
  */
 export const SILENT: readonly SilentChange[] = [
   {
+    pr: 319,
+    reason:
+      "The lesson tutor that charges credits is built but not switched on, so no page shows it and nothing can be spent. Opening the tutor gets its own announcement.",
+  },
+  {
     pr: 318,
     reason:
       "Signing in with a QDEV account is built but not switched on, so nobody sees the new sign-in page or its notices yet. The one live difference is the privacy page's wording, which carries its own new date. Switching sign-in on gets its own announcement.",
