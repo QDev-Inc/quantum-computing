@@ -52,6 +52,23 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-26-lesson-length-and-practice",
+    shipped: "2026-12-26",
+    kind: "improved",
+    title: "Lessons say how long they take, what comes next and where to practice",
+    body: "Each lesson now shows about how many minutes it takes, then about how many are left as you mark chapters read, and the button at the end of a chapter names the next one. A chapter links the notebooks that practice it, with their number of exercises and a rough time. The first mention of a term from another lesson links to its glossary page.",
+    href: "/learn/01-foundations",
+  },
+  {
+    id: "2026-12-26-lesson-chapters-on-phones",
+    shipped: "2026-12-26",
+    kind: "improved",
+    title: "More room for the text on a phone, and Linear Algebra's quiz in its place",
+    body: "While you read a chapter on a phone or in a short window, its heading now takes one line instead of up to four, and closed chapters show their minutes. In Linear Algebra, Check yourself comes right after the concepts instead of after the references. The chapters you had already marked read stay marked.",
+    href: "/learn/00-linear-algebra",
+    section: "00-linear-algebra",
+  },
+  {
     id: "2026-12-26-find-your-way",
     shipped: "2026-12-26",
     kind: "new",

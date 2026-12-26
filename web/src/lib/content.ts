@@ -1,7 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { getSectionBySlug } from "./sections";
-import { isNotebookRunnable, notebookTitle } from "./manifest";
+import { isNotebookRunnable, manifestNotebook } from "./manifest";
 import { stripLinksAndEmphasis } from "./strip-inline";
 
 const REPO_ROOT = path.resolve(process.cwd(), "..");
@@ -13,6 +13,9 @@ export interface NotebookEntry {
   /** The notebook's own H1 (from the content manifest), or undefined if unlisted. */
   title?: string;
   browserRunnable: boolean;
+  /** Exercises it asks for, and about how many minutes it takes (content manifest). */
+  exercises?: number;
+  minutes?: number;
 }
 
 export interface ContentData {
@@ -116,11 +119,16 @@ async function listNotebooks(dirName: string): Promise<NotebookEntry[]> {
     // Runnable status comes from the generated manifest, so the green "Run in
     // browser" button matches exactly what CI validated (marked AND passing the
     // qcsim contract) rather than the weaker marker-only check this used to do.
-    return ipynbs.map((filename) => ({
-      filename,
-      title: notebookTitle(dirName, filename),
-      browserRunnable: isNotebookRunnable(dirName, filename),
-    }));
+    return ipynbs.map((filename) => {
+      const listed = manifestNotebook(dirName, filename);
+      return {
+        filename,
+        title: listed?.title,
+        browserRunnable: isNotebookRunnable(dirName, filename),
+        exercises: listed?.exercises,
+        minutes: listed?.minutes,
+      };
+    });
   } catch {
     return [];
   }

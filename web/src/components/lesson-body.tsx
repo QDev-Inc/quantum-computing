@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { NotebookLink, NOTEBOOK_LANGUAGE } from "@/components/notebook-link";
 import { PrevNext } from "@/components/prev-next";
 import { SectionProgress } from "@/components/section-progress";
@@ -11,7 +11,8 @@ import { sectionTitle, useLocale } from "@/i18n";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { getSectionBySlug } from "@/lib/sections";
 import { SITE_NAME } from "@/lib/site";
-import { ChaptersProvider } from "@/components/lesson-chapters";
+import { ChaptersProvider, ChaptersUnread, LessonRail, NOTEBOOKS_ANCHOR } from "@/components/lesson-chapters";
+import type { OutlineChapter } from "@/lib/lesson-outline";
 import { noteLessonOpened } from "@/lib/next-step";
 import { useLabNotebooks } from "@/hooks/use-lab-notebooks";
 
@@ -22,6 +23,9 @@ interface LessonBodyProps {
   bodyEn: ReactNode;
   /** Server-rendered Spanish GUIDE; the page falls back to English when absent. */
   bodyEs: ReactNode;
+  /** The chapters each GUIDE renders as, with their minutes and practice notebooks. */
+  outlineEn: OutlineChapter[];
+  outlineEs: OutlineChapter[];
   /** Outline of the English GUIDE, extracted from the same source the body was rendered from. */
   headingsEn: Heading[];
   /** Outline of the Spanish GUIDE. */
@@ -75,6 +79,8 @@ export function LessonBody({
   sectionDir,
   bodyEn,
   bodyEs,
+  outlineEn,
+  outlineEs,
   headingsEn,
   headingsEs,
   notebooks,
@@ -83,6 +89,14 @@ export function LessonBody({
   const spanish = locale === "es";
   const body = spanish ? bodyEs : bodyEn;
   const headings = spanish ? headingsEs : headingsEn;
+  const outline = spanish ? outlineEs : outlineEn;
+  const notebookTotals = useMemo(
+    () => ({
+      count: notebooks.length,
+      minutes: notebooks.reduce((sum, nb) => sum + (nb.minutes ?? 0), 0),
+    }),
+    [notebooks],
+  );
   // The exported page carries the English title. In another language the tab
   // takes the lesson's title in that language; in English nothing is touched.
   const section = getSectionBySlug(slug);
@@ -108,7 +122,8 @@ export function LessonBody({
   return (
     // One provider for the lesson and its outline, so the rail can show which
     // chapters are read and open the one a reader picks.
-    <ChaptersProvider lesson={slug}>
+    <ChaptersProvider lesson={slug} outline={outline} notebooks={notebookTotals}>
+    <LessonRail total={outline.length} />
     <div className="max-w-6xl px-5 md:px-8 py-16 xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12">
       <div className="mx-auto w-full max-w-3xl xl:mx-0">
         <div>{body}</div>
@@ -116,7 +131,7 @@ export function LessonBody({
         {notebooks.length > 0 && (
           <section className="mt-16">
             <div className="flex items-center gap-4 mb-6">
-              <h2 className="font-display text-display-md text-(--ink)">
+              <h2 id={NOTEBOOKS_ANCHOR} className="font-display text-display-md text-(--ink)">
                 {t("lesson.notebooks")}
               </h2>
               <div className="flex-1 h-px bg-(--border-default)" />
@@ -154,6 +169,8 @@ export function LessonBody({
                   sectionDir={sectionDir}
                   title={nb.title}
                   browserRunnable={nb.browserRunnable}
+                  exercises={nb.exercises}
+                  minutes={nb.minutes}
                   status={saved?.[nb.filename]}
                 />
               ))}
@@ -163,6 +180,7 @@ export function LessonBody({
 
         <div className="mt-16 flex flex-wrap items-center gap-4 border-t border-(--bd) pt-10">
           <SectionProgress slug={slug} />
+          <ChaptersUnread />
           <p className="text-sm text-caption">{t("lesson.completionSaved")}</p>
         </div>
 

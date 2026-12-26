@@ -14,6 +14,9 @@ interface NotebookLinkProps {
   /** The notebook's own H1, from the content manifest. */
   title?: string;
   browserRunnable?: boolean;
+  /** How many exercises it has and about how long it takes, from the manifest. */
+  exercises?: number;
+  minutes?: number;
   /**
    * What the lab has saved for this notebook in this browser (useLabNotebooks).
    * Absent until it has been read, and on a site built without the lab.
@@ -62,6 +65,8 @@ export function NotebookLink({
   sectionDir,
   title,
   browserRunnable = false,
+  exercises,
+  minutes,
   status,
 }: NotebookLinkProps) {
   const { t, locale } = useLocale();
@@ -137,6 +142,13 @@ export function NotebookLink({
       <p className="text-xs text-(--text-secondary)">
         {browserRunnable ? t("lesson.runsInBrowser") : t("lesson.runsLocally")}
       </p>
+      {exercises !== undefined && minutes !== undefined && (
+        <p data-notebook-size className="-mt-2 text-xs text-(--text-secondary) tabular-nums">
+          {t("lesson.exerciseCount", { count: exercises }, exercises)}
+          {" · "}
+          {t("lesson.aboutMinutes", { count: minutes })}
+        </p>
+      )}
 
       {older && (
         <div className="flex flex-col gap-1 border-l border-dashed border-(--border-strong) pl-3">

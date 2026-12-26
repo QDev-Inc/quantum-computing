@@ -15,6 +15,7 @@ import { useLocale } from "@/i18n";
 import { ChapterLocationContext } from "@/lib/chapter-location";
 import { checkAnchorId, type ChapterCheck } from "@/lib/lesson-checks";
 import { useCheckMarks } from "@/hooks/use-check-progress";
+import { useSectionComplete } from "@/hooks/use-progress";
 import { setSectionComplete } from "@/lib/progress-store";
 import {
   arrivedByHistory,
@@ -33,6 +34,8 @@ import {
   setChapterRead,
   subscribeRead,
 } from "@/lib/chapter-store";
+import type { OutlineChapter, PracticeNotebook } from "@/lib/lesson-outline";
+import { NotebookAnchor } from "./notebook-anchor";
 
 /**
  * A lesson as chapters.
@@ -44,8 +47,8 @@ import {
  *
  * One chapter is open to begin with: the first the reader has not finished, or
  * the one their link points into. "Continue" at the foot of a chapter marks it
- * read, closes it and opens the next, so a 20,000 pixel page reads as ten
- * short ones. Nothing is animated; a chapter opens in place.
+ * read, closes it and opens the next one not read yet, so a 20,000 pixel page
+ * reads as ten short ones. Nothing is animated; a chapter opens in place.
  *
  * The reader's place (the open chapters and the block at the top of the
  * reading area) is kept under `ql-pos:<lesson>`. A reload or the back button
@@ -62,10 +65,27 @@ import {
  * be resolved, and a widget inside keeps its state when its chapter closes.
  */
 
+/** The lesson's notebooks as a whole: how many, and about how long they take together. */
+export interface NotebookTotals {
+  count: number;
+  minutes: number;
+}
+
+const NO_OUTLINE: OutlineChapter[] = [];
+const NO_NOTEBOOKS: NotebookTotals = { count: 0, minutes: 0 };
+
+/** The id of the notebook cards below the chapters, for the links to them. */
+export const NOTEBOOKS_ANCHOR = "lesson-notebooks";
+
 interface ChaptersApi {
   lesson: string;
+  /** Every chapter's title, minutes and practice, in page order. Empty outside a lesson page. */
+  outline: OutlineChapter[];
+  notebooks: NotebookTotals;
   open: ReadonlySet<number>;
   read: ReadonlySet<number>;
+  /** The learner has the whole lesson marked complete, whatever its chapters say. */
+  complete: boolean;
   toggle: (index: number) => void;
   continueFrom: (index: number, total: number) => void;
   setAll: (total: number, isOpen: boolean) => void;
@@ -103,18 +123,40 @@ const INPUT_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 /** What only a reader does. A scroll event alone is not one: the router and the browser scroll too. */
 const READER_EVENTS = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
+/**
+ * Where "continue" goes from a chapter: the next one not read yet, or null when
+ * every chapter after it is read. In a chapter that is itself read the reader is
+ * going over the lesson again, so with nothing left ahead it is the one that
+ * follows. Chapters skipped earlier are the "not read yet" link's to offer.
+ */
+function chapterAfter(index: number, total: number, read: ReadonlySet<number>): number | null {
+  for (let i = index + 1; i < total; i++) if (!read.has(i)) return i;
+  return read.has(index) && index + 1 < total ? index + 1 : null;
+}
+
 /** Put a chapter's heading at the top of the reading area. No smooth scroll: nothing slides. */
 function scrollToChapter(index: number) {
   document.querySelector(chapterAnchor(index))?.scrollIntoView({ block: "start" });
 }
 
-export function ChaptersProvider({ lesson, children }: { lesson: string; children: ReactNode }) {
+export function ChaptersProvider({
+  lesson,
+  outline = NO_OUTLINE,
+  notebooks = NO_NOTEBOOKS,
+  children,
+}: {
+  lesson: string;
+  outline?: OutlineChapter[];
+  notebooks?: NotebookTotals;
+  children: ReactNode;
+}) {
   const snapshot = useSyncExternalStore(
     subscribeRead,
     () => readSnapshot(lesson),
     () => "",
   );
   const read = useMemo(() => parseRead(snapshot), [snapshot]);
+  const complete = useSectionComplete(lesson);
   // The server and the first client render agree on chapter 0. The effect
   // below then moves a returning reader to where they left off.
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([0]));
@@ -273,8 +315,11 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
   const api = useMemo<ChaptersApi>(
     () => ({
       lesson,
+      outline,
+      notebooks,
       open,
       read,
+      complete,
       toggle(index) {
         // Closing a chapter from its pinned heading takes thousands of pixels
         // out from under the reader, so the page follows the row it became.
@@ -289,6 +334,8 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
         });
       },
       continueFrom(index, total) {
+        // Where the button said it goes, worked out before this mark is made.
+        const next = chapterAfter(index, total, read);
         setChapterRead(lesson, index, true);
         // Reading the last unread chapter finishes the section. The learner
         // can still clear the mark with the section's own control.
@@ -298,13 +345,14 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
         }
         choose();
         touch();
-        const nextIndex = index + 1;
-        pendingScroll.current = nextIndex < total ? nextIndex : index;
+        // With nothing left ahead the reader stays at this chapter's row, now
+        // marked read, with the notebooks below.
+        pendingScroll.current = next ?? index;
         setOpen((prev) => {
-          const next = new Set(prev);
-          next.delete(index);
-          if (nextIndex < total) next.add(nextIndex);
-          return next;
+          const now = new Set(prev);
+          now.delete(index);
+          if (next !== null) now.add(next);
+          return now;
         });
       },
       setAll(total, isOpen) {
@@ -331,7 +379,7 @@ export function ChaptersProvider({ lesson, children }: { lesson: string; childre
         setResume(null);
       },
     }),
-    [lesson, open, read, resume, touch, choose],
+    [lesson, outline, notebooks, open, read, complete, resume, touch, choose],
   );
 
   return <ChaptersContext.Provider value={api}>{children}</ChaptersContext.Provider>;
@@ -347,6 +395,140 @@ function ReadMark({ isRead }: { isRead: boolean }) {
         isRead ? "bg-(--text-primary)" : "bg-transparent"
       }`}
     />
+  );
+}
+
+/** Minutes of chapters not read yet, from one chapter on. */
+function minutesLeft(outline: OutlineChapter[], read: ReadonlySet<number>, from = 0): number {
+  return outline.reduce((sum, c, i) => (i < from || read.has(i) ? sum : sum + c.minutes), 0);
+}
+
+/** "about 45 min", or "about 3 h" once a figure in minutes stops being easy to picture. */
+function useAboutTime(): (minutes: number) => string {
+  const { t } = useLocale();
+  return (minutes) =>
+    minutes < 120
+      ? t("lesson.aboutMinutes", { count: minutes })
+      : t("lesson.aboutHours", { count: Math.round(minutes / 60) });
+}
+
+/**
+ * How far through the lesson the reader is, as a line along the foot of the
+ * header: its width is chapters read out of chapters. It used to measure how
+ * far the page had scrolled, which said little on a page whose height changes
+ * with every chapter opened or closed.
+ */
+export function LessonRail({ total }: { total: number }) {
+  const chapters = useChapters();
+  if (!chapters || total === 0) return null;
+  const done = [...chapters.read].filter((i) => i < total).length;
+  return (
+    <div
+      aria-hidden="true"
+      data-lesson-rail={`${done}/${total}`}
+      className="fixed left-0 top-[calc(var(--site-nav-h)-1px)] z-50 h-px bg-(--text-primary) print:hidden"
+      style={{ width: `${(100 * done) / total}%` }}
+    />
+  );
+}
+
+/**
+ * Under the lesson's title: about how long the lesson takes, which becomes how
+ * long is left once a chapter has been read, and how many notebooks it has.
+ * The minutes are the chapters' own estimates added up, so they cover the text
+ * and its widgets and not the notebooks. A lesson marked complete has nothing
+ * left to do, even where its chapters were never marked one by one.
+ */
+export function LessonLength() {
+  const { t } = useLocale();
+  const chapters = useChapters();
+  if (!chapters || chapters.outline.length === 0) return null;
+  const { outline, read, complete, notebooks } = chapters;
+  const total = minutesLeft(outline, new Set());
+  const left = minutesLeft(outline, read);
+  return (
+    <p data-lesson-length className="not-prose mt-4 text-sm text-(--text-secondary) tabular-nums">
+      {left === 0
+        ? t("lesson.lengthDone", { count: outline.length })
+        : complete
+          ? t("lesson.lengthComplete", { count: total })
+          : left < total
+            ? t("lesson.lengthLeft", { count: left })
+            : t("lesson.lengthTotal", { count: total })}
+      {notebooks.count > 0 && (
+        <>
+          {" · "}
+          <a
+            href={`#${NOTEBOOKS_ANCHOR}`}
+            className="text-(--text-secondary) underline underline-offset-2 hover:text-(--text-primary) interactive focus-ring"
+          >
+            {t("lesson.lengthNotebooks", { count: notebooks.count }, notebooks.count)}
+          </a>
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
+ * Beside "Mark as complete": how many chapters have no read mark yet, as a link
+ * to the first of them. The control stays usable either way; a learner who
+ * knows the material can finish a lesson without opening every chapter, and
+ * once they have, the link goes: the lesson is finished.
+ */
+export function ChaptersUnread() {
+  const { t } = useLocale();
+  const chapters = useChapters();
+  if (!chapters || chapters.complete) return null;
+  const unread = chapters.outline.flatMap((c, i) => (chapters.read.has(i) ? [] : [c]));
+  if (unread.length === 0) return null;
+  return (
+    <a
+      data-chapters-unread
+      href={`#${unread[0].anchor}`}
+      className="text-sm text-(--text-secondary) underline underline-offset-2 hover:text-(--text-primary) interactive focus-ring"
+    >
+      {t("lesson.chaptersUnread", { count: unread.length }, unread.length)}
+    </a>
+  );
+}
+
+/**
+ * The notebooks that practise a chapter, at its foot: the link opens the
+ * notebook the way its card does, with how many exercises it has and about how
+ * long it takes. Which chapter a notebook belongs to is in the content manifest.
+ */
+function ChapterPractice({ notebooks }: { notebooks: PracticeNotebook[] }) {
+  const { t } = useLocale();
+  const about = useAboutTime();
+  return (
+    <div data-chapter-practice className="not-prose mt-10 border-t border-(--border-hairline) pt-4">
+      <p className="mono-label">{t("lesson.practice")}</p>
+      <ul role="list" className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
+        {notebooks.map((nb) => (
+          <li key={nb.filename} className="m-0 p-0 text-sm">
+            <NotebookAnchor
+              href={nb.href}
+              run={nb.runnable}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-(--text-primary) underline underline-offset-4 interactive focus-ring"
+            >
+              <span lang="en">{nb.title}</span>
+            </NotebookAnchor>
+            <span className="mt-1 block text-(--text-secondary) tabular-nums">
+              {[
+                t("lesson.exerciseCount", { count: nb.exercises }, nb.exercises),
+                about(nb.minutes),
+                nb.runnable ? null : t("lesson.practiceLocal"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -450,13 +632,14 @@ export interface LessonChapterProps {
   total: number;
   minutes: number;
   widgets: number;
+  /** How many notebooks the chapter links. The Hands-On chapter links them all. */
+  notebooks?: number;
   /** The chapter's checks (review cards), from `rehypeChapters`. */
   checks?: ChapterCheck[];
   /** The heading's id, the one the table of contents links to. */
   slug: string;
   /** The heading's own rendered children. */
   title: ReactNode;
-  /** The next chapter's title as plain text, for the continue button. */
   children: ReactNode;
 }
 
@@ -468,6 +651,7 @@ export function LessonChapter({
   total,
   minutes,
   widgets,
+  notebooks = 0,
   checks = NO_CHECKS,
   slug,
   title,
@@ -475,18 +659,22 @@ export function LessonChapter({
 }: LessonChapterProps) {
   const { t } = useLocale();
   const chapters = useChapters();
+  const about = useAboutTime();
   const checkIds = useMemo(() => checks.map((c) => c.id), [checks]);
   const marks = useCheckMarks(checkIds);
   // Until storage can be read every check counts as untried.
   const untried = checks.length - [...marks].filter((m) => m !== "-").length;
   const body = useRef<HTMLDivElement>(null);
-  // The pinned heading's height, for anything in the chapter that is jumped
-  // to (a check, from its square): it must land below the heading, and a
-  // long title wraps to two or three lines.
+  // The heading's box, which sticks, and the row drawn in it. While pinned on
+  // a small screen the row is one line and the box keeps its height.
   const head = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  // The row's height, for anything in the chapter that is jumped to (a check,
+  // from its square): it must land below the heading, and a long title wraps
+  // to two or three lines until it is pinned.
   useEffect(() => {
-    const el = head.current;
-    const section = el?.parentElement;
+    const el = row.current;
+    const section = el?.closest<HTMLElement>("[data-chapter-index]");
     if (!el || !section || typeof ResizeObserver === "undefined") return;
     const measure = () => section.style.setProperty("--chapter-head-h", `${el.offsetHeight}px`);
     measure();
@@ -500,9 +688,47 @@ export function LessonChapter({
   // Outside a provider (a test, a preview) a chapter is simply open.
   const isOpen = chapters ? chapters.open.has(index) : true;
   const isRead = chapters ? chapters.read.has(index) : false;
-  const isLast = index === total - 1;
+  const outline = chapters?.outline ?? NO_OUTLINE;
+  const next = chapters ? chapterAfter(index, total, chapters.read) : null;
+  const nextTitle = next === null ? undefined : outline[next]?.title;
+  const practice = outline[index]?.practice ?? [];
+  // What is still to read further down. A finished lesson has nothing left.
+  const after = chapters && !chapters.complete ? minutesLeft(outline, chapters.read, index + 1) : 0;
   const bodyId = `${slug}-body`;
   const Heading = level === 3 ? "h3" : "h2";
+
+  // Mark the heading while it is pinned (globals.css folds it to one line on a
+  // small screen). The box's height is fixed first, so the fold takes nothing
+  // out of the page above the reader. Set on the element, not in state: this
+  // runs on scroll, and React never writes either attribute.
+  useEffect(() => {
+    const el = head.current;
+    if (!el || !isOpen) return;
+    const release = () => {
+      el.removeAttribute("data-pinned");
+      el.style.height = "";
+    };
+    const update = () => {
+      const pinned = isPinned(index);
+      if (pinned === el.hasAttribute("data-pinned")) return;
+      if (!pinned) return release();
+      el.style.height = `${el.getBoundingClientRect().height}px`;
+      el.setAttribute("data-pinned", "");
+    };
+    // A new width wraps the title differently: measure it again.
+    const remeasure = () => {
+      release();
+      update();
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", remeasure);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", remeasure);
+      release();
+    };
+  }, [index, isOpen]);
 
   // Find-in-page reached into a closed chapter: the browser fires beforematch
   // on the hidden body, and the chapter opens around the match.
@@ -528,8 +754,15 @@ export function LessonChapter({
     }
   }, [isOpen]);
 
+  // The Hands-On chapter is a minute of reading that stands for all the
+  // notebooks, so its row says how many there are and how long they take.
+  const listsNotebooks = notebooks > 1;
+  const allNotebooks = listsNotebooks && chapters?.notebooks.count === notebooks ? chapters.notebooks : null;
   const meta = [
-    t("lesson.chapterMinutes", { count: minutes }, minutes),
+    listsNotebooks
+      ? t("lesson.notebookCount", { count: notebooks }, notebooks)
+      : t("lesson.chapterMinutes", { count: minutes }, minutes),
+    allNotebooks ? about(allNotebooks.minutes) : null,
     widgets > 0 ? t("lesson.chapterInteractive", { count: widgets }, widgets) : null,
   ]
     .filter(Boolean)
@@ -540,7 +773,9 @@ export function LessonChapter({
       data-chapter-index={index}
       data-open={isOpen}
       aria-labelledby={slug}
-      className="scroll-mt-(--site-nav-h)"
+      // A chapter lands with its heading right under the nav. The root's
+      // scroll-padding clears the nav and 1.5rem more; this takes the 1.5rem back.
+      className="-scroll-mt-6"
     >
       {index === 0 && chapters && (
         <div className="not-prose mt-12 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-3">
@@ -561,36 +796,46 @@ export function LessonChapter({
       <div
         ref={head}
         data-chapter-heading
-        className={`not-prose border-t border-(--border-hairline) ${
-          isOpen ? "sticky top-(--site-nav-h) z-10 border-b bg-(--bg-canvas)" : ""
-        }`}
+        className={`not-prose ${isOpen ? "sticky top-(--site-nav-h) z-10" : ""}`}
       >
-        <Heading id={slug} className="m-0">
-          <button
-            type="button"
-            aria-expanded={isOpen}
-            aria-controls={bodyId}
-            onClick={() => chapters?.toggle(index)}
-            className="grid w-full grid-cols-[3ch_minmax(0,1fr)_auto] items-baseline gap-x-4 py-4 text-left md:gap-x-6 hover:bg-(--surface-accent-subtle) interactive focus-ring"
-          >
-            <span aria-hidden="true" className="mono-label tabular-nums">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <span
-              ref={titleRef}
-              data-chapter-title
-              className="font-display text-xl font-medium text-(--text-primary) text-balance"
+        <div
+          ref={row}
+          data-chapter-row
+          className={`border-t border-(--border-hairline) ${isOpen ? "border-b bg-(--bg-canvas)" : ""}`}
+        >
+          <Heading id={slug} className="m-0">
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={bodyId}
+              onClick={() => chapters?.toggle(index)}
+              className="grid w-full grid-cols-[3ch_minmax(0,1fr)_auto] items-baseline gap-x-4 py-4 text-left sm:grid-cols-[3ch_minmax(0,1fr)_auto_auto] md:gap-x-6 hover:bg-(--surface-accent-subtle) interactive focus-ring"
             >
-              {title}
-            </span>
-            <span className="flex items-center gap-3 self-center">
-              <span className="mono-label hidden tabular-nums sm:inline">{meta}</span>
-              <ReadMark isRead={isRead} />
-              <span className="sr-only">{isRead ? t("lesson.chapterRead") : t("lesson.chapterUnread")}</span>
-              <Chevron isOpen={isOpen} />
-            </span>
-          </button>
-        </Heading>
+              <span aria-hidden="true" className="mono-label tabular-nums">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span
+                ref={titleRef}
+                data-chapter-title
+                className="font-display text-xl font-medium text-(--text-primary) text-balance"
+              >
+                {title}
+              </span>
+              {/* Under the title on a phone, beside it from sm. */}
+              <span
+                data-chapter-meta
+                className="mono-label col-start-2 row-start-2 mt-1 tabular-nums sm:col-start-3 sm:row-start-1 sm:mt-0 sm:self-center"
+              >
+                {meta}
+              </span>
+              <span className="col-start-3 row-start-1 flex items-center gap-3 self-center sm:col-start-4 sm:-ml-1 md:-ml-3">
+                <ReadMark isRead={isRead} />
+                <span className="sr-only">{isRead ? t("lesson.chapterRead") : t("lesson.chapterUnread")}</span>
+                <Chevron isOpen={isOpen} />
+              </span>
+            </button>
+          </Heading>
+        </div>
       </div>
 
       <div
@@ -610,25 +855,34 @@ export function LessonChapter({
         <div className="pt-2 pb-10">
         <ChapterLocationContext.Provider value={location}>{children}</ChapterLocationContext.Provider>
         {chapters && checks.length > 0 && <ChapterChecks checks={checks} marks={marks} />}
+        {practice.length > 0 && <ChapterPractice notebooks={practice} />}
         {chapters && (
           <div
             className={`not-prose flex flex-wrap items-center gap-x-6 gap-y-3 ${
-              checks.length > 0 ? "mt-4" : "mt-10"
+              checks.length > 0 && practice.length === 0 ? "mt-4" : "mt-10"
             }`}
           >
             <button
               type="button"
               data-chapter-continue
               onClick={() => chapters.continueFrom(index, total)}
-              className="rounded-xs bg-(--accent) px-4 py-2.5 text-sm font-medium text-(--text-on-accent) hover:bg-(--accent-hover) interactive focus-ring"
+              className="rounded-xs bg-(--accent) px-4 py-2.5 text-left text-sm font-medium text-(--text-on-accent) hover:bg-(--accent-hover) interactive focus-ring"
             >
               {/* With checks left untried the label names only the record it
-                  makes: "read". It still moves on to the next chapter; the
-                  hollow squares above are the way back to what was skipped. */}
-              {isLast || untried > 0 ? t("lesson.finishChapter") : t("lesson.continueChapter")}
+                  makes: "read". It still moves on, to the chapter it names; the
+                  hollow squares above are the way back to what was skipped. A
+                  chapter already read has no mark left to make. */}
+              {nextTitle !== undefined
+                ? t(isRead ? "lesson.goOnTo" : untried > 0 ? "lesson.finishThen" : "lesson.continueTo", {
+                    title: nextTitle,
+                  })
+                : next === null || untried > 0
+                  ? t("lesson.finishChapter")
+                  : t("lesson.continueChapter")}
             </button>
             <span className="mono-label tabular-nums">
               {t("lesson.chapterOf", { n: index + 1, total })}
+              {after > 0 && ` · ${t("lesson.minutesAfter", { count: after })}`}
             </span>
           </div>
         )}

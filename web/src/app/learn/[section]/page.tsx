@@ -11,6 +11,7 @@ import { SITE_NAME } from "@/lib/site";
 import { LESSON_CONTENT_ID } from "@/lib/layout-regions";
 import { lessonMarkdownPath } from "@/lib/agent/urls";
 import { renderChapters } from "@/lib/agent/chapters";
+import { lessonOutline } from "@/lib/lesson-outline";
 import { jsonLdScript, lessonJsonLd } from "@/lib/agent/json-ld";
 
 interface PageProps {
@@ -74,6 +75,7 @@ export default async function SectionPage({ params }: PageProps) {
   const headingsEs = extractHeadings(content.markdownEs);
   // The same chapter reading curriculum.json uses, so the two agree on minutes.
   const chapters = await renderChapters(content.markdown, section.dirName, "en");
+  const chaptersEs = await renderChapters(content.markdownEs, section.dirName, "es");
   const jsonLd = lessonJsonLd({
     slug,
     title: section.title,
@@ -87,12 +89,6 @@ export default async function SectionPage({ params }: PageProps) {
     <div className="flex">
       <link rel="alternate" type="text/markdown" hrefLang="es" href={lessonMarkdownPath(slug, "es")} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
-      {/* Reading-progress rail — its width tracks scroll depth through the lesson
-          (pure CSS scroll-driven animation; collapsed/invisible where unsupported). */}
-      <div
-        aria-hidden="true"
-        className="read-progress fixed inset-x-0 top-[calc(var(--site-nav-h)-1px)] z-50 h-px bg-(--text-primary)"
-      />
       <div id={LESSON_CONTENT_ID} className="min-w-0 flex-1 lg:ml-72">
         <LessonBody
           slug={slug}
@@ -112,6 +108,8 @@ export default async function SectionPage({ params }: PageProps) {
               locale="es"
             />
           }
+          outlineEn={lessonOutline(section.dirName, content.markdown, content.markdown, chapters)}
+          outlineEs={lessonOutline(section.dirName, content.markdown, content.markdownEs, chaptersEs)}
           headingsEn={headingsEn}
           headingsEs={headingsEs}
           notebooks={content.notebooks}

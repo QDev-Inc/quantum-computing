@@ -89,3 +89,49 @@ describe("chapter progress for the sidebar and the home page", () => {
     expect(store().lastLessonSnapshot()).toBe("03-algorithms");
   });
 });
+
+describe("marks made before Linear Algebra's quiz moved up", () => {
+  const LESSON = "00-linear-algebra";
+  const KEY = `ql-read:${LESSON}`;
+  // The old page, by number: … 8 Hands-On, 9 Self-Assessment, 10 References, 11 Check yourself.
+  // The page now:            … 8 Check yourself, 9 Hands-On, 10 Self-Assessment, 11 References.
+  const store = () => jest.requireActual<typeof import("@/lib/chapter-store")>("@/lib/chapter-store");
+
+  it("still mark the same chapters", () => {
+    window.localStorage.setItem(KEY, "0,1,4,8");
+    expect(readSnapshot(LESSON)).toBe("0,1,4,9"); // Hands-On, at its new place
+    window.localStorage.setItem(KEY, "11");
+    expect(readSnapshot(LESSON)).toBe("8"); // the quiz
+  });
+
+  it("are not rewritten by reading them, and gain new marks in the same numbers", () => {
+    window.localStorage.setItem(KEY, "0,8");
+    readSnapshot(LESSON);
+    expect(window.localStorage.getItem(KEY)).toBe("0,8");
+    setChapterRead(LESSON, 8, true); // the quiz, where it is now
+    expect(window.localStorage.getItem(KEY)).toBe("0,8,11");
+    expect(readSnapshot(LESSON)).toBe("0,8,9");
+    setChapterRead(LESSON, 9, false); // Hands-On
+    expect(window.localStorage.getItem(KEY)).toBe("0,11");
+  });
+
+  it("on a chapter the lesson no longer has are kept, and count for no other chapter", () => {
+    window.localStorage.setItem(`ql-total:${LESSON}`, "12");
+    // 12 is not in this lesson's order, as a removed chapter's number would not be.
+    window.localStorage.setItem(KEY, "0,12");
+    expect(readSnapshot(LESSON)).toBe("0");
+    expect(store().progressSnapshot(LESSON)).toBe("1/12");
+    setChapterRead(LESSON, 1, true);
+    expect(window.localStorage.getItem(KEY)).toBe("0,1,12");
+  });
+
+  it("keep a finished lesson finished, and send an unfinished one to the right chapter", () => {
+    window.localStorage.setItem(`ql-total:${LESSON}`, "12");
+    window.localStorage.setItem(KEY, "0,1,2,3,4,5,6,7,8,9,10,11");
+    expect(store().progressSnapshot(LESSON)).toBe("12/12");
+    // Everything but the quiz, which was last: the first unread chapter is the quiz.
+    window.localStorage.setItem(KEY, "0,1,2,3,4,5,6,7,8,9,10");
+    expect(store().progressSnapshot(LESSON)).toBe("11/12");
+    expect(firstUnread(parseRead(readSnapshot(LESSON)), 12)).toBe(8);
+  });
+});

@@ -63,6 +63,94 @@ SECTION_DIRS = [
 # canonical repo URL. The web app derives sections.ts and the Run button from it.
 CONTENT_MANIFEST_PATH = REPO_ROOT / "web" / "src" / "lib" / "content-manifest.json"
 
+# Which chapter of its lesson each notebook practises, by that chapter's English
+# heading in GUIDE.md. The lesson page links the notebook at the foot of that
+# chapter, so a learner can go from an idea to working with it. The chapters
+# follow the notebooks' own order in every lesson, because a notebook refers back
+# to the ones before it: it is never offered before one it builds on. The two
+# exceptions (the PennyLane notebooks of 04 and 06) come later than their number,
+# and web/__tests__/content/chapter-anchors.test.ts names them. A heading that no
+# longer exists, or a notebook missing here, stops the manifest from being written.
+PRACTICE_CHAPTERS: dict[str, dict[str, str]] = {
+    "00-linear-algebra": {
+        "01-linear-equations.ipynb": '1. Linear equations, and what "solving" means',
+        "02-matrices-add-subtract.ipynb": "2. Matrices: adding, subtracting, scaling",
+        "03-matrix-multiplication.ipynb": "3. Matrix multiplication",
+        "04-transpose-submatrix-properties.ipynb": (
+            "4. Transpose, submatrices, and the properties that hold"
+        ),
+    },
+    "00-prereqs": {
+        "01-python-numpy-warmup.ipynb": "1. Python and NumPy warm-up",
+        "02-linear-algebra-for-quantum.ipynb": "2. Linear algebra for quantum",
+        "03-probability-and-measurement.ipynb": ("3. Probability and measurement (no quantum yet)"),
+        "03b-complex-numbers.ipynb": "3. Probability and measurement (no quantum yet)",
+        "04-what-is-a-qubit.ipynb": "4. What is a qubit, in words",
+        "05-dirac-notation-decoded.ipynb": "5. Dirac notation, decoded",
+        "06-bloch-sphere-playground.ipynb": "6. Bloch-sphere playground",
+    },
+    "01-foundations": {
+        "01-first-circuit.ipynb": "The circuit model",
+        "02-single-qubit-gates.ipynb": "The circuit model",
+        "03-multi-qubit-gates.ipynb": "Entanglement",
+        "04-measurement-statistics.ipynb": "Build and debug entangled states",
+        "05-circuit-composition.ipynb": "Build and debug entangled states",
+    },
+    "02-hardware": {
+        "01-device-discovery.ipynb": 'Why there\'s no single "best" quantum computer',
+        "02-ionq-exploration.ipynb": "Connectivity — the wiring constraint",
+        "03-iqm-exploration.ipynb": "Connectivity — the wiring constraint",
+        "04-quera-analog.ipynb": "The three hardware families",
+        "05-simulator-comparison.ipynb": "The simulator ladder — your defense",
+        "06-noise-and-errors.ipynb": "The simulator ladder — your defense",
+    },
+    "03-algorithms": {
+        "01-deutsch-jozsa.ipynb": "Deutsch–Jozsa: one query is enough",
+        "02-grovers-search.ipynb": "Grover's search: amplitude amplification",
+        "03-qft.ipynb": "The Quantum Fourier Transform: interference reads periodicity",
+        "04-qpe.ipynb": "Quantum Phase Estimation: reading an eigenphase",
+        "05-qaoa-maxcut.ipynb": "Variational algorithms and QAOA",
+        "06-amplitude-estimation.ipynb": "Amplitude estimation, and a check",
+    },
+    "04-quantum-ml": {
+        "01-data-encoding.ipynb": "Getting data in: encoding",
+        "02-quantum-kernels.ipynb": "Two ways to learn",
+        "03-variational-classifier.ipynb": "Two ways to learn",
+        "04-pennylane-braket.ipynb": "The tooling: PennyLane + Braket",
+        "05-qnn-architecture.ipynb": "QNN architectures",
+        "06-barren-plateaus.ipynb": "The catch: barren plateaus",
+        "07-hybrid-ml-job.ipynb": "The tooling: PennyLane + Braket",
+    },
+    "05-quantum-chemistry": {
+        "01-molecular-hamiltonians.ipynb": "The Molecule as a Matrix",
+        "02-fermion-qubit-mapping.ipynb": "The Molecule as a Matrix",
+        "03-vqe-h2.ipynb": "Minimizing the Energy",
+        "04-vqe-lih.ipynb": "Designing the Ansatz",
+        "05-ansatz-design.ipynb": "Designing the Ansatz",
+        "06-active-space.ipynb": "Scaling Up: Basis Sets and Active Space",
+        "07-excited-states.ipynb": "Where This Matters",
+        "08-hybrid-chemistry-job.ipynb": "Where This Matters",
+    },
+    "06-hybrid-jobs": {
+        "01-first-hybrid-job.ipynb": "Inside a Hybrid Job",
+        "02-parametric-compilation.ipynb": "Compile Once, Run a Thousand Times",
+        "03-monitoring-metrics.ipynb": "The Job Lifecycle and Its Metrics",
+        "04-checkpointing.ipynb": "Surviving Failure",
+        "05-custom-containers.ipynb": "Bringing Your Own Environment",
+        "06-pennylane-jobs.ipynb": "PennyLane and CUDA-Q",
+        "07-production-patterns.ipynb": "Keeping the Bill in Check",
+    },
+}
+
+# How long a notebook takes, estimated from what is in it. The same reading
+# speed the lesson page uses (web/src/lib/rehype-chapters.ts), plus time to read
+# and run the worked code, plus time to do each exercise. Hints and solutions
+# are folded away in the notebook, so they are not counted as reading. The
+# result is rounded to five minutes, and every page that shows it says "about".
+WORDS_PER_MINUTE = 180
+CODE_LINES_PER_MINUTE = 20
+MINUTES_PER_EXERCISE = 4
+
 # The braket modules qcsim registers (qcsim/API.md). braket.jobs is the
 # algorithm-script half of Hybrid Jobs; braket.aws IMPORTS in the browser and
 # refuses every use, which is why its names are also policed below.
@@ -341,6 +429,62 @@ def _notebook_title(nb_path: Path) -> str:
     return nb_path.stem
 
 
+_SCAFFOLD_RE = re.compile(r"^# Exercise \d+", re.MULTILINE)
+_CHECK_RE = re.compile(r"^# Check Exercise", re.MULTILINE)
+_DETAILS_RE = re.compile(r"<details>.*?</details>", re.DOTALL)
+
+
+def count_exercises(notebook: dict) -> int:
+    """How many exercises a notebook asks for: its ``# Exercise N:`` scaffold cells."""
+    return sum(
+        1
+        for cell in notebook.get("cells") or []
+        if cell.get("cell_type") == "code" and _SCAFFOLD_RE.search(_cell_source(cell))
+    )
+
+
+def estimate_minutes(notebook: dict) -> int:
+    """About how long a notebook takes, to the nearest five minutes (at least five)."""
+    words = 0
+    lines = 0
+    for cell in notebook.get("cells") or []:
+        source = _cell_source(cell)
+        if cell.get("cell_type") == "markdown":
+            words += len(_DETAILS_RE.sub("", source).split())
+        elif cell.get("cell_type") == "code":
+            if _SCAFFOLD_RE.search(source) or _CHECK_RE.search(source):
+                continue
+            lines += sum(1 for line in source.splitlines() if line.strip())
+    minutes = (
+        words / WORDS_PER_MINUTE
+        + lines / CODE_LINES_PER_MINUTE
+        + count_exercises(notebook) * MINUTES_PER_EXERCISE
+    )
+    return max(5, 5 * round(minutes / 5))
+
+
+def _guide_headings(section_root: Path) -> set[str]:
+    """The ``##`` and ``###`` headings of the English guide, fenced blocks left out."""
+    headings: set[str] = set()
+    fenced = False
+    for line in (section_root / "GUIDE.md").read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced and (match := re.match(r"#{2,3} (.+?)\s*$", line)):
+            headings.add(match.group(1))
+    return headings
+
+
+def practice_chapter(section: str, filename: str, headings: set[str]) -> str:
+    """The guide heading a notebook practises, or a clear error when the map is out of date."""
+    heading = PRACTICE_CHAPTERS.get(section, {}).get(filename)
+    if heading is None:
+        raise SystemExit(f"{section}/notebooks/{filename}: add its chapter to PRACTICE_CHAPTERS")
+    if heading not in headings:
+        raise SystemExit(f"PRACTICE_CHAPTERS: {section}/GUIDE.md has no heading {heading!r}")
+    return heading
+
+
 def _notebook_runnable(nb_path: Path) -> bool:
     """A notebook ships a green Run button iff it is marked AND clears the scan."""
     try:
@@ -360,12 +504,17 @@ def build_content_manifest() -> dict:
         nb_dir = section_root / "notebooks"
         notebooks = []
         if nb_dir.is_dir():
+            headings = _guide_headings(section_root)
             for nb_path in sorted(nb_dir.glob("*.ipynb")):
+                notebook = json.loads(nb_path.read_text(encoding="utf-8"))
                 notebooks.append(
                     {
                         "filename": nb_path.name,
                         "title": _notebook_title(nb_path),
                         "runnable": _notebook_runnable(nb_path),
+                        "exercises": count_exercises(notebook),
+                        "minutes": estimate_minutes(notebook),
+                        "chapter": practice_chapter(section, nb_path.name, headings),
                     }
                 )
         sections.append(

@@ -6,8 +6,9 @@ import { WIDGET_LANGS } from "./quantum/widget-langs";
 import { CodeBlock } from "./code-block";
 import { MarkdownTable } from "./markdown-table";
 import { lessonHref } from "@/lib/lesson-links";
-import { LessonChapter, LessonResume } from "./lesson-chapters";
+import { LessonChapter, LessonLength, LessonResume } from "./lesson-chapters";
 import { NotebookAnchor } from "./notebook-anchor";
+import { GlossaryLink } from "./glossary-link";
 import { MathDisplay } from "./math-display";
 import { MATH_DISPLAY_TAG } from "@/lib/rehype-math-display";
 import { checkAnchorId, fenceCardIds, parseChapterChecks } from "@/lib/lesson-checks";
@@ -76,6 +77,15 @@ export function makeComponents(lineSlugs: Map<number, string>, locale: Locale = 
           </NotebookAnchor>
         );
       }
+      // A chapter's first mention of a glossary term (rehype-glossary-links).
+      const term = node?.properties?.dataGlossaryTerm;
+      if (typeof term === "string" && href) {
+        return (
+          <GlossaryLink href={href} term={term}>
+            {children}
+          </GlossaryLink>
+        );
+      }
       return (
         <a href={lessonHref(href)} {...rest}>
           {children}
@@ -118,6 +128,7 @@ export function makeComponents(lineSlugs: Map<number, string>, locale: Locale = 
             total={Number(props.dataTotal)}
             minutes={Number(props.dataMinutes)}
             widgets={Number(props.dataWidgets)}
+            notebooks={Number(props.dataNotebooks ?? 0)}
             checks={parseChapterChecks(props.dataChecks)}
             slug={h2 && h2.type === "element" ? (headingId(h2, lineSlugs) ?? "") : ""}
             title={isValidElement<{ children?: ReactNode }>(heading) ? heading.props.children : null}
@@ -127,13 +138,15 @@ export function makeComponents(lineSlugs: Map<number, string>, locale: Locale = 
         );
       },
     } as Components),
-    // A returning reader's "Resume" link sits under the lesson's title, the
-    // first thing on the page at any width. It renders nothing elsewhere.
+    // How long the lesson is, and a returning reader's "Resume" link, sit under
+    // the lesson's title, the first thing on the page at any width. Both render
+    // nothing elsewhere.
     h1({ node, children, ...rest }) {
       void node;
       return (
         <>
           <h1 {...rest}>{children}</h1>
+          <LessonLength />
           <LessonResume />
         </>
       );

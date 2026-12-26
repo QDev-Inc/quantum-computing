@@ -17,6 +17,14 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-26-lesson-length-and-practice": {
+    title: "Las lecciones dicen cuánto duran, qué sigue y dónde practicar",
+    body: "Cada lección muestra cerca de cuántos minutos toma y, a medida que marcas capítulos como leídos, cerca de cuántos quedan; el botón al final de un capítulo nombra el siguiente. Un capítulo enlaza los cuadernos que lo practican, con su número de ejercicios y un tiempo aproximado. La primera mención de un término de otra lección enlaza a su página del glosario.",
+  },
+  "2026-12-26-lesson-chapters-on-phones": {
+    title: "Más espacio para el texto en el teléfono, y el cuestionario de Álgebra lineal en su lugar",
+    body: "Mientras lees un capítulo en un teléfono o en una ventana baja, su encabezado ocupa una línea en vez de hasta cuatro, y los capítulos cerrados muestran sus minutos. En Álgebra lineal, Compruébate viene justo después de los conceptos y no después de las referencias. Los capítulos que ya habías marcado como leídos siguen marcados.",
+  },
   "2026-12-26-find-your-way": {
     title: "Encuentra por dónde empezar, y qué hacer cuando vuelves",
     body: "La página de inicio tiene un bloque Por dónde empezar: tres líneas sobre lo que ya sabes hacer, cada una con la lección por la que comenzar, y un enlace al cuestionario de ubicación. Cuando vuelves, la página de inicio pone primero las tarjetas de repaso pendientes y después la lección y el capítulo en los que estabas, o la lección siguiente si terminaste una. Cuando no hay nada pendiente, Repasar te da la fecha de tus próximas tarjetas y un recordatorio para ese día que puedes añadir a tu propio calendario, sin cuenta. Las medallas de Credenciales abren sus lecciones.",

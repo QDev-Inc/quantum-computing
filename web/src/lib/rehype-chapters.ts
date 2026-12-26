@@ -12,13 +12,13 @@ import { fenceChecks, type ChapterCheck } from "./lesson-checks";
  * Whatever comes before the first `##` (the title and the lede) is left alone
  * and always shows.
  *
- * It runs LAST in the pipeline, after KaTeX and the highlighter, so the
- * chapter's reading estimate counts the text a reader actually sees.
+ * It runs after KaTeX and the highlighter, so the chapter's reading estimate
+ * counts the text a reader actually sees. Only rehypeGlossaryLinks follows it.
  */
 
 /** Words a minute for prose with equations in it. */
 const WORDS_PER_MINUTE = 180;
-/** A widget is worked, not read: allow it this long. */
+/** A widget is worked, not read: allow it this long. A quiz is allowed it for each question. */
 const MINUTES_PER_WIDGET = 1.5;
 
 function textOf(node: ElementContent | RootContent): string {
@@ -78,6 +78,22 @@ export function chapterChecks(body: Array<ElementContent | RootContent>): Chapte
   return out;
 }
 
+/**
+ * How many of the lesson's notebooks a chapter links (rehype-notebook-links has
+ * run by now). The Hands-On chapter links them all: a minute of reading that
+ * stands for hours of work, so its row counts notebooks instead of minutes.
+ */
+export function linkedNotebooks(body: Array<ElementContent | RootContent>): number {
+  const hrefs = new Set<string>();
+  const visit = (node: ElementContent | RootContent) => {
+    if (node.type !== "element") return;
+    if (node.properties?.dataNotebookLink) hrefs.add(String(node.properties.href));
+    node.children.forEach(visit);
+  };
+  body.forEach(visit);
+  return hrefs.size;
+}
+
 export interface ChapterMeta {
   index: number;
   minutes: number;
@@ -85,15 +101,18 @@ export interface ChapterMeta {
 }
 
 export function chapterMeta(body: Array<ElementContent | RootContent>): Omit<ChapterMeta, "index"> {
-  const widgets = body.filter(isWidget).length;
+  const fences = body.filter(isWidget);
+  // A ```quiz is one widget holding many questions, each its own check and each
+  // as much work as a card on its own. The other widgets hold one check or none.
+  const worked = fences.reduce((n, fence) => n + Math.max(1, chapterChecks([fence]).length), 0);
   const words = body
     .filter((n) => !isWidget(n))
     .map(textOf)
     .join(" ")
     .split(/\s+/)
     .filter(Boolean).length;
-  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE + widgets * MINUTES_PER_WIDGET));
-  return { minutes, widgets };
+  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE + worked * MINUTES_PER_WIDGET));
+  return { minutes, widgets: fences.length };
 }
 
 /**
@@ -131,6 +150,7 @@ export function rehypeChapters() {
           dataLevel: heading.tagName === "h3" ? 3 : 2,
           dataMinutes: meta.minutes,
           dataWidgets: meta.widgets,
+          dataNotebooks: linkedNotebooks(body),
           // The chapter's checks as [card id, anchor card id] pairs: what its
           // foot lists as squares (see parseChapterChecks).
           dataChecks: JSON.stringify(chapterChecks(body).map((c) => [c.id, c.anchor])),

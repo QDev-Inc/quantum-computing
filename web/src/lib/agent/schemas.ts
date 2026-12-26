@@ -105,13 +105,15 @@ export function curriculumSchema(): Schema {
               type: "array",
               items: {
                 type: "object",
-                required: ["file", "title", "browserRunnable", "exercises", "lab", "download", "source", "raw"],
+                required: ["file", "title", "browserRunnable", "exercises", "minutes", "chapter", "lab", "download", "source", "raw"],
                 additionalProperties: false,
                 properties: {
                   file: str,
                   title: str,
                   browserRunnable: { type: "boolean" },
                   exercises: { type: "integer", minimum: 0 },
+                  minutes: { type: "integer", minimum: 0 },
+                  chapter: str,
                   lab: url,
                   download: url,
                   source: url,

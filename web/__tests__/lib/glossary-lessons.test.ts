@@ -1,32 +1,20 @@
 import { GLOSSARY } from "@/lib/glossary";
-import { TERM_CHAPTER, TERM_CIRCUIT, termOnward } from "@/lib/glossary-lessons";
+import { TERM_CIRCUIT, termOnward } from "@/lib/glossary-lessons";
 import { decodeShareHash } from "@/lib/circuit-url";
 import { parseProgram } from "@/components/quantum/qsim-dsl";
-import { getContent } from "@/lib/content";
-import { extractHeadings } from "@/lib/extract-headings";
-import { getSections } from "@/lib/sections";
 
 const names = GLOSSARY.map((t) => t.term);
 
 describe("where a glossary term leads", () => {
-  it("has a decision for every term, and none for a term that is gone", () => {
-    expect(Object.keys(TERM_CHAPTER).sort()).toEqual([...names].sort());
+  it("has no circuit for a term that is gone", () => {
     for (const term of Object.keys(TERM_CIRCUIT)) expect(names).toContain(term);
-  });
-
-  it("keeps the two guides' headings in step, which is how a chapter is found in Spanish", async () => {
-    for (const { slug } of getSections()) {
-      const content = (await getContent(slug))!;
-      const levels = (md: string) => extractHeadings(md).map((h) => h.level);
-      expect([slug, levels(content.markdownEs)]).toEqual([slug, levels(content.markdown)]);
-    }
   });
 
   it("resolves every term to a chapter that exists, in both languages", async () => {
     for (const term of GLOSSARY) {
       for (const locale of ["en", "es"] as const) {
         const onward = await termOnward(term, locale); // throws on a missing heading
-        if (TERM_CHAPTER[term.term] === null) {
+        if (!term.anchor) {
           // An anchor on every term link: that is what makes it a lookup, not a new place.
           expect(onward.lessonHref).toBe(`/learn/${term.section}#lesson-content`);
           expect(onward.chapter).toBeNull();
