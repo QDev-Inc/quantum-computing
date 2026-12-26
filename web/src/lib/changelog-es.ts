@@ -19,7 +19,7 @@ export interface ChangeEntryEs {
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
   "2026-12-26-open-in-playground": {
     title: "Abre el circuito de una lección en el Playground, y lee todas las etiquetas de la esfera de Bloch",
-    body: "Las tarjetas de circuito en vivo y de paso a paso de una lección tienen ahora un enlace Abrir en el Playground, que lleva el circuito, con el ángulo que elegiste, a una página donde puedes cambiarlo. Las tarjetas de predicción, de reto y de corregir el circuito muestran el enlace cuando ya has respondido. En la esfera de Bloch, las seis etiquetas de estado tienen ahora el mismo tamaño y se ven enteras mientras la giras; antes |0⟩ salía cortada.",
+    body: "Las tarjetas de circuito en vivo y de paso a paso de una lección tienen ahora un enlace Abrir en el Playground, que lleva el circuito, con el ángulo que elegiste, a una página donde puedes cambiarlo. Las tarjetas de predicción, de reto y de corregir el circuito muestran el enlace cuando ya has respondido. En la esfera de Bloch, las seis etiquetas de estado tienen ahora el mismo tamaño y se ven enteras mientras la giras, y la esfera que sigue tu desplazamiento en Fundamentos ya no queda detrás del título del capítulo.",
   },
   "2026-12-26-lab-first-run": {
     title: "Una celda que ejecutas antes de que Python esté listo ahora espera, en vez de no hacer nada",

@@ -56,7 +56,7 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     shipped: "2026-12-26",
     kind: "new",
     title: "Open a lesson's circuit in the Playground, and read every label on the Bloch sphere",
-    body: "The live circuit and step-through cards in a lesson now have an Open in Playground link, which takes the circuit, and the angle you set, to a page where you can change it. Prediction, challenge and debugging cards show the link once you have answered. On the Bloch sphere, all six state labels are now the same size and stay whole as you turn it; |0⟩ used to be cut off.",
+    body: "The live circuit and step-through cards in a lesson now have an Open in Playground link, which takes the circuit, and the angle you set, to a page where you can change it. Prediction, challenge and debugging cards show the link once you have answered. On the Bloch sphere, all six state labels are now the same size and stay whole as you turn it, and the sphere that follows your scrolling in Foundations no longer slides behind the chapter heading.",
     href: "/playground",
   },
   {
