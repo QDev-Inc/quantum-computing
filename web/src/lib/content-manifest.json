@@ -171,7 +171,7 @@
           "runnable": false,
           "exercises": 3,
           "minutes": 35,
-          "chapter": "Choosing a device"
+          "chapter": "Why there's no single \"best\" quantum computer"
         },
         {
           "filename": "02-ionq-exploration.ipynb",
@@ -179,7 +179,7 @@
           "runnable": true,
           "exercises": 3,
           "minutes": 30,
-          "chapter": "The three hardware families"
+          "chapter": "Connectivity \u2014 the wiring constraint"
         },
         {
           "filename": "03-iqm-exploration.ipynb",
@@ -211,7 +211,7 @@
           "runnable": true,
           "exercises": 3,
           "minutes": 35,
-          "chapter": "Noise \u2014 the defining reality of NISQ"
+          "chapter": "The simulator ladder \u2014 your defense"
         }
       ]
     },
@@ -358,7 +358,7 @@
           "runnable": true,
           "exercises": 4,
           "minutes": 40,
-          "chapter": "Fermions Become Qubits"
+          "chapter": "The Molecule as a Matrix"
         },
         {
           "filename": "03-vqe-h2.ipynb",
@@ -374,7 +374,7 @@
           "runnable": false,
           "exercises": 3,
           "minutes": 30,
-          "chapter": "Scaling Up: Basis Sets and Active Space"
+          "chapter": "Designing the Ansatz"
         },
         {
           "filename": "05-ansatz-design.ipynb",
@@ -406,7 +406,7 @@
           "runnable": false,
           "exercises": 4,
           "minutes": 40,
-          "chapter": "Drawing a Chemical Bond"
+          "chapter": "Where This Matters"
         }
       ]
     },

@@ -8,7 +8,9 @@ import { GLOSSARY } from "@/lib/glossary";
 import { extractHeadings } from "@/lib/extract-headings";
 import { anchorIn, lessonOutline, practiceIn } from "@/lib/lesson-outline";
 import { getManifestSections } from "@/lib/manifest";
-import { GUIDES } from "../_support/guides";
+import { readFileSync } from "fs";
+import path from "path";
+import { GUIDES, REPO_ROOT } from "../_support/guides";
 
 const guide = (slug: string, locale: "en" | "es") => GUIDES.find((g) => g.slug === slug && g.locale === locale)!.text;
 const headings = (slug: string, locale: "en" | "es") => extractHeadings(guide(slug, locale));
@@ -21,6 +23,15 @@ describe("the two guides of a lesson", () => {
   it.each(slugs)("carry the same headings in the same order: %s", (slug) => {
     const levels = (locale: "en" | "es") => headings(slug, locale).map((h) => h.level);
     expect(levels("es")).toEqual(levels("en"));
+  });
+});
+
+describe("a guide's quoted lines", () => {
+  // A wrapped sentence whose next line starts with ">97%" is cut in half: the
+  // rest of it renders as a quote, and the sign is lost.
+  it.each(GUIDES.map((g) => [g.file, g.text]))("are quotes on purpose, not a wrapped greater-than sign: %s", (_, text) => {
+    const prose = text.replace(/^```[\s\S]*?^```/gm, "");
+    expect(prose.split("\n").filter((line) => /^ {0,3}>[^\s>]/.test(line))).toEqual([]);
   });
 });
 
@@ -61,13 +72,44 @@ describe("a notebook's chapter", () => {
     }
   });
 
-  // These three guides say "complete these notebooks in order", and later
-  // notebooks use what earlier ones build, so a chapter must not offer one
-  // before the chapter that offers its predecessor.
-  it.each(["00-linear-algebra", "00-prereqs", "01-foundations"])("comes in notebook order: %s", (slug) => {
+  /** Each notebook of a lesson with the place of its chapter in the guide, in notebook order. */
+  const placed = (slug: string) => {
     const order = headings(slug, "en").map((h) => h.slug);
-    const places = [...practiceIn(slug, guide(slug, "en"), guide(slug, "en")).values()].map((a) => order.indexOf(a));
+    return [...practiceIn(slug, guide(slug, "en"), guide(slug, "en"))].map(([file, anchor]) => ({
+      file,
+      place: order.indexOf(anchor),
+    }));
+  };
+
+  // A notebook refers back to the ones before it ("the previous notebook", "the
+  // ansatz from notebook 05"), so a chapter must not offer one before the
+  // chapter that offers its predecessor. These two come after notebooks with
+  // higher numbers: PennyLane has its own chapter late in both lessons, and
+  // nothing offered before them uses them.
+  const COMES_LATER: Record<string, string> = {
+    "04-quantum-ml": "04-pennylane-braket.ipynb",
+    "06-hybrid-jobs": "06-pennylane-jobs.ipynb",
+  };
+
+  it.each(slugs)("comes in notebook order: %s", (slug) => {
+    const places = placed(slug).filter((nb) => nb.file !== COMES_LATER[slug]).map((nb) => nb.place);
     expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  it.each(Object.entries(COMES_LATER))("comes later than its number only where nothing needs it sooner: %s", (slug, file) => {
+    const all = placed(slug);
+    const at = all.findIndex((nb) => nb.file === file);
+    // Still after every notebook it builds on.
+    for (const nb of all.slice(0, at)) expect(nb.place).toBeLessThanOrEqual(all[at].place);
+    // The higher-numbered ones offered first do not refer back to it.
+    const sooner = all.slice(at + 1).filter((nb) => nb.place < all[at].place);
+    expect(sooner.length).toBeGreaterThan(0);
+    const refersBack = new RegExp(`(previous|last|earlier) notebook|notebooks? 0?${at + 1}\\b|${file.replace(".ipynb", "")}`, "i");
+    for (const nb of sooner) {
+      const cells = JSON.parse(readFileSync(path.join(REPO_ROOT, slug, "notebooks", nb.file), "utf8")).cells;
+      const text = cells.map((c: { source: string | string[] }) => [c.source].flat().join("")).join("\n");
+      expect(text.replace(/\s+/g, " ")).not.toMatch(refersBack);
+    }
   });
 
   it("reaches the outline with its size and the link its card uses", () => {
@@ -77,6 +119,10 @@ describe("a notebook's chapter", () => {
     const [chapter] = lessonOutline("02-hardware", en, es, [{ anchor: at, title: "Conectividad", minutes: 6 }]);
     expect(chapter).toMatchObject({ anchor: at, title: "Conectividad", minutes: 6 });
     expect(chapter.practice).toEqual([
+      expect.objectContaining({
+        filename: "02-ionq-exploration.ipynb",
+        href: expect.stringContaining("02-ionq-exploration.ipynb"),
+      }),
       expect.objectContaining({
         filename: "03-iqm-exploration.ipynb",
         exercises: expect.any(Number),

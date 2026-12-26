@@ -65,10 +65,12 @@ CONTENT_MANIFEST_PATH = REPO_ROOT / "web" / "src" / "lib" / "content-manifest.js
 
 # Which chapter of its lesson each notebook practises, by that chapter's English
 # heading in GUIDE.md. The lesson page links the notebook at the foot of that
-# chapter, so a learner can go from an idea to working with it. Where a guide
-# says to do its notebooks in order (00 and 01), the chapters follow that order:
-# a notebook is never offered before one it builds on. A heading that no longer
-# exists, or a notebook missing here, stops the manifest from being written.
+# chapter, so a learner can go from an idea to working with it. The chapters
+# follow the notebooks' own order in every lesson, because a notebook refers back
+# to the ones before it: it is never offered before one it builds on. The two
+# exceptions (the PennyLane notebooks of 04 and 06) come later than their number,
+# and web/__tests__/content/chapter-anchors.test.ts names them. A heading that no
+# longer exists, or a notebook missing here, stops the manifest from being written.
 PRACTICE_CHAPTERS: dict[str, dict[str, str]] = {
     "00-linear-algebra": {
         "01-linear-equations.ipynb": '1. Linear equations, and what "solving" means',
@@ -95,12 +97,12 @@ PRACTICE_CHAPTERS: dict[str, dict[str, str]] = {
         "05-circuit-composition.ipynb": "Build and debug entangled states",
     },
     "02-hardware": {
-        "01-device-discovery.ipynb": "Choosing a device",
-        "02-ionq-exploration.ipynb": "The three hardware families",
+        "01-device-discovery.ipynb": 'Why there\'s no single "best" quantum computer',
+        "02-ionq-exploration.ipynb": "Connectivity — the wiring constraint",
         "03-iqm-exploration.ipynb": "Connectivity — the wiring constraint",
         "04-quera-analog.ipynb": "The three hardware families",
         "05-simulator-comparison.ipynb": "The simulator ladder — your defense",
-        "06-noise-and-errors.ipynb": "Noise — the defining reality of NISQ",
+        "06-noise-and-errors.ipynb": "The simulator ladder — your defense",
     },
     "03-algorithms": {
         "01-deutsch-jozsa.ipynb": "Deutsch–Jozsa: one query is enough",
@@ -121,13 +123,13 @@ PRACTICE_CHAPTERS: dict[str, dict[str, str]] = {
     },
     "05-quantum-chemistry": {
         "01-molecular-hamiltonians.ipynb": "The Molecule as a Matrix",
-        "02-fermion-qubit-mapping.ipynb": "Fermions Become Qubits",
+        "02-fermion-qubit-mapping.ipynb": "The Molecule as a Matrix",
         "03-vqe-h2.ipynb": "Minimizing the Energy",
-        "04-vqe-lih.ipynb": "Scaling Up: Basis Sets and Active Space",
+        "04-vqe-lih.ipynb": "Designing the Ansatz",
         "05-ansatz-design.ipynb": "Designing the Ansatz",
         "06-active-space.ipynb": "Scaling Up: Basis Sets and Active Space",
         "07-excited-states.ipynb": "Where This Matters",
-        "08-hybrid-chemistry-job.ipynb": "Drawing a Chemical Bond",
+        "08-hybrid-chemistry-job.ipynb": "Where This Matters",
     },
     "06-hybrid-jobs": {
         "01-first-hybrid-job.ipynb": "Inside a Hybrid Job",
