@@ -363,11 +363,9 @@ export function AskTutor({ wallet, authToken }: AskTutorProps = {}) {
         type="button"
         aria-label={t("tutor.ariaAsk")}
         onClick={() => setOpen(true)}
-        // Below lg the sidebar's mobile drawer toggle owns the bottom-right
-        // corner (fixed bottom-4 right-4, ~48px); the pill sits one slot above
-        // it (bottom-20 clears the toggle plus a 16px gap) so the two fixed
-        // affordances never stack. Desktop keeps the original placement.
-        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-50 inline-flex items-center gap-2 rounded-md glass px-4 py-2.5 text-sm font-medium text-(--mut) interactive focus-ring hover:text-accent"
+        // The one fixed control in the bottom-right corner: the lesson menu's
+        // button is docked in the site header's bar.
+        className="fixed bottom-4 right-4 lg:bottom-5 lg:right-5 z-50 inline-flex items-center gap-2 rounded-md glass px-4 py-2.5 text-sm font-medium text-(--mut) interactive focus-ring hover:text-accent"
       >
         {t("tutor.ask")}
         {/* The chord is only pressable where a keyboard is: below lg the pill is

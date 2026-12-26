@@ -21,6 +21,8 @@ export const en: TranslationDict = {
     product: "Learn",
     site: "Site",
     qdev: "QDEV",
+    lessons: "Lessons",
+    progress: "Your progress",
     playground: "Playground",
     runbook: "Runbook",
     credentials: "Credentials",
@@ -146,7 +148,6 @@ export const en: TranslationDict = {
     },
     nextPageNote: "Cards you leave unanswered come back after the rest.",
     sessionCompleteTitle: "Session complete — every due card reviewed.",
-    sessionCompleteSub: "New reviews will appear here as their schedules come due.",
     sessionRevisitTitle: {
       one: "Session done, {{count}} to revisit",
       other: "Session done, {{count}} to revisit",
@@ -162,8 +163,16 @@ export const en: TranslationDict = {
     emptyUpToDate: "Nothing due — you're caught up",
     emptyNoCardsHint:
       "Work through a lesson and grade its recall cards to start building a review schedule.",
-    emptyUpToDateHint:
-      "Come back when more cards come due, or keep reading new lessons.",
+    nextDue: {
+      one: "Next review: {{date}}, {{count}} card.",
+      other: "Next review: {{date}}, {{count}} cards.",
+    },
+    addReminder: "Add a reminder to my calendar",
+    reminderTitle: "Quantum Learner review",
+    reminderBody: {
+      one: "{{count}} card is due for review.",
+      other: "{{count}} cards are due for review.",
+    },
     dueLabel: "Due",
     reviewedLabel: "Reviewed",
     itemSr: "Review item {{i}} of {{n}} — {{kind}}{{done}}",
@@ -237,7 +246,7 @@ export const en: TranslationDict = {
       one: "Review {{count}} card",
       other: "Review {{count}} cards",
     },
-    ctaStart: "Start the curriculum",
+    ctaStart: "Find where to start",
     ctaContinue: "Continue {{title}}",
     ctaLab: "Open the lab",
     headlineNoTracked: "You have not graded a Rep yet.",
@@ -249,7 +258,11 @@ export const en: TranslationDict = {
   },
   home: {
     continueReading: "Continue: {{title}}",
-    continueReview: "Read again: {{title}}",
+    nextLesson: "Next: {{title}}",
+    reviewFirst: {
+      one: "Review {{count}} due card first",
+      other: "Review {{count}} due cards first",
+    },
     eyebrow: "Learn quantum computing, hands-on",
     headlineLead: "Master quantum computing",
     headlineDimPre: "from",
@@ -263,6 +276,17 @@ export const en: TranslationDict = {
     signUpSoon: "Sign-up coming soon",
     startFirstLesson: "Start the first lesson",
     exploreCurriculum: "Explore the curriculum",
+    findStart: "Find where to start",
+    startHeading: "Where to start",
+    startIntro: "Read down the list and stop at the first line that fits you.",
+    startRows: {
+      "0": "Multiplying a matrix by a column of numbers, by hand, is new to me or long forgotten.",
+      "1": "I can do that. I can't yet say how likely a 1 is when I measure 0.6|0⟩ + 0.8|1⟩.",
+      "2": "I can do both.",
+    },
+    startWith: "Start with {{section}}",
+    startUnsure: "Not sure? The placement quiz has ten questions. Seven right without looking anything up means you are ready for Foundations.",
+    startQuiz: "Take the placement quiz",
     sceneFridgeAlt:
       "A dilution refrigerator, the cooling stage of a superconducting quantum computer: five stacked plates joined by posts, with coils and cables between them",
     sceneBlochAlt:
@@ -349,6 +373,12 @@ export const en: TranslationDict = {
     tutorMockAnswer:
       "Each Grover iteration rotates the state a fixed angle toward the marked item, so its amplitude — not just its probability — grows with every step. Amplitudes square into probabilities, which is where the quadratic speedup lives: about π/4·√N iterations instead of N/2 checks.",
   },
+  // Where a returning reader goes next (components/next-lesson-link.tsx).
+  nextStep: {
+    start: "Find where to start",
+    allRead: "Every lesson is read.",
+    seeProgress: "See your progress",
+  },
   // Card display titles + short blurbs for the welcome curriculum grid.
   // Full GUIDE.md prose stays English until Phase 2 content translation.
   sections: {
@@ -362,7 +392,7 @@ export const en: TranslationDict = {
       title: "Prerequisites: From Zero to Ready-for-Quantum",
       short: "Prerequisites",
       summary:
-        "This is the on-ramp module. If you have no quantum background, start here. By the end of this module you will have the math, code, and intuition to read the rest of the curriculum.",
+        "Complex numbers, vectors, probability, Dirac notation and the NumPy to work with them, explained from zero. The math, code and intuition the rest of the curriculum builds on.",
     },
     "01-foundations": {
       title: "Quantum Computing Foundations",
@@ -404,7 +434,7 @@ export const en: TranslationDict = {
   // Per-section gate pitches (why make an account) — richer than card summaries.
   pitches: {
     "00-linear-algebra":
-      "Before the qubits, the grids of numbers. Four notebooks take you from solving two equations by hand to multiplying matrices, transposing them and reading a submatrix out of a larger one — with no calculus, no complex numbers and nothing quantum. If `A @ B` is unfamiliar, start here; every idea in Prerequisites is built out of it.",
+      "Before the qubits, the grids of numbers. Four notebooks take you from solving two equations by hand to multiplying matrices, transposing them and reading a submatrix out of a larger one — with no calculus, no complex numbers and nothing quantum. Every idea in Prerequisites is built out of it.",
     "00-prereqs":
       "Every piece of math the curriculum uses, built from zero: complex numbers, vectors and matrices, probability, and the Python you need to drive it all. No physics degree assumed — finish this section and nothing later will feel like a leap.",
     "01-foundations":
@@ -450,7 +480,8 @@ export const en: TranslationDict = {
     checksHelp:
       "Tried: you answered it and it was graded. Retained: its review interval has reached three weeks.",
     learningPath: "Learning Path",
-    toggleNav: "Toggle navigation",
+    openMenu: "Lesson menu",
+    closeMenu: "Close lesson menu",
     ofComplete: "{{completed}} of {{total}} complete",
     progressLabel: "Learning path progress",
     completed: "completed",
@@ -664,13 +695,44 @@ export const en: TranslationDict = {
     pageTitle: "Glossary",
     pageBody:
       "An A–Z reference of quantum computing terms, from qubits and gates to VQE and QAOA, each linked to the lesson that teaches it.",
-    workspaceCta: "Open your workspace",
     allTerms: "All terms",
     moreIn: "More in {{section}}",
+    onwardHeading: "Keep going",
+    learnIt: "Learn it in {{section}}: {{chapter}}",
+    openLesson: "Open the {{section}} lesson",
+    tryIt: "Try it in the playground",
   },
   workspaceUi: {
     title: "Workspace",
+    // The page's name while accounts are off: the same words as its nav link.
+    titleLocal: "Your progress",
     loading: "Loading your workspace",
+    redirecting: "Redirecting to sign in…",
+    noAccounts: "This site has no accounts yet. What you see here is stored in this browser. The Runbook can download a copy.",
+    fullLedger: "Full ledger →",
+    noSkills: "No skills tracked yet. Answer a check in a lesson and it shows here.",
+    days: "{{count}} d",
+    recordsTitle: "Records",
+    recordsSub: "shortest solutions you have found",
+    gates: {
+      one: "{{count}} gate",
+      other: "{{count}} gates",
+    },
+    modulesComplete: "{{done}} of {{total}} modules complete",
+    runInBrowser: "{{count}} notebooks run in-browser",
+    notebookCounts: "{{total}} nb · {{runnable}} run",
+    openNotebook: "Open ↗",
+    openNotebookAria: "Open {{label}} in the browser lab",
+    noRunnable: "No browser-runnable notebooks in this module.",
+    viewOnGithub: "View on GitHub ↗",
+    spectrumHeading: "Retention spectrum: skills by memory stability",
+    spectrumLabel: {
+      one: "Retention spectrum: {{count}} skill tracked. {{maturing}} maturing (interval under {{days}} days), {{retained}} retained ({{days}} days or more). By interval: {{bins}}.",
+      other: "Retention spectrum: {{count}} skills tracked. {{maturing}} maturing (interval under {{days}} days), {{retained}} retained ({{days}} days or more). By interval: {{bins}}.",
+    },
+    spectrumTracked: "tracked",
+    viewDistribution: "View distribution",
+    distributionCaption: "Tracked skills by memory-stability interval, split at the {{days}}-day retention threshold",
     localOnly: "This device only — progress is stored locally",
     syncFailed: "Sync failed",
     notYetSynced: "Not yet synced",

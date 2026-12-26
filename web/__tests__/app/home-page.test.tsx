@@ -3,7 +3,7 @@
  */
 // web/__tests__/app/home-page.test.tsx
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import HomePage, { metadata } from "@/app/page";
 import { getSections } from "@/lib/sections";
 import { GLOSSARY } from "@/lib/glossary";
@@ -187,6 +187,30 @@ describe("HomePage (welcome page)", () => {
       "href",
       "/glossary"
     );
+  });
+
+  it("asks what a newcomer can already do and names the lesson for each answer", async () => {
+    await renderHome();
+    const block = screen.getByRole("region", { name: "Where to start" });
+    const rows = within(block).getAllByRole("listitem");
+    expect(rows.map((r) => within(r).getByRole("link").getAttribute("href"))).toEqual([
+      "/learn/00-linear-algebra",
+      "/learn/00-prereqs",
+      "/learn/01-foundations",
+    ]);
+    // Each row's squares repeat its sentence as a form: filled for what the
+    // reader can do.
+    expect(rows.map((r) => r.querySelectorAll('[data-can-do] [class*="bg-(--text-primary)"]').length)).toEqual([0, 1, 2]);
+    expect(within(block).getByRole("link", { name: "Take the placement quiz" })).toHaveAttribute(
+      "href",
+      "/learn/00-prereqs#placement-quiz",
+    );
+    // It sits above the learning path, and the page head leads to it.
+    const path = document.getElementById("curriculum")!;
+    expect(block.compareDocumentPosition(path) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Find where to start" })).toHaveAttribute("href", "#where-to-start");
+    // Nothing else on the page says "start here": two lessons used to.
+    expect(document.body.textContent).not.toMatch(/start here/i);
   });
 
   it("renders every curriculum section card plus the glossary card at #curriculum", async () => {

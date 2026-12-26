@@ -1,5 +1,8 @@
+"use client";
+
 import type { RetentionSpectrum as Spectrum } from "@/lib/runbook";
 import { RETENTION_STABILITY } from "@/lib/runbook";
+import { useLocale } from "@/i18n";
 
 /**
  * The Retention Spectrum — the page's thesis instrument. A histogram of every tracked
@@ -12,6 +15,7 @@ import { RETENTION_STABILITY } from "@/lib/runbook";
  * data mid-load, so the bars carry no height transition.
  */
 export function RetentionSpectrum({ spectrum }: { spectrum: Spectrum }) {
+  const { t } = useLocale();
   const { bins, tracked, maturing, retained } = spectrum;
   const max = Math.max(1, ...bins.map((b) => b.count));
   // The 21d line sits at the boundary between the last maturing bin and the first
@@ -19,16 +23,22 @@ export function RetentionSpectrum({ spectrum }: { spectrum: Spectrum }) {
   const retainedStart = bins.findIndex((b) => b.retained);
   const linePct = (retainedStart / bins.length) * 100;
 
-  const label =
-    `Retention spectrum: ${tracked} skill${tracked === 1 ? "" : "s"} tracked — ` +
-    `${maturing} maturing (interval under ${RETENTION_STABILITY} days), ` +
-    `${retained} retained (${RETENTION_STABILITY} days or more). By interval: ` +
-    bins.map((b) => `${b.label} ${b.count}`).join(", ") + ".";
+  const label = t(
+    "workspaceUi.spectrumLabel",
+    {
+      count: tracked,
+      maturing,
+      retained,
+      days: RETENTION_STABILITY,
+      bins: bins.map((b) => `${b.label} ${b.count}`).join(", "),
+    },
+    tracked,
+  );
 
   return (
     <div className="mt-6">
       <p className="eyebrow eyebrow-mut">
-        Retention spectrum — skills by memory stability
+        {t("workspaceUi.spectrumHeading")}
       </p>
 
       {/* The chart: role="img" with the full text alternative; individual bars are
@@ -78,35 +88,34 @@ export function RetentionSpectrum({ spectrum }: { spectrum: Spectrum }) {
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-(--bd) pt-3 text-xs text-caption">
         <span className="flex gap-4">
           <span>
-            <span aria-hidden="true">← </span>maturing{" "}
+            <span aria-hidden="true">← </span>{t("workspaceUi.maturing")}{" "}
             <span className="font-semibold tabular-nums text-(--mut)">{maturing}</span>
           </span>
           <span className="text-accent-dark">
-            retained{" "}
+            {t("workspaceUi.retained")}{" "}
             <span className="font-semibold tabular-nums">{retained}</span>
             <span aria-hidden="true"> →</span>
           </span>
         </span>
         <span className="tabular-nums">
-          <span className="font-semibold text-(--mut)">{tracked}</span> tracked
+          <span className="font-semibold text-(--mut)">{tracked}</span> {t("workspaceUi.spectrumTracked")}
         </span>
       </div>
 
       <details className="mt-2 text-xs text-caption">
         <summary className="inline-flex cursor-pointer rounded-control px-1 py-0.5 focus-ring">
-          View distribution
+          {t("workspaceUi.viewDistribution")}
         </summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left tabular-nums">
             <caption className="sr-only">
-              Tracked skills by memory-stability interval, split at the {RETENTION_STABILITY}-day
-              retention threshold
+              {t("workspaceUi.distributionCaption", { days: RETENTION_STABILITY })}
             </caption>
             <thead>
               <tr className="text-(--mut)">
-                <th scope="col" className="py-1 pr-4 font-medium">Interval</th>
-                <th scope="col" className="py-1 pr-4 font-medium">Skills</th>
-                <th scope="col" className="py-1 font-medium">State</th>
+                <th scope="col" className="py-1 pr-4 font-medium">{t("workspaceUi.interval")}</th>
+                <th scope="col" className="py-1 pr-4 font-medium">{t("workspaceUi.skills")}</th>
+                <th scope="col" className="py-1 font-medium">{t("workspaceUi.state")}</th>
               </tr>
             </thead>
             <tbody>
@@ -114,7 +123,7 @@ export function RetentionSpectrum({ spectrum }: { spectrum: Spectrum }) {
                 <tr key={b.label} className="border-t border-(--bd)">
                   <td className="py-1 pr-4">{b.label}</td>
                   <td className="py-1 pr-4">{b.count}</td>
-                  <td className="py-1">{b.retained ? "retained" : "maturing"}</td>
+                  <td className="py-1">{t(b.retained ? "workspaceUi.retained" : "workspaceUi.maturing")}</td>
                 </tr>
               ))}
             </tbody>

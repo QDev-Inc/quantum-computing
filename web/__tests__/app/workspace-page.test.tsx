@@ -4,6 +4,8 @@
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { gradeCard, setCardContent } from "@/lib/review-store";
+import { recordBest } from "@/lib/skill-measure";
+import { LocaleProvider } from "@/i18n";
 
 const signOut = jest.fn();
 let mockAuth = {
@@ -14,7 +16,10 @@ let mockAuth = {
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: () => mockAuth }));
 
 const replace = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: jest.fn() }) }));
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ replace, push: jest.fn() }),
+  usePathname: () => "/workspace",
+}));
 
 import WorkspacePage from "@/app/workspace/page";
 
@@ -42,10 +47,10 @@ describe("WorkspacePage — THE BENCH", () => {
     expect(screen.getByRole("region", { name: /curriculum/i })).toBeInTheDocument();
   });
 
-  it("with no graded Reps, the Valve steers to the first module", () => {
+  it("with nothing opened, the Valve steers to the home page's Where to start", () => {
     render(<WorkspacePage />);
-    const cta = screen.getByRole("link", { name: /start the curriculum/i });
-    expect(cta).toHaveAttribute("href", "/learn/00-linear-algebra");
+    const cta = screen.getByRole("link", { name: /find where to start/i });
+    expect(cta).toHaveAttribute("href", "/#where-to-start");
     expect(cta).toHaveClass("surface-accent");
   });
 
@@ -73,11 +78,12 @@ describe("WorkspacePage — THE BENCH", () => {
   it("renders THE BENCH (not a coming-soon page) when unconfigured, with the device-local note", () => {
     mockAuth = { status: "unconfigured", email: null, signOut };
     render(<WorkspacePage />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Workspace");
+    // Named as the nav link that leads here while accounts are off.
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your progress");
     expect(screen.queryByText(/coming soon/i)).not.toBeInTheDocument();
     // The cockpit is fully truthful without an account.
     expect(screen.getByRole("region", { name: /skills in proven retention/i })).toBeInTheDocument();
-    expect(screen.getByText(/accounts are not enabled on this build/i)).toBeInTheDocument();
+    expect(screen.getByText(/this site has no accounts yet/i)).toBeInTheDocument();
     // Still exactly one filled CTA even signed out.
     expect(document.querySelectorAll(".surface-accent")).toHaveLength(1);
   });
@@ -86,9 +92,30 @@ describe("WorkspacePage — THE BENCH", () => {
     for (const status of ["authenticated", "unconfigured", "configuring", "unauthenticated"]) {
       mockAuth = { status, email: status === "authenticated" ? "a@b.com" : null, signOut };
       const { unmount } = render(<WorkspacePage />);
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Workspace");
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        status === "unconfigured" ? "Your progress" : "Workspace",
+      );
       unmount();
     }
+  });
+
+  it("is wholly in Spanish for a Spanish reader, now that the nav leads here", () => {
+    mockAuth = { status: "unconfigured", email: null, signOut };
+    localStorage.setItem("qc:locale", "es");
+    // Enough cards for the retention chart, and one record.
+    for (let i = 0; i < 6; i++) gradeCard(`challenge:c${i}`, "good", 0);
+    setCardContent("challenge:c0", { prompt: "Reto", answer: "", kind: "challenge" });
+    recordBest("challenge:c0", { gates: 2 });
+    const { container } = render(
+      <LocaleProvider>
+        <WorkspacePage />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Tu progreso");
+    expect(container).not.toHaveTextContent(
+      /Full ledger|Records|shortest solutions|modules complete|\d nb|notebooks run|Open ↗|View distribution|Retention spectrum|maturing|tracked|Accounts|this browser/,
+    );
+    expect(container.querySelectorAll('[aria-label*="Retention"], [aria-label*="Open "]')).toHaveLength(0);
   });
 
   it("signs out and routes home from the Console", async () => {

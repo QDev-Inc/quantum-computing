@@ -48,7 +48,7 @@ export function Panel({
         >
           {title}
         </h2>
-        {headingRight ?? (sub ? <span className="shrink-0 text-xs text-caption">{sub}</span> : null)}
+        {headingRight ?? (sub ? <span className="min-w-0 text-right text-xs text-caption">{sub}</span> : null)}
       </div>
       <div className={bodyClassName}>{children}</div>
     </Tag>

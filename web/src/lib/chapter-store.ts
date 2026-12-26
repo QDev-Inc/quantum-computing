@@ -49,10 +49,12 @@ export function parseRead(snapshot: string): Set<number> {
 
 export function setChapterRead(lesson: string, index: number, isRead: boolean): void {
   const set = parseRead(read(lesson));
+  const already = set.has(index);
   if (isRead) set.add(index);
   else set.delete(index);
-  // The lesson being read is the one to offer on the way back in.
-  if (isRead) setRaw(LAST_KEY, lesson);
+  // The lesson being read is the one to offer on the way back in. Marking a
+  // chapter that was already read is a second look, and moves nothing.
+  if (isRead && !already) setRaw(LAST_KEY, lesson);
   write(lesson, [...set].sort((a, b) => a - b).join(","));
 }
 
@@ -96,7 +98,17 @@ export function parseProgress(snapshot: string): { read: number; total: number }
   return snapshot && Number.isInteger(done) && Number.isInteger(total) ? { read: done, total } : null;
 }
 
-/** The lesson this reader last marked a chapter in, or "". */
+/**
+ * Make a lesson the reader's place without a chapter marked read. When an
+ * opened lesson earns that is decided in lib/next-step (noteLessonOpened).
+ */
+export function setLastLesson(lesson: string): void {
+  if (getRaw(LAST_KEY) === lesson) return;
+  setRaw(LAST_KEY, lesson);
+  notifyReadChange();
+}
+
+/** The reader's place: the lesson they last marked a chapter in, or began by opening. "" for none. */
 export function lastLessonSnapshot(): string {
   return getRaw(LAST_KEY);
 }
