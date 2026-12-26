@@ -3,7 +3,7 @@
 // This is not a unit test with a stubbed Stripe. It injects the production Stripe client
 // and the production `createHandlerCore`, so it exercises the actual path a subscriber
 // takes: CATALOG lookup -> prices.list(lookup_keys, active) -> Checkout Session with
-// server-stamped subscription metadata. Only DynamoDB is stubbed, and it is stubbed to
+// server-stamped metadata. Only DynamoDB is stubbed, and it is stubbed to
 // return an EXISTING Stripe customer so `ensureCustomer` short-circuits and this creates
 // no new customer in the live account.
 //
@@ -17,16 +17,19 @@
 // whichever customer `customers.list({limit: 1})` happened to return — an arbitrary
 // real person with a saved payment method, who would have been the one charged.
 //
-//   STRIPE_KEY=$(op read "op://Quantum Learner/Stripe/add more/Secret Key") \
+// The customer must have no subscription: the handler answers 409 for one that has.
+//
+//   STRIPE_KEY=<the live key> \
 //     VERIFY_CUSTOMER_ID=cus_... \
 //     node lambda/stripe/verify-live-checkout.mjs
 import Stripe from "stripe";
 import { readFileSync } from "node:fs";
 import { createHandlerCore } from "./index.mjs";
-import { CATALOG, STRIPE_API_VERSION } from "./catalog.mjs";
+import { CATALOG, PRODUCT_METADATA, STRIPE_API_VERSION } from "./catalog.mjs";
+import { LIVE_ACCOUNT } from "../../scripts/stripe/lib/accounts.mjs";
 import { tierPrices } from "../../scripts/stripe/lib/parity-rules.mjs";
 
-const EXPECT_ACCT = "acct_1TuFow07hJdXv6GV";
+const EXPECT_ACCT = LIVE_ACCOUNT;
 const KEY = process.env.STRIPE_KEY;
 if (!KEY || KEY.includes("*")) {
   console.error("FATAL: STRIPE_KEY missing or redacted.");
@@ -40,7 +43,7 @@ const stripe = new Stripe(KEY, { apiVersion: STRIPE_API_VERSION });
 const acct = await stripe.accounts.retrieve();
 console.log(`account: ${acct.id} (${acct.settings?.dashboard?.display_name})`);
 if (acct.id !== EXPECT_ACCT) {
-  console.error(`FATAL: wrong account. Expected ${EXPECT_ACCT} (Quantum Learner).`);
+  console.error(`FATAL: wrong account. Expected ${EXPECT_ACCT}.`);
   process.exit(1);
 }
 
@@ -107,7 +110,7 @@ for (const lookupKey of subscriptionKeys) {
   const res = await core({
     requestContext: {
       http: { method: "POST", path: "/checkout" },
-      authorizer: { jwt: { claims: { sub: "verify-harness", email: "christian.perez@altivum.io" } } },
+      authorizer: { jwt: { claims: { sub: "verify-harness", email: "info@quantumdev.io" } } },
     },
     headers: {},
     body: JSON.stringify({ lookupKey }),
@@ -147,13 +150,14 @@ for (const lookupKey of subscriptionKeys) {
     check("resolved price unit_amount", item?.price?.unit_amount, expectedCents);
     check("mode", session.mode, "subscription");
     check("livemode", session.livemode, true);
-    check("session metadata tier", session.metadata?.tier, spec.tier);
+    check("session metadata lookupKey", session.metadata?.lookupKey, lookupKey);
+    check("session metadata product", session.metadata?.product, PRODUCT_METADATA.product);
 
     // `subscription_data` is a create-only parameter — Stripe does not echo it back on
-    // retrieve, so the credit stamp is NOT observable here. It lands on the Subscription
-    // object at first payment, and unit tests assert the handler sets it from CATALOG.
+    // retrieve, so the member id it stamps is NOT observable here. The monthly grant is
+    // never stamped: the webhook reads it from CATALOG by the price's lookup_key.
     console.log(`   info  resolved price id: ${item?.price?.id}`);
-    console.log(`   info  grant to be stamped at signup: ${spec.credits} credits (CATALOG)`);
+    console.log(`   info  grant on each paid period: ${spec.credits} credits (CATALOG)`);
     console.log(`   url: ${url.slice(0, 72)}...`);
   } finally {
     // Close the session whatever happened above. An open live session is payable
@@ -173,7 +177,7 @@ for (const lookupKey of subscriptionKeys) {
 
 console.log(
   failures === 0
-    ? "\nALL CHECKS PASSED — the live handler resolves the new prices and stamps the new grants."
+    ? "\nALL CHECKS PASSED — the live handler resolves the published prices."
     : `\n${failures} CHECK(S) FAILED.`,
 );
 process.exit(failures === 0 ? 0 : 1);

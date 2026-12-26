@@ -14,14 +14,21 @@
 // TransactWriteItems that (a) conditionally records the Stripe event id and
 // (b) applies the wallet change, atomically. A duplicate delivery re-attempts
 // the same conditional put, the transaction is cancelled, and the wallet is
-// untouched. Credits are a dollar-pegged wallet (1 credit = $0.01); the credit
-// count for each purchase is set server-side from CATALOG (never trusted from
-// the client) and carried in Stripe metadata to the webhook.
+// untouched. A GRANT#<invoice or session id> marker goes into the transaction
+// that adds the credits, so a second event with a different id for the same
+// purchase adds nothing either. Credits are a dollar-pegged wallet
+// (1 credit = $0.01); the count for each purchase comes from CATALOG on the
+// server (never from the client): through session metadata for a top-up, and
+// through the paid price's lookup_key for a plan.
+//
+// Tier and subscription status are never taken from an event. Every event about
+// a subscription re-reads it from Stripe and writes what is true then.
 //
 // One table, qpu-style pk-prefixed rows: WALLET#<sub> (never expires),
 // EVENT#<stripeEventId> (TTL'd — idempotency only needs to outlive Stripe's
-// retry window), and RECEIPT#<paymentIntentId> (never expires — a refund may
-// arrive long after the EVENT marker has aged out). NOTHING here ever adds
+// retry window), RECEIPT#<paymentIntentId> (never expires — a refund may
+// arrive long after the EVENT marker has aged out), and GRANT#<object id>
+// (never expires). NOTHING here ever adds
 // credits a learner did not pay for: there are no free, promotional, or
 // starter credits, and every positive wallet delta is a completed purchase or
 // the return of the learner's own unused reserve.
@@ -40,9 +47,12 @@
 // unit-tests under node --test with stubbed Stripe + DynamoDB; the production
 // handler lazily builds the real deps from env on first invocation.
 //
-// Four modules, one entry point (this file exports createHandlerCore and the
+// Seven modules, one entry point (this file exports createHandlerCore and the
 // production handler; index.test.mjs drives the routes through it):
 //   catalog.mjs       what is sold, which events matter, the API version — no imports
+//   ownership.mjs     which Stripe objects are ours, on an account that may be shared
+//   subscriptions.mjs what a member's subscription is now, asked of Stripe
+//   checkout.mjs      opening a subscription Checkout without ever opening two
 //   wallet-store.mjs  the rows and applyOnce, the ONLY place a balance is written
 //   fulfillment.mjs   money IN: checkout sessions, paid invoices, the debt split
 //   clawback.mjs      money OUT: refunds and disputes, reclaim() and its arithmetic
@@ -60,11 +70,14 @@ import {
   CUSTOM_TOPUP_MAX_USD,
   CUSTOM_TOPUP_MIN_USD,
   CUSTOM_TOPUP_PRODUCT,
+  PRODUCT_METADATA,
   STRIPE_API_VERSION,
 } from "./catalog.mjs";
+import { createSubscriptionCheckout, idempotencyKey } from "./checkout.mjs";
+import { idOf, paymentIsOurs, sessionIsOurs } from "./ownership.mjs";
 import { createWalletStore, walletKey } from "./wallet-store.mjs";
-import { createClawback, CLAWBACK_UNRECLAIMED } from "./clawback.mjs";
-import { createFulfillment, idOf } from "./fulfillment.mjs";
+import { createClawback, CLAWBACK_UNRECLAIMED, stillWithdrawnCents } from "./clawback.mjs";
+import { createFulfillment } from "./fulfillment.mjs";
 
 const json = (statusCode, body) => ({
   statusCode,
@@ -77,7 +90,8 @@ const json = (statusCode, body) => ({
 // scripts) is unchanged.
 export { CLAWBACK_RETRY } from "./wallet-store.mjs";
 export { CLAWBACK_UNRECLAIMED } from "./clawback.mjs";
-export { GRANT_WITHHELD } from "./fulfillment.mjs";
+export { GRANT_WITHHELD, PLAN_CHANGE_UNGRANTED } from "./fulfillment.mjs";
+export { SUBSCRIPTION_REVIEW } from "./subscriptions.mjs";
 
 /**
  * Pinned phrase for a webhook whose signature did not verify. A metric filter in
@@ -103,22 +117,38 @@ export const SIGNATURE_REJECTED = "stripe-webhook: signature verification failed
 export const LIVEMODE_MISMATCH = "stripe-webhook: event livemode does not match the key this stack holds";
 
 /**
- * Refuse a live Stripe key in a stack named as a sandbox. The mirror of
- * scripts/stripe/e2e-sandbox.mjs's `if (!/sandbox/.test(table))` refusal,
- * moved to where it actually matters: the scripts hold a key for one run, the
- * deployed function holds it for the life of the container. Thrown from the
- * lazy build so the function never serves a request with the wrong key, and
- * lazyCore un-memoizes the failure so a corrected secret recovers on the next
- * invocation without a redeploy.
+ * Refuse a Stripe key that does not belong in this stack, in either direction.
+ *
+ * A live key in a sandbox stack would write real purchases into the sandbox
+ * table. A test key anywhere else is as bad: the stack would accept test events
+ * as its own, and a test card number would buy real credits. A stack is a
+ * sandbox only when its name says so; every other name, including none, must hold
+ * a live key. Secret (sk_) and restricted (rk_) keys are both accepted.
+ *
+ * The deployed function holds its key for the life of the container, so this is
+ * thrown from the lazy build and the function never serves a request with the
+ * wrong one. lazyCore un-memoizes the failure, so a corrected secret recovers on
+ * the next invocation without a redeploy.
+ *
+ * Returns true for live, false for test.
  */
 export function assertKeyMatchesStack(secretKey, stackPrefix) {
-  const live = /^(sk|rk)_live_/.test(secretKey ?? "");
-  if (live && /sandbox/.test(stackPrefix ?? "")) {
+  const mode = /^(?:sk|rk)_(live|test)_/.exec(secretKey ?? "")?.[1];
+  if (!mode) {
+    throw new Error("refusing to start: the secret's secretKey is not a Stripe secret or restricted key");
+  }
+  const sandbox = /sandbox/.test(stackPrefix ?? "");
+  if (mode === "live" && sandbox) {
     throw new Error(
       `refusing to start: a LIVE Stripe key in stack "${stackPrefix}" — a sandbox stack must never hold one`
     );
   }
-  return live;
+  if (mode === "test" && !sandbox) {
+    throw new Error(
+      `refusing to start: a TEST Stripe key in stack "${stackPrefix}" — only a stack with "sandbox" in its name may hold one`
+    );
+  }
+  return mode === "live";
 }
 
 // What this handler sells, what it must be told about, and the version it speaks
@@ -129,7 +159,10 @@ export function assertKeyMatchesStack(secretKey, stackPrefix) {
 //
 // Re-exported so every existing importer of this module is unchanged.
 export { REQUIRED_WEBHOOK_EVENTS } from "./catalog.mjs";
-export { CATALOG, CUSTOM_TOPUP_MIN_USD, CUSTOM_TOPUP_MAX_USD, CUSTOM_TOPUP_PRODUCT, STRIPE_API_VERSION };
+export { PRODUCT_METADATA, CATALOG, CUSTOM_TOPUP_MIN_USD, CUSTOM_TOPUP_MAX_USD, CUSTOM_TOPUP_PRODUCT, STRIPE_API_VERSION };
+
+/** The languages the site has, and where each one's buyer returns on cancel. */
+const CANCEL_PATHS = { en: "/pricing", es: "/es/pricing" };
 
 export function createHandlerCore({
   stripe,
@@ -146,14 +179,25 @@ export function createHandlerCore({
   // live event reaching the sandbox function grants a real purchase into the
   // sandbox table while the live table never moves.
   expectLivemode,
+  // Checkout settings that need something set up in Stripe first, so they are
+  // off unless the stack turns them on. Automatic tax needs a registration, or
+  // Stripe collects none; the terms checkbox needs a terms URL on the account,
+  // or Stripe refuses the session.
+  automaticTax = false,
+  termsConsent = false,
+  // The billing portal configuration (bpc_...) for this product. Unset means the
+  // account's default one.
+  portalConfiguration,
 }) {
   // The money logic, composed once per core. The store is the only thing that
   // writes the wallet table; fulfillment and clawback decide how much moves and
   // hand it to the store; this file decides which Stripe event reaches which.
   const store = createWalletStore({ ddb, tableName, eventTtlSeconds });
-  const { readWallet, applyOnceRetrying } = store;
+  const { readWallet } = store;
   const { reclaim } = createClawback({ ddb, tableName, store });
-  const { fulfillCheckoutSession, fulfillInvoicePaid } = createFulfillment({ stripe, store });
+  const { fulfillCheckoutSession, fulfillInvoicePaid, syncSubscription, subscriptionStanding } =
+    createFulfillment({ stripe, store });
+  const openSubscriptionCheckout = createSubscriptionCheckout({ stripe, subscriptionStanding });
 
   /**
    * Top-ups are a subscriber convenience, not a way in.
@@ -168,8 +212,8 @@ export function createHandlerCore({
    * grant can never be "worse than just topping up" for someone who has no
    * ability to top up in the first place.
    *
-   * The webhook is the ONLY writer of `tier` and resets it to "free" on
-   * customer.subscription.deleted, so this read is authoritative and needs no
+   * The webhook is the ONLY writer of `tier` and sets it to "free" when the
+   * subscription ends or goes unpaid, so this read is authoritative and needs no
    * separate Stripe round-trip. Absent row => free, matching GET /wallet.
    *
    * Takes the ALREADY-READ wallet item rather than a sub: /checkout needs the
@@ -224,9 +268,14 @@ export function createHandlerCore({
     const existing = item?.stripeCustomerId?.S;
     if (existing) return existing;
 
-    const customer = await stripe.customers.create({
-      metadata: { userId: sub },
+    const params = {
+      metadata: { ...PRODUCT_METADATA, userId: sub },
       ...(email ? { email } : {}),
+    };
+    // Two first clicks at once must not make two customers: the second would
+    // slip past every one-subscription check, all of which are per customer.
+    const customer = await stripe.customers.create(params, {
+      idempotencyKey: idempotencyKey("customer", params),
     });
     try {
       await ddb.send(
@@ -261,6 +310,7 @@ export function createHandlerCore({
         return await fulfillCheckoutSession(evt, obj);
 
       case "checkout.session.async_payment_failed": {
+        if (!sessionIsOurs(obj)) return;
         // The delayed payment fell through: the buyer was told at checkout,
         // Stripe emails them (dashboard setting), and no credits were ever
         // granted (the unpaid completion wrote nothing). Nothing to unwind —
@@ -283,22 +333,12 @@ export function createHandlerCore({
       case "invoice.paid":
         return await fulfillInvoicePaid(evt, obj);
 
-      case "customer.subscription.deleted": {
-        const sub = obj.metadata?.userId;
-        if (!sub) return;
-        return await applyOnceRetrying(evt.type, {
-          eventId: evt.id,
-          sub,
-          setTier: "free",
-          setSubStatus: "canceled",
-        });
-      }
-
-      case "customer.subscription.updated": {
-        const sub = obj.metadata?.userId;
-        if (!sub) return;
-        return await applyOnceRetrying(evt.type, { eventId: evt.id, sub, setSubStatus: obj.status });
-      }
+      // One path for both. Neither event's own copy of the subscription is
+      // trusted: it is read from Stripe again and written as it is now, so a late
+      // or reordered delivery cannot put back a state that has passed.
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        return await syncSubscription(evt, obj.id, obj.metadata?.userId);
 
       // Money going back to the customer takes its credits with it.
       case "charge.refunded": {
@@ -313,6 +353,7 @@ export function createHandlerCore({
           field: "refundedCredits",
           fraction: refunded / amount,
           label: "charge.refunded",
+          isOurs: () => paymentIsOurs(stripe, obj),
         });
       }
 
@@ -330,17 +371,32 @@ export function createHandlerCore({
           // cannot read this as a reduction and re-grant.
           disputedAmountCents: Number(obj.amount),
           label: "charge.dispute.funds_withdrawn",
+          isOurs: () => paymentIsOurs(stripe, obj),
         });
       }
 
+      // Sent for a win, and also when a lost dispute returns the part that had
+      // already been refunded.
       case "charge.dispute.funds_reinstated": {
+        const stillOut = stillWithdrawnCents(obj);
+        if (stillOut === undefined) {
+          if (!(await paymentIsOurs(stripe, obj))) return;
+          console.error(
+            `charge.dispute.funds_reinstated: lost dispute does not say how much came back; ${CLAWBACK_UNRECLAIMED}`,
+            evt.id,
+            obj.id
+          );
+          return;
+        }
         return await reclaim({
           eventId: evt.id,
           paymentIntent: idOf(obj.payment_intent),
           field: "disputedCredits",
           fraction: 0,
+          ...(stillOut > 0 ? { disputedAmountCents: stillOut } : {}),
           restore: true,
           label: "charge.dispute.funds_reinstated",
+          isOurs: () => paymentIsOurs(stripe, obj),
         });
       }
 
@@ -349,6 +405,7 @@ export function createHandlerCore({
         // quiet day unless it says so. Same pinned phrase, so the existing
         // filter covers it with no new resource.
         if (/^(charge|refund|payout|radar)\./.test(evt.type)) {
+          if (!(await paymentIsOurs(stripe, obj))) return;
           console.error(
             `stripe-webhook: unhandled money event type; ${CLAWBACK_UNRECLAIMED}`,
             evt.type,
@@ -436,6 +493,13 @@ export function createHandlerCore({
         // positive balance and "insufficient-credits" — undiagnosable from the
         // outside. Zero when absent, so the client needs no null handling.
         clawbackOwedCredits: item?.clawbackOwedCredits?.N ? Number(item.clawbackOwedCredits.N) : 0,
+        // Unix seconds, or null when nothing is running. With the flag beside it
+        // the page can say "renews on" or "ends on".
+        currentPeriodEnd: item?.currentPeriodEnd?.N ? Number(item.currentPeriodEnd.N) : null,
+        cancelAtPeriodEnd: item?.cancelAtPeriodEnd?.BOOL === true,
+        // Whether /portal will work. A member whose plan has ended still has
+        // invoices and a saved card there.
+        hasBillingAccount: Boolean(item?.stripeCustomerId?.S),
       });
     }
 
@@ -447,13 +511,31 @@ export function createHandlerCore({
         return json(400, { error: "invalid JSON body" });
       }
 
-      // Where Stripe sends the buyer back, either way. Built once: both
-      // branches below hand Checkout the same pair, and two copies is how one
-      // of them quietly keeps pointing at a route the other has moved off.
-      const returnUrls = {
+      // What every session has in common, whatever is being bought. Built once:
+      // two copies is how one of them quietly keeps pointing at a route the
+      // other has moved off.
+      const locale = Object.hasOwn(CANCEL_PATHS, body?.locale) ? body.locale : undefined;
+      const everySession = {
+        client_reference_id: sub,
         success_url: `${siteOrigin}/workspace?checkout=success`,
-        cancel_url: `${siteOrigin}/pricing?checkout=cancelled`,
+        cancel_url: `${siteOrigin}${CANCEL_PATHS[locale ?? "en"]}?checkout=cancelled`,
+        billing_address_collection: "required",
+        ...(locale ? { locale } : {}),
+        ...(automaticTax
+          ? // Tax for an existing customer is worked out from the address on the
+            // customer, so the one typed at Checkout has to be saved there.
+            { automatic_tax: { enabled: true }, customer_update: { address: "auto" } }
+          : {}),
+        ...(termsConsent ? { consent_collection: { terms_of_service: "required" } } : {}),
       };
+
+      /** The parts that make a session a top-up. The payment intent carries the
+       *  tag too: Stripe copies it to the charge, which is all a refund names. */
+      const topUp = (credits) => ({
+        mode: "payment",
+        metadata: { ...PRODUCT_METADATA, userId: sub, credits: String(credits), kind: "topup" },
+        payment_intent_data: { metadata: { ...PRODUCT_METADATA, userId: sub, kind: "topup" } },
+      });
 
       // ONE wallet read per click, reused for both things this route asks of
       // it: the paid-tier gate and the Stripe customer id.
@@ -475,9 +557,9 @@ export function createHandlerCore({
         const credits = amountUsd * 100; // the $0.01 peg, server-computed
         const customer = await ensureCustomer(sub, email, wallet);
         const session = await stripe.checkout.sessions.create({
+          ...everySession,
+          ...topUp(credits),
           customer,
-          client_reference_id: sub,
-          mode: "payment",
           line_items: [
             {
               price_data: {
@@ -488,13 +570,11 @@ export function createHandlerCore({
               quantity: 1,
             },
           ],
-          metadata: { userId: sub, credits: String(credits), kind: "topup" },
-          ...returnUrls,
         });
         return json(200, { url: session.url });
       }
 
-      const spec = CATALOG[body?.lookupKey];
+      const spec = Object.hasOwn(CATALOG, body?.lookupKey ?? "") ? CATALOG[body.lookupKey] : undefined;
       if (!spec) return json(400, { error: "unknown lookupKey" });
       if (spec.mode === "payment" && !isPaidTier(wallet)) {
         return json(403, { error: "subscription required" });
@@ -504,31 +584,21 @@ export function createHandlerCore({
       if (!priceId) return json(500, { error: "price not configured" });
 
       const customer = await ensureCustomer(sub, email, wallet);
-      const common = {
-        customer,
-        client_reference_id: sub,
-        line_items: [{ price: priceId, quantity: 1 }],
-        ...returnUrls,
-      };
-      const params =
-        spec.mode === "subscription"
-          ? {
-              ...common,
-              mode: "subscription",
-              metadata: { userId: sub, tier: spec.tier, kind: "subscription" },
-              subscription_data: {
-                metadata: { userId: sub, tier: spec.tier, credits: String(spec.credits) },
-              },
-            }
-          : {
-              ...common,
-              mode: "payment",
-              metadata: { userId: sub, credits: String(spec.credits), kind: "topup" },
-            };
+      const common = { ...everySession, customer, line_items: [{ price: priceId, quantity: 1 }] };
 
-      let session;
+      let opened;
       try {
-        session = await stripe.checkout.sessions.create(params);
+        opened =
+          spec.mode === "subscription"
+            ? await openSubscriptionCheckout({
+                ...common,
+                mode: "subscription",
+                metadata: { ...PRODUCT_METADATA, userId: sub, kind: "subscription", lookupKey: body.lookupKey },
+                // The member id and the tag, and nothing about the plan. A tier
+                // or a grant stamped here would outlive a plan change.
+                subscription_data: { metadata: { ...PRODUCT_METADATA, userId: sub } },
+              })
+            : await stripe.checkout.sessions.create({ ...common, ...topUp(spec.credits) });
       } catch (err) {
         // The memo is the only thing here that can go stale, and a rejected
         // price id is exactly how that shows up. Drop it so the next click
@@ -537,7 +607,9 @@ export function createHandlerCore({
         forgetPriceId(body.lookupKey);
         throw err;
       }
-      return json(200, { url: session.url });
+      // The page sends this member to the billing portal instead.
+      if (opened.alreadySubscribed) return json(409, { error: "already_subscribed" });
+      return json(200, { url: opened.url });
     }
 
     if (path.endsWith("/portal") && method === "POST") {
@@ -547,6 +619,7 @@ export function createHandlerCore({
       const portal = await stripe.billingPortal.sessions.create({
         customer,
         return_url: `${siteOrigin}/workspace`,
+        ...(portalConfiguration ? { configuration: portalConfiguration } : {}),
       });
       return json(200, { url: portal.url });
     }
@@ -590,10 +663,12 @@ async function loadSecret(secretId) {
  * customer with no retry able to reach it.
  *
  * stripe-node's defaults are an 80,000 ms per-request timeout and 2 network
- * retries — five times the template's `Timeout: 15` for a single attempt, so
+ * retries — several times the template's `Timeout` for a single attempt, so
  * a stalled call is ALWAYS ended by the runtime rather than by us. These
  * numbers are chosen so the worst case stays under it: two attempts of 6 s
- * plus the SDK's jittered backoff (capped at 2 s) is ~14 s, leaving a stalled
+ * plus the SDK's jittered backoff (capped at 2 s) is ~14 s, and a request can
+ * make several calls, so the template allows 29 s: two of them stalled to the
+ * limit, with the API's own 30 s cut-off still ahead. That leaves a stalled
  * call to surface as a StripeConnectionError inside the handler — logged with
  * the event type and 500'd for redelivery on the webhook, rendered as a
  * failure by the button on /checkout.
@@ -624,9 +699,8 @@ export function lazyCore(build) {
 
 export const handler = lazyCore(async () => {
   const { secretKey, webhookSecret } = await loadSecret(process.env.SECRET_ID);
-  // Before the client exists, not after: a sandbox stack holding the live key
-  // would mint real Checkout Sessions and grant real purchases into the
-  // sandbox wallet table. STACK_PREFIX is the template's NamePrefix, so the
+  // Before the client exists, not after: the wrong key would mint sessions and
+  // grant purchases into the wrong wallet table. STACK_PREFIX is the template's NamePrefix, so the
   // stack names itself and the function believes the name.
   const live = assertKeyMatchesStack(secretKey, process.env.STACK_PREFIX);
   return createHandlerCore({
@@ -636,5 +710,8 @@ export const handler = lazyCore(async () => {
     webhookSecret,
     siteOrigin: process.env.SITE_ORIGIN,
     expectLivemode: live,
+    automaticTax: process.env.AUTOMATIC_TAX === "true",
+    termsConsent: process.env.TERMS_CONSENT === "true",
+    portalConfiguration: process.env.PORTAL_CONFIGURATION_ID || undefined,
   });
 });

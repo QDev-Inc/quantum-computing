@@ -15,7 +15,7 @@
 // reach it and with what fraction — see the charge.* cases there.
 
 import { GetItemCommand } from "@aws-sdk/client-dynamodb";
-import { CLAWBACK_RETRY, receiptKey } from "./wallet-store.mjs";
+import { CLAWBACK_RETRY, pauseBeforeRetry, receiptKey } from "./wallet-store.mjs";
 
 /**
  * The ONE literal phrase every unreclaimable-money branch ends with. A single
@@ -23,6 +23,30 @@ import { CLAWBACK_RETRY, receiptKey } from "./wallet-store.mjs";
  * covered for free — the deliberate mirror of "credits NOT granted".
  */
 export const CLAWBACK_UNRECLAIMED = "credits NOT reclaimed";
+
+/**
+ * How much of a dispute the bank still holds once some of it has come back, in
+ * the dispute's own cents: 0 after a win. Undefined when the dispute was lost
+ * and Stripe does not show what came back.
+ *
+ * A reinstatement is not always a win. When a payment was partly refunded, then
+ * disputed in full and lost, Stripe returns the part already refunded and no
+ * more. The movements are in the currency the account settles in, which can
+ * differ from the dispute's, so only their proportion is used. Their gross
+ * `amount` is read and never `net`, which includes Stripe's dispute fee.
+ */
+export function stillWithdrawnCents(dispute) {
+  let taken = 0;
+  let returned = 0;
+  for (const { amount } of dispute.balance_transactions ?? []) {
+    if (amount < 0) taken -= amount;
+    else returned += Number(amount ?? 0);
+  }
+  if (taken > 0 && returned > 0) {
+    return Math.round((Number(dispute.amount) * Math.max(0, taken - returned)) / taken);
+  }
+  return dispute.status === "lost" ? undefined : 0;
+}
 
 /**
  * `store` is a createWalletStore() instance; `ddb` and `tableName` are the
@@ -47,9 +71,26 @@ export function createClawback({ ddb, tableName, store }) {
    * keep SEPARATE counters so their numerators can never interact: a partial
    * refund arriving after a dispute must not look like a reduction and hand
    * credits back.
+   *
+   * `restore` lets the counter move down, for a dispute's money coming back. On
+   * its own it means all of it did; with `disputedAmountCents` beside it, that
+   * much is still withdrawn and its share stays reclaimed.
    */
-  async function reclaim({ eventId, paymentIntent, field, fraction, disputedAmountCents, restore = false, label }) {
+  async function reclaim({
+    eventId,
+    paymentIntent,
+    field,
+    fraction,
+    disputedAmountCents,
+    restore = false,
+    label,
+    // Whether this payment was for one of our purchases at all. Asked only when
+    // nothing here answers that: the Stripe account may serve other products,
+    // and a refund of theirs has no receipt in this table and never will.
+    isOurs = async () => true,
+  }) {
     if (!paymentIntent) {
+      if (!(await isOurs())) return;
       console.error(`${label}: no payment_intent on the charge; ${CLAWBACK_UNRECLAIMED}`, eventId);
       return;
     }
@@ -59,6 +100,7 @@ export function createClawback({ ddb, tableName, store }) {
       );
       const row = got.Item;
       if (!row) {
+        if (!(await isOurs())) return;
         // Not ours (a Dashboard-created charge, or one predating this feature).
         // 200 rather than throw: a retry storm cannot conjure a receipt that was
         // never written, and Stripe would hammer us for days.
@@ -87,7 +129,7 @@ export function createClawback({ ddb, tableName, store }) {
       // legacy set is empty today (zero live volume), so this branch is a
       // safety net, not a live cost.
       let effectiveFraction = fraction;
-      if (!restore && disputedAmountCents !== undefined) {
+      if (disputedAmountCents !== undefined) {
         const paidCents = Number(row.amountPaidCents?.N ?? 0);
         if (!(paidCents > 0)) {
           console.error(
@@ -114,7 +156,7 @@ export function createClawback({ ddb, tableName, store }) {
       // Never reclaim more than was purchased, and never let a stale event push
       // the counter backwards into a re-grant. `floor` so a rounding edge
       // always favours the customer.
-      const target = restore ? 0 : Math.min(purchased, Math.floor(purchased * effectiveFraction));
+      const target = Math.min(purchased, Math.floor(purchased * effectiveFraction));
       if (!Number.isFinite(target)) {
         // Unreachable while the callers Number() their inputs — but NaN passes
         // both move checks below and would be written into DynamoDB as the
@@ -175,10 +217,12 @@ export function createClawback({ ddb, tableName, store }) {
         // the field NEGATIVE, and `= 0` locks a negative debt out just as hard as
         // a positive one. Whatever the debt no longer needs comes back as credits,
         // which is what keeps the learner whole across a paydown.
-        const owedCleared = Math.min(Math.max(0, owedNow), seenUnrecovered);
+        // Bounded by `-move` as well, because part of a dispute can come back:
+        // the rest stays reclaimed, and so does the debt that belongs to it.
+        const owedCleared = Math.min(Math.max(0, owedNow), seenUnrecovered, -move);
         deltaCredits = -move - owedCleared;
         owedDelta = -owedCleared;
-        targetUnrecovered = 0;
+        targetUnrecovered = Math.max(0, seenUnrecovered + move);
       }
 
       const outcome = await applyOnce({
@@ -216,6 +260,7 @@ export function createClawback({ ddb, tableName, store }) {
         return { sub, deltaCredits, owedDelta, outcome: outcome ? "applied" : "replay" };
       }
       // Lost the race: loop, re-read, recompute against fresh state.
+      await pauseBeforeRetry(attempt);
     }
     // Contended past the retry budget. Throw so Stripe retries the delivery —
     // this is real money and dropping it silently is the one unacceptable end.
