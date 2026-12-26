@@ -48,9 +48,12 @@ test("marks made before Linear Algebra's quiz moved stay on their chapters", asy
   await expect(page.locator("[data-chapter-resume]")).toHaveText("Resume: 09 Check yourself");
 
   // Finishing the quiz adds its own old number and nothing else changes.
-  await chapter(page, "check-yourself").locator("[data-chapter-continue]").click();
-  // Nothing after it is unread, so nothing already read is opened again.
-  await expect(page.locator('[data-chapter-index][data-open="true"]')).toHaveCount(0);
+  // It leads past Hands-On, which is read, to the one other chapter that is not.
+  const go = chapter(page, "check-yourself").locator("[data-chapter-continue]");
+  await expect(go).toHaveText("Mark read, next: Self-Assessment");
+  await go.click();
+  await expect(chapter(page, "self-assessment")).toHaveAttribute("data-open", "true");
+  await expect(page.locator('[data-chapter-index][data-open="true"]')).toHaveCount(1);
   const stored = await page.evaluate(() => ({ ...localStorage }));
   expect(stored["ql-read:00-linear-algebra"]).toBe("0,1,2,3,4,5,6,7,8,10,11");
   expect(stored["qc:section:00-prereqs"]).toBe("1");
