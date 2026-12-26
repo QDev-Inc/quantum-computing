@@ -28,9 +28,9 @@ test("constants: sentinel is a delimited token; out-of-scope message is true ins
 });
 
 test("constants: the caps are sized for the real curriculum, not a placeholder", () => {
-  // 05-quantum-chemistry, the largest GUIDE, reduces to ~20.8k chars. A cap below
+  // 02-hardware, the largest GUIDE, reduces to ~24.4k chars. A cap below
   // that silently discards grounding text the prompt then denies having.
-  assert.ok(SECTION_CHAR_CAP >= 21_000, `SECTION_CHAR_CAP ${SECTION_CHAR_CAP} clips the largest lesson`);
+  assert.ok(SECTION_CHAR_CAP >= 24_400, `SECTION_CHAR_CAP ${SECTION_CHAR_CAP} clips the largest lesson`);
   assert.equal(MAX_QUESTION_CHARS, 2000);
 });
 
@@ -154,6 +154,7 @@ test("buildSystemPrompt: embeds title, headings, the guardrail clauses, and the 
   // The exercise guardrail: hints in steps, never the solution, even on request.
   assert.ok(/EXERCISES:.*NEVER give the solution/i.test(p), "exercise guardrail present");
   assert.ok(/even if they ask for it directly/i.test(p), "exercise guardrail holds under a direct ask");
+  assert.ok(/EXERCISES:[^\n]*applied task/i.test(p), "the guardrail covers a lesson's applied task");
   // The panel renders the stream into a plain <p>, so any Markdown or LaTeX the
   // model emits reaches the learner as literal marker characters.
   assert.ok(/plain prose/i.test(p), "plain-prose output rule present");
