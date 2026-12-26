@@ -4,10 +4,10 @@
 import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 
-jest.mock("@/components/auth/auth-form", () => ({
-  AuthForm: () => {
+jest.mock("@/components/auth/sign-in-panel", () => ({
+  SignInPanel: () => {
     const React = require("react");
-    return React.createElement("div", { "data-testid": "auth-form" }, "form");
+    return React.createElement("div", { "data-testid": "sign-in-panel" }, "panel");
   },
 }));
 
@@ -33,12 +33,12 @@ describe("LoginPage", () => {
     configured = false;
     render(<LoginPage />);
     expect(screen.getByText(/coming soon/i)).toBeInTheDocument();
-    expect(screen.queryByTestId("auth-form")).toBeNull();
+    expect(screen.queryByTestId("sign-in-panel")).toBeNull();
   });
 
-  it("renders the auth form when unauthenticated", () => {
+  it("renders the sign-in panel when unauthenticated", () => {
     render(<LoginPage />);
-    expect(screen.getByTestId("auth-form")).toBeInTheDocument();
+    expect(screen.getByTestId("sign-in-panel")).toBeInTheDocument();
   });
 
   it("redirects to /workspace when already authenticated", () => {

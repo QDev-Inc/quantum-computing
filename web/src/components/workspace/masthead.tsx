@@ -10,13 +10,13 @@ import {
 } from "@/lib/sync-client";
 
 /**
- * Z0 — the masthead: h1 "{t("workspaceUi.title")}", the account email, and a right-aligned sync
+ * Z0 — the masthead: h1 "{t("workspaceUi.title")}" and a right-aligned sync
  * readout. A terminal shows the timestamp, not "3m ago", so the readout is a status
  * dot + an exact <time>. The h1 lives here so EVERY page state (authenticated,
  * unconfigured, loading) carries the page's one heading — fixing the pre-existing bug
  * where the title rendered as a <p> and the page had no heading outline at all.
  */
-export function Masthead({ email, local = false }: { email: string | null; local?: boolean }) {
+export function Masthead({ local = false }: { local?: boolean }) {
   const { t } = useLocale();
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -24,9 +24,8 @@ export function Masthead({ email, local = false }: { email: string | null; local
         <h1 className="font-display text-display-lg tracking-tight text-(--ink)">
           {t(local ? "workspaceUi.titleLocal" : "workspaceUi.title")}
         </h1>
-        {email && <p className="mt-1 text-sm text-caption">{email}</p>}
       </div>
-      <SyncReadout />
+      <SyncReadout local={local} />
     </header>
   );
 }
@@ -41,9 +40,10 @@ type SyncState = "idle" | "syncing" | "error";
  */
 const OK_HEALTH: SyncHealth = "ok";
 
-function SyncReadout() {
+function SyncReadout({ local }: { local: boolean }) {
   const { t } = useLocale();
-  const configured = isSyncConfigured();
+  // Signed out, nothing syncs, whatever this build could do.
+  const configured = !local && isSyncConfigured();
   const [state, setState] = useState<SyncState>("idle");
   const [lastSynced, setLastSynced] = useState<number | null>(null);
   // Background sync health (sync-client's external store). "ok" renders exactly

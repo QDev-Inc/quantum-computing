@@ -4,7 +4,7 @@
 // web/__tests__/components/curriculum-grid.test.tsx
 //
 // The welcome page's sign-up gate: browsing the curriculum grid is free for
-// everyone, but opening a section while signed out swaps navigation for a
+// everyone, but on a build that asks for an account, opening a section while signed out swaps navigation for a
 // per-section preview dialog with account CTAs. Signed-in learners (and the
 // no-auth-configured static build) click straight through.
 import "@testing-library/jest-dom";
@@ -14,10 +14,12 @@ import type { AuthStatus } from "@/components/auth/auth-provider";
 import { LocaleProvider, translate } from "@/i18n";
 
 let mockStatus: AuthStatus = "unconfigured";
+let mockRequired = true;
+jest.mock("@/lib/auth-config", () => ({ isAccountRequired: () => mockRequired }));
 
 jest.mock("@/components/auth/auth-provider", () => ({
   __esModule: true,
-  useAuth: () => ({ status: mockStatus, email: null, signOut: async () => {} }),
+  useAuth: () => ({ status: mockStatus, signOut: async () => {} }),
 }));
 
 jest.mock("next/link", () => {
@@ -94,10 +96,12 @@ function cardFor(title: string) {
 describe("CurriculumGrid", () => {
   afterEach(() => {
     mockStatus = "unconfigured";
+    mockRequired = true;
     document.body.style.overflow = "";
   });
 
   it("renders every section card plus the glossary card", () => {
+    mockRequired = false;
     render(<CurriculumGrid sections={SECTIONS} />);
     expect(cardFor("Prerequisites")).toHaveAttribute("href", "/learn/00-prereqs");
     expect(cardFor("Quantum Foundations")).toHaveAttribute("href", "/learn/01-foundations");
@@ -114,18 +118,18 @@ describe("CurriculumGrid", () => {
     ).toHaveAttribute("href", "/glossary");
   });
 
-  it("gates the glossary card for signed-out visitors with sign-up framing and destination", () => {
-    // /glossary sits behind the AuthWall like the sections — the identical-
-    // looking sibling card must not hard-bounce onto a bare sign-in form.
+  it("gates the glossary card for signed-out visitors, with the destination", () => {
     mockStatus = "unauthenticated";
     render(<CurriculumGrid sections={SECTIONS} />);
     expect(
       screen.getByRole("link", { name: /glossary, an a to z reference/i })
-    ).toHaveAttribute("href", "/login?mode=signup&next=%2Fglossary");
+    ).toHaveAttribute("href", "/login?next=%2Fglossary");
   });
 
-  it("leaves cards as plain links when auth is not configured (static build)", () => {
-    mockStatus = "unconfigured";
+  // With sign-in on and no account asked for, every card opens for everyone.
+  it.each(["unconfigured", "configuring", "unauthenticated"] as const)("leaves cards as plain links when no account is asked for (%s)", (status) => {
+    mockRequired = false;
+    mockStatus = status;
     render(<CurriculumGrid sections={SECTIONS} />);
     const card = cardFor("Prerequisites");
     expect(card).not.toHaveAttribute("aria-haspopup");
@@ -169,13 +173,9 @@ describe("CurriculumGrid", () => {
       expect(dialog).toHaveTextContent(translate("en", "sections.01-foundations.title"));
       expect(dialog).toHaveTextContent(translate("en", "pitches.01-foundations"));
       expect(dialog).toHaveTextContent(/5 hands-on notebooks — all run right in your browser/i);
-      expect(screen.getByRole("link", { name: /create a free account/i })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: "Sign in or create an account" })).toHaveAttribute(
         "href",
-        "/login?mode=signup"
-      );
-      expect(screen.getByRole("link", { name: /^sign in$/i })).toHaveAttribute(
-        "href",
-        "/login"
+        "/login?next=%2Flearn%2F01-foundations"
       );
       expect(screen.queryByRole("link", { name: /continue to section/i })).not.toBeInTheDocument();
     });
@@ -286,7 +286,7 @@ describe("CurriculumGrid", () => {
     const continueLink = screen.getByRole("link", { name: /continue to section/i });
     expect(continueLink).toHaveAttribute("href", "/learn/00-prereqs");
     expect(
-      screen.queryByRole("link", { name: /create a free account/i })
+      screen.queryByRole("link", { name: /sign in or create/i })
     ).not.toBeInTheDocument();
     fireEvent.click(continueLink);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

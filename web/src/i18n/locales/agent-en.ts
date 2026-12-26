@@ -126,6 +126,45 @@ export const agentEn: TranslationDict = {
     source: "source",
     glossary: "Glossary terms in this lesson",
   },
+  account: {
+    heading: "Using a QDEV account",
+    intro:
+      "Each link opens the place where one thing is done, and each control named here keeps its id in every language. A password, a card and the final yes to a payment belong to the person: hand them the page and wait. Never ask for a password or a card number in the chat.",
+    note: "No account is needed; progress stays in the browser you use.",
+    noteSynced:
+      "No account is needed; progress stays in the browser you use, and is also kept with the QDEV account of someone who signs in.",
+    noteRequired:
+      "The files listed here need no account. Opening a lesson or a tool in a browser asks for a free QDEV account.",
+    toolsSynced:
+      "The descriptions below are of a browser where nobody is signed in. Once someone signs in, the same progress is also kept with their QDEV account and appears in every browser they sign in from.",
+    signInTitle: "Sign in",
+    signIn:
+      "press \"{{button}}\" (id `{{id}}`). QDEV's own page opens for the person to enter their password, then returns to the path in `next`, which can be any path on this site. A failed try comes back to this page with the reason in words. Each browser tab signs in by itself: a new tab says when the person is signed in in another one.",
+    claimTitle: "Keep progress made before signing in",
+    claim:
+      "it is not in the account until the person says so. After signing in, a notice at the top of the page offers it: the button with id `{{add}}` adds it to the account, and the one with id `{{remove}}` deletes it from the browser with no undo.",
+    createTitle: "Create a QDEV account",
+    create: "on quantumdev.io, free (id `{{id}}` on the sign-in page). Afterwards, return to this site to sign in.",
+    planTitle: "Check the plan and the credits",
+    plan: "once signed in, the section with id `billing` gives the plan, the credit balance and the next payment date.",
+    buyTitle: "Buy {{plan}}",
+    buy: "opens the price list at that plan (heading id `{{heading}}`). Read the person the price and the renewal terms shown there. \"{{button}}\" asks for sign-in if needed, then opens a Stripe page where the person enters their own email address and card.",
+    topUpTitle: "Buy credits once",
+    topUp: "the credit packs are on the same page and open the same kind of Stripe page.",
+    cancelTitle: "Cancel a plan or change the card",
+    cancel:
+      "press \"{{button}}\" in the section with id `billing`. It opens Stripe's billing page, where the plan is cancelled, the card changed and the invoices read.",
+    signOutTitle: "Sign out",
+    signOut: "open the account menu in the header and press \"{{button}}\" (id `{{id}}`). It ends the session on QDEV's sign-in page too.",
+    deleteDataTitle: "Delete the progress kept here",
+    deleteData:
+      "signed in, press the button with id `{{id}}` and type the word it asks for. It deletes the synced progress, the email preference and this browser's copy, with no undo, so do it only when the person has asked. Progress made in the browser while signed out stays unless the box with id `{{box}}`, shown when there is any, is ticked.",
+    closeTitle: "Close the QDEV account",
+    close: "on quantumdev.io, with the person's password (id `{{id}}` on the workspace page). Delete the progress kept here first.",
+    closeWithPlanTitle: "Close the QDEV account",
+    closeWithPlan:
+      "on quantumdev.io, with the person's password (id `{{id}}` on the workspace page). It ends a Learn plan at once, with no refund for the time left, and any unused credits are lost, bought ones included: say so to the person first. Delete the progress kept here first.",
+  },
   unavailable: {
     heading: "Not available on this site",
     auth: "Accounts and sign-in are not open.",

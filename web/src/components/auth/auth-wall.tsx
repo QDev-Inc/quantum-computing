@@ -3,10 +3,13 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
+import { isAccountRequired } from "@/lib/auth-config";
+import { loginPath } from "@/lib/login-path";
 import { hasSpanishTwin, pathLocale, stripLocale, useLocale } from "@/i18n";
 
 /**
- * Routes that never require an account. The marketing funnel (`/`, `/pricing`)
+ * Routes that never require an account, for a build that asks for one
+ * (NEXT_PUBLIC_REQUIRE_ACCOUNT). The marketing funnel (`/`, `/pricing`)
  * is the conversion surface; the auth routes (`/login`, `/auth/callback`) would
  * loop if gated; `/privacy` is legal and must always be reachable; `/changelog`
  * is the public record of what shipped, and a changelog only signals a living
@@ -15,8 +18,8 @@ import { hasSpanishTwin, pathLocale, stripLocale, useLocale } from "@/i18n";
  *
  * `/glossary/*` is public by the founder's decision of 2026-12-10: its 100
  * term pages answer the questions people type into a search engine, and a
- * page behind a wall cannot be indexed. Lessons stay walled. The sitemap and
- * each page's robots setting must agree with this list (sitemap.test.ts).
+ * page behind a wall cannot be indexed. The sitemap and each page's robots
+ * setting must agree with this list (sitemap.test.ts).
  *
  * `/founding-ten/*` is proof of record: a third party verifying a holder's
  * credential must reach it without an account, so it cannot sit behind the wall.
@@ -57,16 +60,15 @@ function GateScreen() {
 }
 
 /**
- * The sign-up wall. Only learning-platform routes are gated; the funnel, auth,
- * and legal routes stay public. Keyed entirely on the auth provider's status,
- * which is "unconfigured" whenever Cognito env is absent (unit tests, static
- * export without env, local dev) — so the wall is fully inert there and the
- * site renders exactly as before.
+ * The account wall, which is OFF unless the build sets
+ * NEXT_PUBLIC_REQUIRE_ACCOUNT=1. Turning sign-in on does not raise it: the
+ * lessons and the tools stay open to everyone, and the exported HTML of a lesson
+ * holds its text (the default until the founder says otherwise).
  *
- * In the configured production build the provider starts in "configuring", so
- * protected routes pre-render as the gate rather than their content: the
- * rendered DOM shows only the gate, and the per-page robots noindex keeps the
- * walled URLs out of search indexes. This is an access gate, NOT a
+ * With it on, only learning-platform routes are gated; the funnel, auth, and
+ * legal routes stay public. The provider starts in "configuring", so protected
+ * routes pre-render as the gate rather than their content: the rendered DOM
+ * shows only the gate. This is an access gate, NOT a
  * confidentiality boundary: under output:"export" React Flight must serialize
  * the whole protected subtree (the full lesson content) into each page's
  * static payload — the inline RSC data in the .html and the adjacent .txt
@@ -74,33 +76,27 @@ function GateScreen() {
  * content itself would require authenticated delivery of /learn/* at the
  * CDN/Amplify layer, which is infra work outside this app. A signed-out
  * visitor who deep-links to
- * a protected route is redirected to `/login?mode=signup&next=…` — sign-up
- * framing because a walled-off visitor is most likely a brand-new prospect
- * (the form still offers "Already have an account? Sign in" one tap away),
- * with the destination preserved. A signed-in visitor passes straight through.
+ * a protected route is redirected to `/login?next=…`, with the destination
+ * preserved. A signed-in visitor passes straight through.
  */
 export function AuthWall({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
-  const publicPath = isPublicPath(pathname ?? "");
+  const publicPath = !isAccountRequired() || isPublicPath(pathname ?? "");
   const blocked = status === "unauthenticated" && !publicPath;
 
   useEffect(() => {
     if (!blocked) return;
-    // The query too: Stripe returns a buyer to /workspace?checkout=success, and
+    // The whole address: Stripe returns a buyer to /workspace?checkout=success, and
     // one whose session has ended still needs to be told the payment went through.
-    const target =
-      pathname && pathname !== "/" ? `${pathname}${window.location.search}` : null;
-    router.replace(
-      target
-        ? `/login?mode=signup&next=${encodeURIComponent(target)}`
-        : "/login?mode=signup"
-    );
+    // The hash can hold a shared circuit.
+    const { search, hash } = window.location;
+    router.replace(loginPath(pathname && pathname !== "/" ? `${pathname}${search}${hash}` : null));
   }, [blocked, pathname, router]);
 
-  // Render freely when auth isn't configured, on a public route, or when the
+  // Render freely when no account is asked for, on a public route, or when the
   // visitor is signed in. Otherwise hold on the gate: "configuring" is still
   // resolving the session; "unauthenticated" is mid-redirect.
   if (status === "unconfigured" || publicPath || status === "authenticated") {

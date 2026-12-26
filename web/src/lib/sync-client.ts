@@ -187,7 +187,7 @@ export function lastSyncedAt(): number | null {
 /**
  * Delete the caller's entire server-side snapshot (account deletion). The
  * server keys the delete on the verified token's sub; nothing else identifies
- * the row. Local qc:* data is intentionally untouched here — the delete-account
+ * the row. Local qc:* data is intentionally untouched here — the delete-learn-data
  * flow clears it separately, after every server step has succeeded.
  */
 export async function deleteProgress(): Promise<void> {

@@ -9,9 +9,11 @@
 // sentences is still on the page; the site then stays on its last good build.
 //
 // To open the store, first merge the copy that says what credits buy
-// (web/src/i18n/locales/en.ts and es.ts, web/src/lib/agent/pages.json), and take
-// each phrase that is gone off the list below. check-sales-copy.test.mjs fails
-// while a phrase here matches no source text, so the list cannot go stale.
+// (web/src/i18n/locales/en.ts and es.ts), and take each phrase that is gone off
+// the list below. The note for agents ("Not on sale.") is chosen by the build
+// itself, in web/src/lib/agent/pages.json, and stays on the list.
+// check-sales-copy.test.mjs fails while a phrase here matches no source text, so
+// the list cannot go stale.
 //
 // With the store closed it does nothing.
 

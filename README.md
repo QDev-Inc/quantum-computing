@@ -336,7 +336,7 @@ quantum-computing/
 ├── infra/                   # AWS infrastructure as code
 │   ├── cloudformation/      #   main + s3 + iam + budget + (optional) notebook
 │   ├── scripts/             #   deploy / teardown / validate-setup / cost-report
-│   ├── workspace/           #   Cognito user pool for the Workspace login
+│   ├── workspace/           #   Cognito user pool of the earlier sign-in (retired: Learn uses QDEV accounts)
 │   ├── redirect/            #   redirect stacks for the earlier domains (retired)
 │   └── ci-standby/          #   CodeBuild warm-standby CI mirror + failover script
 │

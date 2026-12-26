@@ -7,17 +7,17 @@
 export interface CognitoConfig {
   userPoolId: string;
   userPoolClientId: string;
-  /** Hosted-UI domain HOST (no scheme), used only for the Google OAuth hop. */
+  /** Host (no scheme) of QDEV's sign-in pages: sign-in, tokens and sign-out. */
   domain: string;
-  /** Collected for the gate + the future sync-backend API client; the userPoolId
-   *  already encodes the region for Amplify Auth itself. */
+  /** Part of the gate only: the user pool id already names the region. */
   region: string;
 }
 
 export function cognitoConfig(): CognitoConfig | null {
   const userPoolId = process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID;
   const userPoolClientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID;
-  const domain = process.env.NEXT_PUBLIC_COGNITO_DOMAIN;
+  // QDEV's stack prints this as an address, and everything here wants the host.
+  const domain = process.env.NEXT_PUBLIC_COGNITO_DOMAIN?.replace(/^https:\/\//, "").replace(/\/+$/, "");
   const region = process.env.NEXT_PUBLIC_AWS_REGION;
   if (!userPoolId || !userPoolClientId || !domain || !region) return null;
   return { userPoolId, userPoolClientId, domain, region };
@@ -27,13 +27,42 @@ export function isAuthConfigured(): boolean {
   return cognitoConfig() !== null;
 }
 
+/**
+ * Lessons and tools ask for an account. Off unless the value is exactly "1", and
+ * separate from isAuthConfigured() on purpose: turning sign-in on must never
+ * close a page that was open. With this off, only what belongs to an account
+ * (buying, the wallet, sync) asks for one.
+ */
+export function isAccountRequired(): boolean {
+  return process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT === "1" && isAuthConfigured();
+}
+
+/** The site's own address, as the QDEV app client lists it for this site. */
+function siteOrigin(): string {
+  return typeof window !== "undefined" ? window.location.origin : "https://learn.quantumdev.io";
+}
+
+/**
+ * Where a sign-out ends: QDEV's sign-in session is closed too, and it returns
+ * the visitor to the home page. Without this step the next person on the same
+ * computer would be signed straight back in as the last one.
+ */
+export function hostedLogoutUrl(): string | null {
+  const c = cognitoConfig();
+  if (!c) return null;
+  const query = new URLSearchParams({
+    client_id: c.userPoolClientId,
+    logout_uri: `${siteOrigin()}/`,
+  });
+  return `https://${c.domain}/logout?${query}`;
+}
+
 export function amplifyAuthConfig(): Record<string, unknown> | null {
   const c = cognitoConfig();
   if (!c) return null;
-  // Absolute redirect URIs must match the Cognito app client's allowed callback /
-  // logout URLs. Deriving from the live origin covers prod and localhost:3000.
-  const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://learn.quantumdev.io";
+  // Both addresses must be listed, character for character, on the QDEV app
+  // client: <origin>/auth/callback to return to and <origin>/ after sign-out.
+  const origin = siteOrigin();
   return {
     Auth: {
       Cognito: {
@@ -42,7 +71,9 @@ export function amplifyAuthConfig(): Record<string, unknown> | null {
         loginWith: {
           oauth: {
             domain: c.domain,
-            scopes: ["openid", "email", "profile"],
+            // Exactly these two. QDEV gives no app a member's email address, so
+            // asking for "email" would only be refused.
+            scopes: ["openid", "profile"],
             redirectSignIn: [`${origin}/auth/callback`],
             redirectSignOut: [`${origin}/`],
             responseType: "code",

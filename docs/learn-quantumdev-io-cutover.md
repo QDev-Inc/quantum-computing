@@ -15,15 +15,16 @@ The founder decided these on 2026-12-06.
 
 ## What the site needs to run
 
-The site is a static export. With no build-time settings it runs in full: every lesson, the in-browser notebooks, the playground and the glossary, with progress kept in the browser. Sign-in reads "coming soon", the tutor is hidden, and the store is closed. Each backend switches on later through one build-time setting.
+The site is a static export. With no build-time settings it runs in full: every lesson, the in-browser notebooks, the playground and the glossary, with progress kept in the browser. Sign-in reads "coming soon", the tutor is hidden, and the store is closed. Each backend switches on later through build-time settings. A setting takes effect when the site is next built.
 
 | Setting | Switches on |
 | --- | --- |
-| `NEXT_PUBLIC_COGNITO_USER_POOL_ID`, `_CLIENT_ID`, `_DOMAIN`, `NEXT_PUBLIC_AWS_REGION` | Sign-in and the account wall |
-| `NEXT_PUBLIC_SYNC_URL` | Progress sync across devices |
+| `NEXT_PUBLIC_COGNITO_USER_POOL_ID`, `_CLIENT_ID`, `_DOMAIN`, `NEXT_PUBLIC_AWS_REGION` | Sign-in with a QDEV account. All four, or it stays off. It closes no page: lessons, the playground, review and the workspace stay open to everyone |
+| `NEXT_PUBLIC_REQUIRE_ACCOUNT`, set to `1` | The account wall: lessons and tools ask for an account. Leave it out: lessons stay open unless the founder decides otherwise |
+| `NEXT_PUBLIC_SYNC_URL` | Progress sync across devices, for people who sign in |
 | `NEXT_PUBLIC_TUTOR_URL` | The lesson tutor |
 | `NEXT_PUBLIC_QPU_URL` | Hardware submission |
-| `NEXT_PUBLIC_REVIEW_PREFS_URL` | Review reminder emails |
+| `NEXT_PUBLIC_REVIEW_PREFS_URL` | Review reminder emails. **Do not set it yet.** The sender needs the learner's email address, and QDEV gives Learn none |
 | `NEXT_PUBLIC_BILLING_URL` | The wallet and the Manage billing button for signed-in members |
 | `NEXT_PUBLIC_SALES_OPEN`, set to `1` | The store. It needs `NEXT_PUBLIC_BILLING_URL` too. Remove it to stop selling and leave members able to cancel |
 
@@ -129,17 +130,59 @@ curl -sI $B/learn/01-foundations/ | grep -i '^location'                         
 
 ### 5. Tell the rest of QDEV
 
-- In `qdev-home`, the home page lists Learn as coming soon and `PRODUCT.md` names `learner.quantumdev.io`. Both become `learn.quantumdev.io`, and the nav's Learn link returns.
+- Done: `qdev-home` lists Learn as live and links to `learn.quantumdev.io`.
 - Set the date of the newest entry in `web/src/lib/changelog.ts` and its Spanish twin to the day the site answered on the new name.
 
 ## After the name resolves
 
 These are separate pieces of work, in this order.
 
-1. **Sign-in with a QDEV account.** QDEV's member accounts are a Cognito user pool in the QDEV account (`infra/accounts.yaml` in `qdev-home`). Learn needs an app client on that pool with `https://learn.quantumdev.io/auth/callback` as its callback and logout address, and the four `NEXT_PUBLIC_COGNITO_*` settings pointing at it. `infra/workspace/cognito.yaml` in this repository creates a pool of its own and is not the path any more.
-2. **Sync, tutor, review emails.** Deploy each stack fresh in the account that will run Learn, with `SiteOrigin=https://learn.quantumdev.io` (now the default) and the QDEV pool as its authorizer. Then set the matching `NEXT_PUBLIC_*` setting and rebuild.
-3. **Billing.** Follow the runbook in `lambda/stripe/README.md`. It says who does each step, in order: Stripe settings and a sandbox, the products and billing portal, the stack in the QDEV account, the webhook, the end-to-end check in the sandbox, and then the same on live. It needs sign-in (step 1) first. The store opens last, after the tutor spends credits, because that is what the credits are sold for. The rules in `CLAUDE.md` under "Monetization" still apply.
+1. **Sign-in with a QDEV account.** Follow "Turning sign-in on" below.
+2. **Sync and the tutor.** Deploy each stack fresh in the account that will run Learn, with `SiteOrigin=https://learn.quantumdev.io` (now the default) and the QDEV pool as its authorizer. Then set the matching `NEXT_PUBLIC_*` setting and rebuild. Leave review emails off: their sender reads the learner's email address, which QDEV gives no app, so they need another design first.
+3. **Billing.** Follow the runbook in `lambda/stripe/README.md`. It says who does each step, in order: Stripe settings and a sandbox, the products and billing portal, the stack in the QDEV account, the webhook, the end-to-end check in the sandbox, and then the same on live. It needs sign-in (step 1) first. Before the store opens, the member accounts in `qdev-home` must know the name of the function that ends a plan (`<prefix>-close-member`, the output `CloseMemberFunctionName`): `QDEV_LEARN_CLOSE_FUNCTION` in that repository's `scripts/env.sh`. Until it does, closing a QDEV account leaves a Learn plan running, while this site says that closing ends it. The store opens last, after the tutor spends credits, because that is what the credits are sold for. The rules in `CLAUDE.md` under "Monetization" still apply.
 4. **Hardware.** The Braket workload account and its spend fences are unchanged by the move. Whether they stay under the Delta Centric organization is undecided.
+
+### Turning sign-in on
+
+A learner presses "Sign in with your QDEV account", QDEV's own page takes the password, and the browser comes back to Learn. Learn receives the account's id and nothing else about the person: no email address, by the owner's decision of 2026-12-21. Accounts are made and closed on quantumdev.io.
+
+`infra/workspace/cognito.yaml` in this repository creates a separate pool. It is retired and is not part of this.
+
+**1. In `qdev-home`: Learn's app client.** An operator deploys the `accounts` stack with its workflow, staging first. The client allows exactly these, and Learn asks for exactly these; a difference of one character makes QDEV's page refuse the visitor:
+
+| | Production | Staging |
+| --- | --- | --- |
+| Returns after sign-in to | `https://learn.quantumdev.io/auth/callback` | `http://localhost:3000/auth/callback` |
+| Returns after sign-out to | `https://learn.quantumdev.io/` | `http://localhost:3000/` |
+| May ask for | `openid`, `profile` | the same |
+
+The two addresses are different on purpose. Sign-out ends QDEV's sign-in session too, then loads Learn's home page. An `amplifyapp.com` preview address is on neither list, so sign-in works only on the addresses above.
+
+**2. Founder: four settings in Amplify.** Open the Learn app in the QDEV account, then **Hosting, Environment variables, Manage variables**, and add these. None is a secret; each one ends up in the page.
+
+| Setting | Value |
+| --- | --- |
+| `NEXT_PUBLIC_COGNITO_USER_POOL_ID` | The output `UserPoolId` of the production `accounts` stack. Starts with `us-east-2_` |
+| `NEXT_PUBLIC_COGNITO_CLIENT_ID` | The output `LearnClientId` of the same stack. The deploy prints it too |
+| `NEXT_PUBLIC_COGNITO_DOMAIN` | The output `AuthDomainUrl` of the same stack, with or without `https://` |
+| `NEXT_PUBLIC_AWS_REGION` | `us-east-2` |
+
+The outputs are in the CloudFormation console: the `accounts` stack, **Outputs**. Do not add `NEXT_PUBLIC_REQUIRE_ACCOUNT`.
+
+**3. Founder: build and look.** In Amplify, open `main` and press **Redeploy this version**. When it is done, check on `https://learn.quantumdev.io`:
+
+- In a private window, a lesson, the playground, the review queue and the workspace open with no account.
+- "Sign in" in the header leads to QDEV's page and back to where you started.
+- The account menu reads "Your QDEV account". It never shows an address.
+- "Sign out" ends on the home page. Press "Sign in" again: QDEV asks for the password, which shows that its session ended too.
+- Do something in a lesson before signing in. After signing in, a notice at the top of the page offers to add it to the account.
+- While signed in, open Learn in a second tab. It says you are signed in in another tab but not in this one: each tab signs in by itself, so that nothing else on the site can read the session. Sign in there too, then sign out in either: both are signed out.
+- Cancel on QDEV's page, if it offers that: Learn says the sign-in was cancelled and offers another try.
+- `https://learn.quantumdev.io/llms.txt` has a section called "Using a QDEV account", and "Accounts and sign-in are not open" is gone.
+
+**4. To undo it,** delete the four settings and redeploy. Lessons and the progress in each browser are untouched.
+
+**The order for everything.** Sign-in; then sync and the tutor in either order; then the billing stack; then `QDEV_LEARN_CLOSE_FUNCTION` in `qdev-home`; then `NEXT_PUBLIC_BILLING_URL`; then `NEXT_PUBLIC_SALES_OPEN`. Each step is checked before the next one starts.
 
 ## Addresses and subdomains
 

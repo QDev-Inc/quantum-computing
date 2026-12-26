@@ -10,7 +10,6 @@ import { LocaleProvider } from "@/i18n";
 const signOut = jest.fn();
 let mockAuth = {
   status: "authenticated" as string,
-  email: "ai-dev@altivum.ai" as string | null,
   signOut,
 };
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: () => mockAuth }));
@@ -21,13 +20,20 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/workspace",
 }));
 
+let mockRequired = false;
+jest.mock("@/lib/auth-config", () => ({
+  ...jest.requireActual("@/lib/auth-config"),
+  isAccountRequired: () => mockRequired,
+}));
+
 import WorkspacePage from "@/app/workspace/page";
 
 describe("WorkspacePage — THE BENCH", () => {
   beforeEach(() => {
     signOut.mockReset();
     replace.mockReset();
-    mockAuth = { status: "authenticated", email: "ai-dev@altivum.ai", signOut };
+    mockRequired = false;
+    mockAuth = { status: "authenticated", signOut };
     try {
       localStorage.clear();
     } catch {
@@ -35,11 +41,12 @@ describe("WorkspacePage — THE BENCH", () => {
     }
   });
 
-  it("renders the bench: an h1 Workspace, the email, and the cockpit zones", () => {
+  it("renders the bench: an h1 Workspace, whose account it is, and the cockpit zones", () => {
     render(<WorkspacePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Workspace");
-    // The email appears in the masthead AND the Console account row.
-    expect(screen.getAllByText("ai-dev@altivum.ai").length).toBeGreaterThanOrEqual(1);
+    // QDEV gives Learn no name and no email address, so the Console says this instead.
+    expect(screen.getByText("Your QDEV account")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("@");
     // The zone regions are labelled by their own h2 eyebrows.
     expect(screen.getByRole("region", { name: /skills in proven retention/i })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /due now/i })).toBeInTheDocument();
@@ -68,15 +75,28 @@ describe("WorkspacePage — THE BENCH", () => {
     expect(container.querySelectorAll(".surface-accent")).toHaveLength(1);
   });
 
-  it("redirects to /login when unauthenticated — but still renders an h1", () => {
-    mockAuth = { status: "unauthenticated", email: null, signOut };
+  it("signed out, keeps the bench and offers sign-in, with nobody sent away", () => {
+    mockAuth = { status: "unauthenticated", signOut };
     render(<WorkspacePage />);
-    expect(replace).toHaveBeenCalledWith("/login");
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your progress");
+    expect(screen.getByRole("region", { name: /skills in proven retention/i })).toBeInTheDocument();
+    expect(screen.getByText(/you are not signed in/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?next=%2Fworkspace");
+    expect(screen.queryByRole("button", { name: /sign out/i })).toBeNull();
+    expect(document.getElementById("delete-learn-data")).toBeNull();
+  });
+
+  it("where an account is asked for, redirects to /login — but still renders an h1", () => {
+    mockRequired = true;
+    mockAuth = { status: "unauthenticated", signOut };
+    render(<WorkspacePage />);
+    expect(replace).toHaveBeenCalledWith("/login?next=%2Fworkspace");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Workspace");
   });
 
   it("renders THE BENCH (not a coming-soon page) when unconfigured, with the device-local note", () => {
-    mockAuth = { status: "unconfigured", email: null, signOut };
+    mockAuth = { status: "unconfigured", signOut };
     render(<WorkspacePage />);
     // Named as the nav link that leads here while accounts are off.
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your progress");
@@ -90,17 +110,17 @@ describe("WorkspacePage — THE BENCH", () => {
 
   it("every load state carries an h1 (the pre-existing zero-headings bug)", () => {
     for (const status of ["authenticated", "unconfigured", "configuring", "unauthenticated"]) {
-      mockAuth = { status, email: status === "authenticated" ? "a@b.com" : null, signOut };
+      mockAuth = { status, signOut };
       const { unmount } = render(<WorkspacePage />);
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-        status === "unconfigured" ? "Your progress" : "Workspace",
+        status === "authenticated" ? "Workspace" : "Your progress",
       );
       unmount();
     }
   });
 
   it("is wholly in Spanish for a Spanish reader, now that the nav leads here", () => {
-    mockAuth = { status: "unconfigured", email: null, signOut };
+    mockAuth = { status: "unconfigured", signOut };
     localStorage.setItem("qc:locale", "es");
     // Enough cards for the retention chart, and one record.
     for (let i = 0; i < 6; i++) gradeCard(`challenge:c${i}`, "good", 0);
@@ -118,11 +138,11 @@ describe("WorkspacePage — THE BENCH", () => {
     expect(container.querySelectorAll('[aria-label*="Retention"], [aria-label*="Open "]')).toHaveLength(0);
   });
 
-  it("signs out and routes home from the Console", async () => {
+  it("signs out from the Console, and leaves the going home to it", async () => {
     signOut.mockResolvedValue(undefined);
     render(<WorkspacePage />);
     fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(replace).not.toHaveBeenCalled();
   });
 });

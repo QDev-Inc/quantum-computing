@@ -2,7 +2,8 @@
 
 Billing for the Quantum Learner **credit wallet** — the backend that turns a
 Stripe payment into wallet credits and tier entitlements. One Lambda behind an
-HTTP API v2, for **us-east-2**, the region of the member pool.
+HTTP API v2, and a second one on no API that ends a member's plan when they close
+their QDEV account. For **us-east-2**, the region of the member pool.
 
 **Status on 2026-12-26: not deployed for learn.quantumdev.io, and the store is
 closed.** The Stripe account is QDEV INC, whose id is in
@@ -22,8 +23,10 @@ retired; nothing here refers to them. Start at [Runbook](#runbook).
 | `checkout.mjs` | Opening a subscription Checkout without ever opening two. |
 | `fulfillment.mjs` | Money in: Checkout Sessions, paid invoices, and the debt split every grant goes through. |
 | `clawback.mjs` | Money out: `reclaim()`, the refund and dispute arithmetic. |
+| `secret.mjs` | Reading the Stripe secret, and refusing a key that belongs to another stack. Both functions start here. |
+| `close-member.mjs` | The second function: ends a member's plan when their account is closed. See [When a member closes their account](#when-a-member-closes-their-account). |
 
-Every module the handler imports must be listed in `package.json`'s `files`:
+Every module a handler imports must be listed in `package.json`'s `files`:
 `sam build` packages with `npm pack`, which ships only that allowlist, and a
 module left off it is missing from the deployed bundle. `template.test.mjs`
 asserts the list matches the import graph.
@@ -41,6 +44,54 @@ Identity on the authenticated routes is the verified Cognito `sub` from the API
 Gateway JWT authorizer — never anything in the request body. The webhook is
 excluded from that authorizer (Stripe can't present a JWT) and is authenticated
 in-handler by the `Stripe-Signature` HMAC.
+
+## When a member closes their account
+
+Accounts are closed on quantumdev.io, by the accounts stack in `qdev-home`. Before
+it deletes anything it calls the function `<NamePrefix>-close-member` in this
+stack, so a closed account can never go on being charged.
+
+| | |
+| --- | --- |
+| Called by | The accounts stack's function that closes an account, directly and synchronously, by function name. It is on no API and has no URL. |
+| Sent | `{"sub":"<cognito sub>"}` |
+| Answers | `{"ok":true,"cancelled":<number>}` or `{"ok":false,"error":"<short code>"}` |
+| Throws | Only when it cannot start: no secret, or another stack's key |
+| Time limit | 10 seconds. The caller must wait longer than that, and its own limit must be longer still. |
+
+It closes the member's open Learn Checkout pages, cancels every live Learn
+subscription at once, and looks again until Stripe shows nothing left. There is no
+refund and no part-month bill. Another QDEV product's subscriptions are never
+touched. Calling it again is safe, and answers `cancelled: 0` when there was
+nothing to do. A member who never bought anything gets that answer too.
+
+`error` is one of:
+
+| Code | Meaning |
+| --- | --- |
+| `bad_request` | No usable `sub` was sent |
+| `wallet_unavailable` | The wallet table could not be read |
+| `stripe_unavailable` | Stripe refused, or could not be reached, on every try |
+| `out_of_time` | Some may be cancelled already. The next call finishes the rest |
+
+On any answer but `ok: true` the caller deletes nothing and tells the member to try
+again or write to support@quantumdev.io.
+
+**What is kept.** The wallet row, the purchase receipts and the grant markers stay
+in the table, and the customer, invoices and payments stay in Stripe. They are the
+record of what was paid, which tax law requires a business to keep, and a refund or
+a dispute can still arrive for months. The wallet row holds the member id, the
+Stripe customer id, the balance and the plan's status, and no name or email address.
+The function writes nothing: Stripe tells the webhook about each cancellation, and
+the webhook records it on the row like any other. Credits left in the wallet can no
+longer be spent, because nobody can sign in as that member again. Deleting the
+row, when somebody asks for that, is done by hand after the tax adviser says how
+long these records must be kept.
+
+**One gap.** A sign-in token stays valid for up to its own lifetime after the
+account is deleted, so a second tab that is already open could in principle still
+open a Checkout page in that time. It would take a person paying by hand for an
+account they just closed. If it happens, cancel and refund it in Stripe.
 
 ## Data model
 
@@ -88,7 +139,7 @@ Purchased balances are money the learner paid for, so the table is
 
 ```bash
 cd lambda/stripe && npm ci && npm test   # node --test: index.test.mjs (the routes, through createHandlerCore),
-                                         # wallet-store / fulfillment / clawback .test.mjs (each module directly),
+                                         # wallet-store / fulfillment / clawback / close-member .test.mjs (each directly),
                                          # template.test.mjs (the stack)
 ```
 
@@ -113,12 +164,12 @@ unless they say otherwise.
   the deployed system cannot do. The sandbox and the live set-up can both be
   finished before that; the last step cannot.
 - **For opening the store, the pricing page says what credits buy.** Today its copy
-  says they buy nothing, in English and Spanish, and its note for agents says
-  nothing is on sale. A pull request that rewrites these must be live first:
+  says they buy nothing, in English and Spanish. A pull request that rewrites these must be live first:
   `heroBody`, `principleWalletBody`, `principleLineBody`, `launchPricingBody`,
   `tutorTypical`, `faqCreditsA`, `faqBuyA` and `modelNotSelectableYet` in
-  `web/src/i18n/locales/en.ts` and `es.ts`, and the `/pricing` note in
-  `web/src/lib/agent/pages.json`. `scripts/pricing/check-sales-copy.mjs` fails the
+  `web/src/i18n/locales/en.ts` and `es.ts`. The page's note for agents changes by
+  itself when the store opens (`noteWhen` in `web/src/lib/agent/pages.json`).
+  `scripts/pricing/check-sales-copy.mjs` fails the
   site's build while the store is open and any of the old sentences remains.
 
 ### 1. Founder: set up Stripe
@@ -153,7 +204,7 @@ name that says what it is for.
 
 | Key | Used by | Needs |
 | --- | --- | --- |
-| Function key | the deployed Lambda | **write:** Checkout Sessions, Customers, Customer portal. **read:** Prices, Subscriptions, Invoices, PaymentIntents, Account |
+| Function key | both deployed Lambdas | **write:** Checkout Sessions, Customers, Customer portal, Subscriptions. **read:** Prices, Invoices, PaymentIntents, Account |
 | Operator key | the scripts below | **write:** Products, Prices, Customer portal, Webhook Endpoints. **read:** Subscriptions, Account |
 
 These lists come from the calls the code makes and have not been tried against a
@@ -359,6 +410,18 @@ new page. Pay it, and check in Stripe that the member has one subscription and t
 the first one was cancelled. This was built from Stripe's documentation and has not
 been seen happen yet.
 
+Then the function that ends a plan when an account is closed. Give it a sandbox
+member who has a plan, twice. The first answer must be `"cancelled":1` and the
+second `"cancelled":0`, and Stripe must show the subscription cancelled at once:
+
+```bash
+aws lambda invoke --profile "$QL_AWS_PROFILE" --region us-east-2 \
+  --function-name quantum-stripe-sandbox-close-member \
+  --cli-binary-format raw-in-base64-out --payload '{"sub":"<the member id>"}' /dev/stdout
+```
+
+It has been tested against stand-ins only, and has not met Stripe yet.
+
 ### 8. The same on live
 
 Repeat steps 3 to 7 with the live keys, without the end-to-end script, which
@@ -369,6 +432,18 @@ make stripe-catalog ACCOUNT=live                   # dry run; the founder reads 
 make stripe-catalog ACCOUNT=live CONFIRM_LIVE=1    # after the founder says yes
 make stripe-parity ACCOUNT=live ENDPOINT=<WebhookUrl>
 ```
+
+### 8a. Operator: join it to closing an account
+
+Do this on staging with the sandbox stack, then on production with the live one, and
+**before the store opens**. The outputs `CloseMemberFunctionName` and
+`CloseMemberFunctionArn` go to the accounts stack in `qdev-home`, which calls the
+function by name and needs `lambda:InvokeFunction` on that one ARN. Its own runbook
+says where. Until the name is set there, closing an account works as before and
+leaves a plan running.
+
+Then close a test member's account that has a plan, on quantumdev.io, and check in
+Stripe that the plan ended.
 
 ### 9. Founder: open the store
 
@@ -401,12 +476,16 @@ a real card, check that the credits arrive, then cancel and refund it in Stripe.
 
 ## Where the evidence lives
 
-Two log groups, and the difference matters when the storefront is down:
+Three log groups, and the difference matters when the storefront is down:
 
 - `/aws/lambda/<prefix>` — everything the handler itself logs. Every
   `console.error` in the handler's modules is pinned to a metric filter and an alarm
   (`template.test.mjs` asserts that in both directions), because the money
   paths return 200 and so trip neither the Lambda `Errors` alarm nor the 5xx one.
+- `/aws/lambda/<prefix>-close-member` — one line for each account that could not
+  be closed, with a short code, the member id and Stripe's error code. The
+  `<prefix>-member-not-closed` alarm watches for it, and
+  `<prefix>-close-member-errors` for a function that could not start.
 - `/aws/apigateway/<prefix>` — the gateway's access log. A JWT the Cognito
   authorizer refuses is answered **before any invocation**, so it leaves
   nothing at all in the function's group. `$.authorizerError` on those lines is

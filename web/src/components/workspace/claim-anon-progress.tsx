@@ -10,6 +10,8 @@ import {
 } from "@/lib/progress-owner";
 import { PROGRESS_EVENT_NAME } from "@/lib/progress-event";
 import { subscribe } from "@/lib/progress-store";
+import { ADD_EARLIER_PROGRESS_ID, REMOVE_EARLIER_PROGRESS_ID } from "@/lib/account-ids";
+import { useLocale } from "@/i18n";
 
 /**
  * The one place unowned progress can cross into an account — and it only ever
@@ -18,7 +20,8 @@ import { subscribe } from "@/lib/progress-store";
  * Progress made before signing in lives in the anonymous bucket, which a
  * signed-in session cannot see. For the learner who genuinely studied first and
  * signed up second that would look like their work vanished, so we offer it
- * back. Crucially we ASK: on a shared browser that bucket may be a stranger's,
+ * back: on the workspace, and above whatever page they land on after signing in
+ * (AccountNotice), where it can be put off with "Not now". Crucially we ASK: on a shared browser that bucket may be a stranger's,
  * and silently absorbing it is the exact failure this whole change exists to
  * remove. Nothing moves until the user chooses.
  *
@@ -40,7 +43,8 @@ function pendingCount(): number {
   return currentOwner() === ANON_OWNER ? 0 : anonBucketSize();
 }
 
-export function ClaimAnonProgress() {
+export function ClaimAnonProgress({ onLater }: { onLater?: () => void }) {
+  const { t } = useLocale();
   const count = useSyncExternalStore(subscribe, pendingCount, () => 0);
   if (count === 0) return null;
 
@@ -48,7 +52,7 @@ export function ClaimAnonProgress() {
 
   return (
     <section
-      aria-label="Unclaimed progress on this device"
+      aria-label={t("accountNotice.claimLabel")}
       className="mt-6 rounded-card border border-(--bd) bg-(--surface-1)"
     >
       <div className="flex flex-wrap items-center gap-x-8 gap-y-5 px-5 py-4 sm:px-6">
@@ -58,7 +62,7 @@ export function ClaimAnonProgress() {
             {count}
           </span>
           <span className="eyebrow eyebrow-mut">
-            {count === 1 ? "item" : "items"} unclaimed
+            {t("accountNotice.claimItems", {}, count)}
           </span>
         </div>
 
@@ -71,34 +75,45 @@ export function ClaimAnonProgress() {
 
         <div className="min-w-56 flex-1">
           <p className="text-sm text-(--ink)">
-            Progress on this device from before you signed in.
+            {t("accountNotice.claimTitle")}
           </p>
           <p className="mt-0.5 text-sm text-(--mut)">
-            Add it to this account, or leave it out if it was not yours.
+            {t("accountNotice.claimBody")}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            id={ADD_EARLIER_PROGRESS_ID}
             onClick={() => {
               claimAnonBucket(currentOwner());
               done();
             }}
             className="surface-accent inline-flex items-center rounded-control px-3.5 py-2 text-sm font-medium interactive focus-ring"
           >
-            Add to my account
+            {t("accountNotice.claimAdd")}
           </button>
           <button
             type="button"
+            id={REMOVE_EARLIER_PROGRESS_ID}
             onClick={() => {
               discardAnonBucket();
               done();
             }}
             className="inline-flex items-center rounded-control px-3 py-2 text-sm text-(--mut) hover:text-(--ink) interactive focus-ring"
           >
-            Not mine
+            {t("accountNotice.claimDiscard")}
           </button>
+          {onLater && (
+            <button
+              type="button"
+              onClick={onLater}
+              className="inline-flex items-center rounded-control px-3 py-2 text-sm text-(--mut) hover:text-(--ink) interactive focus-ring"
+            >
+              {t("accountNotice.claimLater")}
+            </button>
+          )}
         </div>
       </div>
     </section>

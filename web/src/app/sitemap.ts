@@ -11,10 +11,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // components/auth/auth-wall.tsx. The lessons, playground, review, runbook,
   // credentials and workspace carry a noindex meta and are left out: whether
   // the lessons are indexed is an open founder decision (docs/agent-access.md),
-  // and the tools hold one browser's state. With accounts on, the wall would
-  // also send a signed-out crawler from them to /login. Today accounts are
-  // off, so every page opens without one, and agents read the lessons through
-  // llms.txt and their markdown copies.
+  // and the tools hold one browser's state. Every page opens without an
+  // account, and agents read the lessons through llms.txt and their markdown
+  // copies; only a build that sets NEXT_PUBLIC_REQUIRE_ACCOUNT would send a
+  // signed-out crawler from them to /login.
   //
   // /glossary and its term pages are public and indexable (founder,
   // 2026-12-10). Term URLs are derived from the glossary itself, so a new

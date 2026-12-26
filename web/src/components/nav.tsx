@@ -8,7 +8,7 @@ import { ReviewNavBadge } from "./review-nav-badge";
 import { LessonMenuButton } from "./lesson-menu-button";
 import { AccountMenu } from "./auth/account-menu";
 import { LanguageSelector } from "./language-selector";
-import { isAuthConfigured } from "@/lib/auth-config";
+import { isAccountRequired } from "@/lib/auth-config";
 import { SITE_HEADER_ID, SITE_LINKS_ROW_ID } from "@/lib/layout-regions";
 import { stripLocale, useLocale } from "@/i18n";
 
@@ -33,9 +33,9 @@ function isCurrent(pathname: string | null, href: string) {
  * and the records, and pricing last: on a phone the row runs off the edge, and
  * what is cut off is the end of it.
  *
- * "Your progress" is /workspace. It needs no account, so it is linked here
- * while accounts are off. With accounts on the page belongs to a signed-in
- * learner, and the account menu carries it instead.
+ * "Your progress" is /workspace. It needs no account, so it is linked here. On a
+ * build that requires one the page belongs to a signed-in learner, and the
+ * account menu carries it instead.
  */
 function SiteLinks() {
   const { t } = useLocale();
@@ -45,7 +45,7 @@ function SiteLinks() {
     // as being inside this destination.
     { href: "/#curriculum", within: "/learn", label: t("nav.lessons") },
     { href: "/glossary", label: t("nav.glossary") },
-    ...(isAuthConfigured() ? [] : [{ href: "/workspace", label: t("nav.progress") }]),
+    ...(isAccountRequired() ? [] : [{ href: "/workspace", label: t("nav.progress") }]),
     { href: "/playground", label: t("nav.playground") },
     { href: "/runbook", label: t("nav.runbook") },
     { href: "/credentials", label: t("nav.credentials") },

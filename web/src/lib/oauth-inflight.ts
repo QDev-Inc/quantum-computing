@@ -1,4 +1,4 @@
-// The Google sign-in deadlock, and why this module exists.
+// The sign-in deadlock, and why this module exists.
 //
 // Amplify v6 keeps its OAuth HANDSHAKE state — the in-flight flag, the PKCE
 // verifier and the CSRF state — in `localStorage`: `oAuthStore` is constructed
@@ -12,11 +12,11 @@
 // getCurrentUser() / fetchAuthSession() on a promise with NO timeout and NO
 // rejection path — it resolves only when the flow completes or fails.
 //
-// So one abandoned "Continue with Google" (back button, a closed tab, a second
+// So one abandoned trip to the sign-in page (back button, a closed tab, a second
 // tab, a browser restart mid-hop) leaves the flag set forever, and every later
 // page load hangs inside the bridge's hydrate(). Observed on production
 // 2026-09-03: the callback page sat on "Signing you in…" for its full timeout,
-// redirected to /login?error=google, and the user was then immediately signed
+// redirected to /login with an error, and the user was then immediately signed
 // in — because clearing the stale flag is what finally released the blocked
 // hydrate. The error and the success were the same event, in that order.
 //
@@ -25,6 +25,13 @@
 // (success) or `error` (an explicit provider failure Amplify must still handle)
 // back from Cognito; anywhere else those keys are debris and are cleared before
 // Amplify.configure runs, so the blocking gate is never armed.
+//
+// Clearing alone broke the opposite case. The keys were shared, so opening any
+// Learn page in a second tab while the first was on QDEV's page wiped the first
+// one's handshake, and its sign-in came back "expired". The handshake therefore
+// belongs to the tab that started the trip: once Amplify has written it, it moves
+// to that tab's sessionStorage (keepHandshakeInTab), and it is put back only when
+// that tab returns with an answer (restoreHandshake).
 //
 // Pure and storage-injected so the whole rule is testable without a browser.
 
@@ -56,13 +63,13 @@ export function isOAuthRedirect(search: string): boolean {
 
 // Where the visitor was actually headed.
 //
-// The sign-up wall sends a deep-linked visitor to `/login?next=<path>`, but the
-// Google hop cannot carry that: the redirect URI registered with Cognito is a
-// fixed `/auth/callback`, so the query string is gone by the time we return.
+// A visitor reaches the sign-in page as `/login?next=<path>`, but the trip to
+// QDEV's sign-in page cannot carry that: the redirect URI registered with Cognito
+// is a fixed `/auth/callback`, so the query string is gone by the time we return.
 // Stash it in sessionStorage — per-tab, which is exactly the scope of one
 // redirect round-trip — and read it once on the way back. Without this, every
-// federated sign-in silently lands on /workspace no matter what the learner
-// clicked, which is the same "we lost your place" the wall exists to prevent.
+// sign-in lands on /workspace no matter what the learner clicked, and a buyer
+// loses the plan they had picked.
 export const OAUTH_NEXT_KEY = "qc:oauth:next";
 
 /**
@@ -94,6 +101,61 @@ export function isSafeNext(path: string | null | undefined): path is string {
 export interface KeyValueStore {
   getItem(key: string): string | null;
   removeItem(key: string): void;
+}
+
+interface WritableStore extends KeyValueStore {
+  setItem(key: string, value: string): void;
+}
+
+/** Where a tab keeps the handshake of the trip it started. */
+const TAB_HANDSHAKE_KEY = "qc:oauth:handshake";
+
+/**
+ * Move the handshake Amplify has just written out of the storage every tab
+ * shares. Call it after signInWithRedirect. If the tab's own storage refuses,
+ * the keys stay where they are and the trip works as long as no other tab clears
+ * them.
+ */
+export function keepHandshakeInTab(shared: KeyValueStore, tab: WritableStore, clientId: string): void {
+  const kept: Record<string, string> = {};
+  for (const name of OAUTH_HANDSHAKE_KEYS) {
+    const value = shared.getItem(oauthStorageKey(clientId, name));
+    if (value !== null) kept[name] = value;
+  }
+  if (Object.keys(kept).length === 0) return;
+  try {
+    tab.setItem(TAB_HANDSHAKE_KEY, JSON.stringify(kept));
+  } catch {
+    return;
+  }
+  for (const name of OAUTH_HANDSHAKE_KEYS) shared.removeItem(oauthStorageKey(clientId, name));
+}
+
+/**
+ * Put this tab's handshake back for Amplify to finish, once. Call it before
+ * Amplify.configure. Only the answer to this tab's own trip gets it: any other
+ * page load, and an older return address opened again, leave it alone.
+ */
+export function restoreHandshake(
+  shared: WritableStore,
+  tab: KeyValueStore,
+  clientId: string,
+  search: string,
+): void {
+  if (!isOAuthRedirect(search)) return;
+  let kept: Record<string, unknown>;
+  try {
+    kept = JSON.parse(tab.getItem(TAB_HANDSHAKE_KEY) ?? "null") ?? {};
+  } catch {
+    return;
+  }
+  const state = new URLSearchParams(search).get("state");
+  if (state !== null && state !== kept.oauthState) return;
+  tab.removeItem(TAB_HANDSHAKE_KEY);
+  for (const name of OAUTH_HANDSHAKE_KEYS) {
+    const value = kept[name];
+    if (typeof value === "string") shared.setItem(oauthStorageKey(clientId, name), value);
+  }
 }
 
 /**

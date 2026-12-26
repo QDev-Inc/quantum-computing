@@ -138,12 +138,12 @@ export function exportSnapshot(): ProgressSnapshot {
 /**
  * The ONE "remove every qc:* key, then notify progress subscribers" loop.
  * Both wipers of the progress contract — sync-client's "use account data
- * only" reset and delete-account's final local clear — call this, so what a
+ * only" reset and delete-learn-data's final local clear — call this, so what a
  * wipe covers can never drift between them. `alsoKeys` names storage OUTSIDE
- * the qc:* prefix a caller explicitly includes (delete-account passes the
+ * the qc:* prefix a caller explicitly includes (delete-learn-data passes the
  * qc-sync:meta binding); the progress event fires once, and only when
  * something was actually removed. Returns the number of keys removed. Lives
- * here (below sync-client) because delete-account cannot statically import
+ * here (below sync-client) because delete-learn-data cannot statically import
  * sync-client without dragging aws-amplify into the shared bundle.
  */
 export function wipeLocalProgress(alsoKeys: string[] = []): number {

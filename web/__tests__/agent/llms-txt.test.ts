@@ -19,6 +19,15 @@ import {
 } from "@/lib/agent/urls";
 import { claimHits, r3Hits } from "../_support/agent-copy";
 
+const ACCOUNTS = {
+  NEXT_PUBLIC_COGNITO_USER_POOL_ID: "us-east-2_Pool",
+  NEXT_PUBLIC_COGNITO_CLIENT_ID: "client",
+  NEXT_PUBLIC_COGNITO_DOMAIN: "auth.example.com",
+  NEXT_PUBLIC_AWS_REGION: "us-east-2",
+};
+const BILLING = { ...ACCOUNTS, NEXT_PUBLIC_BILLING_URL: "https://billing.example.com" };
+const STORE = { ...BILLING, NEXT_PUBLIC_SALES_OPEN: "1" };
+
 const SWITCHES = [
   "NEXT_PUBLIC_TUTOR_URL",
   "NEXT_PUBLIC_SYNC_URL",
@@ -30,6 +39,7 @@ const SWITCHES = [
   "NEXT_PUBLIC_COGNITO_CLIENT_ID",
   "NEXT_PUBLIC_COGNITO_DOMAIN",
   "NEXT_PUBLIC_AWS_REGION",
+  "NEXT_PUBLIC_REQUIRE_ACCOUNT",
 ];
 const saved: Record<string, string | undefined> = {};
 beforeEach(() => {
@@ -134,18 +144,72 @@ describe("llms.txt", () => {
 
   it("keeps saying nothing is for sale until the store opens, whatever else is on", () => {
     // Billing needs accounts, so those are on throughout.
-    process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID = "us-east-2_Pool";
-    process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID = "client";
-    process.env.NEXT_PUBLIC_COGNITO_DOMAIN = "auth.example.com";
-    process.env.NEXT_PUBLIC_AWS_REGION = "us-east-2";
+    const forSale = "- Nothing is for sale: there are no plans, credits or payments.";
+    Object.assign(process.env, ACCOUNTS);
+    expect(llmsTxt()).toContain(forSale);
+    Object.assign(process.env, BILLING);
+    expect(llmsTxt()).toContain(forSale);
+    expect(llmsTxt()).not.toMatch(/\?plan=|Buy /);
+    Object.assign(process.env, STORE);
+    expect(llmsTxt()).not.toContain(forSale);
+  });
+
+  it("says nothing about accounts while sign-in is off, whatever else is set", () => {
     const off = llmsTxt();
-    process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.example.com";
-    expect(llmsTxt()).toBe(off);
+    process.env.NEXT_PUBLIC_BILLING_URL = BILLING.NEXT_PUBLIC_BILLING_URL;
     process.env.NEXT_PUBLIC_SALES_OPEN = "1";
-    const open = llmsTxt();
-    expect(open).not.toBe(off);
-    // Opening the store only removes a line.
-    expect(open.split("\n").filter((l) => !off.split("\n").includes(l))).toEqual([]);
+    process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT = "1";
+    expect(llmsTxt()).toBe(off);
+    expect(off).not.toContain("## Using a QDEV account");
+    expect(off).toContain("No account is needed; progress stays in the browser you use.");
+  });
+
+  it("with sign-in on, says how to sign in and out, delete and close, and nothing about plans", () => {
+    Object.assign(process.env, ACCOUNTS);
+    const text = llmsTxt();
+    const section = text.split("## Using a QDEV account\n\n")[1].split("\n## ")[0];
+    expect(section).toContain(`${SITE_URL}/login?next=%2Fworkspace`);
+    expect(section).toContain("https://quantumdev.io/account/?from=learn#sign-up");
+    expect(section).toContain("https://quantumdev.io/account/#settings-close");
+    for (const id of ["sign-in-with-qdev", "create-qdev-account", "add-earlier-progress", "remove-earlier-progress", "account-sign-out", "delete-learn-data", "delete-signed-out-progress", "close-qdev-account"]) {
+      expect(section).toContain(`\`${id}\``);
+    }
+    // The person types the password and pays.
+    expect(section).toMatch(/belong to the person/);
+    expect(section).not.toMatch(/plan|credits|Stripe/i);
+    expect(section).not.toContain("agent.account");
+    expect(text).toContain("No account is needed; progress stays in the browser you use.");
+    expect(text).not.toContain("Accounts and sign-in are not open.");
+  });
+
+  it("with billing on and the store closed, says how to read and cancel a plan, not how to buy one", () => {
+    Object.assign(process.env, BILLING);
+    const text = llmsTxt();
+    expect(text).toContain(`[Check the plan and the credits](${SITE_URL}/workspace#billing)`);
+    expect(text).toContain(`[Cancel a plan or change the card](${SITE_URL}/workspace#billing): press "Manage billing"`);
+    expect(text).toMatch(/Close the QDEV account.*ends a Learn plan at once.*unused credits are lost, bought ones included/);
+    expect(text).not.toMatch(/\?plan=|Buy /);
+  });
+
+  it("with the store open, links each plan by its own address and leaves paying to the person", () => {
+    Object.assign(process.env, STORE);
+    const text = llmsTxt();
+    for (const [id, name] of [["plus", "Plus"], ["pro", "Pro"]]) {
+      expect(text).toContain(`[Buy ${name}](${SITE_URL}/pricing?plan=${id})`);
+      expect(text).toContain(`"Get ${name}"`);
+      expect(text).toContain(`\`plan-${id}\``);
+    }
+    expect(text).toMatch(/the person enters their own email address and card/);
+    expect(r3Hits(text, "llms.txt")).toEqual([]);
+  });
+
+  it("says where progress is kept, and what asks for an account, as the build has it", () => {
+    Object.assign(process.env, ACCOUNTS, { NEXT_PUBLIC_SYNC_URL: "https://sync.example.com" });
+    expect(llmsTxt()).toContain("also kept with the QDEV account of someone who signs in");
+    expect(llmsTxt()).not.toContain("with no server behind them");
+    process.env.NEXT_PUBLIC_REQUIRE_ACCOUNT = "1";
+    expect(llmsTxt()).not.toContain("No account is needed;");
+    expect(llmsTxt()).toContain("asks for a free QDEV account");
   });
 
   it("is served as plain text", async () => {

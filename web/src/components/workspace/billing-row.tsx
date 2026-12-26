@@ -9,6 +9,7 @@ import { useWallet } from "@/components/pricing/use-wallet";
 import { TIER_NAME, planState } from "@/lib/billing-plan";
 import { isSalesOpen } from "@/lib/live-features";
 import { formatCreditNumber, roundCredits } from "@/lib/pricing";
+import { BILLING_SECTION_ID } from "@/lib/account-ids";
 
 const RETURN_TO = "/workspace";
 const HEADING_ID = "ws-billing-h";
@@ -36,7 +37,7 @@ export function BillingRow({ className }: { className: string }) {
 
   return (
     <section
-      id="billing"
+      id={BILLING_SECTION_ID}
       aria-labelledby={HEADING_ID}
       className={`flex scroll-mt-24 flex-col gap-3 ${className}`}
     >

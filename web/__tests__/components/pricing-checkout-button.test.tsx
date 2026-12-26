@@ -44,14 +44,14 @@ test("clicking sends the browser to the returned Checkout URL", async () => {
   await waitFor(() => expect(navigate).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_1"));
 });
 
-test("a signed-out click routes to sign-up instead of erroring", async () => {
+test("a signed-out click routes to sign-in instead of erroring", async () => {
   (startCheckout as jest.Mock).mockRejectedValue(new BillingAuthError());
   render(<CheckoutButton lookupKey="ql_pro_monthly" label="Get Pro" navigate={navigate} />);
   await userEvent.click(screen.getByRole("button", { name: "Get Pro" }));
   // The plan they picked travels with them, so pricing can open at it again.
   await waitFor(() =>
     expect(navigate).toHaveBeenCalledWith(
-      `/login?mode=signup&next=${encodeURIComponent("/pricing?plan=pro")}`,
+      `/login?next=${encodeURIComponent("/pricing?plan=pro")}`,
     ),
   );
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -99,7 +99,7 @@ test("a Spanish buyer's language goes to Checkout and into the way back", async 
   expect(startCheckout).toHaveBeenCalledWith("ql_plus_monthly", "es");
   await waitFor(() =>
     expect(navigate).toHaveBeenCalledWith(
-      `/login?mode=signup&next=${encodeURIComponent("/es/pricing?plan=plus")}`,
+      `/login?next=${encodeURIComponent("/es/pricing?plan=plus")}`,
     ),
   );
 });

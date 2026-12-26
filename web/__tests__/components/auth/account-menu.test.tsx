@@ -25,21 +25,24 @@ let mockAuth = {
     | "configuring"
     | "authenticated"
     | "unauthenticated",
-  email: null as string | null,
   signOut,
 };
 jest.mock("@/components/auth/auth-provider", () => ({ useAuth: () => mockAuth }));
+let mockPathname = "/";
+const push = jest.fn();
+jest.mock("next/navigation", () => ({ usePathname: () => mockPathname, useRouter: () => ({ push }) }));
 
 import { AccountMenu } from "@/components/auth/account-menu";
 
 function authed() {
-  mockAuth = { status: "authenticated", email: "a@b.com", signOut };
+  mockAuth = { status: "authenticated", signOut };
 }
 
 describe("AccountMenu", () => {
   beforeEach(() => {
     signOut.mockReset();
-    mockAuth = { status: "unauthenticated", email: null, signOut };
+    mockPathname = "/";
+    mockAuth = { status: "unauthenticated", signOut };
   });
 
   it("renders nothing when unconfigured", () => {
@@ -53,22 +56,64 @@ describe("AccountMenu", () => {
     expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/login");
   });
 
+  it.each([
+    ["/learn/01-foundations", "/login?next=%2Flearn%2F01-foundations"],
+    ["/es/pricing", "/login?next=%2Fes%2Fpricing"],
+    ["/es", "/login"],
+    ["/login", "/login"],
+    ["/auth/callback", "/login"],
+  ])("signing in from %s goes to %s", (from, href) => {
+    mockPathname = from;
+    render(<AccountMenu />);
+    expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", href);
+  });
+
+  it.each([
+    ["/pricing?plan=plus", "/login?next=%2Fpricing%3Fplan%3Dplus"],
+    ["/playground#c=abc", "/login?next=%2Fplayground%23c%3Dabc"],
+  ])("a press on %s keeps the chosen plan or the open circuit", (from, to) => {
+    push.mockReset();
+    window.history.replaceState({}, "", from);
+    try {
+      mockPathname = window.location.pathname;
+      render(<AccountMenu />);
+      const link = screen.getByRole("link", { name: /sign in/i });
+      // In a new tab the browser follows the plain address.
+      fireEvent.click(link, { ctrlKey: true });
+      expect(push).not.toHaveBeenCalled();
+      expect(fireEvent.click(link)).toBe(false);
+      expect(push).toHaveBeenCalledWith(to);
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
+  it("gives an assistant the ids /agents names, whatever the language", () => {
+    const { unmount } = render(<AccountMenu />);
+    expect(document.getElementById("account-sign-in")).toHaveTextContent("Sign in");
+    unmount();
+    authed();
+    render(<AccountMenu />);
+    fireEvent.click(screen.getByRole("button", { name: /your qdev account/i }));
+    expect(document.getElementById("account-sign-out")).toHaveTextContent("Sign out");
+  });
+
   it("exposes a menu-button trigger that toggles aria-expanded", () => {
     authed();
     render(<AccountMenu />);
-    const trigger = screen.getByRole("button", { name: /a@b\.com/i });
+    const trigger = screen.getByRole("button", { name: /your qdev account/i });
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("keeps the trigger shrinkable so the email yields width, never the nav", () => {
+  it("keeps the trigger shrinkable so its label yields width, never the nav", () => {
     authed();
     render(<AccountMenu />);
-    const trigger = screen.getByRole("button", { name: /a@b\.com/i });
+    const trigger = screen.getByRole("button", { name: /your qdev account/i });
     // Nested truncation needs min-w-0 at every flex level: without it the
-    // button's automatic minimum is the full email's min-content, it refuses
+    // button's automatic minimum is the full label's min-content, it refuses
     // to shrink inside the nav's action rail, and the rail overflows left
     // across the centered pill ("PricingReview"). The caps alone don't help —
     // a capped chip that can't shrink BELOW the cap still overflows.
@@ -91,7 +136,7 @@ describe("AccountMenu", () => {
   it("renders a role=menu with Workspace + Sign out menuitems when open", () => {
     authed();
     render(<AccountMenu />);
-    fireEvent.click(screen.getByRole("button", { name: /a@b\.com/i }));
+    fireEvent.click(screen.getByRole("button", { name: /your qdev account/i }));
     expect(screen.getByRole("menu", { name: /account/i })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: /workspace/i })).toHaveAttribute("href", "/workspace");
     expect(screen.getByRole("menuitem", { name: /sign out/i })).toBeInTheDocument();
@@ -100,14 +145,14 @@ describe("AccountMenu", () => {
   it("focuses the first menuitem on open", () => {
     authed();
     render(<AccountMenu />);
-    fireEvent.click(screen.getByRole("button", { name: /a@b\.com/i }));
+    fireEvent.click(screen.getByRole("button", { name: /your qdev account/i }));
     expect(screen.getByRole("menuitem", { name: /workspace/i })).toHaveFocus();
   });
 
   it("moves focus with ArrowDown and wraps around", () => {
     authed();
     render(<AccountMenu />);
-    fireEvent.click(screen.getByRole("button", { name: /a@b\.com/i }));
+    fireEvent.click(screen.getByRole("button", { name: /your qdev account/i }));
     const menu = screen.getByRole("menu");
     fireEvent.keyDown(menu, { key: "ArrowDown" });
     expect(screen.getByRole("menuitem", { name: /sign out/i })).toHaveFocus();
@@ -118,7 +163,7 @@ describe("AccountMenu", () => {
   it("closes on Escape and returns focus to the trigger", () => {
     authed();
     render(<AccountMenu />);
-    const trigger = screen.getByRole("button", { name: /a@b\.com/i });
+    const trigger = screen.getByRole("button", { name: /your qdev account/i });
     fireEvent.click(trigger);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
@@ -128,7 +173,7 @@ describe("AccountMenu", () => {
   it("activates Sign out from the menu", () => {
     authed();
     render(<AccountMenu />);
-    fireEvent.click(screen.getByRole("button", { name: /a@b\.com/i }));
+    fireEvent.click(screen.getByRole("button", { name: /your qdev account/i }));
     fireEvent.click(screen.getByRole("menuitem", { name: /sign out/i }));
     expect(signOut).toHaveBeenCalledTimes(1);
   });
@@ -136,7 +181,7 @@ describe("AccountMenu", () => {
   it("ArrowUp from the first item wraps to the last", () => {
     authed();
     render(<AccountMenu />);
-    fireEvent.click(screen.getByRole("button", { name: /a@b\.com/i }));
+    fireEvent.click(screen.getByRole("button", { name: /your qdev account/i }));
     fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowUp" });
     expect(screen.getByRole("menuitem", { name: /sign out/i })).toHaveFocus();
   });
@@ -144,7 +189,7 @@ describe("AccountMenu", () => {
   it("Home focuses the first item and End the last", () => {
     authed();
     render(<AccountMenu />);
-    fireEvent.click(screen.getByRole("button", { name: /a@b\.com/i }));
+    fireEvent.click(screen.getByRole("button", { name: /your qdev account/i }));
     const menu = screen.getByRole("menu");
     fireEvent.keyDown(menu, { key: "End" });
     expect(screen.getByRole("menuitem", { name: /sign out/i })).toHaveFocus();
@@ -155,7 +200,7 @@ describe("AccountMenu", () => {
   it("activates the focused item on Enter and Space via its ref", () => {
     authed();
     render(<AccountMenu />);
-    fireEvent.click(screen.getByRole("button", { name: /a@b\.com/i }));
+    fireEvent.click(screen.getByRole("button", { name: /your qdev account/i }));
     const menu = screen.getByRole("menu");
     fireEvent.keyDown(menu, { key: "ArrowDown" }); // focus Sign out
     fireEvent.keyDown(menu, { key: "Enter" });
@@ -165,19 +210,19 @@ describe("AccountMenu", () => {
   it("opens focused on the first/last item from the trigger's ArrowDown/ArrowUp", () => {
     authed();
     const { rerender } = render(<AccountMenu />);
-    const trigger = screen.getByRole("button", { name: /a@b\.com/i });
+    const trigger = screen.getByRole("button", { name: /your qdev account/i });
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
     expect(screen.getByRole("menuitem", { name: /workspace/i })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     rerender(<AccountMenu />);
-    fireEvent.keyDown(screen.getByRole("button", { name: /a@b\.com/i }), { key: "ArrowUp" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /your qdev account/i }), { key: "ArrowUp" });
     expect(screen.getByRole("menuitem", { name: /sign out/i })).toHaveFocus();
   });
 
   it("closes when focus leaves the menu (Tab-out) without bouncing focus to the trigger", () => {
     authed();
     render(<AccountMenu />);
-    const trigger = screen.getByRole("button", { name: /a@b\.com/i });
+    const trigger = screen.getByRole("button", { name: /your qdev account/i });
     fireEvent.click(trigger);
     fireEvent.blur(screen.getByRole("menu"), { relatedTarget: document.body });
     expect(screen.queryByRole("menu")).toBeNull();
@@ -185,7 +230,7 @@ describe("AccountMenu", () => {
   });
 
   it("renders nothing while the auth state is still 'configuring'", () => {
-    mockAuth = { status: "configuring", email: null, signOut };
+    mockAuth = { status: "configuring", signOut };
     const { container } = render(<AccountMenu />);
     expect(container).toBeEmptyDOMElement();
   });
