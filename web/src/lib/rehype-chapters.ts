@@ -18,7 +18,7 @@ import { fenceChecks, type ChapterCheck } from "./lesson-checks";
 
 /** Words a minute for prose with equations in it. */
 const WORDS_PER_MINUTE = 180;
-/** A widget is worked, not read: allow it this long. */
+/** A widget is worked, not read: allow it this long. A quiz is allowed it for each question. */
 const MINUTES_PER_WIDGET = 1.5;
 
 function textOf(node: ElementContent | RootContent): string {
@@ -101,15 +101,18 @@ export interface ChapterMeta {
 }
 
 export function chapterMeta(body: Array<ElementContent | RootContent>): Omit<ChapterMeta, "index"> {
-  const widgets = body.filter(isWidget).length;
+  const fences = body.filter(isWidget);
+  // A ```quiz is one widget holding many questions, each its own check and each
+  // as much work as a card on its own. The other widgets hold one check or none.
+  const worked = fences.reduce((n, fence) => n + Math.max(1, chapterChecks([fence]).length), 0);
   const words = body
     .filter((n) => !isWidget(n))
     .map(textOf)
     .join(" ")
     .split(/\s+/)
     .filter(Boolean).length;
-  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE + widgets * MINUTES_PER_WIDGET));
-  return { minutes, widgets };
+  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE + worked * MINUTES_PER_WIDGET));
+  return { minutes, widgets: fences.length };
 }
 
 /**
