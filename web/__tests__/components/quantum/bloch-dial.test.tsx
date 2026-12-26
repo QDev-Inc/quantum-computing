@@ -72,3 +72,25 @@ describe("BlochDial target ghost", () => {
     expect(ghostRadius(toward.container)).toBeGreaterThan(ghostRadius(away.container));
   });
 });
+
+describe("BlochDial labels", () => {
+  // Sizes in use: the VQE explorer, the default, and the 3D sphere's fallback.
+  it.each([86, 132, 180])("fit inside the svg, which clips, at %i px", (size) => {
+    const { container } = render(<BlochDial vector={{ x: 1, y: 0, z: 0 }} size={size} />);
+    const labels = [...container.querySelectorAll("text")];
+    expect(labels.map((l) => l.textContent)).toEqual(["|0⟩", "|1⟩", "|+⟩", "|−⟩"]);
+    const num = (el: Element, name: string) => parseFloat(el.getAttribute(name)!);
+    for (const label of labels) {
+      const font = num(label, "font-size");
+      // JetBrains Mono advances 0.6em a character.
+      const width = [...label.textContent!].length * 0.6 * font;
+      const anchor = label.getAttribute("text-anchor");
+      const left = num(label, "x") - (anchor === "end" ? width : anchor === "middle" ? width / 2 : 0);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(left + width).toBeLessThanOrEqual(size);
+      expect(num(label, "y") - font).toBeGreaterThanOrEqual(0);
+      // The kets' brackets reach about a quarter of an em below the baseline.
+      expect(num(label, "y") + 0.25 * font).toBeLessThanOrEqual(size);
+    }
+  });
+});

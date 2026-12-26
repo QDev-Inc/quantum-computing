@@ -10,6 +10,13 @@ import { blochVector, type Complex } from "./math";
 // through the wrapper's dynamic import, so the wrapper is always evaluated
 // first, and the constant is a plain string with no initialization order risk.
 import { SPHERE_BOX } from "./bloch-sphere-3d-lazy";
+import {
+  CAMERA_FOV,
+  CAMERA_POSITION,
+  KET_LABELS,
+  LABEL_FONT_PX,
+  labelScreenPosition,
+} from "./bloch-labels";
 
 /**
  * A draggable 3D Bloch sphere for a single-qubit state. The state vector lerps
@@ -115,6 +122,8 @@ function StateVector({ target, color }: { target: THREE.Vector3; color: string }
   );
 }
 
+const labelAnchor = new THREE.Vector3();
+
 function Label({
   position,
   children,
@@ -123,19 +132,25 @@ function Label({
   children: React.ReactNode;
 }) {
   return (
-    <Html position={position} center distanceFactor={6} style={{ pointerEvents: "none" }}>
-      <span className="select-none font-mono text-[10px] text-caption">
+    <Html
+      position={position}
+      center
+      // Held inside the box at every angle; see bloch-labels. No
+      // distanceFactor: it scales the text with depth.
+      calculatePosition={(el, camera, size) =>
+        labelScreenPosition(labelAnchor.setFromMatrixPosition(el.matrixWorld), camera, size)
+      }
+      style={{ pointerEvents: "none" }}
+    >
+      <span
+        className="block select-none whitespace-nowrap font-mono leading-none text-caption"
+        style={{ fontSize: LABEL_FONT_PX }}
+      >
         {children}
       </span>
     </Html>
   );
 }
-
-const KET_LABELS: { pos: [number, number, number]; text: string }[] = [
-  { pos: [0, 1.3, 0], text: "|0⟩" }, { pos: [0, -1.3, 0], text: "|1⟩" },
-  { pos: [1.32, 0, 0], text: "|+⟩" }, { pos: [-1.32, 0, 0], text: "|−⟩" },
-  { pos: [0, 0, 1.32], text: "|i⟩" }, { pos: [0, 0, -1.32], text: "|−i⟩" },
-];
 
 const KetLabels = memo(function KetLabels() {
   return <>{KET_LABELS.map((l) => <Label key={l.text} position={l.pos}>{l.text}</Label>)}</>;
@@ -272,7 +287,7 @@ export default function BlochSphere3D({ state, ghost }: { state: Complex[]; ghos
       className={`${SPHERE_BOX} cursor-grab active:cursor-grabbing`}
       aria-hidden="true"
     >
-      <Canvas frameloop="demand" camera={{ position: [1.6, 1.2, 2.2], fov: 45 }} dpr={[1, 2]}>
+      <Canvas frameloop="demand" camera={{ position: CAMERA_POSITION, fov: CAMERA_FOV }} dpr={[1, 2]}>
         <Scene state={state} ghost={ghost} accent={accent} />
       </Canvas>
     </div>
