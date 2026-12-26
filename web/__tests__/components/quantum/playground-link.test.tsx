@@ -103,6 +103,20 @@ describe("Open in Playground", () => {
     expect(opens()).toEqual({ src: "H 0\nCNOT 0 1" });
   });
 
+  it.each([
+    ["challenge", Challenge, challenge],
+    ["debug", DebugCircuitWidget, debug],
+    // Two qubits by its target alone.
+    ["unsized challenge", Challenge, JSON.stringify({ ...JSON.parse(challenge), qubits: undefined })],
+  ])("keeps the %s card's qubit count when the circuit leaves a qubit idle", (_, Card, source) => {
+    render(<Card source={source} />);
+    edit("X 0");
+    check();
+    expect(opens()).toEqual({ src: "qubits 2\nX 0" });
+    // The name lists gates, and the qubit count is not one.
+    expect(link()).toHaveAccessibleName("Open in Playground: X q0");
+  });
+
   it("is not offered for text that is not a circuit", () => {
     render(<Challenge source={challenge} />);
     edit("HH 0");

@@ -22,32 +22,40 @@ import { gateLabel } from "./widget-ui";
 export function PlaygroundLink({
   source,
   theta,
+  qubits,
   className = "",
 }: {
   /** The circuit, in the qsim language the playground edits. */
   source: string;
   /** The slider's angle, for a circuit that binds one. */
   theta?: number;
+  /**
+   * How many qubits the card works on. The playground counts them from the
+   * text, so a circuit that leaves one idle gets a `qubits` line to keep the
+   * state the same size in both places.
+   */
+  qubits?: number;
   className?: string;
 }) {
   const { t } = useLocale();
-  const src = source.trim();
-  const program = useMemo(() => parseProgram(src), [src]);
+  const text = source.trim();
+  const program = useMemo(() => parseProgram(text), [text]);
+  const src = qubits !== undefined && program.n < qubits ? `qubits ${qubits}\n${text}` : text;
   // Nothing to open, or more than a link may carry: the playground would fall
   // back to its default circuit, which is not this card's.
   if (program.error || program.gates.length === 0 || src.length > MAX_SHARE_SRC) return null;
 
   const hash = encodeShareHash({ src, t: program.hasTheta ? theta : undefined });
-  const text = t("widgets.common.openPlayground");
+  const label = t("widgets.common.openPlayground");
   return (
     <LocaleLink
       href={`/playground#${hash}`}
       // Every card would otherwise fetch the playground as it scrolls by.
       prefetch={false}
-      aria-label={`${text}: ${program.gates.map(gateLabel).join(", ")}`}
+      aria-label={`${label}: ${program.gates.map(gateLabel).join(", ")}`}
       className={`inline-block text-action text-sm focus-ring ${className}`}
     >
-      {text}
+      {label}
     </LocaleLink>
   );
 }

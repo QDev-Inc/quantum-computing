@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { parseDebugCircuit } from "@/lib/debug-circuit-schema";
 import { hintTiers } from "@/lib/challenge-schema";
 import { debugTruth, gradeDebug } from "@/lib/debug-circuit-grade";
-import type { GradeResult } from "@/lib/challenge-grade";
+import { gradedQubits, type GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
 import { markPeeked, wasPeeked } from "@/lib/review-peek";
@@ -343,7 +343,7 @@ export function DebugCircuitWidget({
         {/* The circuit just checked. Editing it clears `result`, and the link. */}
         {surface === "lesson" && result && result.status !== "error" && (
           <p className="mt-3">
-            <PlaygroundLink source={code} />
+            <PlaygroundLink source={code} qubits={gradedQubits(result)} />
           </p>
         )}
 

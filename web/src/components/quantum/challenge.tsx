@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { hintTiers, parseChallenge } from "@/lib/challenge-schema";
-import { gradeTs, type GradeResult } from "@/lib/challenge-grade";
+import { gradeTs, gradedQubits, type GradeResult } from "@/lib/challenge-grade";
 import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
 import { useCardLocation } from "@/lib/chapter-location";
 import { markPeeked, wasPeeked } from "@/lib/review-peek";
@@ -424,7 +424,7 @@ export function Challenge({
         {/* The circuit just checked. Editing it clears `result`, and the link. */}
         {surface === "lesson" && !isPy && result && result.status !== "error" && (
           <p className="mt-3">
-            <PlaygroundLink source={code} />
+            <PlaygroundLink source={code} qubits={gradedQubits(result)} />
           </p>
         )}
       </div>
