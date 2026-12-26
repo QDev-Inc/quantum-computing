@@ -38,9 +38,11 @@ for (const [slug, questions] of Object.entries(MODULE_FEEDBACK)) {
       const layout = await form.evaluate((el) => ({
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         rows: [...el.querySelectorAll("label:has(input)")].map((l) => l.getBoundingClientRect().height),
+        cut: [...el.querySelectorAll("h2, p, legend, label, span, button")].filter((n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== "inline").length,
         box: parseFloat(getComputedStyle(el.querySelector("textarea")!).fontSize),
       }));
       expect(layout.overflow).toBeLessThanOrEqual(0);
+      expect(layout.cut).toBe(0);
       expect(Math.min(...layout.rows)).toBeGreaterThanOrEqual(44);
       // iOS zooms the page into any field smaller than 16px.
       expect(layout.box).toBeGreaterThanOrEqual(16);

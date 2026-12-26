@@ -118,8 +118,9 @@ function FeedbackForm({ slug, questions }: { slug: string; questions: FormQuesti
             }}
             rows={4}
             maxLength={MAX_COMMENT_CHARS}
-            // 16px on a phone: iOS zooms the page into any smaller field.
-            className="mt-3 w-full resize-y rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 text-base text-(--ink) focus-ring md:text-sm"
+            // 16px on a phone (text-base is 15px here): iOS zooms the page into
+            // any smaller field.
+            className="mt-3 w-full resize-y rounded-control border border-(--bd) bg-(--field) px-3 py-2.5 text-[16px] text-(--ink) focus-ring md:text-sm"
           />
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <button
