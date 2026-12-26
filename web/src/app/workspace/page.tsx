@@ -15,6 +15,7 @@ import { CurriculumMap } from "@/components/workspace/curriculum-map";
 import { Records } from "@/components/workspace/records";
 import { WithinReach } from "@/components/workspace/within-reach";
 import { ConsolePanel } from "@/components/workspace/console-panel";
+import { useLocale } from "@/i18n";
 import { QpuSubmitPanel } from "@/components/quantum/qpu-submit-panel";
 import { CheckoutReturnNotice } from "@/components/pricing/checkout-return-notice";
 
@@ -37,6 +38,7 @@ function Container({ children }: { children: React.ReactNode }) {
 }
 
 export default function WorkspacePage() {
+  const { t } = useLocale();
   const router = useRouter();
   const { status, email, signOut } = useAuth();
 
@@ -56,7 +58,7 @@ export default function WorkspacePage() {
       <Container>
         <PageHeading />
         <p role="status" className="mt-4 text-sm text-caption">
-          Redirecting to sign in…
+          {t("workspaceUi.redirecting")}
         </p>
       </Container>
     );
@@ -82,9 +84,10 @@ export default function WorkspacePage() {
 
 /** The bare h1 (+ nothing else) — the guaranteed heading for the redirect/loading shells. */
 function PageHeading() {
+  const { t } = useLocale();
   return (
     <h1 className="font-display text-display-lg tracking-tight text-(--ink)">
-      Workspace
+      {t("workspaceUi.title")}
     </h1>
   );
 }
@@ -109,7 +112,7 @@ function Bench({
           credits are granted asynchronously by the webhook. Renders nothing unless
           ?checkout=success is on the URL. */}
       <CheckoutReturnNotice outcome="success" />
-      <Masthead email={authed ? email : null} />
+      <Masthead email={authed ? email : null} local={!authed} />
       {authed && <ClaimAnonProgress />}
 
       {model === null ? (
@@ -179,9 +182,10 @@ function Bench({
 
 /** The rail's one note when accounts are not enabled on this build (§4). */
 function UnconfiguredNote() {
+  const { t } = useLocale();
   return (
     <div className="rounded-card border border-(--bd) bg-(--surface-1) px-5 py-4 text-sm text-caption">
-      Accounts are not enabled on this build; progress is stored on this device.
+      {t("workspaceUi.noAccounts")}
     </div>
   );
 }
@@ -192,11 +196,12 @@ function UnconfiguredNote() {
  * decorative. The pulse is neutralised under prefers-reduced-motion by the global rule.
  */
 function SkeletonGrid() {
+  const { t } = useLocale();
   const box = (h: string) =>
     `rounded-card border border-(--bd) bg-(--surface-1) animate-pulse motion-reduce:animate-none ${h}`;
   return (
     <div role="status" aria-busy="true" className="mt-6">
-      <span className="sr-only">Loading your workspace</span>
+      <span className="sr-only">{t("workspaceUi.loading")}</span>
       <div className="grid gap-4 lg:grid-cols-12">
         <div aria-hidden="true" className={`lg:col-span-8 ${box("h-80")}`} />
         <div aria-hidden="true" className={`lg:col-span-4 ${box("h-80")}`} />

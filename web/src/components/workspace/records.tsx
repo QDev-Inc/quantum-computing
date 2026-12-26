@@ -1,5 +1,8 @@
+"use client";
+
 import { Panel } from "./panel";
 import type { RecordRow } from "@/lib/workspace";
+import { useLocale } from "@/i18n";
 
 /**
  * Z5 — RECORDS. The shortest solutions the learner has found ("Build a Bell pair …
@@ -8,9 +11,10 @@ import type { RecordRow } from "@/lib/workspace";
  * WHOLE panel is absent when no measurement exists. No pep talk.
  */
 export function Records({ records }: { records: RecordRow[] }) {
+  const { t } = useLocale();
   if (records.length === 0) return null;
   return (
-    <Panel title="Records" id="ws-records" sub="shortest solutions you have found">
+    <Panel title={t("workspaceUi.recordsTitle")} id="ws-records" sub={t("workspaceUi.recordsSub")}>
       <ul className="flex flex-col text-sm">
         {records.map((r) => (
           <li
@@ -19,7 +23,7 @@ export function Records({ records }: { records: RecordRow[] }) {
           >
             <span className="min-w-0 truncate text-(--text-body)">{r.title}</span>
             <span className="shrink-0 tabular-nums text-caption">
-              {r.gates} {r.gates === 1 ? "gate" : "gates"}
+              {t("workspaceUi.gates", { count: r.gates }, r.gates)}
             </span>
           </li>
         ))}

@@ -46,7 +46,7 @@ export function Instrument({
           href="/runbook"
           className="text-xs font-medium text-accent-dark interactive focus-ring rounded-control"
         >
-          Full ledger →
+          {t("workspaceUi.fullLedger")}
         </Link>
       </div>
     </Panel>
@@ -58,10 +58,11 @@ export function Instrument({
  * tracked cards and their current interval; it becomes the spectrum as data accrues.
  */
 function SparseList({ sparse }: { sparse: { label: string; days: number }[] }) {
+  const { t } = useLocale();
   if (sparse.length === 0) {
     return (
       <p className="mt-4 text-sm text-caption">
-        No skills tracked yet — grade a Rep on a lesson and it lands here.
+        {t("workspaceUi.noSkills")}
       </p>
     );
   }
@@ -74,7 +75,7 @@ function SparseList({ sparse }: { sparse: { label: string; days: number }[] }) {
         >
           <span className="min-w-0 truncate text-(--text-body)">{c.label}</span>
           <span className="shrink-0 font-mono tabular-nums text-caption">
-            {c.days} d
+            {t("workspaceUi.days", { count: c.days })}
           </span>
         </li>
       ))}

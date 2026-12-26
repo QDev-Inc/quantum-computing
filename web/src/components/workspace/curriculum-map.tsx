@@ -26,7 +26,7 @@ export function CurriculumMap({
     <Panel
       title={t("workspaceUi.curriculum")}
       id="ws-map"
-      sub={`${sectionsDone} of ${sections.length} modules complete`}
+      sub={t("workspaceUi.modulesComplete", { done: sectionsDone, total: sections.length })}
       bodyClassName="px-5 pb-4 pt-2"
     >
       <ul className="flex flex-col">
@@ -68,7 +68,7 @@ export function CurriculumMap({
                 )}
               </span>
               <span className="hidden shrink-0 text-xs tabular-nums text-caption sm:inline">
-                {s.notebookCount} nb · {s.runnableCount} run
+                {t("workspaceUi.notebookCounts", { total: s.notebookCount, runnable: s.runnableCount })}
               </span>
               <Status done={s.done} />
             </Link>

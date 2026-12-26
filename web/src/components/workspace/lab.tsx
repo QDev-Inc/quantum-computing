@@ -61,7 +61,7 @@ export function Lab({
     <Panel
       title={t("workspaceUi.theLab")}
       id="ws-lab"
-      sub={`${runnableTotal} notebooks run in-browser`}
+      sub={t("workspaceUi.runInBrowser", { count: runnableTotal })}
     >
       {/* The chips are the one wide element in this column — they scroll within their
           own track so the page body never scrolls horizontally. */}
@@ -137,23 +137,23 @@ export function Lab({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 text-xs font-semibold text-accent-dark interactive focus-ring rounded-control"
-                  aria-label={`Open ${nb.label} in the browser lab`}
+                  aria-label={t("workspaceUi.openNotebookAria", { label: nb.label })}
                 >
-                  Open ↗
+                  {t("workspaceUi.openNotebook")}
                 </a>
               </li>
             ))}
           </ul>
         ) : (
           <p className="py-2 text-sm text-caption">
-            No browser-runnable notebooks in this module.{" "}
+            {t("workspaceUi.noRunnable")}{" "}
             <a
               href={`${getRepoUrl()}/tree/main/${active.dirName}/notebooks`}
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-accent-dark interactive focus-ring rounded-control"
             >
-              View on GitHub ↗
+              {t("workspaceUi.viewOnGithub")}
             </a>
           </p>
         )}

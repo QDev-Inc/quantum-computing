@@ -2,14 +2,16 @@
 
 import { isModifiedClick, TransitionLink } from "@/components/transition-link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
+import { LessonMenuIcon, useLessonMenuOpen } from "@/components/lesson-menu-button";
 import { getSections, type Section } from "@/lib/sections";
 import { useSectionComplete, useCompletedCount } from "@/hooks/use-progress";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useChapterProgress } from "@/hooks/use-chapter-progress";
 import { useAnyChecksShown, useSectionChecks } from "@/hooks/use-check-progress";
 import { showsChecks } from "@/lib/check-progress";
-import { DRAWER_INERT_REGION_IDS } from "@/lib/layout-regions";
+import { DRAWER_INERT_REGION_IDS, LESSON_MENU_BUTTON_ID, LESSON_MENU_ID } from "@/lib/layout-regions";
+import { setLessonMenuOpen } from "@/lib/lesson-menu";
 import { useLocale, sectionTitle } from "@/i18n";
 
 function CheckBadge() {
@@ -99,11 +101,13 @@ export function Sidebar() {
   const pathname = usePathname();
   const sections = getSections();
   const { t } = useLocale();
-  const [open, setOpen] = useState(false);
-  const asideId = useId();
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  // Opened by the button docked in the site header's bar (lesson-menu-button).
+  const open = useLessonMenuOpen();
   const asideRef = useRef<HTMLElement>(null);
-  // The trap container wraps BOTH the X toggle and the drawer, so the visible
+  // Set when the reader closes the drawer without choosing a lesson: focus
+  // then goes back to the button that opened it.
+  const returnFocus = useRef(false);
+  // The trap container wraps BOTH the X button and the drawer, so the visible
   // close affordance sits inside the Tab cycle (X → drawer links → back to X)
   // instead of stranded outside the trap.
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -117,14 +121,18 @@ export function Sidebar() {
   const checksLegend = useAnyChecksShown(sections.map((s) => s.slug));
 
   const close = () => {
-    setOpen(false);
-    toggleRef.current?.focus();
+    returnFocus.current = true;
+    setLessonMenuOpen(false);
   };
+
+  // Leaving the lesson pages with the drawer open must not leave it open for
+  // the next lesson.
+  useEffect(() => () => setLessonMenuOpen(false), []);
 
   // While the mobile drawer is open, behave like a modal dialog: move focus into
   // it, trap Tab within it, mark the rest of the page inert (so AT and pointer/Tab
   // can't reach the background — making the aria-modal claim truthful), lock body
-  // scroll, close on Escape, and return focus to the toggle on close.
+  // scroll, close on Escape, and return focus to the menu button on close.
   useEffect(() => {
     if (!open) return;
     const aside = asideRef.current;
@@ -155,6 +163,9 @@ export function Sidebar() {
       document.removeEventListener("keydown", onKey);
       for (const region of regions) region?.removeAttribute("inert");
       document.body.style.overflow = prevOverflow;
+      // After the header is live again: focus is refused inside inert content.
+      if (returnFocus.current) document.getElementById(LESSON_MENU_BUTTON_ID)?.focus();
+      returnFocus.current = false;
     };
     // trapFocus is a stable useCallback (keyed on the ref), so it never
     // re-triggers this open/close effect.
@@ -164,24 +175,19 @@ export function Sidebar() {
     // The wrapper is the focus-trap container (see wrapRef above). Every child
     // is position:fixed, so the div itself takes no space in the page flow.
     <div ref={wrapRef}>
-      {/* Mobile toggle — the system's primary-control recipe (.surface-accent:
-          neutral high-contrast fill, theme-aware icon ink). Never a gold
-          fill: white-on-accent fails WCAG 1.4.11 non-text contrast (see
-          contrast-guard.test.ts). Lifted above the modal scrim while open. */}
-      <button
-        ref={toggleRef}
-        onClick={() => (open ? close() : setOpen(true))}
-        aria-label={t("sidebar.toggleNav")}
-        aria-expanded={open}
-        aria-controls={asideId}
-        className={`lg:hidden fixed bottom-4 right-4 ${
-          open ? "z-[70]" : "z-50"
-        } p-3 rounded-md surface-accent interactive focus-ring`}
-      >
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={open ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
-        </svg>
-      </button>
+      {/* The drawer's own close button, drawn exactly where the menu button
+          sits in the header's bar: the header is inert while the drawer is
+          open, and this lies above the scrim. */}
+      {open && (
+        <button
+          type="button"
+          onClick={close}
+          aria-label={t("sidebar.closeMenu")}
+          className="fixed top-1.5 left-2 z-[70] inline-flex size-11 items-center justify-center rounded-md bg-(--bg-canvas) text-(--text-primary) interactive focus-ring md:left-5 lg:hidden"
+        >
+          <LessonMenuIcon open />
+        </button>
+      )}
 
       {/* Overlay — stacked above every non-drawer fixed element (site header
           and tutor pill are z-50) so nothing interactive floats on the scrim
@@ -203,7 +209,7 @@ export function Sidebar() {
           with the 100vh calc as the natural fallback. */}
       <aside
         ref={asideRef}
-        id={asideId}
+        id={LESSON_MENU_ID}
         tabIndex={-1}
         role={open ? "dialog" : undefined}
         aria-modal={open || undefined}
@@ -256,7 +262,7 @@ export function Sidebar() {
                 // TransitionLink's own browser-owned-click guard, so the two
                 // can never drift.
                 if (isModifiedClick(e)) return;
-                setOpen(false);
+                setLessonMenuOpen(false);
               }}
             />
           ))}

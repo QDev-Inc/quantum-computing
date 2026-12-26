@@ -16,13 +16,13 @@ import {
  * unconfigured, loading) carries the page's one heading — fixing the pre-existing bug
  * where the title rendered as a <p> and the page had no heading outline at all.
  */
-export function Masthead({ email }: { email: string | null }) {
+export function Masthead({ email, local = false }: { email: string | null; local?: boolean }) {
   const { t } = useLocale();
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div>
         <h1 className="font-display text-display-lg tracking-tight text-(--ink)">
-          {t("workspaceUi.title")}
+          {t(local ? "workspaceUi.titleLocal" : "workspaceUi.title")}
         </h1>
         {email && <p className="mt-1 text-sm text-caption">{email}</p>}
       </div>
