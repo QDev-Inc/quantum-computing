@@ -73,6 +73,14 @@ describe("parseQuiz", () => {
       }
     });
 
+    it("takes its own time as whole minutes", () => {
+      const at = (minutes: unknown) =>
+        parseQuiz(JSON.stringify({ questions: [{ id: "a", q: "q", a: "a", rubric: ["r"], example: "e", minutes }] }));
+      expect(at(50)).toMatchObject({ questions: [{ minutes: 50 }] });
+      expect(at(50).error).toBeUndefined();
+      for (const bad of [0, -5, 1.5, "50"]) expect(at(bad).error).toMatch(/"minutes"/);
+    });
+
     it("stands alone in its fence", () => {
       expect(error(task, { id: "b", q: "q", a: "a" })).toMatch(/only question/);
     });

@@ -1,6 +1,6 @@
 import type { Element, ElementContent, Root, RootContent } from "hast";
 import { WIDGET_LANGS } from "@/components/quantum/widget-langs";
-import { fenceChecks, type ChapterCheck } from "./lesson-checks";
+import { fenceChecks, fenceTaskMinutes, type ChapterCheck } from "./lesson-checks";
 
 /**
  * Splits a rendered lesson into chapters.
@@ -64,12 +64,17 @@ function fenceLang(node: ElementContent | RootContent): string | null {
  * at any depth: a fence inside a list or a folded passage is still a check.
  */
 export function chapterChecks(body: Array<ElementContent | RootContent>): ChapterCheck[] {
-  const out: ChapterCheck[] = [];
+  return eachFence(body, fenceChecks).flat();
+}
+
+/** `read(lang, source)` for every fence in a chapter's body, in reading order. */
+function eachFence<T>(body: Array<ElementContent | RootContent>, read: (lang: string, source: string) => T): T[] {
+  const out: T[] = [];
   const visit = (node: ElementContent | RootContent) => {
     if (node.type !== "element") return;
     const lang = fenceLang(node);
     if (lang !== null) {
-      out.push(...fenceChecks(lang, rawText(node.children[0])));
+      out.push(read(lang, rawText(node.children[0])));
       return;
     }
     node.children.forEach(visit);
@@ -84,7 +89,8 @@ export interface ChapterMeta {
   widgets: number;
 }
 
-export function chapterMeta(body: Array<ElementContent | RootContent>): Omit<ChapterMeta, "index"> {
+/** Reading time, with each widget worked once. */
+function readingMeta(body: Array<ElementContent | RootContent>): Omit<ChapterMeta, "index"> {
   const widgets = body.filter(isWidget).length;
   const words = body
     .filter((n) => !isWidget(n))
@@ -94,6 +100,16 @@ export function chapterMeta(body: Array<ElementContent | RootContent>): Omit<Cha
     .filter(Boolean).length;
   const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE + widgets * MINUTES_PER_WIDGET));
   return { minutes, widgets };
+}
+
+/**
+ * What a chapter's heading says about it. A chapter that ends in an applied
+ * task takes the task's own time, which covers reading the brief and doing the
+ * work: the reading time alone said "3 min" above an hour's work.
+ */
+export function chapterMeta(body: Array<ElementContent | RootContent>): Omit<ChapterMeta, "index"> {
+  const { minutes, widgets } = readingMeta(body);
+  return { minutes: Math.max(minutes, ...eachFence(body, fenceTaskMinutes)), widgets };
 }
 
 /**
@@ -145,7 +161,7 @@ export function rehypeChapters() {
 
     for (const { heading, body } of groups) {
       const parts = body.filter((n) => isHeading(n, "h3")).length;
-      if (parts < 2 || chapterMeta(body).minutes < SPLIT_MINUTES) {
+      if (parts < 2 || readingMeta(body).minutes < SPLIT_MINUTES) {
         chapter(heading, body);
         continue;
       }

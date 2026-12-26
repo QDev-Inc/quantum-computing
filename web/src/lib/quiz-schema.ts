@@ -35,6 +35,8 @@ export interface QuizQuestion {
   rubric?: string[];
   /** Blocks separated by blank lines (example-blocks.ts), not full markdown. */
   example?: string;
+  /** An applied task's own time, brief to finished answer. The chapter shows it. */
+  minutes?: number;
 }
 
 /** A quiz question that carries an applied task. */
@@ -113,6 +115,9 @@ export function parseQuiz(source: string): ParsedQuiz {
       }
       if (typeof q.example !== "string" || !q.example.trim()) {
         throw new Error(`question ${i + 1} has a "rubric" and needs a string "example"`);
+      }
+      if (q.minutes !== undefined && !(Number.isInteger(q.minutes) && q.minutes > 0)) {
+        throw new Error(`question ${i + 1} "minutes" must be a whole number above zero`);
       }
       if ((data.questions as unknown[]).length > 1) {
         throw new Error("an applied task must be the only question in its quiz");
