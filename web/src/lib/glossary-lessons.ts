@@ -11,6 +11,7 @@ import { extractHeadings } from "./extract-headings";
 import { getContent } from "./content";
 import { encodeShareHash } from "./circuit-url";
 import { GLOSSARY_TERM_ES } from "./glossary-es";
+import { LESSON_CONTENT_ID } from "./layout-regions";
 import type { GlossaryTerm, SectionSlug } from "./glossary";
 import type { Locale } from "@/i18n/types";
 
@@ -18,7 +19,8 @@ import type { Locale } from "@/i18n/types";
  * The heading, by its id in the English guide, of the chapter that teaches a
  * term. A pair names a chapter of another lesson, where that one teaches the
  * term and its home lesson only uses it. null: no chapter teaches it, so the
- * page links to the home lesson as a whole and claims nothing more.
+ * page links to the home lesson as a whole and claims nothing more. A chapter
+ * that only lists notebooks or further reading teaches no term.
  */
 export const TERM_CHAPTER: Record<string, string | readonly [SectionSlug, string] | null> = {
   // Linear Algebra
@@ -32,7 +34,7 @@ export const TERM_CHAPTER: Record<string, string | readonly [SectionSlug, string
   Submatrix: "4-transpose-submatrices-and-the-properties-that-hold",
   "Symmetric matrix": "4-transpose-submatrices-and-the-properties-that-hold",
   Transpose: "4-transpose-submatrices-and-the-properties-that-hold",
-  "Zero matrix": "hands-on-exercises",
+  "Zero matrix": "2-matrices-adding-subtracting-scaling",
   // Prerequisites
   Amplitude: "4-what-is-a-qubit-in-words",
   "Computational basis": ["01-foundations", "measurement-what-looking-costs"],
@@ -114,7 +116,7 @@ export const TERM_CHAPTER: Record<string, string | readonly [SectionSlug, string
   Hamiltonian: "from-electrons-to-operators",
   "Hartree–Fock": "fermions-become-qubits",
   "Jordan–Wigner transformation": "fermions-become-qubits",
-  OpenFermion: "hands-on-exercises",
+  OpenFermion: null,
   "Pauli string": "the-molecule-as-a-matrix",
   "Potential energy surface": "drawing-a-chemical-bond",
   "Second quantization": "from-electrons-to-operators",
@@ -185,7 +187,10 @@ export async function termOnward(term: GlossaryTerm, locale: Locale): Promise<Te
   const [section, anchor] =
     target === null ? [term.section, null] : typeof target === "string" ? [term.section, target] : target;
 
-  let lessonHref = `/learn/${section}`;
+  // The anchor is the lesson's own container: a term page is a place to look
+  // something up, and a link with an anchor leaves the reader's place where it
+  // was (lesson-body.tsx).
+  let lessonHref = `/learn/${section}#${LESSON_CONTENT_ID}`;
   let chapter: string | null = null;
   const content = anchor ? await getContent(section) : null;
   if (content) {

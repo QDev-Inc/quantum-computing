@@ -27,7 +27,8 @@ describe("where a glossary term leads", () => {
       for (const locale of ["en", "es"] as const) {
         const onward = await termOnward(term, locale); // throws on a missing heading
         if (TERM_CHAPTER[term.term] === null) {
-          expect(onward.lessonHref).toBe(`/learn/${term.section}`);
+          // An anchor on every term link: that is what makes it a lookup, not a new place.
+          expect(onward.lessonHref).toBe(`/learn/${term.section}#lesson-content`);
           expect(onward.chapter).toBeNull();
         } else {
           expect(onward.lessonHref).toMatch(/^\/learn\/[\w-]+#[\w-]+$/);
@@ -36,6 +37,16 @@ describe("where a glossary term leads", () => {
         }
       }
     }
+  });
+
+  it("sends no term to a chapter that only lists notebooks, reading or goals", async () => {
+    const LIST_ONLY = /^(hands-on exercises|references|setup|learning objectives|prerequisites|self-assessment|where this goes next)\b/i;
+    for (const term of GLOSSARY) {
+      const { chapter } = await termOnward(term, "en");
+      expect([term.term, LIST_ONLY.test(chapter ?? "")]).toEqual([term.term, false]);
+    }
+    const zero = await termOnward(GLOSSARY.find((t) => t.term === "Zero matrix")!, "en");
+    expect(zero.chapter).toBe("Matrices: adding, subtracting, scaling");
   });
 
   it("opens the playground on a circuit that parses, named for the term", async () => {
