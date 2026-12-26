@@ -95,7 +95,8 @@ check judges.
   fail with guidance that names it. It also recomputes the worked example's
   figures from the brief. Add both when you add a task.
 - `lib.jobs.task_meter` counts the tasks a script submits and can cut it off
-  partway, for a check that has to see a job die.
+  partway, for a check that has to see a job die. `lib.jobs.rehearse_on_hardware`
+  shows which AWS device a script would open, and sends nothing.
 
 ## Section header
 
