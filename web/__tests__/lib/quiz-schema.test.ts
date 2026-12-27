@@ -1,4 +1,4 @@
-import { isAppliedTask, parseQuiz, quizCardId } from "@/lib/quiz-schema";
+import { parseQuiz, quizCardId } from "@/lib/quiz-schema";
 
 describe("quizCardId", () => {
   it("prefixes the author id so it cannot collide with a bare qcard id", () => {
@@ -8,6 +8,13 @@ describe("quizCardId", () => {
   });
 });
 
+// The rules of a check itself are in answer-check.test.ts.
+const check = {
+  type: "choice",
+  options: [{ text: "One", correct: true }, { text: "Two", why: "No." }, { text: "Three", why: "No." }],
+};
+const review = "00-prereqs#the-born-rule";
+
 describe("parseQuiz", () => {
   const ok = {
     questions: [
@@ -15,9 +22,11 @@ describe("parseQuiz", () => {
         id: "a",
         q: "Question A?",
         a: "Answer A.",
+        check,
+        review,
         hint: "A nudge.",
       },
-      { id: "b", q: "Question B?", a: "Answer B." },
+      { id: "b", q: "Question B?", a: "Answer B.", check, review },
     ],
   };
 
@@ -46,48 +55,30 @@ describe("parseQuiz", () => {
       parseQuiz(
         JSON.stringify({
           questions: [
-            { id: "same", q: "one", a: "a" },
-            { id: "same", q: "two", a: "b" },
+            { id: "same", q: "one", a: "a", check, review },
+            { id: "same", q: "two", a: "b", check, review },
           ],
         }),
       ).error,
     ).toMatch(/duplicate question id "same"/);
   });
 
-  describe("an applied task", () => {
-    const task = { id: "t", q: "q", a: "a", rubric: ["one"], example: "worked" };
-    const error = (...questions: unknown[]) => parseQuiz(JSON.stringify({ questions })).error;
-
-    it("needs both a rubric and an example", () => {
-      expect(error(task)).toBeUndefined();
-      expect(isAppliedTask(parseQuiz(JSON.stringify({ questions: [task] })).questions[0])).toBe(true);
-      expect(isAppliedTask(parseQuiz(JSON.stringify(ok)).questions[0])).toBe(false);
-      expect(error({ ...task, example: undefined })).toMatch(/needs a string "example"/);
-      expect(error({ ...task, example: " " })).toMatch(/needs a string "example"/);
-      expect(error({ ...task, rubric: undefined })).toMatch(/"rubric" must be a list/);
-    });
-
-    it("rejects a rubric that is not a list of lines", () => {
-      for (const rubric of [[], "one", ["one", ""], ["one", 2]]) {
-        expect(error({ ...task, rubric })).toMatch(/"rubric" must be a list/);
-      }
-    });
-
-    it("takes its own time as whole minutes", () => {
-      const at = (minutes: unknown) =>
-        parseQuiz(JSON.stringify({ questions: [{ id: "a", q: "q", a: "a", rubric: ["r"], example: "e", minutes }] }));
-      expect(at(50)).toMatchObject({ questions: [{ minutes: 50 }] });
-      expect(at(50).error).toBeUndefined();
-      for (const bad of [0, -5, 1.5, "50"]) expect(at(bad).error).toMatch(/"minutes"/);
-    });
-
-    it("stands alone in its fence", () => {
-      expect(error(task, { id: "b", q: "q", a: "a" })).toMatch(/only question/);
-    });
+  it("refuses a question with no check, or no chapter to read again", () => {
+    const one = (q: object) => parseQuiz(JSON.stringify({ questions: [q] }));
+    expect(one({ id: "x", q: "q", a: "a", review }).error).toMatch(/check/);
+    expect(one({ id: "x", q: "q", a: "a", check }).error).toMatch(/review/);
   });
 
   it("returns curated invalid-JSON phrasing, not a raw V8 SyntaxError", () => {
     const parsed = parseQuiz("{ not json");
     expect(parsed.error).toBe("invalid JSON");
+  });
+
+  it("reads an applied task's time and full reply, and refuses half of one", () => {
+    const quiz = (task: unknown) => parseQuiz(JSON.stringify({ questions: [{ id: "q0", q: "Q", a: "A", check, review }], task }));
+    expect(quiz({ minutes: 50, example: "Done." }).task).toEqual({ minutes: 50, example: "Done." });
+    for (const bad of [null, {}, { minutes: 50 }, { minutes: 1.5, example: "x" }, { minutes: 5, example: " " }]) {
+      expect(quiz(bad).error).toMatch(/"task" needs/);
+    }
   });
 });

@@ -4,7 +4,7 @@
 import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import PrivacyPage, { metadata } from "@/app/privacy/page";
-import { LocaleProvider } from "@/i18n";
+import { LocaleProvider, translate } from "@/i18n";
 
 function renderPrivacy(locale: "en" | "es" = "en") {
   localStorage.setItem("qc:locale", locale);
@@ -123,18 +123,108 @@ describe("PrivacyPage", () => {
     },
   );
 
+  // Every field lambda/feedback writes is named here. A new one needs its words
+  // in the policy, in both languages, in the same change.
+  it.each([
+    ["en", [/the answers you picked, your comment, the module, the page's language and the date/i, /no name, email address, account or network address/i, /weekly summary, comments included/i, /about 12 months after you send it/i]],
+    ["es", [/las respuestas que elegiste, tu comentario, el módulo, el idioma de la página y la fecha/i, /ningún nombre, correo, cuenta ni dirección de red/i, /resumen semanal, con los comentarios/i, /unos 12 meses después/i]],
+  ] as const)("in %s: says what module feedback stores, who reads it and for how long", (locale, claims) => {
+    renderPrivacy(locale);
+    for (const claim of claims) expect(document.body).toHaveTextContent(claim);
+  });
+
+  // The owner's decision of 2026-12-21: no app gets a member's email address or
+  // password. The page used to say Learn stored both, and offered Google.
+  it.each([
+    ["en", /your email address and password stay with qdev/i, /your account email|google/i],
+    ["es", /tu correo y tu contraseña se quedan en qdev/i, /el correo de tu cuenta|google/i],
+  ] as const)("in %s: says QDEV holds the address and the password, and Learn gets neither", (locale, says, barred) => {
+    renderPrivacy(locale);
+    expect(screen.getByText(says)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(barred);
+  });
+
+  it.each([
+    ["en", /signed out is removed too if you tick the box/],
+    ["es", /sin iniciar sesión también se elimina si marcas la casilla/],
+  ] as const)("in %s: says what deleting leaves unless asked", (locale, box) => {
+    renderPrivacy(locale);
+    expect(screen.getByText(box)).toBeInTheDocument();
+  });
+
+  describe("what closing an account costs", () => {
+    const saved = { ...process.env };
+    afterEach(() => {
+      process.env = { ...saved };
+    });
+    const cases = [
+      ["en", /you lose any unused credits, bought ones included/],
+      ["es", /pierdes los créditos sin usar, también los que compraste/],
+    ] as const;
+
+    it.each(cases)("in %s: is not mentioned while nothing is sold", (locale, credits) => {
+      renderPrivacy(locale);
+      expect(document.body).not.toHaveTextContent(credits);
+    });
+
+    it.each(cases)("in %s: is stated once billing is on", (locale, credits) => {
+      process.env.NEXT_PUBLIC_BILLING_URL = "https://billing.test";
+      process.env.NEXT_PUBLIC_COGNITO_USER_POOL_ID = "us-east-2_TestPool";
+      process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID = "client";
+      process.env.NEXT_PUBLIC_COGNITO_DOMAIN = "auth.test";
+      process.env.NEXT_PUBLIC_AWS_REGION = "us-east-2";
+      renderPrivacy(locale);
+      expect(document.body).toHaveTextContent(credits);
+    });
+  });
+
   it("points at the real deletion control and gives a contact", () => {
     renderPrivacy();
-    expect(screen.getByText(/delete account/i)).toBeInTheDocument();
+    // Named exactly as the workspace button is.
+    expect(screen.getByText(new RegExp(`"${translate("en", "deleteAccount.title")}"`))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /close your qdev account/i })).toHaveAttribute(
+      "href",
+      "https://quantumdev.io/account/#settings-close",
+    );
     const mail = screen.getByRole("link", { name: /info@quantumdev\.io/ });
     expect(mail).toHaveAttribute("href", "mailto:info@quantumdev.io");
+  });
+
+  // The tutor keeps records once it charges. The page names them in the same build
+  // that switches it on, and stays as it was until then.
+  it.each(["en", "es"] as const)("says what the paid tutor keeps, in %s, only while there is one", (locale) => {
+    const claims =
+      locale === "en"
+        ? [/how many free questions you have used/i, /plan and credit balance, and the credits set aside while an answer is being written/i, /30 days: your account's id, the model, the token counts and the credits/i, /do not keep the question or the answer/i, /deleting your data from your workspace does not remove/i]
+        : [/cuántas preguntas gratis has usado/i, /los créditos apartados mientras se escribe una respuesta/i, /30 días: el identificador de tu cuenta, el modelo, la cantidad de tokens y los créditos/i, /no guardamos la pregunta ni la respuesta/i, /borrar tus datos desde tu espacio de trabajo no elimina/i];
+    const { container: off, unmount } = renderPrivacy(locale);
+    for (const claim of claims) expect(off.textContent).not.toMatch(claim);
+    unmount();
+
+    const settings = {
+      NEXT_PUBLIC_TUTOR_URL: "https://tutor.example/",
+      NEXT_PUBLIC_TUTOR_METERED: "1",
+      NEXT_PUBLIC_COGNITO_USER_POOL_ID: "us-east-2_Pool",
+      NEXT_PUBLIC_COGNITO_CLIENT_ID: "client",
+      NEXT_PUBLIC_COGNITO_DOMAIN: "auth.example.com",
+      NEXT_PUBLIC_AWS_REGION: "us-east-2",
+    };
+    Object.assign(process.env, settings);
+    try {
+      const { container: on } = renderPrivacy(locale);
+      for (const claim of claims) expect(on.textContent).toMatch(claim);
+      expect(on.textContent).not.toContain("privacyUi.");
+      expect(on.textContent).toContain("2026-12-26");
+    } finally {
+      for (const k of Object.keys(settings)) delete process.env[k];
+    }
   });
 
   it("carries its last-updated date", () => {
     renderPrivacy();
     // Moves with the claims. Amended 2026-09-04 to disclose the aggregate
-    // telemetry, and 2026-12-06 when the contact address became QDEV's. A
-    // policy change nobody can date is one nobody can audit.
-    expect(screen.getByText(/last updated 2026-12-06/i)).toBeInTheDocument();
+    // telemetry, 2026-12-06 when the contact address became QDEV's, and
+    // 2026-12-26 when signing in moved to QDEV's own page. A policy change nobody can date is one nobody can audit.
+    expect(screen.getByText(/last updated 2026-12-26/i)).toBeInTheDocument();
   });
 });

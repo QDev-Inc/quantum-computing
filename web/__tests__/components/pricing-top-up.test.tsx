@@ -100,7 +100,7 @@ test("a custom amount starts checkout for exactly that amount", async () => {
   await userEvent.clear(input);
   await userEvent.type(input, "37");
   await userEvent.click(screen.getByRole("button", { name: "Buy 3,700 credits" }));
-  expect(startTopUp).toHaveBeenCalledWith(37);
+  expect(startTopUp).toHaveBeenCalledWith(37, "en");
   await waitFor(() => expect(navigate).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_x"));
 });
 
@@ -138,11 +138,33 @@ test("a valid amount clears both the hint and the invalid state", async () => {
   expect(screen.queryByText(/whole dollar amount/i)).not.toBeInTheDocument();
 });
 
-test("a signed-out click routes to sign-up", async () => {
+test("a signed-out click routes to sign-in", async () => {
   (startTopUp as jest.Mock).mockRejectedValue(new BillingAuthError());
   renderTopUp();
   await userEvent.click(screen.getByRole("button", { name: "Buy 2,000 credits" }));
-  await waitFor(() => expect(navigate).toHaveBeenCalledWith("/login?mode=signup"));
+  // ...and comes back to pricing, not to the workspace.
+  await waitFor(() =>
+    expect(navigate).toHaveBeenCalledWith("/login?next=%2Fpricing"),
+  );
+});
+
+test("a Spanish reader's top-up says so to Checkout and returns to the Spanish page", async () => {
+  (startTopUp as jest.Mock).mockRejectedValue(new BillingAuthError());
+  renderTopUp("es");
+  await userEvent.click(screen.getByRole("button", { name: "Comprar 2,000 créditos" }));
+  expect(startTopUp).toHaveBeenCalledWith(20, "es");
+  await waitFor(() =>
+    expect(navigate).toHaveBeenCalledWith("/login?next=%2Fes%2Fpricing"),
+  );
+});
+
+test("is held, and says why, while the member's plan is loading", async () => {
+  render(<TopUp navigate={navigate} held />);
+  const buy = screen.getByRole("button", { name: "Buy 2,000 credits" });
+  expect(buy).toBeDisabled();
+  expect(buy).toHaveAccessibleDescription("Checking your plan…");
+  await userEvent.click(buy);
+  expect(startTopUp).not.toHaveBeenCalled();
 });
 
 test("a failed checkout surfaces a retry message and keeps the button focused", async () => {

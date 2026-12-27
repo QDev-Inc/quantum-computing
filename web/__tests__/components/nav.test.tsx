@@ -31,8 +31,8 @@ jest.mock("@/components/auth/account-menu", () => ({
   },
 }));
 
-let configured = false;
-jest.mock("@/lib/auth-config", () => ({ isAuthConfigured: () => configured }));
+let required = false;
+jest.mock("@/lib/auth-config", () => ({ isAccountRequired: () => required }));
 
 let mockPathname: string | null = "/";
 jest.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
@@ -42,7 +42,7 @@ const row = (name: string) => document.querySelector(`[data-nav-row="${name}"]`)
 describe("Nav", () => {
   beforeEach(() => {
     mockPathname = "/";
-    configured = false;
+    required = false;
   });
 
   it("should render a header element", () => {
@@ -131,8 +131,8 @@ describe("Nav", () => {
     ]);
   });
 
-  it("leaves the progress page to the account menu once accounts are on", () => {
-    configured = true;
+  it("leaves the progress page to the account menu where an account is asked for", () => {
+    required = true;
     render(<Nav />);
     expect(screen.queryByRole("link", { name: "Your progress" })).toBeNull();
     expect(row("links").querySelectorAll("a")).toHaveLength(7);

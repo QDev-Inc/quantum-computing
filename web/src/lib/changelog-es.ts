@@ -17,9 +17,13 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
-  "2026-12-26-applied-tasks": {
-    title: "Tres lecciones terminan ahora con un trabajo de verdad",
-    body: "Fundamentos, Hardware y Hybrid Jobs tienen un capítulo nuevo, Ponlo en práctica. Alguien te escribe con un problema: una demo que quizá no hace lo que dice su README, una elección entre tres máquinas con un presupuesto fijo, un job que terminó con una factura y sin resultados. Primero escribes tu propia respuesta, con una lista al lado de lo que hace una buena, y después abres un ejemplo resuelto para comparar. Si te atascas, basta con escribir dónde te detuviste para abrirlo. Tu texto se queda en tu navegador aunque recargues, y la copia de tu progreso ahora lo incluye. Cada encargo tiene un ejercicio nuevo en un cuaderno, en inglés, cuya comprobación ejecuta tu propio circuito, función o script, y las lecciones incluyen las explicaciones breves en las que se apoyan los encargos.",
+  "2026-12-27-put-it-to-work": {
+    title: "Tres lecciones terminan con un encargo, y el sitio lo califica",
+    body: "Fundamentos de computación, Hardware y Hybrid Jobs ganan un capítulo llamado Ponlo en práctica. Un colega te envía un encargo: un circuito cuya afirmación no se sostiene, tres máquinas y un presupuesto, un job que acumuló una factura. Reparas el circuito, planificas la ejecución o arreglas el script en un cuaderno que lo comprueba, y luego respondes preguntas sobre las cifras y la decisión. Cuando las has respondido todas, puedes abrir una respuesta completa.",
+  },
+  "2026-12-27-questions-are-marked": {
+    title: "Ahora se califica cada pregunta, y el cuestionario de ubicación te dice por dónde empezar",
+    body: "En los cuestionarios y las tarjetas de recuerdo eliges una respuesta o escribes un número, y el sitio te dice si es correcta, por qué y qué capítulo releer. El cuestionario de ubicación da un resultado sobre diez y te envía a Fundamentos o te dice qué capítulos leer antes. Ya no hay respuestas escritas ni calificaciones propias, y tu calendario de repaso se conserva.",
   },
   "2026-12-26-lesson-length-and-practice": {
     title: "Las lecciones dicen cuánto duran, qué sigue y dónde practicar",

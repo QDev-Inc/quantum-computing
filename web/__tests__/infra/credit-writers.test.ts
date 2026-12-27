@@ -36,8 +36,8 @@ const ALLOWED = new Map<string, string>([
   [
     "lambda/stripe/index.mjs",
     "the billing Lambda's routes — /checkout stores the Stripe customer id on the wallet row (walletKey + " +
-      "UpdateItemCommand), never a credit, and the subscription-lifecycle cases call applyOnceRetrying " +
-      "with a tier or a status and no delta; the deltas moved to wallet-store.mjs on 2026-09-02",
+      "UpdateItemCommand), never a credit; the webhook switch hands every event to fulfillment.mjs or " +
+      "clawback.mjs, and the deltas moved to wallet-store.mjs on 2026-09-02",
   ],
   [
     "lambda/stripe/clawback.mjs",
@@ -48,7 +48,8 @@ const ALLOWED = new Map<string, string>([
   [
     "lambda/stripe/fulfillment.mjs",
     "the two grant paths — a settled Checkout Session and a paid subscription invoice — through " +
-      "splitAgainstDebt; every positive delta is a completed Stripe purchase, less the debt it clears first",
+      "splitAgainstDebt; every positive delta is a completed Stripe purchase, less the debt it clears first. " +
+      "syncSubscription, here too, writes a tier and a status with no delta",
   ],
   [
     "lambda/qpu/qpu-core.mjs",
@@ -59,7 +60,7 @@ const ALLOWED = new Map<string, string>([
     "returns the unspent reserve when a run is reconciled after the fact",
   ],
   [
-    "lambda/tutor/index.mjs",
+    "lambda/tutor/tutor-store.mjs",
     "reserves before streaming and settles against real usage, returning the remainder",
   ],
   [

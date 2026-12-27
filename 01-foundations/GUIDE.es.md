@@ -44,7 +44,7 @@ no cambia nada que puedas medir. Solo la fase *relativa* entre las partes $\ket{
 es física. Guarda esa idea — es por eso que funciona la esfera de Bloch.
 
 ```qcard
-{"id":"found-global-phase-1","prompt":"¿Un estado y el mismo estado multiplicado por un factor de fase global producen alguna diferencia que se pueda medir?","answer":"No. Una fase global como `e^(iγ)` es físicamente invisible; solo la fase relativa entre las partes `|0>` y `|1>` es observable."}
+{"id":"found-global-phase-1","prompt":"¿Cuál de estos estados no se puede distinguir de `(|0⟩ + |1⟩)/√2` con ninguna medición?","check":{"type":"choice","options":[{"text":"`(−|0⟩ − |1⟩)/√2`","correct":true},{"text":"`(|0⟩ − |1⟩)/√2`","why":"El signo menos está solo en la parte `|1⟩`, así que es una fase relativa. Es otro estado, aunque los dos den 0 la mitad de las veces."},{"text":"`(|0⟩ + i|1⟩)/√2`","why":"La i está solo en la parte `|1⟩`, así que es una fase relativa, y la fase relativa se puede medir."},{"text":"`(i|0⟩ − i|1⟩)/√2`","why":"Saca el factor común i y queda `(|0⟩ − |1⟩)/√2`. Sus dos partes siguen difiriendo en un signo menos, que es una fase relativa."}]},"answer":"Multiplica `(|0⟩ + |1⟩)/√2` por −1 y obtienes `(−|0⟩ − |1⟩)/√2`. El factor está en las dos partes, así que es una fase global y no cambia nada que puedas medir. Un factor en una sola parte cambia la fase relativa entre `|0⟩` y `|1⟩`, y esa sí es física."}
 ```
 
 ## Medición — lo que cuesta «mirar»
@@ -59,11 +59,11 @@ irreversible**:
 
 Así que una sola medición casi no te dice nada. Para ver la *distribución* que codifica un estado,
 lo preparas, mides y repites — cada ejecución es un **shot**. El histograma empírico se va acercando
-a las probabilidades verdaderas de la regla de Born conforme crece el número de shots, y nunca llega del todo.
+a las probabilidades verdaderas de la regla de Born conforme crece el número de shots, y una corrida concreta puede no dar en ellas.
 Esa convergencia es toda la razón por la que el hardware cuántico real se cobra por shot.
 
 ```qcard
-{"id":"found-shots-1","prompt":"¿Por qué el histograma empírico de medición de un estado nunca coincide exactamente con las probabilidades de la regla de Born para un número finito de shots?","answer":"Cada shot es una muestra aleatoria, así que el histograma solo se acerca a las probabilidades verdaderas conforme crece el número de shots y nunca llega del todo; solo las alcanzarías en el límite de infinitos shots."}
+{"id":"found-shots-1","prompt":"Un estado tiene P(0) = 0.5. Ejecutas 100 shots en un simulador perfecto, sin ruido, y cuentas 57 ceros. ¿Qué explica el 57?","check":{"type":"choice","options":[{"text":"Cada shot es un sorteo al azar, así que 100 pueden caer así de lejos de 50.","correct":true},{"text":"La P(0) verdadera debe estar cerca de 0.57, porque el simulador no tiene ruido.","why":"El estado fija P(0) en 0.5. Un simulador sin ruido también sortea cada shot, así que un solo conteo de 100 no revela la probabilidad exacta."},{"text":"El simulador tiene un fallo, porque una ejecución sin ruido da 50 ceros exactos.","why":"Sin ruido significa que las puertas y la lectura no cometen errores. El resultado de cada shot sigue siendo aleatorio, así que los conteos varían de una ejecución a otra."},{"text":"Los primeros shots colapsaron el estado, y los siguientes ya midieron `|0⟩`.","why":"Cada shot parte de un estado recién preparado. El colapso de un shot no pasa al siguiente."}]},"answer":"Medir es un sorteo con las probabilidades de la regla de Born, incluso en una máquina perfecta. Un histograma finito se dispersa alrededor de ellas, y la dispersión de la fracción se reduce al crecer el número de shots. Una ejecución finita puede coincidir exactamente con las probabilidades, pero solo por suerte."}
 ```
 
 Ejecútalo tú mismo. Esto es $\ket{+}$ de nuevo; dispara 1 shot, luego 10, 100, 1,000, 10,000 y observa
@@ -94,7 +94,7 @@ el ecuador y aterriza en el polo sur:
 ```
 
 ```qcard
-{"id":"found-gate-rotation-1","prompt":"¿Cuál es la imagen geométrica de cualquier puerta cuántica de un solo cúbit actuando sobre la esfera de Bloch?","answer":"Toda puerta de un solo cúbit es una rotación de la esfera de Bloch; simplemente gira la flecha (una unitaria preserva la longitud, así un vector unitario sigue siendo unitario)."}
+{"id":"found-gate-rotation-1","prompt":"Una puerta de un solo cúbit inclina la flecha de `|0⟩` desde el polo norte hasta un punto del ecuador. ¿A dónde manda esa misma puerta la flecha de `|1⟩`?","check":{"type":"choice","options":[{"text":"Al punto opuesto del ecuador","correct":true},{"text":"Al mismo punto del ecuador que `|0⟩`","why":"Dos flechas distintas se volverían una sola, y ninguna rotación hace eso. Una rotación conserva el ángulo entre dos flechas cualesquiera."},{"text":"Al polo norte, intercambiando su lugar con `|0⟩`","why":"Los polos se intercambian solo cuando la puerta lleva `|0⟩` hasta el polo sur. Aquí se detuvo en el ecuador."},{"text":"A ningún lado, se queda en el polo sur","why":"La puerta gira la esfera entera. Si el polo sur se quedara quieto, el polo norte también se habría quedado quieto."}]},"answer":"Una puerta rota la esfera de Bloch entera, como una bola rígida. `|0⟩` y `|1⟩` empiezan en los extremos opuestos de una línea que pasa por el centro, así que siguen siendo opuestos. Cuando uno cae en el ecuador, el otro cae en el ecuador, del lado contrario."}
 ```
 
 Construye un estado a mano y siéntelo. Arrastra $\theta$ (qué tan lejos del polo norte) y $\phi$ (qué tan
@@ -352,7 +352,7 @@ Mira con atención $\ket{\Phi^+}$: **no hay forma** de escribirlo como (algo par
 es la definición de **entrelazamiento**: una correlación sin análogo clásico.
 
 ```qcard
-{"id":"found-entanglement-1","prompt":"¿Qué hace que el estado de Bell `|Φ+⟩ = (|00⟩ + |11⟩)/√2` sea entrelazado en lugar de un producto de dos estados de un solo cúbit?","answer":"No hay forma de escribirlo como (algo para el cúbit 0) tensor (algo para el cúbit 1); los cúbits no tienen estados individuales, solo el par. Esa correlación sin análogo clásico es el entrelazamiento."}
+{"id":"found-entanglement-1","prompt":"¿Cuáles de estos estados de dos cúbits están entrelazados? Marca todos los que no se pueden escribir como (un estado del cúbit 0) ⊗ (un estado del cúbit 1).","check":{"type":"multi","options":[{"text":"`(|01⟩ + |10⟩)/√2`","correct":true},{"text":"`(|00⟩ + |01⟩)/√2`","why":"El cúbit 0 es `|0⟩` en los dos términos, así que se factoriza como `|0⟩ ⊗ (|0⟩ + |1⟩)/√2`."},{"text":"`(|00⟩ − |11⟩)/√2`","correct":true},{"text":"`(|00⟩ + |01⟩ + |10⟩ + |11⟩)/2`","why":"Es `(|0⟩ + |1⟩)/√2` en cada cúbit, ya multiplicado. Tener muchos términos no significa entrelazamiento."}]},"answer":"Un estado producto se factoriza en un estado para cada cúbit. En `(|01⟩ + |10⟩)/√2` y `(|00⟩ − |11⟩)/√2`, conocer el cúbit 0 fija el cúbit 1, y ningún par de estados separados da al multiplicarse solo esos dos términos. Solo el par tiene un estado, y eso es el entrelazamiento."}
 ```
 
 Aquí está la parte que parece espeluznante. Mide el cúbit 0 de un par de Bell y al instante sabes
@@ -518,40 +518,181 @@ circuito como lo harías en un notebook y asígnalo a `circuit`.
 
 ## Compruébate
 
-Cinco preguntas que unen el módulo. Intenta cada una antes de revelar la pista o la respuesta.
+Cinco preguntas que unen el módulo. Elige o escribe una respuesta. El sitio la califica, te dice por qué y
+trae la pregunta de vuelta para repaso, antes si la fallaste.
 
 ```quiz
 {
   "questions": [
     {
       "id": "found-plus-shot-stats",
-      "q": "Preparas `|+>` y tomas 1,000 shots. ¿Aproximadamente cuántos resultados `0` esperas, y por qué nunca son exactamente 500?",
-      "hint": "La regla de Born fija la probabilidad verdadera en 0.5; una muestra finita fluctúa alrededor de la media en una cantidad que crece como la raíz cuadrada del número de shots, no como el número mismo.",
-      "a": "Unos 500, con un margen de ~16 — el ruido de shots escala como `sqrt(N*p*q)`, y `sqrt(250)` es unos 16. Solo alcanzas el 50/50 exacto en el límite de infinitos shots."
+      "q": "Preparas `|+⟩` y tomas 400 shots. ¿Cuántos resultados `0` esperas? El conteo cambia de una ejecución a otra, con una dispersión típica de √(N × p × (1 − p)) para N shots y P(0) = p. ¿Cuánto vale aquí esa dispersión?",
+      "hint": "La regla de Born te da p para `|+⟩`. Pon N y p en la fórmula y saca la raíz cuadrada al final.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Ceros esperados",
+            "answer": 200,
+            "tolerance": 0
+          },
+          {
+            "label": "Dispersión típica",
+            "answer": 10,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              200,
+              20
+            ],
+            "why": "Eso es √400. El factor p × (1 − p) también va dentro de la raíz."
+          },
+          {
+            "values": [
+              200,
+              100
+            ],
+            "why": "Eso es 400 × 0.5 × 0.5. Saca su raíz cuadrada para obtener la dispersión."
+          }
+        ]
+      },
+      "a": "`|+⟩` tiene P(0) = 0.5, así que esperas 400 × 0.5 = 200 ceros, con una dispersión de √(400 × 0.5 × 0.5) = 10. Conteos como 193 o 208 son normales, y exactamente 200 sale solo en cerca del 4% de las ejecuciones. Cuatro veces más shots solo duplican la dispersión, así que la fracción de ceros se acerca a 0.5.",
+      "review": "01-foundations#medicin-lo-que-cuesta-mirar"
     },
     {
       "id": "found-ry-axis-and-state",
-      "q": "¿Alrededor de qué eje rota `RY(theta)` el vector de Bloch, y qué estado es `RY(pi)|0>`?",
-      "hint": "El nombre dice el eje. Una rotación de `pi` es un medio giro, que manda el polo norte al polo opuesto.",
-      "a": "Alrededor del eje Y. `RY(pi)|0> = |1>` (salvo fase global) — un medio giro del polo norte al polo sur."
+      "q": "Una flecha en la esfera de Bloch empieza en `|0⟩`. ¿Qué rotación la lleva a `|+⟩ = (|0⟩ + |1⟩)/√2`?",
+      "hint": "`|+⟩` está en el ecuador y apunta hacia +X. ¿Qué tan lejos queda del polo norte, y alrededor de qué eje gira la flecha para llegar?",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`RY(π/2)`",
+            "correct": true
+          },
+          {
+            "text": "`RY(π)`",
+            "why": "Eso es un medio giro. La flecha pasa el ecuador y termina en el polo sur, `|1⟩`."
+          },
+          {
+            "text": "`RX(π/2)`",
+            "why": "También baja la flecha al ecuador, pero gira alrededor del eje X, así que la flecha cae en el eje Y. El reparto 50/50 es correcto y la fase relativa no."
+          },
+          {
+            "text": "`RZ(π/2)`",
+            "why": "`RZ` gira alrededor del eje vertical. La flecha de `|0⟩` está sobre ese eje, así que no se mueve."
+          }
+        ]
+      },
+      "a": "`|+⟩` está a un cuarto de giro del polo norte, hacia +X. `RY` gira alrededor del eje Y, y `RY(π/2)` es ese cuarto de giro. Con el doble de ángulo, `RY(π)` lleva `|0⟩` a `|1⟩`.",
+      "review": "01-foundations#puertas-como-rotaciones"
     },
     {
       "id": "found-global-phase-stats",
-      "q": "¿Producen `|+>` y `e^(i*pi/4)|+>` estadísticas de medición distintas?",
-      "hint": "Uno de estos difiere del otro solo por una fase global (overall). ¿La magnitud al cuadrado de la regla de Born recuerda una fase global?",
-      "a": "No. Una fase global es físicamente invisible — `|e^(i*pi/4)|^2 = 1`, así que cada probabilidad de resultado es idéntica. Solo la fase relativa entre `|0>` y `|1>` es observable."
+      "q": "Alguien te da el estado `e^(iπ/4)|+⟩`. ¿Cuál es la probabilidad de leer 0 en la base Z? ¿Y cuál es la probabilidad de encontrar el cúbit en `|+⟩` cuando mides a lo largo de X?",
+      "hint": "¿El factor `e^(iπ/4)` multiplica las dos partes del estado o solo la parte `|1⟩`?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(0) en Z",
+            "answer": 0.5,
+            "tolerance": 0.005
+          },
+          {
+            "label": "P(+) en X",
+            "answer": 1,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.5,
+              0.5
+            ],
+            "why": "La base Z se reparte 50/50, pero a lo largo de X el estado es el propio `|+⟩`, salvo fase global, así que el resultado es seguro."
+          },
+          {
+            "values": [
+              0.5,
+              0.8536
+            ],
+            "why": "0.85 es lo que sale cuando la fase está solo en `|1⟩`, como después de una puerta `T`. Aquí el factor multiplica el estado entero."
+          }
+        ]
+      },
+      "a": "El factor multiplica el estado entero y `|e^(iπ/4)|² = 1`, así que cada probabilidad es la que da `|+⟩`: 0.5 de leer 0 en Z y 1 de encontrar `|+⟩` en X. Una fase global nunca aparece en una medición. La misma fase solo en la parte `|1⟩` sería una fase relativa, y bajaría el segundo número a cerca de 0.85.",
+      "review": "01-foundations#el-cbit-en-un-aliento"
     },
     {
       "id": "found-bell-from-h-cnot",
-      "q": "Partiendo de `|00>`, aplicas `H` al cúbit 0 y luego `CNOT(0,1)`. ¿Qué estado resulta, y está entrelazado?",
-      "hint": "H hace del cúbit 0 una superposición 50/50; CNOT luego voltea el cúbit 1 en la mitad de la superposición donde el cúbit 0 es 1. Intenta factorizar el resultado en un producto tensorial de un estado del cúbit 0 y uno del cúbit 1.",
-      "a": "`(|00> + |11>)/sqrt(2)`, el estado de Bell `|Phi+>`. Está entrelazado — no hay forma de escribirlo como producto de dos estados de un solo cúbit."
+      "q": "Partes de `|10⟩`, es decir, el cúbit 0 vale 1 y el cúbit 1 vale 0. Aplicas `H` al cúbit 0 y luego `CNOT(0,1)`. ¿Qué estado resulta, y está entrelazado?",
+      "hint": "Lee `H` sobre `|1⟩` en la segunda columna de su matriz. Luego aplica el `CNOT` a cada término e intenta factorizar lo que queda.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`(|00⟩ − |11⟩)/√2`, entrelazado",
+            "correct": true
+          },
+          {
+            "text": "`(|00⟩ + |11⟩)/√2`, entrelazado",
+            "why": "Ese es el resultado desde `|00⟩`. Aquí el cúbit 0 empieza en `|1⟩`, y `H|1⟩ = (|0⟩ − |1⟩)/√2` trae un signo menos."
+          },
+          {
+            "text": "`(|00⟩ − |10⟩)/√2`, sin entrelazar",
+            "why": "Ese es el estado después de la `H` sola. Falta que el `CNOT` voltee el cúbit 1 en el término donde el cúbit 0 vale 1."
+          },
+          {
+            "text": "`(|01⟩ + |10⟩)/√2`, entrelazado",
+            "why": "Los cúbits discreparían, y eso ocurre cuando el cúbit 1 empieza en 1. Aquí empieza en 0, así que el `CNOT` lo hace coincidir con el cúbit 0."
+          }
+        ]
+      },
+      "a": "`H` convierte el cúbit 0 en `(|0⟩ − |1⟩)/√2`, y queda `(|00⟩ − |10⟩)/√2`. El `CNOT` voltea el cúbit 1 solo en el segundo término, y queda `(|00⟩ − |11⟩)/√2`. Es el estado de Bell `|Φ−⟩`. Está entrelazado porque ningún estado del cúbit 0 por un estado del cúbit 1 lo produce.",
+      "review": "01-foundations#entrelazamiento"
     },
     {
       "id": "found-bell-measurement-no-signaling",
-      "q": "Compartes un par de Bell `|Phi+>` con un amigo al otro lado de la galaxia, mides tu cúbit y obtienes `1`. ¿Qué dará el cúbit de tu amigo?",
-      "hint": "`|Phi+>` tiene peso solo en `|00>` y `|11>`. Dado tu resultado, ¿qué resultados conjuntos siguen siendo posibles?",
-      "a": "`1`, con certeza. Los resultados están perfectamente correlacionados — aunque esto no transmite ningún mensaje usable más rápido que la luz, porque tu propio resultado fue aleatorio."
+      "q": "Tú y un amigo lejano tienen cada uno un cúbit de un par en `|Φ+⟩ = (|00⟩ + |11⟩)/√2`. Mides el tuyo y obtienes `1`. ¿Cuál es la probabilidad de que tu amigo también obtenga `1`? Después los dos miden 1,000 pares nuevos. ¿Cuántos resultados de tu amigo esperas que sean `1`?",
+      "hint": "Después de tu `1`, ¿cuál de los dos términos sigue siendo posible? Para el segundo número, piensa con qué frecuencia obtienes tú un `1`.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(tu amigo obtiene 1)",
+            "answer": 1,
+            "tolerance": 0.005
+          },
+          {
+            "label": "Resultados 1 de tu amigo",
+            "answer": 500,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              1,
+              1000
+            ],
+            "why": "Tu `1` decidió solo ese par. Cada par nuevo da `00` o `11` al azar, así que tu amigo obtiene un `1` cerca de la mitad de las veces."
+          },
+          {
+            "values": [
+              0.5,
+              500
+            ],
+            "why": "0.5 es correcto antes de mirar. Una vez que tienes un `1`, solo queda el término `|11⟩`, así que el resultado de tu amigo es seguro."
+          }
+        ]
+      },
+      "a": "El par tiene peso solo en `00` y `11`, así que tu `1` significa que tu amigo obtiene `1` con certeza. En muchos pares tus resultados son aleatorios, y los de tu amigo también, con unos 500 de cada uno. La lista de tu amigo parece una serie de monedas al aire hasta que los dos comparan notas, así que el par no lleva ningún mensaje más rápido que la luz.",
+      "review": "01-foundations#entrelazamiento"
     }
   ]
 }
@@ -581,8 +722,8 @@ Completa estos notebooks en orden:
 
 Hasta ahora los ejercicios te daban un circuito y pedían una sola cosa. El trabajo llega de otra
 manera: una persona tiene una afirmación, algo de código y una fecha límite. Este es un encargo de
-ese tipo. Léelo, haz el trabajo y escribe tu respuesta en la tarjeta de abajo antes de abrir el
-ejemplo resuelto. Reserva casi una hora.
+ese tipo. Léelo, haz el trabajo en el cuaderno y responde a las preguntas que siguen al encargo. El
+sitio califica cada una. Reserva casi una hora.
 
 > **De:** Aisha, relaciones con desarrolladores\
 > **Asunto:** ¿Este par está entrelazado?
@@ -604,7 +745,7 @@ ejemplo resuelto. Reserva casi una hora.
 > ¿Tiene razón el README? ¿Qué está pasando y qué cambio? El cliente trabaja en Braket y solo acepta
 > circuitos como archivos OpenQASM 3, así que también necesito el par correcto en un archivo.
 
-**Qué entregar**
+**Qué necesita de vuelta**
 
 - un diagnóstico que Aisha pueda seguir, con los conteos de ambas pruebas antes y después de tu cambio
 - una frase que sustituya a la del README y no afirme más de lo que muestran las pruebas
@@ -616,24 +757,196 @@ circuitos que no has visto. El [playground](https://learn.quantumdev.io/playgrou
 
 ```quiz
 {
+  "task": {
+    "minutes": 50,
+    "example": "### Qué decirle a Aisha\nLa evidencia del README no respalda su afirmación. Lanza una moneda, escribe el resultado en dos papeles, y los papeles también dan solo `00` y `11`.\n\nLa segunda prueba es la que puede distinguir los dos casos. Con una `H` en ambos cúbits antes de medir, un par de Bell sigue coincidiendo en cada shot. El tuyo coincidió en 253 + 242 = 495 de 1,000, que es lo que harían dos monedas sin relación. Por sí solos, los cúbits 0 y 1 son una moneda copiada y no un par entrelazado.\n\n### Por qué\nTras `h(0).cnot(0, 1)` el estado es (|00⟩ + |11⟩)/√2, un par de Bell. La puerta del registro lo convierte en (|000⟩ + |111⟩)/√2. Ahora los tres cúbits están entrelazados juntos, y dos cualesquiera de ellos por sí solos no lo están.\n\nSigue la segunda prueba a mano. `H` en ambos cúbits convierte |00⟩ en (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 y |11⟩ en (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Súmalos y `01` y `10` se cancelan, así que el par siempre coincide. Con el tercer cúbit presente, el primer grupo lleva un 0 en el cúbit 2 y el segundo un 1. Ya no son los mismos resultados, así que nada se cancela, y cada uno de los cuatro conserva una probabilidad de 1/4. Para que ocurra, nadie tiene que leer el cúbit 2.\n\nDos cosas que no son la causa. No es ruido: el simulador no tiene. Tampoco es mala suerte: con más shots, cada resultado se acerca más a un cuarto.\n\nEl comentario, por tanto, es falso. Copiar una variable deja la variable como estaba. Un `cnot` sobre un cúbit nuevo no hace una copia aparte; incorpora el cúbit nuevo al estado.\n\n### Qué cambiar\nBorra `cnot(1, 2)`. Conteos con 1,000 shots, solo los cúbits 0 y 1:\n\n| Circuito | Directa: 00, 01, 10, 11 | `H` en ambos: 00, 01, 10, 11 |\n| --- | --- | --- |\n| Tal como se entregó | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Sin la última puerta | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Con la última puerta dos veces | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nLa tercera fila es otra reparación válida: un segundo `cnot(1, 2)` deshace el primero antes de medir. Pasa las dos pruebas, pero entonces el cúbit 2 siempre da 0 y no registra nada, así que es más sencillo borrar la puerta. Si la demo necesita un registro, guarda los bits medidos. Son datos corrientes y se pueden copiar sin límite.\n\n### La frase del README\n\"En un simulador sin ruido, los cúbits 0 y 1 coincidieron en 1,000 de 1,000 shots con medición directa, y en 1,000 de 1,000 con una H en ambos antes de medir. Un par sin entrelazar no puede superar el 75% de promedio entre esas dos pruebas.\"\n\nNombra las pruebas, los shots y la máquina. Se apoya en que las puertas y las mediciones hacen lo que dicen, algo razonable en un simulador. No es una prueba de Bell (CHSH) y no pretende serlo.\n\n### El archivo\nEscribe `H 0` y `CNOT 0 1` en el playground y descarga:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nEl simulador local de Braket acepta este archivo y devolvió 480 `00` y 520 `11`. El cliente trabaja en Braket, así que `cnot` es el nombre correcto. Si fuera una herramienta ajena a Braket, avísalo: puede pedir la línea `stdgates.inc` y el nombre `cx`.\n\n### Dónde fallan las respuestas\nEl descuido habitual es borrar la puerta e informar solo de la primera prueba. Esa prueba ya pasaba antes del cambio, así que no demuestra nada sobre él."
+  },
   "questions": [
     {
-      "id": "apply-found-1",
-      "minutes": 50,
-      "q": "Dos cúbits coinciden en cada shot y alguien dice que están entrelazados. ¿Qué ejecutarías antes de creerlo, y qué podría haber en el circuito que haga fallar esa prueba mientras la primera sigue pasando?",
-      "hint": "Ejecuta las dos pruebas con el circuito tal como está y luego sin su última puerta. Después escribe el estado tras cada puerta y pregúntate qué contiene el cúbit 2 al final.",
-      "rubric": [
-        "Dice si la evidencia del README respalda su afirmación y nombra algo corriente que daría los mismos conteos.",
-        "Interpreta la segunda prueba: qué daría un par de verdad, qué obtuvo Aisha y qué significa la diferencia.",
-        "Localiza la causa de la diferencia en una línea del circuito y explica cómo la produce.",
-        "Demuestra que el cambio funciona con la prueba que descubrió el problema, con 1,000 shots o más, y no solo con la que lo ocultaba.",
-        "Responde al comentario del código y dice si es cierto.",
-        "La nueva frase del README nombra las pruebas que se hicieron y afirma solo lo que muestran.",
-        "El archivo tiene una línea de versión, declara sus cúbits, contiene el circuito corregido y lo mide.",
-        "Le dice a Aisha qué línea cambiar, da la frase nueva palabra por palabra e incluye el archivo."
-      ],
-      "a": "Pon una `H` en ambos cúbits y vuelve a medir. Un par de Bell sigue coincidiendo siempre; una moneda copiada coincide solo cerca de la mitad de las veces. Cualquier puerta que copie uno de los dos en otro cúbit rompe esa segunda prueba y deja intacta la primera, aunque nadie lea nunca el cúbit extra.",
-      "example": "### Qué decirle a Aisha\nLa evidencia del README no respalda su afirmación. Lanza una moneda, escribe el resultado en dos papeles, y los papeles también dan solo `00` y `11`.\n\nLa segunda prueba es la que puede distinguir los dos casos. Con una `H` en ambos cúbits antes de medir, un par de Bell sigue coincidiendo en cada shot. El tuyo coincidió en 253 + 242 = 495 de 1,000, que es lo que harían dos monedas sin relación. Por sí solos, los cúbits 0 y 1 son una moneda copiada y no un par entrelazado.\n\n### Por qué\nTras `h(0).cnot(0, 1)` el estado es (|00⟩ + |11⟩)/√2, un par de Bell. La puerta del registro lo convierte en (|000⟩ + |111⟩)/√2. Ahora los tres cúbits están entrelazados juntos, y dos cualesquiera de ellos por sí solos no lo están.\n\nSigue la segunda prueba a mano. `H` en ambos cúbits convierte |00⟩ en (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 y |11⟩ en (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Súmalos y `01` y `10` se cancelan, así que el par siempre coincide. Con el tercer cúbit presente, el primer grupo lleva un 0 en el cúbit 2 y el segundo un 1. Ya no son los mismos resultados, así que nada se cancela, y cada uno de los cuatro conserva una probabilidad de 1/4. Para que ocurra, nadie tiene que leer el cúbit 2.\n\nDos cosas que no son la causa. No es ruido: el simulador no tiene. Tampoco es mala suerte: con más shots, cada resultado se acerca más a un cuarto.\n\nEl comentario, por tanto, es falso. Copiar una variable deja la variable como estaba. Un `cnot` sobre un cúbit nuevo no hace una copia aparte; incorpora el cúbit nuevo al estado.\n\n### Qué cambiar\nBorra `cnot(1, 2)`. Conteos con 1,000 shots, solo los cúbits 0 y 1:\n\n| Circuito | Directa: 00, 01, 10, 11 | `H` en ambos: 00, 01, 10, 11 |\n| --- | --- | --- |\n| Tal como se entregó | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Sin la última puerta | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Con la última puerta dos veces | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nLa tercera fila es otra reparación válida: un segundo `cnot(1, 2)` deshace el primero antes de medir. Pasa las dos pruebas, pero entonces el cúbit 2 siempre da 0 y no registra nada, así que es más sencillo borrar la puerta. Si la demo necesita un registro, guarda los bits medidos. Son datos corrientes y se pueden copiar sin límite.\n\n### La frase del README\n\"En un simulador sin ruido, los cúbits 0 y 1 coincidieron en 1,000 de 1,000 shots con medición directa, y en 1,000 de 1,000 con una H en ambos antes de medir. Un par sin entrelazar no puede superar el 75% de promedio entre esas dos pruebas.\"\n\nNombra las pruebas, los shots y la máquina. Se apoya en que las puertas y las mediciones hacen lo que dicen, algo razonable en un simulador. No es una prueba de Bell (CHSH) y no pretende serlo.\n\n### El archivo\nEscribe `H 0` y `CNOT 0 1` en el playground y descarga:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nEl simulador local de Braket acepta este archivo y devolvió 480 `00` y 520 `11`. El cliente trabaja en Braket, así que `cnot` es el nombre correcto. Si fuera una herramienta ajena a Braket, avísalo: puede pedir la línea `stdgates.inc` y el nombre `cx`.\n\n### Dónde fallan las respuestas\nEl descuido habitual es borrar la puerta e informar solo de la primera prueba. Esa prueba ya pasaba antes del cambio, así que no demuestra nada sobre él."
+      "id": "apply-found-direct-evidence",
+      "q": "Un README dice: \"Solo vemos `00` y `11`, así que los dos cúbits están entrelazados.\" ¿Qué muestran esos conteos por sí solos?",
+      "hint": "Piensa en algo corriente, sin nada cuántico, que daría los mismos conteos.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Los cúbits están entrelazados, porque `01` y `10` no aparecen nunca",
+            "why": "Una moneda anotada en dos papeles tampoco da nunca `01` ni `10`, y ahí no hay nada entrelazado."
+          },
+          {
+            "text": "Los cúbits siempre coinciden, igual que una moneda copiada",
+            "correct": true
+          },
+          {
+            "text": "Los cúbits son independientes, porque `00` y `11` son igual de probables",
+            "why": "Dos cúbits independientes darían `01` y `10` más o menos tantas veces como `00` y `11`."
+          },
+          {
+            "text": "Todavía nada, porque 1,000 shots son muy pocos para saberlo",
+            "why": "1,000 shots sin ningún desacuerdo dejan claro que los cúbits coinciden. Más shots de la misma prueba no dirían por qué coinciden."
+          }
+        ]
+      },
+      "a": "Coincidir en un solo tipo de medición es algo que tienen en común los pares entrelazados y las monedas copiadas. Hace falta una segunda prueba para distinguirlos.",
+      "review": "01-foundations#entrelazamiento"
+    },
+    {
+      "id": "apply-found-second-test",
+      "q": "Con una `H` en ambos cúbits justo antes de medir, 1,000 shots dieron `00` 253 veces, `01` 231, `10` 274 y `11` 242. ¿En qué fracción de los shots coincidieron los dos cúbits, y qué habría dado un par de Bell?",
+      "hint": "Coincidir significa que los dos bits son iguales, sea cual sea su valor.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Fracción que coincidió",
+            "answer": 0.495,
+            "tolerance": 0.0051
+          },
+          {
+            "label": "Fracción de un par de Bell",
+            "answer": 1,
+            "tolerance": 0.0051
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.253,
+              1
+            ],
+            "why": "Eso cuenta solo `00`. En `11` también coinciden."
+          },
+          {
+            "values": [
+              0.495,
+              0.5
+            ],
+            "why": "La mitad es lo que dan dos monedas sin relación. Tras una `H` en ambos cúbits, un par de Bell sigue coincidiendo en cada shot."
+          }
+        ]
+      },
+      "a": "253 + 242 = 495 de 1,000, que es lo que harían dos monedas sin relación. Una `H` en ambos cúbits deja igual el estado (|00⟩ + |11⟩)/√2, así que un par de Bell habría coincidido siempre.",
+      "review": "01-foundations#entrelazamiento"
+    },
+    {
+      "id": "apply-found-which-gate",
+      "q": "Un circuito es `h(0)`, `cnot(0, 1)`, `cnot(1, 2)`. Nadie lee nunca el cúbit 2 y, aun así, los cúbits 0 y 1 fallan la prueba con una `H` en ambos. ¿Por qué?",
+      "hint": "Escribe el estado después de cada puerta y pregúntate qué contiene el cúbit 2 al final.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "La última puerta cambia el valor del cúbit 1, así que el par deja de coincidir",
+            "why": "El cúbit 1 es el control de esa puerta, así que su valor no cambia. Con medición directa, el par sigue coincidiendo en cada shot."
+          },
+          {
+            "text": "La puerta adicional añade ruido, y la primera prueba no es tan fina como para verlo",
+            "why": "El simulador no tiene ruido, y el resultado es el mismo con puertas perfectas."
+          },
+          {
+            "text": "El cúbit 2 guarda un registro del valor del par, así que `01` y `10` ya no se cancelan",
+            "correct": true
+          },
+          {
+            "text": "No leer el cúbit 2 descarta la mitad de los shots",
+            "why": "Cada shot sigue dando un resultado para los cúbits 0 y 1. Los conteos suman 1,000."
+          }
+        ]
+      },
+      "a": "Tras la última puerta el estado es (|000⟩ + |111⟩)/√2. Las dos ramas ahora difieren en el cúbit 2, así que ya no interfieren, lo lea alguien o no. Copiar un bit es inofensivo; un `cnot` sobre un cúbit nuevo incorpora ese cúbit al estado.",
+      "review": "01-foundations#entrelazamiento"
+    },
+    {
+      "id": "apply-found-repairs",
+      "q": "¿Cuáles de estos circuitos dejan los cúbits 0 y 1 coincidiendo en cada shot en las dos pruebas, con medición directa y con una `H` en ambos antes de medir?",
+      "hint": "Un par pasa cuando, al final, nada fuera de él conserva un registro de su valor.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "`h(0)`, `cnot(0, 1)`",
+            "correct": true
+          },
+          {
+            "text": "`h(0)`, `cnot(0, 1)`, `cnot(1, 2)`, `h(2)`",
+            "why": "La `h(2)` actúa solo sobre el cúbit 2, y nada que se haga solo en el cúbit 2 cambia lo que muestran los cúbits 0 y 1. Siguen fallando la segunda prueba."
+          },
+          {
+            "text": "`h(0)`, `cnot(0, 1)`, `cnot(1, 2)`, `cnot(1, 2)`",
+            "correct": true
+          },
+          {
+            "text": "`h(0)`, `cnot(0, 1)`, `cnot(0, 2)`",
+            "why": "La copia se toma del cúbit 0 en vez del cúbit 1, y estropea la segunda prueba de la misma manera."
+          },
+          {
+            "text": "`h(1)`, `cnot(1, 0)`",
+            "correct": true
+          },
+          {
+            "text": "`h(0)`, `h(1)`",
+            "why": "Estos dos son independientes. Con medición directa coinciden solo cerca de la mitad de las veces."
+          }
+        ]
+      },
+      "a": "Borrar la puerta adicional repara el par, y aplicarla dos veces también, porque la segunda deshace la primera. A un par de Bell le da igual cuál de los dos cúbits sea el control.",
+      "review": "01-foundations#entrelazamiento"
+    },
+    {
+      "id": "apply-found-readme",
+      "q": "Reparaste el par en un simulador sin ruido y ahora coincide en 1,000 de 1,000 shots en las dos pruebas. ¿Qué frase va en el README?",
+      "hint": "Busca las pruebas, el número de shots y la máquina, y una afirmación que no vaya más allá de lo que eso respalda.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "\"Simulado sin ruido, el par coincidió en 1,000 de 1,000 shots, con medición directa y con una `H` en ambos antes. Sin entrelazar, el promedio no pasa del 75%.\"",
+            "correct": true
+          },
+          {
+            "text": "\"Tras la reparación, el par coincidió en 1,000 de 1,000 shots con medición directa en un simulador sin ruido, lo que confirma que la reparación funciona y que los cúbits están entrelazados.\"",
+            "why": "El circuito averiado también pasaba la prueba directa, así que esa prueba no dice nada sobre la reparación."
+          },
+          {
+            "text": "\"El par pasó una prueba de Bell en un simulador sin ruido en 1,000 de 1,000 shots, lo que descarta cualquier explicación clásica de la forma en que coinciden los dos cúbits.\"",
+            "why": "Una prueba de Bell (CHSH) usa otros ángulos de medición. Ninguna de estas dos pruebas lo es."
+          },
+          {
+            "text": "\"El par coincidió en 1,000 de 1,000 shots en las dos pruebas en un simulador sin ruido, así que el hardware del cliente preparará el mismo par entrelazado.\"",
+            "why": "Un simulador sin ruido dice qué hace el circuito cuando cada puerta es perfecta. No dice nada de una máquina concreta."
+          }
+        ]
+      },
+      "a": "La frase nombra las dos pruebas, los shots y la máquina, y da el límite que le da sentido al resultado: un par sin entrelazar no puede superar el 75% de promedio entre las dos.",
+      "review": "01-foundations#entrelazamiento"
+    },
+    {
+      "id": "apply-found-file",
+      "q": "Un cliente necesita el par corregido, con su medición, en un archivo OpenQASM 3. El archivo empieza con `OPENQASM 3.0;` y `qubit[2] q;`. ¿Qué líneas van después?",
+      "hint": "Las puertas se ejecutan de arriba abajo, y el control se escribe primero.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`cnot q[0], q[1]; h q[0]; bit[2] c; c = measure q;`",
+            "why": "El `cnot` se ejecuta cuando los dos cúbits aún valen 0, así que no hace nada. El cúbit 1 siempre da 0."
+          },
+          {
+            "text": "`h q[0]; h q[1]; bit[2] c; c = measure q;`",
+            "why": "Nada une los dos cúbits, así que aparecen los cuatro resultados."
+          },
+          {
+            "text": "`h q[0]; cnot q[0], q[1]; cnot q[1], q[2]; bit[2] c; c = measure q;`",
+            "why": "Esto conserva la puerta del registro, y el archivo no declara un tercer cúbit sobre el que pueda actuar."
+          },
+          {
+            "text": "`h q[0]; cnot q[0], q[1]; bit[2] c; c = measure q;`",
+            "correct": true
+          }
+        ]
+      },
+      "a": "Braket acepta el nombre `cnot`. Una herramienta ajena a Braket puede pedir la línea `include \"stdgates.inc\";` y el nombre `cx`.",
+      "review": "01-foundations#el-modelo-de-circuitos"
     }
   ]
 }

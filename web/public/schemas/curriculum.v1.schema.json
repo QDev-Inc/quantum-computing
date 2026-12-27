@@ -294,13 +294,6 @@
                     "type": "string"
                   }
                 },
-                "rubric": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "description": "An applied task only: what a good answer does. Use it to judge the learner's own answer; no line states a result."
-                },
                 "code": {
                   "type": "array",
                   "items": {
@@ -332,7 +325,20 @@
                   "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "description": "The choices, in the order the page shows them."
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The label of each number to give, in order. `grading.params.tolerances` follows the same order."
+                },
+                "review": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "The chapter that teaches a quiz question. It can be in another lesson."
                 },
                 "hints": {
                   "type": "array",
@@ -364,7 +370,8 @@
                         "expectation-value",
                         "bloch-angle",
                         "cost-formula",
-                        "self-assessed-recall"
+                        "option-choice",
+                        "numeric-answer"
                       ]
                     },
                     "params": {
@@ -384,6 +391,12 @@
                             "type": "array",
                             "items": {
                               "type": "string"
+                            }
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
                             }
                           }
                         ]

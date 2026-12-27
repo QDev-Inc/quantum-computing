@@ -52,12 +52,21 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
-    id: "2026-12-26-applied-tasks",
-    shipped: "2026-12-26",
+    id: "2026-12-27-put-it-to-work",
+    shipped: "2026-12-27",
     kind: "new",
-    title: "Three lessons now end in a piece of real work",
-    body: "Foundations, Hardware and Hybrid Jobs have a new chapter, Put it to work. Someone writes to you with a problem: a demo that may not do what its README says, a choice between three machines on a fixed budget, a job that ended with a bill and no results. You write your own reply first, with a list of what a good one does beside you, and then open one worked example to compare. If you get stuck, writing down where you stopped is enough to open it. Your text stays in your browser over a reload, and your progress backup now carries it. Each task has a new notebook exercise whose check runs your own circuit, function or script, and the lessons gained the short explanations the tasks rely on.",
-    href: "/learn/01-foundations",
+    title: "Three lessons end with a job to do, and the site marks it",
+    body: "Computing Foundations, Hardware and Hybrid Jobs each gain a chapter called Put it to work. A colleague sends a request: a circuit whose claim does not hold, three machines and a budget, a job that ran up a bill. You repair the circuit, plan the run or fix the script in a notebook that checks it, then answer questions about the figures and the decision. Once you have answered them all, you can open one full reply.",
+    href: "/learn/01-foundations#put-it-to-work",
+  },
+  {
+    id: "2026-12-27-questions-are-marked",
+    shipped: "2026-12-27",
+    kind: "improved",
+    title: "Every question is now marked, and the placement quiz says where to start",
+    body: "In quizzes and recall cards you pick an answer or type a number, and the site tells you whether it is right, why, and which chapter to read again. The placement quiz gives a score out of ten and either sends you to Computing Foundations or lists the chapters to read first. Written answers and rating yourself are gone, and your review schedule carries over.",
+    href: "/learn/00-prereqs",
+    section: "00-prereqs",
   },
   {
     id: "2026-12-26-lesson-length-and-practice",
@@ -557,6 +566,26 @@ export interface SilentChange {
  * push again. The first red check is the expected path here, not a mistake.
  */
 export const SILENT: readonly SilentChange[] = [
+  {
+    pr: 320,
+    reason:
+      "The feedback form at the end of each module is built but not switched on, so no lesson shows it yet. The one live difference is the privacy page, which now says what the form would store. Switching it on gets its own announcement.",
+  },
+  {
+    pr: 319,
+    reason:
+      "The lesson tutor that charges credits is built but not switched on, so no page shows it and nothing can be spent. Opening the tutor gets its own announcement.",
+  },
+  {
+    pr: 318,
+    reason:
+      "Signing in with a QDEV account is built but not switched on, so nobody sees the new sign-in page or its notices yet. The one live difference is the privacy page's wording, which carries its own new date. Switching sign-in on gets its own announcement.",
+  },
+  {
+    pr: 317,
+    reason:
+      "Groundwork for paid plans. The store is closed and no billing backend or sign-in is configured on the live site, so the plan, renewal and billing controls this adds are not shown to anyone, and the pricing and workspace pages render as before. Opening the store gets its own announcement.",
+  },
   {
     pr: 286,
     reason:

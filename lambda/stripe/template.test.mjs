@@ -116,11 +116,14 @@ test("the README never asks an operator to TYPE the signing secret", () => {
   }
 });
 
-test("the wallet table protects paid balances: Retain + PITR + TTL", () => {
+test("the wallet table protects paid balances: Retain + deletion protection + PITR + TTL", () => {
   const b = body("WalletTable");
   assert.equal(typeOf("WalletTable"), "AWS::DynamoDB::Table");
-  assert.match(b, /DeletionPolicy: Retain/);
-  assert.match(b, /UpdateReplacePolicy: Retain/);
+  assert.match(b, /^    DeletionPolicy: RetainExceptOnCreate$/m);
+  assert.match(b, /^    UpdateReplacePolicy: Retain$/m);
+  // CloudFormation's policies do not stop a delete made outside the stack.
+  assert.match(b, /DeletionProtectionEnabled: !Ref WalletDeletionProtection/);
+  assert.equal(paramDefault("WalletDeletionProtection"), '"true"');
   assert.match(b, /PointInTimeRecoveryEnabled: true/);
   // Idempotency rows expire; wallet rows (no expiresAt) never do.
   assert.match(b, /AttributeName: expiresAt/);
@@ -130,7 +133,7 @@ test("the wallet table protects paid balances: Retain + PITR + TTL", () => {
   // RECEIPT# row this Lambda writes — and a row prefix nobody knows exists is
   // one nobody protects.
   const description = template.match(/^Description: >\n([\s\S]*?)\n\S/m)?.[1] ?? "";
-  for (const prefix of ["WALLET#", "EVENT#", "RECEIPT#"]) {
+  for (const prefix of ["WALLET#", "EVENT#", "RECEIPT#", "GRANT#"]) {
     assert.ok(description.includes(prefix), `the stack Description omits the ${prefix} rows`);
   }
 });
@@ -312,13 +315,17 @@ function localImportGraph(entry) {
   return seen;
 }
 
-test("package.json ships exactly the modules the handler imports", () => {
-  assert.ok(pkg.files.includes("index.mjs"), "the entry point must ship");
-  const imported = [...localImportGraph("index.mjs")].sort();
+/** Every module a Handler in the template names: one per function. */
+const ENTRY_POINTS = ofType("AWS::Serverless::Function").map((id) => `${body(id).match(/Handler: (\S+)\.handler/)[1]}.mjs`);
+
+test("package.json ships exactly the modules the handlers import", () => {
+  assert.deepEqual([...ENTRY_POINTS].sort(), ["close-member.mjs", "index.mjs"]);
+  for (const entry of ENTRY_POINTS) assert.ok(pkg.files.includes(entry), `${entry}: an entry point must ship`);
+  const imported = [...new Set(ENTRY_POINTS.flatMap((entry) => [...localImportGraph(entry)]))].sort();
   assert.deepEqual(
     [...SHIPPED_MODULES].sort(),
     imported,
-    'package.json "files" must list every module index.mjs reaches, and nothing else — npm pack ships only what is listed'
+    'package.json "files" must list every module the entry points reach, and nothing else — npm pack ships only what is listed'
   );
   for (const f of pkg.files) {
     assert.doesNotMatch(f, /\.test\.|__fixtures__/, `${f}: tests and fixtures must never ship`);
@@ -376,12 +383,12 @@ test("every metric filter in this stack watches a log group this stack owns and 
   const alarms = ofType("AWS::CloudWatch::Alarm");
   for (const f of filters) {
     const b = body(f);
-    // Two groups, and only two. The function's, where every console.error
+    // Three groups, and only three. One per function, where every console.error
     // lands; and the GATEWAY's, which is the only place a rejection that never
     // reached the function can be seen at all.
     assert.match(
       b,
-      /LogGroupName: !Ref (StripeLogGroup|StripeApiLogGroup)/,
+      /LogGroupName: !Ref (StripeLogGroup|CloseMemberLogGroup|StripeApiLogGroup)$/m,
       `${f}: wrong log group`
     );
     const metric = b.match(/MetricName: (\S+)/)?.[1];
@@ -475,12 +482,7 @@ test("every console.error in the handler is covered by some metric filter", () =
   assert.ok(phrases.length >= 4, `expected the money filters, found ${phrases.length}`);
 
   // Deliberately unwatched, with the reason written down.
-  const UNWATCHED = [
-    // Diagnostic only: the caller ALSO emits a pinned CLAWBACK_UNRECLAIMED line
-    // when this leads to an unrefundable grant, so alarming twice on one fault
-    // would train the operator to ignore the topic.
-    "invoice.paid: could not expand payments",
-  ];
+  const UNWATCHED = [];
 
   // Exported string constants used as log messages, resolved from the source so a
   // phrase can be shared between the handler and this test without being retyped.
@@ -508,4 +510,118 @@ test("every console.error in the handler is covered by some metric filter", () =
     const covered = phrases.some((p) => resolved.includes(p)) || UNWATCHED.some((u) => resolved.includes(u));
     assert.ok(covered, `console.error("${resolved}") is watched by no metric filter and is not on UNWATCHED`);
   }
+});
+
+test("a plan-change invoice and a subscription needing review each page someone, on their own alarm", () => {
+  for (const [id, constant] of [
+    ["PlanChangeInvoice", "PLAN_CHANGE_UNGRANTED"],
+    ["SubscriptionReview", "SUBSCRIPTION_REVIEW"],
+  ]) {
+    const { b, phrase } = filterFor(id);
+    assert.match(b, /LogGroupName: !Ref StripeLogGroup/);
+    assert.ok(handlerSrc.includes(`export const ${constant} = "${phrase}"`), `${id} watches a phrase nothing logs`);
+    const alarm = body(`${id}Alarm`);
+    assert.match(alarm, new RegExp(`MetricName: ${id}`));
+    assert.match(alarm, /TreatMissingData: notBreaching/);
+    assert.match(alarm, /AlarmActions: \[!Ref AlertsTopic\]/);
+  }
+});
+
+test("a failed first deploy leaves nothing behind to block the second, and nothing else ever deletes a log", () => {
+  // The names are fixed, so a retained leftover makes the next create fail with
+  // "already exists".
+  const kept = ofType("AWS::Logs::LogGroup");
+  assert.deepEqual(kept.sort(), ["CloseMemberLogGroup", "StripeApiLogGroup", "StripeLogGroup"]);
+  for (const id of [...kept, "WalletTable"]) {
+    assert.match(body(id), /^    DeletionPolicy: RetainExceptOnCreate$/m, id);
+    assert.match(body(id), /^    UpdateReplacePolicy: Retain$/m, id);
+  }
+});
+
+test("a deploy must name the user pool and the client: neither has a default", () => {
+  for (const id of ["UserPoolId", "UserPoolClientId"]) {
+    assert.ok(parameters[id], id);
+    assert.equal(paramDefault(id), undefined, `${id} must not fall back to somebody's old pool`);
+    assert.match(parameters[id].join("\n"), /AllowedPattern: /, `${id} accepts an empty value without a pattern`);
+  }
+});
+
+test("reserved concurrency can be switched off with 0, for an account with a low quota", () => {
+  const p = parameters.MaxConcurrency.join("\n");
+  assert.match(p, /Default: 10\b/);
+  assert.match(p, /MinValue: 0\b/);
+  assert.match(section(template, "Conditions").join("\n"), /ReserveConcurrency: !Not \[!Equals \[!Ref MaxConcurrency, 0\]\]/);
+  assert.match(
+    body("StripeFunction"),
+    /ReservedConcurrentExecutions: !If \[ReserveConcurrency, !Ref MaxConcurrency, !Ref "AWS::NoValue"\]/
+  );
+});
+
+test("the optional Checkout settings are off by default and reach the handler", () => {
+  assert.equal(paramDefault("AutomaticTax"), '"false"');
+  assert.equal(paramDefault("RequireTermsConsent"), '"false"');
+  assert.equal(paramDefault("PortalConfigurationId"), '""');
+  for (const [env, param] of [
+    ["AUTOMATIC_TAX", "AutomaticTax"],
+    ["TERMS_CONSENT", "RequireTermsConsent"],
+    ["PORTAL_CONFIGURATION_ID", "PortalConfigurationId"],
+  ]) {
+    assert.match(body("StripeFunction"), new RegExp(`${env}: !Ref ${param}\\b`));
+    assert.ok(handlerSrc.includes(`process.env.${env}`), `the handler never reads ${env}`);
+  }
+});
+
+// ---- the function that ends a plan when an account is closed -------------------
+
+test("close-member is on no API, no URL and no schedule: only an AWS caller can invoke it", () => {
+  const b = body("CloseMemberFunction");
+  assert.match(b, /FunctionName: !Sub "\$\{NamePrefix\}-close-member"/);
+  assert.match(b, /Handler: close-member\.handler/);
+  assert.doesNotMatch(b, /Events:|FunctionUrlConfig:|HttpApi|Schedule/);
+  assert.equal(ofType("AWS::Lambda::Permission").length, 0, "who may invoke it is granted on the caller's role");
+});
+
+test("close-member reads one kind of row and one secret, and can write nothing", () => {
+  const b = body("CloseMemberFunction");
+  const actions = [...b.matchAll(/Action: (.+)$/gm)].map((m) => m[1]);
+  assert.deepEqual(actions, ["dynamodb:GetItem", "secretsmanager:GetSecretValue"]);
+  assert.match(b, /dynamodb:LeadingKeys: \["WALLET#\*"\]/);
+  assert.match(b, /secret:\$\{StripeSecretName\}-\*/);
+});
+
+test("close-member names itself to its own key check", () => {
+  const b = body("CloseMemberFunction");
+  assert.match(b, /STACK_PREFIX: !Ref NamePrefix/);
+  assert.match(b, /SECRET_ID: !Ref StripeSecretName/);
+  assert.match(b, /TABLE_NAME: !Ref WalletTable/);
+});
+
+test("close-member answers before its own time runs out, and before its caller's does", () => {
+  // The function that closes an account on quantumdev.io has 15 seconds.
+  const CALLER_SECONDS = 15;
+  const seconds = Number(body("CloseMemberFunction").match(/^\s+Timeout: (\d+)/m)?.[1]);
+  assert.ok(seconds < CALLER_SECONDS, `${seconds}s must leave the caller time to answer the member`);
+  const src = readFileSync(new URL("./close-member.mjs", import.meta.url), "utf8");
+  const opts = src.match(/export const CLOSE_CLIENT_OPTIONS = \{([\s\S]*?)\};/)?.[1] ?? "";
+  assert.equal(Number(opts.match(/maxNetworkRetries:\s*(\d+)/)?.[1]), 0, "a retry in the SDK would double every wait");
+  const timeoutMs = Number(opts.match(/timeout:\s*(\d+)/)?.[1]);
+  assert.ok(timeoutMs * 2 < seconds * 1000, "room for at least two requests that stall to the limit");
+});
+
+test("a plan that could not be ended pages someone, whether the function threw or answered", () => {
+  const { b, phrase } = filterFor("MemberNotClosed");
+  assert.match(b, /LogGroupName: !Ref CloseMemberLogGroup/);
+  assert.ok(handlerSrc.includes(`export const MEMBER_NOT_CLOSED = "${phrase}"`));
+  for (const id of ["MemberNotClosedAlarm", "CloseMemberErrorsAlarm"]) {
+    assert.match(body(id), /Threshold: 0\b/, id);
+    assert.match(body(id), /TreatMissingData: notBreaching/, id);
+    assert.match(body(id), /AlarmActions: \[!Ref AlertsTopic\]/, id);
+  }
+  assert.match(body("CloseMemberErrorsAlarm"), /Value: !Ref CloseMemberFunction/);
+});
+
+test("the stack hands out close-member's name and ARN", () => {
+  const outputs = section(template, "Outputs").join("\n");
+  assert.match(outputs, /CloseMemberFunctionName:[\s\S]*?Value: !Ref CloseMemberFunction$/m);
+  assert.match(outputs, /CloseMemberFunctionArn:[\s\S]*?Value: !GetAtt CloseMemberFunction\.Arn$/m);
 });

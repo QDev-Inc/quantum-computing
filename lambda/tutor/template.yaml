@@ -1,19 +1,16 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  Ask the margin — a response-streaming, Anthropic-backed lesson tutor for the
-  quantum curriculum. A single stateless Lambda behind a Function URL.
+  Ask the margin: the lesson tutor. A response-streaming Lambda behind a Function
+  URL that answers questions about one lesson with an Anthropic model, for members
+  signed in with a QDEV account, and charges their credit wallet.
 
-# NOTE: abuse/cost monitoring has two layers. (1) Per-IP rate limiting is enforced
-# at the edge by a CloudFront + WAFv2 rate-based rule (see edge.yaml, a separate
-# us-east-1 stack); requests over the per-IP limit get a 429 before reaching this
-# function. With OAC in front, set FunctionUrlAuthType=AWS_IAM so the raw Function
-# URL cannot be hit directly, bypassing the edge. (2) ReservedConcurrentExecutions
-# remains a hard ceiling on simultaneous billable invocations. The high-invocations
-# alarm (Invocations Sum 1h >500) is now stack-managed below as
-# HighInvocationsAlarm; its console-created predecessor "quantum-tutor-high-invocations"
-# must be deleted manually after the first deploy of this version (see README /
-# the PR runbook) — CloudFormation cannot adopt a live alarm by reusing its name.
+# Spend is bounded in four places. A member's own questions are prepaid: credits
+# are held before the model is called. Free questions are counted per account and
+# for the whole site per day (TrialDailyLimit). The edge stack (edge.yaml,
+# us-east-1) limits requests per IP address. MaxConcurrency limits how many
+# questions run at once. FunctionUrlAuthType stays AWS_IAM so the Function URL
+# cannot be called around the edge.
 
 Parameters:
   SecretId:
@@ -24,13 +21,6 @@ Parameters:
       The handler reads it on first model call with its own execution role, so
       the key never appears in the function's environment and is not visible via
       GetFunctionConfiguration.
-
-      There is no ModelId parameter any more: model ids are the bare first-party
-      strings in tutor-billing.mjs MODEL_IDS, chosen per request from the
-      caller's tier. Amazon Bedrock never entitled this account to the paid
-      models (sonnet-5, opus-5 and fable-5 all returned "not available for this
-      account" from Converse while the availability API reported them
-      AUTHORIZED), so every tier above free was unreachable there.
   AllowedOrigin:
     Type: String
     Default: https://learn.quantumdev.io
@@ -38,21 +28,30 @@ Parameters:
   MaxConcurrency:
     Type: Number
     Default: 5
-    MinValue: 1
+    MinValue: 0
     Description: >
-      Reserved concurrency — a HARD ceiling on simultaneous (billable)
-      invocations. A second-layer cost control behind the edge WAF rate limit:
-      excess requests are throttled rather than fanning out into unbounded paid
-      model generations.
+      Reserved concurrency: a hard ceiling on questions answered at the same time,
+      behind the edge rate limit. 0 reserves none, which is what an account with a
+      low Lambda concurrency quota needs, since AWS refuses a reservation that
+      leaves too little for everything else.
+  TrialDailyLimit:
+    Type: Number
+    Default: 200
+    MinValue: 0
+    Description: >
+      How many free questions the whole site may start in one UTC day. Each account
+      gets a few, ever, but one person can open many accounts, so this is what
+      bounds the spend nobody has prepaid. Members with a plan or credits are not
+      affected by it. 0 turns the free questions off.
   FunctionUrlAuthType:
     Type: String
     Default: AWS_IAM
     AllowedValues: [AWS_IAM, NONE]
     Description: >
       Function URL auth. AWS_IAM (default, end state) locks the URL so ONLY the
-      CloudFront Origin Access Control in edge.yaml can invoke it — closing the
-      public bypass. NONE is used transiently during the cutover (front CloudFront
-      first, verify, then flip to AWS_IAM). OAC REQUIRES AWS_IAM.
+      CloudFront Origin Access Control in edge.yaml can invoke it, so nobody can
+      go around the rate limit. NONE is for a first set-up only, to test the
+      function before the edge stack exists.
   LogRetentionInDays:
     Type: Number
     Default: 30
@@ -76,46 +75,47 @@ Parameters:
     Type: String
     Default: ""
     Description: >
-      Name of the quantum-stripe credit-wallet table (WALLET#<sub> rows,
-      1 credit = $0.01). Empty = tutor metering disabled: the free Haiku path
-      is untouched and any explicit paid-model request is refused in-band.
-      Set (to quantum-stripe-wallet, together with the user-pool params below)
-      to let paid tiers use the premium model roster, billed against the same
-      wallet the QPU spend fence debits.
+      Name of the credit-wallet table lambda/stripe created (its NamePrefix plus
+      "-wallet"; 1 credit = $0.01). The tutor reads plans and balances there,
+      charges answers to it, and keeps its free-question counts in it. Empty
+      switches the tutor off: every request is refused as unavailable.
   UserPoolId:
     Type: String
-    Default: ""
+    AllowedPattern: "^[a-z]{2}(-[a-z]+)+-[0-9]+_[0-9A-Za-z]+$"
+    ConstraintDescription: a Cognito user pool id, such as us-east-2_AbCdEfGhI
     Description: >
-      The quantum-workspace Cognito user pool. The tutor is a streaming
-      Function URL — no API Gateway JWT authorizer exists in front of it — so
-      the handler verifies the caller's ID token in-process against this
-      pool's JWKS (aws-jwt-verify). Empty = paid models require sign-in and
-      always refuse; the anonymous free path never authenticates at all.
+      The user pool members sign in to. The handler checks every caller's ID token
+      against it, because a streaming Function URL has no authorizer in front of
+      it. There is no default on purpose: with the wrong pool the stack deploys
+      cleanly and then refuses every member.
+  UserPoolClientId:
+    Type: String
+    AllowedPattern: "^[0-9a-z]{20,64}$"
+    ConstraintDescription: a Cognito app client id
+    Description: >
+      The app client this site signs members in with (the token's audience). No
+      default, for the same reason as UserPoolId.
   RateCardSecret:
     Type: String
     Default: ""
     Description: >
       Name of the Secrets Manager secret holding the rate factor that converts
       provider cost into charged credits, as {"factor": "..."}. Empty (the
-      default) = the RATE_CARD env var is ABSENT and metering stays off: paid
-      models refuse, the free path is untouched. CloudFormation resolves the
+      default) = the RATE_CARD env var is ABSENT and the tutor is off: every
+      request is refused as unavailable. CloudFormation resolves the
       value at deploy time with the DEPLOYER's credentials — it never passes
       through a CLI argument or a samconfig, never lands in this repository
       (rule 6), and the function's execution role gets NO grant on it. The QPU
       stack reads the SAME secret through the SAME env key; every metered
       surface must convert at one shared factor (rule 5) — check-rate-parity
       proves the two deployed functions agree without printing the value.
-  UserPoolClientId:
-    Type: String
-    Default: ""
-    Description: The quantum-workspace-web app client (JWT audience).
 
 Conditions:
   HasWalletTable: !Not [!Equals [!Ref WalletTableName, ""]]
-  HasUserPool: !Not [!Equals [!Ref UserPoolId, ""]]
-  # One condition per parameter, deliberately (see the USER_POOL_CLIENT_ID
-  # lesson: two vars riding one condition reach half-on states).
+  # One condition per parameter: two variables riding one condition can reach
+  # half-on states.
   HasRateCard: !Not [!Equals [!Ref RateCardSecret, ""]]
+  ReserveConcurrency: !Not [!Equals [!Ref MaxConcurrency, 0]]
 
 Resources:
   TutorFunction:
@@ -127,14 +127,12 @@ Resources:
       Handler: index.handler
       CodeUri: ./
       MemorySize: 512
-      Timeout: 60
-      # HARD cost ceiling (second layer behind the edge WAF rate limit).
-      ReservedConcurrentExecutions: !Ref MaxConcurrency
-      # Cost-attribution tags on the Lambda's OWN compute only. The dominant
-      # cost — model inference — is no longer on the AWS bill at all: it is
-      # billed by Anthropic against the API key in SecretId. `make cost` and
-      # Cost Explorer will therefore show tutor inference dropping to zero from
-      # the cutover date; that is the provider move, not a usage collapse.
+      # Above the handler's own deadline and below the age at which a hold counts
+      # as abandoned: 90s, then this, then 180s. template.test.mjs keeps the order.
+      Timeout: 120
+      ReservedConcurrentExecutions: !If [ReserveConcurrency, !Ref MaxConcurrency, !Ref "AWS::NoValue"]
+      # These tags cover the Lambda's own compute. Model use is billed by Anthropic,
+      # not AWS, so it never appears in Cost Explorer.
       Tags:
         Project: quantum
         Feature: ask-tutor
@@ -149,8 +147,9 @@ Resources:
           # typo'd secret name fails the DEPLOY, loudly — never a silent
           # mis-config. Value rotation = update the secret + redeploy.
           RATE_CARD: !If [HasRateCard, !Sub "{{resolve:secretsmanager:${RateCardSecret}:SecretString:factor}}", !Ref AWS::NoValue]
-          USER_POOL_ID: !If [HasUserPool, !Ref UserPoolId, !Ref AWS::NoValue]
-          USER_POOL_CLIENT_ID: !If [HasUserPool, !Ref UserPoolClientId, !Ref AWS::NoValue]
+          USER_POOL_ID: !Ref UserPoolId
+          USER_POOL_CLIENT_ID: !Ref UserPoolClientId
+          TRIAL_DAILY_LIMIT: !Ref TrialDailyLimit
       Policies:
         # The provider credential. Scoped to the ONE secret by name — the
         # trailing -?????? matches the six random characters Secrets Manager
@@ -163,11 +162,10 @@ Resources:
                 - secretsmanager:GetSecretValue
               Resource:
                 - !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretId}-??????"
-        # The credit wallet (metering): tier read, the pre-flight debit, and the
-        # post-stream refund. When metering is off the !If collapses onto a
-        # well-formed table ARN that does not exist, so the statement grants
-        # nothing exercisable (a SAM Policies list item cannot itself be
-        # conditional; a Resource can — the lambda/qpu idiom).
+        # The credit wallet. Only the three kinds of row the tutor uses: Stripe's
+        # event, receipt and grant rows sit in the same table and this role cannot
+        # touch them. With no table named, the ARN is one that does not exist, so
+        # the statement grants nothing (a SAM policy cannot itself be conditional).
         - Statement:
             - Effect: Allow
               Action:
@@ -177,6 +175,9 @@ Resources:
                 - HasWalletTable
                 - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WalletTableName}
                 - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/quantum-tutor-metering-disabled
+              Condition:
+                ForAllValues:StringLike:
+                  dynamodb:LeadingKeys: ["WALLET#*", "TRIAL#*", "TRIALDAY#*"]
       FunctionUrlConfig:
         AuthType: !Ref FunctionUrlAuthType
         InvokeMode: RESPONSE_STREAM
@@ -192,7 +193,7 @@ Resources:
           AllowHeaders:
             - content-type
             - x-amz-content-sha256
-            # The Cognito ID token for paid-model requests. It rides a custom
+            # The member's ID token, on every request. It rides a custom
             # header because Authorization is owned by the CloudFront OAC
             # SigV4 signature; the managed AllViewerExceptHostHeader origin
             # request policy (edge.yaml) forwards it to the origin unchanged.
@@ -206,35 +207,21 @@ Resources:
   # Stack-managed log group with a finite retention. Lambda otherwise auto-creates
   # /aws/lambda/<fn> with never-expire retention; declaring it here (the conventional
   # name) gives CloudFormation ownership + a retention policy.
-  # ‼️ One-time import on the EXISTING stack: this function was deployed before the
-  # group was in the template, so the group already exists and a plain deploy fails
-  # "resource already exists". Do a CloudFormation resource IMPORT (preserves logs) or
-  # delete the auto-created group first. See README → "Log retention (now in the template)".
   TutorLogGroup:
     Type: AWS::Logs::LogGroup
-    # Retain the group (and its log history) on stack delete/replacement, AND so the
-    # one-time resource IMPORT documented in the README is accepted: CloudFormation
-    # REQUIRES a DeletionPolicy on every resource being imported.
+    # Keep the log history when the stack is deleted: it is the record of what each
+    # member was charged. A new stack in the same account then has to import it or
+    # the group has to be deleted first.
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
-      # Literal, NOT !Sub "/aws/lambda/${TutorFunction}": the group was adopted
-      # into the stack via resource IMPORT, which stores the literal physical
-      # name. CloudFormation compares the stored literal against a raw !Sub
-      # expression, flags LogGroupName as changed (RequiresRecreation: Always),
-      # and plans a REPLACEMENT that would fail on the existing name. The
-      # function name is pinned (FunctionName: quantum-tutor), so the literal
-      # can never drift from the resolved expression.
+      # Literal, NOT !Sub "/aws/lambda/${TutorFunction}": if the group was ever
+      # adopted by resource import, CloudFormation compares the stored literal with
+      # the raw expression and plans a replacement that fails on the existing name.
       LogGroupName: /aws/lambda/quantum-tutor
       RetentionInDays: !Ref LogRetentionInDays
 
-  # ---- Human notification path (pattern proven in lambda/qpu/template.yaml) ----
-  # NOT named "quantum-tutor-alerts": that topic already exists in this account,
-  # created by hand for the old console-managed alarm. SNS CreateTopic is
-  # idempotent by name, so CloudFormation would silently claim the live topic
-  # (and delete it — with its confirmed subscriptions — on stack delete or
-  # rollback). A distinct name keeps ownership unambiguous; the old topic can
-  # be retired manually once nothing references it.
+  # ---- Alarms by email -------------------------------------------------------
   AlertsTopic:
     Type: AWS::SNS::Topic
     Properties:
@@ -243,7 +230,7 @@ Resources:
         - Endpoint: !Ref AlertEmail
           Protocol: email
 
-  # index.mjs streams inside a committed HTTP 200, so a model failure raises
+  # The handler streams inside a committed HTTP 200, so a model failure raises
   # neither the HTTP status nor the Lambda Errors metric; its only trace is the
   # console.error(JSON.stringify({ tutorError: true, ... })) line. This filter
   # turns that line into a metric. The pattern is a literal quoted term, NOT the
@@ -251,7 +238,7 @@ Resources:
   # that are valid JSON in full, and this function logs in Lambda's default text
   # format, which prefixes console.error output with timestamp/request-id — the
   # selector would never fire. template.test.mjs pins the term to the actual
-  # emission in index.mjs, so the two cannot drift.
+  # emission in tutor-handler.mjs, so the two cannot drift.
   TutorErrorMetricFilter:
     Type: AWS::Logs::MetricFilter
     Properties:
@@ -282,11 +269,9 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertsTopic]
 
-  # index.mjs logs {"tutorCorpusMissing":true} when the corpus import fails. That
-  # path is invisible to every other signal: the handler still returns HTTP 200
-  # and streams OUT_OF_SCOPE_MESSAGE, so Lambda Errors stays flat and the tutor
-  # is silently dead for EVERY learner on EVERY lesson. This is the only alarm
-  # that can catch it.
+  # index.mjs logs {"tutorCorpusMissing":true} when the corpus cannot be read. The
+  # handler still returns HTTP 200 and refuses with unknown_lesson, so Lambda
+  # Errors stays flat while the tutor is dead for everyone on every lesson.
   TutorCorpusMissingMetricFilter:
     Type: AWS::Logs::MetricFilter
     Properties:
@@ -303,8 +288,8 @@ Resources:
     Properties:
       AlarmName: quantum-tutor-corpus-missing
       AlarmDescription: >-
-        The tutor could not load its grounding corpus, so it answers
-        OUT_OF_SCOPE to every question on every lesson while still returning
+        The tutor could not load its lesson text, so it refuses every
+        question on every lesson as unknown_lesson while still returning
         HTTP 200. Neither the Errors metric nor the status code reflects this.
         Redeploy: predeploy rebuilds the corpus and gates on its freshness.
       Namespace: QuantumTutor
@@ -317,23 +302,10 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertsTopic]
 
-  # Stack-managed successor to the console-created "quantum-tutor-high-invocations"
-  # alarm (same metric, statistic, period, and threshold — verified against the
-  # live alarm before folding it in). The name is deliberately DIFFERENT:
-  # PutMetricAlarm upserts by name, so reusing the existing name would either
-  # fail stack creation ("resource already exists") or silently seize a resource
-  # this stack did not create — and then delete it on rollback. Runbook: delete
-  # the console alarm immediately after the first deploy of this version.
-  # THE MIGRATION ALARM. index.mjs logs USAGE_SHAPE_UNRECOGNIZED when the
-  # provider returns a usage report it cannot read — the failure a field rename
-  # produces. Nothing else can see it: the answer streams normally, the response
-  # is 200, Lambda Errors stays flat, and every generation simply prices to zero
-  # credits. Metering would report success and bill nothing, indefinitely.
-  #
-  # This is not hypothetical. Amazon Bedrock spelled all four usage fields in
-  # camelCase and Anthropic spells them in snake_case, so the un-migrated
-  # handler would have hit exactly this. Threshold 0: one occurrence is a bug,
-  # not noise.
+  # The handler logs USAGE_SHAPE_UNRECOGNIZED when the provider returns a usage
+  # report it cannot read, which is what a renamed field produces. Nothing else can
+  # see it: the answer streams normally, the response is 200, and every answer
+  # prices to zero credits. Threshold 0: one occurrence is a bug, not noise.
   TutorUsageShapeMetricFilter:
     Type: AWS::Logs::MetricFilter
     Properties:
@@ -365,12 +337,12 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertsTopic]
 
-  # ---- reserve/settle pairing (the stranded-reservation sweep) --------------
-  # Every metered generation logs tutorReserve at debit and tutorSettle at
-  # settle. A reserve with no settle in the same hour means the process died
-  # between the two — learner money silently held, the exact gap index.mjs's
-  # own comment says nothing sweeps. A pair split across an hour boundary can
-  # false-fire once; the alarm email says how to check.
+  # ---- holds with no settle ---------------------------------------------------
+  # Every charged question logs tutorReserve when credits are held and tutorSettle
+  # when they are settled. More of the first than the second means a process died
+  # in between. The member's next request to the tutor gives the credits back by
+  # itself (tutor-store.mjs), so this says that processes are dying, and covers a
+  # member who does not come back. A pair split across an hour can false-fire once.
   TutorReserveMetricFilter:
     Type: AWS::Logs::MetricFilter
     Properties:
@@ -398,12 +370,12 @@ Resources:
     Properties:
       AlarmName: quantum-tutor-orphan-reserve
       AlarmDescription: >-
-        An hour ended with more tutorReserve lines than tutorSettle lines: a
-        debit was taken and never settled or refunded — usually a Lambda
-        timeout or OOM between the two. Find the tutorReserve entries without
-        a matching tutorSettle (same sub) in /aws/lambda/quantum-tutor and
-        refund manually. A reserve/settle pair split across the hour boundary
-        false-fires once; verify before refunding.
+        An hour ended with more tutorReserve lines than tutorSettle lines:
+        credits were held and never settled, usually because the function died
+        in between. The member's next visit to the tutor gives them back by
+        itself (tutorHoldReleased in /aws/lambda/quantum-tutor), so do not add
+        credits by hand. Match the lines by requestId and find out why the
+        process died. A pair split across the hour can fire this once.
       Metrics:
         - Id: reserves
           MetricStat:
@@ -444,9 +416,10 @@ Resources:
       AlarmDescription: >-
         A UTC day ended with more tutorReserve lines than tutorSettle lines.
         Unlike the hourly alarm, boundary splits cancel in this window, so a
-        breach here is almost certainly a real stranded reservation. Pair the
-        tutorReserve/tutorSettle lines by sub in /aws/lambda/quantum-tutor and
-        refund the unmatched reserves.
+        breach here is almost certainly real. Match tutorReserve with
+        tutorSettle or tutorHoldReleased by requestId in
+        /aws/lambda/quantum-tutor. What is left belongs to members who have not
+        come back yet; their credits return when they do.
       Metrics:
         - Id: reserves
           MetricStat:
@@ -474,14 +447,14 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertsTopic]
 
-  # A failed refund is real money owed a learner — bounded by one generation's
-  # worst case, but never just a grep. Matches both emissions by their shared
-  # literal stem: tutorRefundFailed and tutorRefundNoWalletRow.
+  # A write that should have given credits back failed. The hold is still on the
+  # member's wallet row and is given back in full on their next request, so this is
+  # about the table, not about one balance.
   TutorRefundFailureMetricFilter:
     Type: AWS::Logs::MetricFilter
     Properties:
       LogGroupName: !Ref TutorLogGroup
-      FilterPattern: '"tutorRefund"'
+      FilterPattern: '"tutorRefundFailed"'
       MetricTransformations:
         - MetricNamespace: QuantumTutor
           MetricName: TutorRefundFailure
@@ -493,10 +466,10 @@ Resources:
     Properties:
       AlarmName: quantum-tutor-refund-failure
       AlarmDescription: >-
-        A settle-path refund failed (tutorRefundFailed) or found no wallet row
-        to land on (tutorRefundNoWalletRow). Either way a learner is owed
-        credits the system could not return. The log line carries sub and the
-        credit amount; credit it manually via the stripe wallet tooling.
+        The tutor could not write to the wallet table after an answer, so a
+        member's held credits are not back yet. Their next request to the tutor
+        returns the whole hold, answer included. Check that the wallet table is
+        reachable and not throttled. Do not add credits by hand.
       Namespace: QuantumTutor
       MetricName: TutorRefundFailure
       Statistic: Sum
@@ -525,7 +498,7 @@ Resources:
       AlarmName: quantum-tutor-rate-card-invalid
       AlarmDescription: >-
         A wallet table is configured but the RATE_CARD env var is absent or
-        unusable, so every paid-model request is refusing while the deploy
+        unusable, so the tutor is refusing every request while the deploy
         looks configured. Check the RateCardSecret parameter and the secret's
         {"factor": "..."} shape, then redeploy; scripts/check-rate-parity.mjs
         shows both surfaces' state without printing the value.
@@ -539,14 +512,48 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertsTopic]
 
+  # The handler logs tutorTrialDailyLimit each time a free question is refused
+  # because the site has reached TrialDailyLimit for the day.
+  TutorTrialLimitMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref TutorLogGroup
+      FilterPattern: '"tutorTrialDailyLimit"'
+      MetricTransformations:
+        - MetricNamespace: QuantumTutor
+          MetricName: TutorTrialDailyLimit
+          MetricValue: "1"
+          Unit: Count
+
+  TutorTrialLimitAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: quantum-tutor-trial-daily-limit
+      AlarmDescription: >-
+        The site reached its limit of free tutor questions for this UTC day, and
+        new accounts are being told to come back tomorrow. Members with a plan or
+        credits are not affected. Either many people are trying the tutor, which
+        is a reason to raise TrialDailyLimit, or someone is opening accounts to
+        use it for free. Count the distinct subs on the tutorTrial lines in
+        /aws/lambda/quantum-tutor before raising it.
+      Namespace: QuantumTutor
+      MetricName: TutorTrialDailyLimit
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
   HighInvocationsAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: quantum-tutor-high-invocations-stack
       AlarmDescription: >-
-        The tutor Lambda was invoked more than 500 times in an hour —
-        possible abuse of the Function URL past the edge WAF, and every
-        invocation is a paid model generation. Check the edge WAF metrics
+        The tutor Lambda was invoked more than 500 times in an hour: many
+        members asking, or someone sending requests in bulk. Opening the panel
+        is an invocation too, without a model call. Check the edge WAF metrics
         and consider lowering MaxConcurrency while investigating.
       Namespace: AWS/Lambda
       MetricName: Invocations
@@ -563,7 +570,7 @@ Resources:
 
 Outputs:
   TutorUrl:
-    Description: Set this as NEXT_PUBLIC_TUTOR_URL in Amplify.
+    Description: The function's own address. Its host is FunctionUrlDomain in edge.yaml; the site uses the edge address, not this one.
     Value: !GetAtt TutorFunctionUrl.FunctionUrl
   AlertsTopicArn:
     Description: The SNS topic every CloudWatch alarm in this stack notifies.

@@ -16,8 +16,8 @@ describe("translate", () => {
 
   it("interpolates template values", () => {
     expect(translate("en", "home.hudCounts", { sections: 8, notebooks: 49 })).toContain("49");
-    expect(translate("es", "reviewCard.outcomeScheduled", { phrase: "mañana" })).toBe(
-      "Próximo repaso mañana.",
+    expect(translate("es", "marked.theNumber", { answer: 0.5 })).toBe(
+      "El número es 0.5.",
     );
   });
 

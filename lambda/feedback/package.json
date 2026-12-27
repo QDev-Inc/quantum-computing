@@ -1,0 +1,19 @@
+{
+  "name": "quantum-feedback",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "submit.mjs",
+    "digest.mjs",
+    "feedback-core.mjs",
+    "questions.json"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.699.0",
+    "@aws-sdk/client-sns": "^3.699.0"
+  }
+}

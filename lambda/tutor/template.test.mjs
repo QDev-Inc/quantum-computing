@@ -1,7 +1,7 @@
 /**
  * Guardrail tests for template.yaml's notification path. The tutor streams its
- * answer inside a committed HTTP 200, so a Bedrock failure raises neither the
- * HTTP status nor the Lambda Errors metric — the ONLY trace is index.mjs's
+ * answer inside a committed HTTP 200, so a model failure raises neither the
+ * HTTP status nor the Lambda Errors metric — the ONLY trace is the handler's
  * console.error(JSON.stringify({ tutorError: true, ... })) line. The template
  * must keep: a metric filter whose pattern literally matches that emission, an
  * alarm on the resulting metric, the (formerly console-managed) high-invocations
@@ -18,8 +18,11 @@ import { readFileSync, existsSync } from "node:fs";
 import { loadTemplate, section, blocks } from "./cfn-slice.mjs";
 
 const { text: template, body, typeOf, ofType } = loadTemplate("template.yaml", import.meta.url);
+const source = (file) => readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
+/** Everything that runs for a request: the alarms match lines logged in these. */
+const handlerSource = ["index.mjs", "tutor-handler.mjs", "tutor-store.mjs", "tutor-billing.mjs"].map(source).join("\n");
 
-test("the tutorError metric filter exists and matches index.mjs's exact emission", () => {
+test("the tutorError metric filter exists and matches the handler's exact emission", () => {
   const filter = ofType("AWS::Logs::MetricFilter").find((id) => body(id).includes("TutorError"));
   assert.ok(filter, "no metric filter producing TutorError");
   const b = body(filter);
@@ -32,15 +35,58 @@ test("the tutorError metric filter exists and matches index.mjs's exact emission
   // logs in Lambda's default text format, whose timestamp/request-id prefix
   // makes the event invalid JSON. The pattern must stay a literal term.
   assert.ok(!phrase.startsWith("{"), "FilterPattern must not be a JSON selector");
-  // The term must literally appear in index.mjs's structured error log, so an
-  // edit to the log line cannot silently disconnect the alarm from the code.
-  const indexSrc = readFileSync(new URL("./index.mjs", import.meta.url), "utf8");
-  assert.ok(indexSrc.includes(phrase), `index.mjs no longer logs the term "${phrase}"`);
   assert.match(
-    indexSrc,
+    source("tutor-handler.mjs"),
     /console\.error\(JSON\.stringify\(\{ tutorError: true/,
-    "index.mjs must keep the structured tutorError emission the filter is built on",
+    "tutor-handler.mjs must keep the structured tutorError emission the filter is built on",
   );
+});
+
+test("every metric filter matches a term the code really logs, and has an alarm", () => {
+  const filters = ofType("AWS::Logs::MetricFilter");
+  assert.ok(filters.length >= 8, `found ${filters}`);
+  const alarms = ofType("AWS::CloudWatch::Alarm").map(body).join("\n");
+  for (const id of filters) {
+    const phrase = body(id).match(/FilterPattern: '"([^"]+)"'/)?.[1];
+    assert.ok(phrase && handlerSource.includes(phrase), `${id}: nothing logs "${phrase}"`);
+    const metric = body(id).match(/MetricName: (\w+)/)[1];
+    assert.match(alarms, new RegExp(`MetricName: ${metric}\\b`), `${id}: no alarm on ${metric}`);
+  }
+});
+
+test("a request ends before the function is stopped, and a hold is only given back after that", async () => {
+  const { REQUEST_DEADLINE_MS, HEARTBEAT_MS } = await import("./tutor-handler.mjs");
+  const { HOLD_STALE_MS } = await import("./tutor-store.mjs");
+  const timeout = Number(body("TutorFunction").match(/^\s+Timeout: (\d+)$/m)[1]) * 1000;
+  // Time to settle: two writes, each with three attempts of up to four seconds.
+  assert.ok(timeout - REQUEST_DEADLINE_MS >= 25_000, "no time left to settle");
+  assert.ok(HOLD_STALE_MS >= timeout + 30_000, "a sweep could give back a question still being answered");
+  // The edge drops an origin that stays silent for its read timeout.
+  const silence = Number(source("edge.yaml").match(/OriginReadTimeout: (\d+)/)[1]) * 1000;
+  assert.ok(HEARTBEAT_MS * 2 < silence, "one lost heartbeat would drop the connection");
+});
+
+test("free questions have a daily limit for the whole site, and reaching it alarms", () => {
+  const p = (blocks(section(template, "Parameters")).TrialDailyLimit ?? []).join("\n");
+  assert.match(p, /Type: Number/);
+  assert.match(p, /MinValue: 0/);
+  assert.match(p, /Default: [1-9]\d{0,2}$/m, "the default must be a real, modest limit");
+  assert.match(body("TutorFunction"), /TRIAL_DAILY_LIMIT: !Ref TrialDailyLimit/);
+  assert.match(body("TutorTrialLimitAlarm"), /MetricName: TutorTrialDailyLimit/);
+});
+
+test("the package ships every module the handler imports", () => {
+  const { files } = JSON.parse(source("package.json"));
+  const seen = new Set();
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, next] of source(file).matchAll(/from "\.\/([\w-]+\.mjs)"/g)) visit(next);
+  };
+  visit("index.mjs");
+  assert.ok(seen.size >= 5);
+  // `sam build` packages with npm pack: a module left out is missing at run time.
+  for (const file of [...seen, "corpus.json"]) assert.ok(files.includes(file), `${file} is not in package.json files`);
 });
 
 test("the tutorError alarm turns the metric into a notification", () => {
@@ -107,11 +153,11 @@ test("CORS allows the body-hash header the client actually sends", () => {
   assert.match(fn, /x-amz-content-sha256/, "AllowHeaders must permit the body-hash header");
   // Pinned against the header the client sends, the same drift-proofing the
   // tutorError filter does against index.mjs.
-  const clientPath = new URL("../../web/src/components/ask-tutor.tsx", import.meta.url);
+  const clientPath = new URL("../../web/src/lib/tutor-client.ts", import.meta.url);
   assert.ok(existsSync(clientPath), `tutor client moved from ${clientPath.pathname} — repoint this assertion`);
   assert.ok(
     readFileSync(clientPath, "utf8").includes("x-amz-content-sha256"),
-    "ask-tutor.tsx no longer sends x-amz-content-sha256 — the CORS allowance is now dead config",
+    "tutor-client.ts no longer sends x-amz-content-sha256 — the CORS allowance is now dead config",
   );
 });
 
@@ -139,34 +185,40 @@ test("the tutor log group keeps its LITERAL name (import-compatibility)", () => 
 
 // ---- credit metering + model roster (the paid tutor) -------------------------
 
-test("metering is env-gated: wallet + user-pool params flow into conditional env vars", () => {
-  const params = section(template, "Parameters").join("\n");
-  for (const p of ["WalletTableName:", "UserPoolId:", "UserPoolClientId:"]) {
-    assert.ok(params.includes(p), `${p} parameter missing`);
+test("the pool and client must be named on every deploy; the table and factor default to off", () => {
+  const params = blocks(section(template, "Parameters"));
+  for (const name of ["UserPoolId", "UserPoolClientId"]) {
+    const p = params[name].join("\n");
+    // With a wrong default the stack deploys cleanly and refuses every member.
+    assert.doesNotMatch(p, /Default:/, `${name} must have no default`);
+    assert.match(p, /AllowedPattern: "\^.+\$"/, `${name}: an empty or malformed value must fail the deploy`);
   }
-  // Empty defaults: a deploy that says nothing keeps metering OFF.
+  assert.match(params.WalletTableName.join("\n"), /^\s+Default: ""$/m);
   const conditions = section(template, "Conditions").join("\n");
   assert.match(conditions, /HasWalletTable: !Not \[!Equals \[!Ref WalletTableName, ""\]\]/);
-  assert.match(conditions, /HasUserPool: !Not \[!Equals \[!Ref UserPoolId, ""\]\]/);
   const fn = body("TutorFunction");
   assert.match(fn, /WALLET_TABLE: !If \[HasWalletTable, !Ref WalletTableName, !Ref AWS::NoValue\]/);
-  assert.match(fn, /USER_POOL_ID: !If \[HasUserPool, !Ref UserPoolId, !Ref AWS::NoValue\]/);
-  assert.match(fn, /USER_POOL_CLIENT_ID: !If \[HasUserPool, !Ref UserPoolClientId, !Ref AWS::NoValue\]/);
+  assert.match(fn, /USER_POOL_ID: !Ref UserPoolId$/m);
+  assert.match(fn, /USER_POOL_CLIENT_ID: !Ref UserPoolClientId$/m);
 });
 
-test("the wallet grant is scoped to the one table, only when metering is on", () => {
+test("the wallet grant is one table, two actions and the tutor's own kinds of row", () => {
   const fn = body("TutorFunction");
   assert.match(fn, /table\/\$\{WalletTableName\}/, "wallet ARN grant missing");
-  // The debit/refund need exactly Get + Update — never Put/Delete/Scan.
-  const stmt = fn.slice(fn.indexOf("dynamodb:GetItem"));
-  assert.ok(!/dynamodb:(PutItem|DeleteItem|Scan|Query)/.test(stmt), "wallet grant over-broad");
+  assert.deepEqual([...new Set(fn.match(/dynamodb:[A-Z]\w+/g))].sort(), [
+    "dynamodb:GetItem",
+    "dynamodb:LeadingKeys",
+    "dynamodb:UpdateItem",
+  ]);
+  // Every prefix the store writes, and nothing of Stripe's.
+  const granted = JSON.parse(fn.match(/dynamodb:LeadingKeys: (\[.*\])/)[1]).sort();
+  const written = [...source("tutor-store.mjs").matchAll(/S: `([A-Z]+#)\$\{/g)].map((m) => `${m[1]}*`);
+  assert.deepEqual(granted, [...new Set(written)].sort());
 });
 
 test("the provider credential is readable, and scoped to one secret", () => {
-  // The paid roster is no longer reached through IAM at all — Bedrock never
-  // entitled this account to sonnet-5/opus-5/fable-5, so the tutor calls
-  // Anthropic directly and the only AWS grant it needs for inference is the
-  // one that reads its API key.
+  // The tutor calls Anthropic directly, so the only AWS grant it needs for a model
+  // call is the one that reads its API key.
   const fn = body("TutorFunction");
   assert.match(fn, /secretsmanager:GetSecretValue/, "the handler cannot read its API key");
   assert.ok(!/bedrock:/.test(fn), "a Bedrock grant survived a migration that removed every Bedrock call");
@@ -187,7 +239,7 @@ test("the secret grant cannot reach the Stripe key", () => {
 test("CORS allows the auth header the metered client sends", () => {
   // The Cognito token rides x-tutor-auth because Authorization belongs to the
   // CloudFront OAC SigV4 signature. Without this allow-header the preflight
-  // fails and every paid-model request dies in the browser.
+  // fails and every request dies in the browser.
   assert.match(body("TutorFunction"), /- x-tutor-auth/);
 });
 
@@ -196,7 +248,7 @@ test("the rate factor rides deployed configuration, and its default is metering 
   // Secrets Manager, resolved AT DEPLOY TIME by CloudFormation — it never
   // passes through a CLI argument, a samconfig, or this repository. The empty
   // default keeps the env var ABSENT (AWS::NoValue), which the handler treats
-  // as metering off: paid models refuse, the free path is untouched.
+  // as switched off: every request is refused.
   const params = blocks(section(template, "Parameters"));
   const p = (params.RateCardSecret ?? []).join("\n");
   assert.ok(p, "RateCardSecret parameter missing");
@@ -222,11 +274,9 @@ test("the rate factor rides deployed configuration, and its default is metering 
 });
 
 test("a reserve with no matching settle is alarmable — filters + the difference alarm", () => {
-  // index.mjs:~310's own comment says a reserve with no matching settle is how
-  // you find a stranded reservation, "nothing sweeps those today". These three
-  // resources are the sweep: count both log lines, alarm when an hour ends
-  // with more reserves than settles (a process death between debit and refund
-  // — real learner money silently held).
+  // The member's next request gives a stranded hold back, but only when there is
+  // one. These count both log lines and alarm when an hour ends with more holds
+  // than settles: a process died in between.
   for (const [id, phrase, metric] of [
     ["TutorReserveMetricFilter", "tutorReserve", "TutorReserve"],
     ["TutorSettleMetricFilter", "tutorSettle", "TutorSettle"],
@@ -237,10 +287,6 @@ test("a reserve with no matching settle is alarmable — filters + the differenc
     assert.match(b, new RegExp(`FilterPattern: '"${phrase}"'`), `${id}: literal-term pattern`);
     assert.match(b, new RegExp(`MetricName: ${metric}\\b`));
     assert.match(b, /MetricNamespace: QuantumTutor/);
-    // Same drift-proofing as the tutorError filter: the term must literally
-    // appear in index.mjs's emission, or an edit disconnects alarm from code.
-    const src = readFileSync(new URL("./index.mjs", import.meta.url), "utf8");
-    assert.ok(src.includes(phrase), `index.mjs no longer logs "${phrase}"`);
   }
   const a = body("TutorOrphanReserveAlarm");
   assert.ok(a, "TutorOrphanReserveAlarm missing");
@@ -263,8 +309,6 @@ test("a wallet deployed without a usable rate card is alarmable, not just greppa
   assert.match(b, /LogGroupName: !Ref TutorLogGroup/);
   const phrase = b.match(/FilterPattern: '"([^"]+)"'/)?.[1];
   assert.equal(phrase, "rate card missing or invalid");
-  const src = readFileSync(new URL("./index.mjs", import.meta.url), "utf8");
-  assert.ok(src.includes(phrase), "index.mjs no longer logs the rate-card phrase");
   const a = body("TutorRateCardAlarm");
   assert.ok(a, "TutorRateCardAlarm missing");
   assert.match(a, /TreatMissingData: notBreaching/);
@@ -272,17 +316,10 @@ test("a wallet deployed without a usable rate card is alarmable, not just greppa
 });
 
 test("a failed refund is alarmable — money owed a learner is never just a grep", () => {
-  // Two emissions share the literal stem: tutorRefundFailed (the settle-path
-  // credit threw) and tutorRefundNoWalletRow (the row vanished — a refund that
-  // must NOT mint it). Both are bounded, real money owed a person.
   const b = body("TutorRefundFailureMetricFilter");
   assert.ok(b, "TutorRefundFailureMetricFilter missing");
   assert.match(b, /LogGroupName: !Ref TutorLogGroup/);
-  const phrase = b.match(/FilterPattern: '"([^"]+)"'/)?.[1];
-  assert.equal(phrase, "tutorRefund");
-  const src = readFileSync(new URL("./index.mjs", import.meta.url), "utf8");
-  assert.ok(src.includes("tutorRefundFailed"), "index.mjs lost the settle-path refund log");
-  assert.ok(src.includes("tutorRefundNoWalletRow"), "index.mjs lost the missing-row refund log");
+  assert.equal(b.match(/FilterPattern: '"([^"]+)"'/)?.[1], "tutorRefundFailed");
   const a = body("TutorRefundFailureAlarm");
   assert.ok(a, "TutorRefundFailureAlarm missing");
   assert.match(a, /TreatMissingData: notBreaching/);

@@ -11,10 +11,12 @@
  * it before an attempt, or, in `hintsAfterMiss` and labelled so, after a
  * wrong one. Before an attempt: a challenge's starter, a debug's broken
  * program, a predict or expect program and observable, a Bloch target's ket
- * unless the card is blind, quiz and recall-card question text, a quiz hint
- * (on request), an applied task's rubric and a cost-estimate hint. After a miss: a challenge's or
+ * unless the card is blind, a quiz question's or recall card's text with its
+ * options in the order the page shows them or the labels of its number boxes,
+ * its hint (on request) and a cost-estimate hint. After a miss: a challenge's or
  * debug's nudge and recipe, a Bloch target's hint. Never: a target program,
- * a quiz or card answer, an applied task's worked example, a blind Bloch target, which option is correct, or
+ * a quiz or card explanation, a number's value or tolerance, why an option is
+ * wrong, a blind Bloch target, which option is correct, or
  * a predict or expect card's `hint`, which the widget shows only after the
  * learner commits, as the explanation of the answer. The reference answers
  * and those explanations are published apart, for after an attempt
@@ -33,7 +35,9 @@ import { parsePredict } from "@/lib/predict-schema";
 import { parseExpectation } from "@/lib/expectation-schema";
 import { parseBlochTarget } from "@/lib/bloch-target-schema";
 import { parseCostEstimate } from "@/lib/cost-estimate-schema";
-import { isAppliedTask, parseQuiz } from "@/lib/quiz-schema";
+import { optionOrder, type AnswerCheck } from "@/lib/answer-check";
+import { parseQuiz, quizCardId } from "@/lib/quiz-schema";
+import { sectionShort } from "@/i18n/section-title";
 import { parseCard } from "@/lib/card-schema";
 import { predictionTruth } from "@/lib/predict-grade";
 import { expectationTruth, fmtExpectation } from "@/lib/expectation-grade";
@@ -55,8 +59,12 @@ export interface FenceQuestion {
   /** The review card this question writes. */
   id: string;
   q: string;
-  /** An applied task's list of what a good answer does. It states no result. */
-  rubric?: string[];
+  /** How it is answered: one option, every true one, or a number per field. */
+  facts: string[];
+  /** The options in the order the lesson shows them. */
+  options?: string[];
+  /** The label of each number box. */
+  fields?: string[];
   hints: string[];
 }
 
@@ -73,6 +81,8 @@ export interface FenceText {
   steps?: string[];
   /** The choices the widget offers, in its order, where they are deterministic. */
   options?: string[];
+  /** The label of each number box, for a question answered with numbers. */
+  fields?: string[];
   questions?: FenceQuestion[];
   /** Hints the page offers before an attempt, in the order it shows them. */
   hints: string[];
@@ -182,6 +192,21 @@ const tiers = (spec: { hint?: string; hints?: string[] }): string[] => {
   return [nudge, recipe].filter((h): h is string => typeof h === "string" && h.trim() !== "");
 };
 const single = (hint: string | undefined): string[] => (hint && hint.trim() ? [hint] : []);
+
+/** What a marked question offers before an attempt, and how it is answered. Never which option is right. */
+function answerForm(
+  cardId: string,
+  check: AnswerCheck,
+  t: (key: string, values?: Record<string, string | number>, count?: number) => string,
+): Pick<FenceQuestion, "facts" | "options" | "fields"> {
+  if (check.type === "number") {
+    return { facts: [t("marked.typeNumber", undefined, check.fields.length)], fields: check.fields.map((f) => f.label) };
+  }
+  return {
+    facts: [t(check.type === "choice" ? "marked.chooseOne" : "marked.chooseAll")],
+    options: optionOrder(cardId, check.options.length).map((i) => check.options[i].text),
+  };
+}
 
 /** The static text of one widget fence, in a lesson's language. */
 export function fenceText(lang: string, source: string, locale: Locale): FenceText {
@@ -303,19 +328,26 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
       };
     }
     case "quiz": {
-      const { questions, error } = parseQuiz(source);
+      const { questions, placement, task, error } = parseQuiz(source);
       if (error) return failed(error);
-      const [task] = questions.filter(isAppliedTask);
       return {
         ...base,
-        // A task's card asks about the brief in the prose above it.
-        ...(task
-          ? { title: t("task.eyebrow"), summary: t("agent.widget.quiz.task"), facts: [t("agent.fence.taskBrief")] }
+        ...(placement
+          ? {
+              facts: [
+                t("quiz.placementRule", {
+                  pass: placement.pass,
+                  total: questions.length,
+                  lesson: sectionShort(t, placement.next, placement.next),
+                }),
+              ],
+            }
           : {}),
+        ...(task ? { title: t("task.eyebrow"), facts: [t("agent.fence.task", { minutes: task.minutes })] } : {}),
         questions: questions.map((q) => ({
-          id: `quiz:${q.id}`,
+          id: quizCardId(q.id),
           q: q.q,
-          ...(q.rubric ? { rubric: q.rubric } : {}),
+          ...answerForm(quizCardId(q.id), q.check, t),
           hints: single(q.hint),
         })),
       };
@@ -323,7 +355,7 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
     case "qcard": {
       const { spec, error } = parseCard(source);
       if (!spec) return failed(error);
-      return { ...base, prompt: spec.prompt };
+      return { ...base, prompt: spec.prompt, ...answerForm(spec.id, spec.check, t), hints: single(spec.hint) };
     }
     case "runnable":
       return { ...base, code: [{ label: t("agent.fence.python"), language: "python", text: source.replace(/\n+$/, "") }] };
@@ -419,9 +451,13 @@ export function fenceMarkdown(
     body.push("", `${c.label}:`, "", `${fence}${c.language === "qsim" ? "text" : c.language}`, c.text, fence);
   }
   if (ft.options?.length) body.push("", `${t("agent.placeholder.options")}:`, "", ...ft.options.map((o) => `- ${o}`));
+  if (ft.fields?.length) body.push("", ...ft.fields.map((f) => `- ${f}: ____`));
   ft.questions?.forEach((q, i) => {
-    body.push("", `${i + 1}. ${q.q} (\`${q.id}\`)`);
-    if (q.rubric) body.push("", `${t("task.lookFor")}:`, "", ...q.rubric.map((r) => `- ${r}`));
+    // Indented to stay inside the numbered item.
+    const pad = " ".repeat(`${i + 1}. `.length);
+    const choices = q.options ?? q.fields?.map((f) => `${f}: ____`) ?? [];
+    body.push("", `${i + 1}. ${q.q} (\`${q.id}\`)`, "", ...q.facts.map((f) => `${pad}${f}:`), "");
+    body.push(...choices.map((c) => `${pad}- ${c}`));
     q.hints.forEach((h, n) =>
       body.push("", `<details><summary>${t("agent.placeholder.hint", { n: n + 1 })}</summary>`, "", h, "", "</details>"),
     );

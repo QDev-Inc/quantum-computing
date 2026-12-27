@@ -87,7 +87,7 @@ describe("localizePath", () => {
   });
 
   it("returns a path with no twin unchanged, in either language", () => {
-    for (const href of ["/learn/01-foundations", "/login?mode=signup", "/playground", "/founding-ten"]) {
+    for (const href of ["/learn/01-foundations", "/login?next=%2Fpricing", "/playground", "/founding-ten"]) {
       expect(localizePath(href, "es")).toBe(href);
       expect(localizePath(href, "en")).toBe(href);
     }

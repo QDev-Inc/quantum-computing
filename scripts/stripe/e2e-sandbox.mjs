@@ -9,13 +9,19 @@
  * — that Stripe emits what we think, subscribes us to it, shapes it the way the
  * handler parses, and that the handler's writes land where the gates read.
  *
- * SANDBOX ONLY. Refuses any live key before doing anything else.
+ * SANDBOX ONLY. Refuses any live key before doing anything else, and refuses to
+ * run until the sandbox account id is recorded in lib/accounts.mjs. The key comes
+ * from the STRIPE_API_KEY environment variable and must be a full test key: this
+ * harness creates customers, refunds and disputes.
  *
- *   STRIPE_API_KEY=$(op read "op://Quantum Learner/Stripe Sandbox/Secret Key") \
- *     node scripts/stripe/e2e-sandbox.mjs \
- *       --expect-account sandbox \
- *       --table quantum-stripe-sandbox-wallet \
- *       --sub e2e-$(date +%s)            # the Cognito sub these rows are keyed by
+ *   QL_AWS_PROFILE=<profile> node scripts/stripe/e2e-sandbox.mjs \
+ *     --expect-account sandbox \
+ *     --aws-account "<AWS account name>" \
+ *     --table quantum-stripe-sandbox-wallet \
+ *     --sub e2e-$(date +%s)            # the member id these rows are keyed by
+ *
+ * The `second` step runs the real handler in this process, so it needs
+ * `npm ci` in lambda/stripe first.
  *
  *   --only grant,refund      run a subset (default: all)
  *   --keep                   leave objects behind for inspection
@@ -68,28 +74,45 @@
  *             already exist, pins the endpoint, and waits for Stripe to report the
  *             redelivery drained before reading the wallet. A redelivery that is
  *             never observed is a FAILED step, not a pass.
+ *
+ * `renewal` and the next five each use a member of their own (`<sub>-<step>`), so
+ * no step can pass on another one's credits.
+ *
+ *   decline   A renewal whose card is declined. The month was not paid for, so no
+ *             credits may arrive, and the wallet must say past_due so the site can
+ *             ask for a new card.
+ *
+ *   cancel    Cancel at the end of the period, which is what the portal does. The
+ *             plan stays until the period ends, then the tier drops to free. The
+ *             credits already paid for stay.
+ *
+ *   cancelnow Immediate cancellation, which is what support does. Same ending
+ *             without the wait.
+ *
+ *   change    A move from Plus to Pro inside a paid month. Plan changes are off in
+ *             the portal, but the Dashboard can still make one. It emits invoice.paid
+ *             with billing_reason subscription_update, which must grant NOTHING:
+ *             that invoice is a difference, not a month. A negative again, so the
+ *             controls are that the invoice was paid, that Stripe has no delivery
+ *             of its event left to make, and that the tier did become pro.
+ *
+ *   second    POST /checkout for a member who already has a plan answers 409
+ *             already_subscribed. The real handler runs here against the real
+ *             sandbox, with only DynamoDB stubbed, and it is also asked for a
+ *             member with no plan, which must get a Checkout page.
+ *
+ * NOT COVERED, and to be done by hand in a browser before live: signing in,
+ * paying on Stripe's own Checkout page, and the portal's screens.
  */
 import { spawnSync } from "node:child_process";
-import { CATALOG } from "../../lambda/stripe/catalog.mjs";
-import { resolveAccount } from "./lib/accounts.mjs";
+import { createRequire } from "node:module";
+import { CATALOG, PRODUCT_METADATA, STRIPE_API_VERSION } from "../../lambda/stripe/catalog.mjs";
+import { resolveAccount, writeTarget } from "./lib/accounts.mjs";
 import { assertAccount, die, parseArgs, stripeClient } from "./lib/preamble.mjs";
 import { pinAwsAccount } from "../lib/aws-target.mjs";
 
-// WHICH AWS ACCOUNT, before Stripe or AWS is touched: both billing stacks, both
-// secrets and both wallet tables live in QL-Prod. QL_AWS_PROFILE overrides the
-// profile; the shell's AWS_PROFILE never chooses it.
-pinAwsAccount({ defaultProfile: "ql-prod", accountName: "QL-Prod" });
-
 const { flag, has } = parseArgs(process.argv.slice(2));
 const key = process.env.STRIPE_API_KEY;
-// `sandbox` resolves to the provisioned sandbox; an explicit acct_ passes
-// through. A retired id throws here rather than failing closed at Stripe.
-let expectAccount;
-try {
-  expectAccount = resolveAccount(flag("--expect-account"));
-} catch (err) {
-  die(2, err.message);
-}
 const table = flag("--table");
 const sub = flag("--sub");
 const region = flag("--region", "us-east-2");
@@ -105,7 +128,14 @@ const fail = (m) => {
 };
 if (!key) fail("STRIPE_API_KEY is not set. Pass it by environment, never as an argument.");
 if (/^(sk|rk)_live_/.test(key)) fail("REFUSING: that is a LIVE key. This harness creates disputes and refunds.");
-if (!expectAccount) fail("--expect-account <acct_...> is required.");
+let expectAccount;
+try {
+  expectAccount = resolveAccount(flag("--expect-account"));
+  if (!expectAccount) fail("--expect-account sandbox is required.");
+  writeTarget({ key, expectAccount, apply: true });
+} catch (err) {
+  fail(err.message);
+}
 if (!table) fail("--table <ddb-table> is required (the SANDBOX stack's wallet table).");
 // The Stripe half of this harness's isolation was enforced and the DynamoDB half
 // was only a comment. `quantum-stripe-wallet` and `quantum-stripe-sandbox-wallet`
@@ -117,15 +147,18 @@ if (!/sandbox/.test(table)) {
 }
 if (!sub) fail("--sub <cognito-sub> is required — the identity these wallet rows are keyed by.");
 
+// WHICH AWS ACCOUNT, before Stripe or AWS is touched.
+pinAwsAccount({ accountName: flag("--aws-account") });
+
 const client = stripeClient(key);
 const api = (method, path, params) => client.request(method, path, params);
 
 /** Read the wallet row. Values, not shapes — this is the assertion surface. */
-function wallet() {
+function wallet(who = sub) {
   const r = spawnSync(
     "aws",
     ["dynamodb", "get-item", "--table-name", table, "--region", region,
-     "--key", JSON.stringify({ pk: { S: `WALLET#${sub}` } }), "--output", "json"],
+     "--key", JSON.stringify({ pk: { S: `WALLET#${who}` } }), "--output", "json"],
     { encoding: "utf8" }
   );
   if (r.status !== 0) throw new Error(`ddb get-item failed: ${r.stderr}`);
@@ -175,7 +208,7 @@ function receipt(pi) {
     : { exists: false };
 }
 
-function seedWallet(fields) {
+function seedWallet(fields, who = sub) {
   const expr = [];
   const vals = {};
   for (const [k, v] of Object.entries(fields)) {
@@ -185,7 +218,7 @@ function seedWallet(fields) {
   const r = spawnSync(
     "aws",
     ["dynamodb", "update-item", "--table-name", table, "--region", region,
-     "--key", JSON.stringify({ pk: { S: `WALLET#${sub}` } }),
+     "--key", JSON.stringify({ pk: { S: `WALLET#${who}` } }),
      "--update-expression", `SET ${expr.join(", ")}`,
      "--expression-attribute-values", JSON.stringify(vals)],
     { encoding: "utf8" }
@@ -289,11 +322,11 @@ async function untilRedelivered(eventId, timeoutMs = 60_000) {
 }
 
 /** Webhook delivery is asynchronous. Poll the row rather than sleeping blind. */
-async function until(desc, predicate, timeoutMs = 90_000) {
+async function until(desc, predicate, timeoutMs = 90_000, who = sub) {
   const started = Date.now();
   let last;
   while (Date.now() - started < timeoutMs) {
-    last = wallet();
+    last = wallet(who);
     if (predicate(last)) return last;
     await new Promise((r) => setTimeout(r, 2000));
   }
@@ -345,25 +378,80 @@ let subscriptionCents = null;
 // broken the idempotency leg is — a guaranteed pass.
 let grantEventId = null;
 
+async function priceOf(lookupKey) {
+  const price = (await api("GET", `prices?lookup_keys[]=${lookupKey}&limit=1&active=true`)).data[0];
+  assert(price, `no active ${lookupKey} price — run provision-catalog.mjs first`);
+  return price;
+}
+
+/** Move simulated time, and wait for Stripe to finish acting on it. */
+async function advanceClock(clockId, to) {
+  await api("POST", `test_helpers/test_clocks/${clockId}/advance`, { frozen_time: String(to) });
+  for (let i = 0; i < 60; i++) {
+    const c = await api("GET", `test_helpers/test_clocks/${clockId}`);
+    if (c.status === "ready") return;
+    if (c.status === "internal_failure") throw new Error("test clock advance failed");
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  throw new Error("test clock did not become ready");
+}
+
+/**
+ * A member of this step's own, on Plus, whose first month has been granted. The
+ * subscription carries the metadata /checkout stamps. With `clock`, time can be
+ * moved for them.
+ */
+async function plusMember(name, { clock = false } = {}) {
+  const who = `${sub}-${name}`;
+  const start = Math.floor(Date.now() / 1000);
+  let clockId;
+  if (clock) {
+    clockId = (await api("POST", "test_helpers/test_clocks", { frozen_time: String(start), name: `e2e ${who}` })).id;
+    created.clocks.push(clockId);
+  }
+  const customer = await api("POST", "customers", {
+    email: `${who}@e2e.invalid`,
+    ...(clockId ? { test_clock: clockId } : {}),
+    payment_method: "pm_card_visa",
+    "invoice_settings[default_payment_method]": "pm_card_visa",
+    "metadata[userId]": who,
+    "metadata[product]": PRODUCT_METADATA.product,
+  });
+  if (!clockId) created.customers.push(customer.id);
+  const subscription = await api("POST", "subscriptions", {
+    customer: customer.id,
+    "items[0][price]": (await priceOf("ql_plus_monthly")).id,
+    "metadata[userId]": who,
+    "metadata[product]": PRODUCT_METADATA.product,
+    "metadata[tier]": "plus",
+    "metadata[credits]": String(PLUS_CREDITS),
+  });
+  if (!clockId) created.subs.push(subscription.id);
+  await until("the first month's credits", (x) => x.credits === PLUS_CREDITS && x.tier === "plus", 120_000, who);
+  return { who, start, clockId, customer, subscription };
+}
+
 // ---- grant ---------------------------------------------------------------------
 await step("grant", async () => {
   const price = (await api("GET", "prices?lookup_keys[]=ql_plus_monthly&limit=1&active=true")).data[0];
-  assert(price, "no active ql_plus_monthly price — run provision-sandbox.mjs first");
+  assert(price, "no active ql_plus_monthly price — run provision-catalog.mjs first");
 
   const customer = await api("POST", "customers", {
     email: `${sub}@e2e.invalid`,
     payment_method: "pm_card_visa",
     "invoice_settings[default_payment_method]": "pm_card_visa",
     "metadata[userId]": sub,
+    "metadata[product]": PRODUCT_METADATA.product,
   });
   created.customers.push(customer.id);
 
-  // The handler reads subscription.metadata — not the session's. A subscription
-  // created without it grants nothing, silently.
+  // The same metadata /checkout stamps: whose subscription this is, and that it
+  // is Learn's and not another product's on the same Stripe account.
   const subscription = await api("POST", "subscriptions", {
     customer: customer.id,
     "items[0][price]": price.id,
     "metadata[userId]": sub,
+    "metadata[product]": PRODUCT_METADATA.product,
     "metadata[tier]": "plus",
     "metadata[credits]": String(PLUS_CREDITS),
   });
@@ -396,48 +484,24 @@ await step("grant", async () => {
 
 // ---- renewal (#218 garnish) ------------------------------------------------------
 await step("renewal", async () => {
-  const price = (await api("GET", "prices?lookup_keys[]=ql_plus_monthly&limit=1&active=true")).data[0];
-  const now = Math.floor(Date.now() / 1000);
-  const clock = await api("POST", "test_helpers/test_clocks", { frozen_time: String(now), name: `e2e ${sub}` });
-  created.clocks.push(clock.id);
-
-  const customer = await api("POST", "customers", {
-    email: `${sub}-clock@e2e.invalid`,
-    test_clock: clock.id,
-    payment_method: "pm_card_visa",
-    "invoice_settings[default_payment_method]": "pm_card_visa",
-  });
-  const subscription = await api("POST", "subscriptions", {
-    customer: customer.id,
-    "items[0][price]": price.id,
-    "metadata[userId]": sub,
-    "metadata[tier]": "plus",
-    "metadata[credits]": String(PLUS_CREDITS),
-  });
-
-  await until("the first clock invoice", (x) => x.credits > 0, 120_000);
-  const before = wallet();
+  const m = await plusMember("renewal", { clock: true });
+  const before = wallet(m.who);
 
   // Seed a debt so the renewal has something to garnish. This is the #218 case:
   // before the fix, the grant landed in full and the debt never moved.
-  seedWallet({ clawbackOwedCredits: SEEDED_DEBT });
+  seedWallet({ clawbackOwedCredits: SEEDED_DEBT }, m.who);
 
-  const advance = async (to) => {
-    await api("POST", `test_helpers/test_clocks/${clock.id}/advance`, { frozen_time: String(to) });
-    for (let i = 0; i < 60; i++) {
-      const c = await api("GET", `test_helpers/test_clocks/${clock.id}`);
-      if (c.status === "ready") return;
-      if (c.status === "internal_failure") throw new Error("test clock advance failed");
-      await new Promise((r) => setTimeout(r, 3000));
-    }
-    throw new Error("test clock did not become ready");
-  };
   // Two advances: past the period boundary, then past the ~1h the renewal
   // invoice spends in `draft` before it is paid.
-  await advance(now + 32 * 24 * 3600);
-  await advance(now + 32 * 24 * 3600 + 7200);
+  await advanceClock(m.clockId, m.start + 32 * 24 * 3600);
+  await advanceClock(m.clockId, m.start + 32 * 24 * 3600 + 7200);
 
-  const w = await until("the renewal grant to garnish the debt", (x) => x.owed === 0 && x.credits > before.credits, 180_000);
+  const w = await until(
+    "the renewal grant to garnish the debt",
+    (x) => x.owed === 0 && x.credits > before.credits,
+    180_000,
+    m.who
+  );
   const gained = w.credits - before.credits;
   const expected = PLUS_CREDITS - SEEDED_DEBT;
   assert(
@@ -549,8 +613,10 @@ await step("replay", async () => {
 
   const r = spawnSync(
     "stripe",
-    ["events", "resend", grantEventId, "--api-key", key, "--webhook-endpoint", endpointId],
-    { encoding: "utf8" }
+    ["events", "resend", grantEventId, "--webhook-endpoint", endpointId],
+    // The CLI reads STRIPE_API_KEY from the environment, ahead of any profile.
+    // Passing --api-key would put the key in the process table.
+    { encoding: "utf8", env: { ...process.env, STRIPE_API_KEY: key } }
   );
   // A missing CLI lands in r.error, not r.stderr — which is why the old failure
   // message read "failed: undefined".
@@ -568,6 +634,124 @@ await step("replay", async () => {
     `replay moved the wallet: ${JSON.stringify(before)} -> ${JSON.stringify(after)} — EVENT# idempotency leg failed`
   );
   return `${grantEventId} redelivered to ${endpointId}; wallet unchanged`;
+});
+
+// ---- a declined renewal ------------------------------------------------------------
+await step("decline", async () => {
+  const m = await plusMember("decline", { clock: true });
+  // Attaches cleanly and is declined on every charge.
+  const pm = await api("POST", "payment_methods/pm_card_chargeCustomerFail/attach", { customer: m.customer.id });
+  await api("POST", `customers/${m.customer.id}`, { "invoice_settings[default_payment_method]": pm.id });
+
+  await advanceClock(m.clockId, m.start + 32 * 24 * 3600);
+  await advanceClock(m.clockId, m.start + 32 * 24 * 3600 + 7200);
+
+  const w = await until("the wallet to show the failed payment", (x) => x.status === "past_due", 180_000, m.who);
+  assert(w.credits === PLUS_CREDITS, `credits=${w.credits}, expected ${PLUS_CREDITS} — an unpaid month must grant nothing`);
+  return `past_due, credits still ${w.credits}`;
+});
+
+// ---- cancel at the end of the period -------------------------------------------------
+await step("cancel", async () => {
+  const m = await plusMember("cancel", { clock: true });
+  await api("POST", `subscriptions/${m.subscription.id}`, { cancel_at_period_end: "true" });
+  await advanceClock(m.clockId, m.start + 10 * 24 * 3600);
+  const during = wallet(m.who);
+  assert(during.tier === "plus", `tier=${during.tier} ten days in, expected plus until the paid period ends`);
+
+  await advanceClock(m.clockId, m.start + 32 * 24 * 3600);
+  const after = await until("the plan to end", (x) => x.tier === "free", 180_000, m.who);
+  assert(after.credits === PLUS_CREDITS, `credits=${after.credits}, expected ${PLUS_CREDITS} — paid-for credits stay, and no new month was bought`);
+  return `plus until the period ended, then free; credits kept`;
+});
+
+// ---- immediate cancellation -----------------------------------------------------------
+await step("cancelnow", async () => {
+  const m = await plusMember("cancelnow");
+  await api("DELETE", `subscriptions/${m.subscription.id}`);
+  const w = await until("the tier to drop", (x) => x.tier === "free", 90_000, m.who);
+  assert(w.credits === PLUS_CREDITS, `credits=${w.credits}, expected ${PLUS_CREDITS}`);
+  return `free at once; credits kept`;
+});
+
+// ---- a plan change inside a paid month --------------------------------------------------
+await step("change", async () => {
+  const m = await plusMember("change");
+  await api("POST", `subscriptions/${m.subscription.id}`, {
+    "items[0][id]": m.subscription.items.data[0].id,
+    "items[0][price]": (await priceOf("ql_pro_monthly")).id,
+    proration_behavior: "always_invoice",
+  });
+
+  // Control 1: the invoice this step is about exists and was really paid.
+  const invoices = (await api("GET", `invoices?subscription=${m.subscription.id}&limit=10`)).data;
+  const inv = invoices.find((x) => x.billing_reason === "subscription_update");
+  assert(inv?.status === "paid" && inv.amount_paid > 0, "no paid subscription_update invoice, so this step proves nothing");
+  // Control 2: its event exists and Stripe has finished delivering it.
+  const started = Date.now();
+  let evt;
+  while (Date.now() - started < 90_000) {
+    const events = (await api("GET", "events?type=invoice.paid&limit=100")).data ?? [];
+    evt = events.find((e) => e.data?.object?.id === inv.id);
+    if (evt && Number(evt.pending_webhooks ?? 0) === 0) break;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  assert(evt, `no invoice.paid event found for ${inv.id}`);
+  assert(Number(evt.pending_webhooks ?? 0) === 0, `${evt.id} was never accepted by the endpoint`);
+  await new Promise((r) => setTimeout(r, 2000)); // let the handler's writes settle
+
+  // Control 3: the change itself did reach the wallet.
+  const w = await until("the tier to follow the plan", (x) => x.tier === "pro", 90_000, m.who);
+  assert(w.credits === PLUS_CREDITS, `credits=${w.credits}, expected ${PLUS_CREDITS} — a proration invoice must grant nothing`);
+  return `${inv.amount_paid}c proration paid (${evt.id}); credits unchanged, tier ${w.tier}`;
+});
+
+// ---- a second subscription ------------------------------------------------------------
+await step("second", async () => {
+  const handler = new URL("../../lambda/stripe/index.mjs", import.meta.url);
+  let Stripe;
+  try {
+    Stripe = createRequire(handler)("stripe"); // the handler's own copy
+  } catch {
+    throw new Error("the handler's packages are not installed; run npm ci in lambda/stripe");
+  }
+  const { createHandlerCore } = await import(handler.href);
+  const m = await plusMember("second");
+
+  /** POST /checkout through the real handler, as a member bound to `customerId`. */
+  const checkout = async (customerId) => {
+    const core = createHandlerCore({
+      stripe: new Stripe(key, { apiVersion: STRIPE_API_VERSION }),
+      ddb: {
+        send: async (cmd) =>
+          cmd.constructor.name === "GetItemCommand" ? { Item: { stripeCustomerId: { S: customerId } } } : {},
+      },
+      tableName: "e2e-stub",
+      webhookSecret: "whsec_unused",
+      siteOrigin: "https://learn.quantumdev.io",
+    });
+    const res = await core({
+      requestContext: { http: { method: "POST", path: "/checkout" }, authorizer: { jwt: { claims: { sub: m.who } } } },
+      headers: {},
+      body: JSON.stringify({ lookupKey: "ql_pro_monthly" }),
+    });
+    return { status: res.statusCode, body: JSON.parse(res.body) };
+  };
+
+  const refused = await checkout(m.customer.id);
+  assert(
+    refused.status === 409 && refused.body.error === "already_subscribed",
+    `a second plan answered ${refused.status} ${JSON.stringify(refused.body)}, expected 409 already_subscribed`
+  );
+
+  // The control: the same request for somebody with no plan is served.
+  const newcomer = await api("POST", "customers", { email: `${m.who}-new@e2e.invalid` });
+  created.customers.push(newcomer.id);
+  const served = await checkout(newcomer.id);
+  assert(served.status === 200 && served.body.url, `a first plan answered ${served.status} ${JSON.stringify(served.body)}, expected a Checkout page`);
+  const session = served.body.url.match(/cs_[A-Za-z0-9_]+/)?.[0];
+  if (session) await api("POST", `checkout/sessions/${session}/expire`, {});
+  return "409 already_subscribed for a subscriber; a Checkout page for a newcomer";
 });
 
 // ---- teardown ----------------------------------------------------------------------

@@ -72,7 +72,12 @@
         "quiz:found-global-phase-stats",
         "quiz:found-bell-from-h-cnot",
         "quiz:found-bell-measurement-no-signaling",
-        "quiz:apply-found-1"
+        "quiz:apply-found-direct-evidence",
+        "quiz:apply-found-second-test",
+        "quiz:apply-found-which-gate",
+        "quiz:apply-found-repairs",
+        "quiz:apply-found-readme",
+        "quiz:apply-found-file"
       ]
     },
     "02-hardware": {
@@ -99,7 +104,13 @@
         "quiz:mix-hard-more-shots-or-not",
         "quiz:mix-hard-ghz-chain-or-fan",
         "quiz:mix-hard-hh-cancels",
-        "quiz:apply-hw-1"
+        "quiz:apply-hw-gates",
+        "quiz:apply-hw-signal",
+        "quiz:apply-hw-shots",
+        "quiz:apply-hw-cost",
+        "quiz:apply-hw-choice",
+        "quiz:apply-hw-left-over",
+        "quiz:apply-hw-free-first"
       ]
     },
     "03-algorithms": {
@@ -199,7 +210,13 @@
         "quiz:mix-jobs-which-algorithms-compile-once",
         "quiz:mix-jobs-what-a-checkpoint-holds",
         "quiz:mix-jobs-plateau-runs-up-the-bill",
-        "quiz:apply-jobs-1"
+        "quiz:apply-jobs-task-count",
+        "quiz:apply-jobs-bill",
+        "quiz:apply-jobs-why-billed",
+        "quiz:apply-jobs-flat-curve",
+        "quiz:apply-jobs-empty-results",
+        "quiz:apply-jobs-resumed-count",
+        "quiz:apply-jobs-press-go"
       ]
     }
   }

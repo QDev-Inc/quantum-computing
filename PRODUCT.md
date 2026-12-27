@@ -81,10 +81,13 @@ the same kernel.
 
 ## Operating Context
 
-- **An account is mandatory and is the product's spine.** Only `/`, `/pricing`,
+- **An account is optional** (the default since 2026-12-26, for the founder to confirm). Every lesson and tool opens
+  without one; an account is for buying, the wallet, sync and the tutor, and it is
+  a QDEV account, which gives Learn no email address. The rest of this bullet is
+  the earlier arrangement, which a build now has only with
+  `NEXT_PUBLIC_REQUIRE_ACCOUNT=1`. Only `/`, `/pricing`,
   `/login`, `/auth/callback`, `/privacy`, and `/founding-ten/*` are public;
-  everything else sits behind a free Cognito account (email/password or Google,
-  with self-serve deletion). Honest caveat, documented in the code: under static
+  everything else sits behind a free account. Honest caveat, documented in the code: under static
   export the wall is an **access gate, not a confidentiality boundary** — lesson
   content remains recoverable from the static payload.
 - **The account carries synced state** across devices: module completion, review
@@ -106,8 +109,9 @@ chemistry as sections 04 and 05 *inside* that sequence, not side tracks), 50
 notebooks, 42 browser-runnable. The 8 that are not require the real
 `amazon-braket-sdk` or another library a browser cannot load. 175 graded
 exercises; every notebook carries at least one. Three lessons (Foundations,
-Hardware, Hybrid Jobs) end in an applied task: a realistic request, the
-learner's own written answer first, then one worked example to judge it by.
+Hardware, Hybrid Jobs) end in an applied task: a realistic request, notebook
+work that a program checks, and questions the site marks, with one full reply
+to read once they are all answered.
 The exercise convention is a fixed three-cell unit with two mandatory hint tiers that steer without solving; checks
 are property-based and never string-compare learner source. The grading runtime
 is stdlib-only and never raises for a learner, so an unattempted notebook still
@@ -115,19 +119,21 @@ runs clean. CI proves both directions: checks pass with the canonical answer and
 must fail unsolved.
 
 **Reps and scheduling.** Six graded kinds (challenge, predict, bloch, cost,
-debug, expect) that re-mount as live widgets on `/review`, plus recall cards and
-self-check quizzes feeding the same scheduler. The scheduler is **bespoke and
+debug, expect) that re-mount as live widgets on `/review`, plus recall cards
+and quizzes feeding the same scheduler. Every question on the site has a right
+answer and the site marks it: one option, every true option, or numbers within
+a tolerance. Nobody marks their own answer, and nothing is free text. The scheduler is **bespoke and
 dependency-free, in the FSRS/SM-2 family — it is not FSRS**: stability-as-
 interval, ease from a 1–10 difficulty, lapse resets to one day, monotonic
 intervals clamped at 365 days, overdue credit on mature reviews. Validation
 blocks degenerate content that would mint schedule cards for zero effort.
 
 **AI tutor ("Ask the margin").** A Cmd/Ctrl-K slide-over that streams a
-Claude answer grounded in the lesson being read, live behind CloudFront. Metering
-is implemented but not deployed: reserve-before-stream, settle on real Bedrock
-token usage, with a tier-gated model roster (free tier metered at zero as the
-funnel; paid tiers add stronger models). **The roster is the product claim and is
-test-asserted.**
+Claude answer grounded in the lesson being read. Built, not yet deployed for
+learn.quantumdev.io. It needs a QDEV account. An account with no plan has 10
+free questions, once; after that an answer costs credits, held before it starts
+and settled on the tokens it really used. The plan decides which models it has.
+**The roster is the product claim and is test-asserted.**
 
 **Commercial model.** Three tiers — Free, Plus, Pro — at the prices published in
 `web/src/lib/pricing.ts` (`TIERS`, mirrored by `CATALOG` in

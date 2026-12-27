@@ -19,6 +19,7 @@ import {
   diffEvents,
   auditDescription,
   priceNeedsReplacing,
+  productIssues,
 } from "./lib/parity-rules.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -167,4 +168,34 @@ test("a price is replaced only when amount, recurrence or product moved", () => 
     priceNeedsReplacing({ unit_amount: 1900, recurring: { interval: "month" }, product: "ql_pro" }, want),
     true
   );
+});
+
+test("a yearly price, a two-month price or another currency is replaced too", () => {
+  const want = { amount: 1900, recurring: true, product: "ql_plus" };
+  const good = { unit_amount: 1900, currency: "usd", recurring: { interval: "month", interval_count: 1 }, product: "ql_plus" };
+  assert.equal(priceNeedsReplacing(good, want), false);
+  assert.equal(priceNeedsReplacing({ ...good, recurring: { interval: "year", interval_count: 1 } }, want), true);
+  assert.equal(priceNeedsReplacing({ ...good, recurring: { interval: "month", interval_count: 2 } }, want), true);
+  assert.equal(priceNeedsReplacing({ ...good, currency: "eur" }, want), true);
+});
+
+test("a description that promises something credits cannot buy is an issue", () => {
+  for (const desc of [
+    "1,900 credits every month for the AI tutor and real quantum hardware runs.",
+    "Credits for runs on IQM Garnet.",
+    "QPU time included.",
+    "Run on a quantum computer.",
+    "Credits pay for managed simulators.",
+  ]) {
+    const issues = auditDescription(desc, 1900);
+    assert.ok(issues.some((i) => /cannot buy \(rule 13\)/.test(i)), `${desc} was not caught`);
+  }
+});
+
+test("a product is held to this repo's exact name and description", () => {
+  const want = { name: "Plus", description: "1,900 credits." };
+  assert.deepEqual(productIssues({ ...want, active: true }, want), []);
+  assert.equal(productIssues({ name: "Plus!", description: "Better.", active: false }, want).length, 3);
+  assert.equal(productIssues({ name: "Plus", description: null }, want).length, 1);
+  assert.equal(productIssues(undefined, want).length, 1);
 });

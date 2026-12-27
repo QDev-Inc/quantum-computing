@@ -11,9 +11,8 @@
  *             (progress-merge), so restoring only ever adds: a flag is a
  *             union, the more recently reviewed card wins, a personal best
  *             stays the best.
- *   browser   the `ql-*` bookmarks (chapters read, reading position), and
- *             what the learner wrote for each applied task. These never sync,
- *             so they have their own small rules below.
+ *   browser   the `ql-*` bookmarks (chapters read, reading position). These
+ *             never sync, so they have their own small rules below.
  *
  * A file is untrusted input. It is read with JSON.parse only, every key must
  * belong to a known family, and every value must pass that family's check, or
@@ -25,10 +24,16 @@
  *   - A card's exercise (`source`) is kept only when it parses as that kind of
  *     exercise and names the card it is filed under. A Python exercise is
  *     never taken from a file: /review would put the file's code in an editor
- *     with a Check button that runs it. Such a card comes back as a recall
- *     card, and the lesson stores the real exercise again when it is next read.
+ *     with a Check button that runs it. Such a card comes back with its text
+ *     alone, and /review links to its lesson, which stores the real exercise
+ *     again when it is next read. A quiz question or a recall card (`recall`)
+ *     is kept when its check is one the site can mark, and otherwise /review
+ *     fetches the question from the site.
  *   - A card's text that this browser already holds is not replaced.
  *   - A card's dates must be ones the scheduler could have written today.
+ * The answers a lesson keeps in this browser (`ql-keep:`, lib/kept-work.ts)
+ * are in neither group, so a restored browser asks every question afresh.
+ *
  * What remains open: a file can still add a recall card with any wording, and
  * a card reviewed today in the file beats an older one here, as it would from
  * another device. Both need the learner to choose a file made to do that.
@@ -38,11 +43,11 @@ import { notifyReadChange, parseRead, readSnapshot } from "./chapter-store";
 import { checkMarks } from "./check-progress";
 import { checkAnchorId } from "./lesson-checks";
 import { sectionCheckIds } from "./check-map";
-import { getCardState } from "./review-store";
+import { getCardState, isRecallCard } from "./review-store";
+import { storedQuestion } from "./marked-question";
 import { getSections } from "./sections";
 import { SITE_URL } from "./site";
 import { parsePosition } from "./lesson-position";
-import { cleanTaskRecord, keptAt, keptKey, MAX_KEPT_RAW } from "./kept-work";
 import { applySnapshot, exportSnapshot, mergeSnapshots, type ProgressSnapshot } from "./progress-merge";
 import { MAX_DIFFICULTY, MAX_INTERVAL, epochDay, isDue, parseCardState } from "./review-schedule";
 import { peekedStorageKey } from "./review-peek";
@@ -58,8 +63,7 @@ export const BACKUP_FORMAT = "quantum-learner-progress";
 export const BACKUP_VERSION = 1;
 /**
  * Sized to what the site can write. Sync caps a learner's whole snapshot at
- * 256 KB; a file holds that once more escaped and indented, plus bookmarks
- * and at most one applied-task answer per lesson (MAX_KEPT_RAW each).
+ * 350 KB; a file holds that once more escaped and indented, plus bookmarks.
  * The longest exercise in the curriculum is under 5,000 characters.
  */
 export const MAX_BACKUP_BYTES = 1_000_000;
@@ -117,8 +121,6 @@ const SOURCE_ID: Record<string, (source: string) => string | null> = {
 const LESSON = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const PEEKED_KEY = "ql-peeked";
 const TRIED_KEY = "ql-tried";
-/** An applied task's answer, filed without the account it is stored under here. */
-const TASK_PREFIX = "ql-keep:task:";
 
 /**
  * The keys a backup may carry, as the restore checks below accept them:
@@ -131,15 +133,11 @@ export const BACKUP_PROGRESS_KEYS = {
 } as const;
 export const BACKUP_BROWSER_KEYS = {
   exact: ["ql-last", PEEKED_KEY, TRIED_KEY],
-  prefixes: ["ql-read:", "ql-total:", "ql-pos:", TASK_PREFIX],
+  prefixes: ["ql-read:", "ql-total:", "ql-pos:"],
 } as const;
-/** The key a file's entry is stored under here: what is kept per account is filed unnamed. */
-function storageKeyFor(fileKey: string): string {
-  if (fileKey === PEEKED_KEY) return peekedStorageKey();
-  if (fileKey === TRIED_KEY) return attemptedStorageKey();
-  if (fileKey.startsWith(TASK_PREFIX)) return keptKey("task", fileKey.slice(TASK_PREFIX.length)) ?? fileKey;
-  return fileKey;
-}
+/** The key a file's entry is stored under here: the per-account marks are filed unnamed. */
+const storageKeyFor = (fileKey: string): string =>
+  fileKey === PEEKED_KEY ? peekedStorageKey() : fileKey === TRIED_KEY ? attemptedStorageKey() : fileKey;
 
 function parseObject(raw: string): Record<string, unknown> | null {
   try {
@@ -181,11 +179,17 @@ function validCard(raw: string, today: number): boolean {
  * A card's text as it may be stored, or null when it is not a card's text.
  * The exercise is kept only when its own parser accepts it and it is the
  * exercise this card is filed under (`<kind>:<id>`); otherwise the card is
- * kept as a recall card, with its prompt and answer alone.
+ * kept with its prompt and answer alone. A marked question's source carries no
+ * id: it is a check, filed under a quiz question's id or a recall card's.
  */
 function cleanCardContent(cardId: string, raw: string): string | null {
   const c = parseObject(raw);
   if (!c || typeof c.prompt !== "string" || typeof c.answer !== "string") return null;
+  if (c.kind === "recall") {
+    if (c.source !== undefined && typeof c.source !== "string") return null;
+    if (isRecallCard(cardId) && storedQuestion(cardId, c)) return raw;
+    return JSON.stringify({ prompt: c.prompt, answer: c.answer });
+  }
   if (c.kind !== undefined && !(typeof c.kind === "string" && Object.hasOwn(SOURCE_ID, c.kind))) return null;
   if (c.source !== undefined && typeof c.source !== "string") return null;
   if (c.kind === undefined && c.source === undefined) return raw;
@@ -254,7 +258,6 @@ const browserEntry: Check = (key, value) => {
   if (key === "ql-last") return keepIf(LESSON.test(value), value);
   if (key === PEEKED_KEY) return keepIf(validPeeked(value), value);
   if (key === TRIED_KEY) return keepIf(validTried(value), value);
-  if (key.startsWith(TASK_PREFIX)) return cleanTaskRecord(key.slice(TASK_PREFIX.length), value);
   if (key.startsWith("ql-read:")) {
     return keepIf(LESSON.test(key.slice("ql-read:".length)) && /^\d{1,3}(,\d{1,3})*$/.test(value), value);
   }
@@ -286,17 +289,11 @@ export function buildBackup(nowMs: number = Date.now()): BackupFile {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key || !key.startsWith("ql-")) continue;
+      // Kept answers and editor text (kept-work) are a scratch copy for this
+      // browser. They can hold a learner's code, and no restore reads them.
+      if (key.startsWith("ql-keep:")) continue;
       const value = localStorage.getItem(key);
       if (value === null) continue;
-      // Kept picks and editor text (kept-work) are a scratch copy for this
-      // browser, and stay out. An applied task's answer is up to two hours of
-      // the learner's own writing, so it goes in.
-      if (key.startsWith("ql-keep:")) {
-        const id = key.slice(key.lastIndexOf(":") + 1);
-        const record = key === keptKey("task", id) ? cleanTaskRecord(id, value, nowMs) : null;
-        if (record !== null) browser[TASK_PREFIX + id] = record;
-        continue;
-      }
       // Marks are stored per account; the file carries only this learner's, unnamed.
       if (key === peekedStorageKey()) browser[PEEKED_KEY] = value;
       else if (key === attemptedStorageKey()) browser[TRIED_KEY] = value;
@@ -364,8 +361,6 @@ export type ParsedBackup =
   | { ok: true; progress: ProgressSnapshot; browser: Record<string, string>; skipped: number }
   | { ok: false; reason: "too-large" | "not-a-backup" };
 
-const maxLengthOf = (key: string): number => (key.startsWith(TASK_PREFIX) ? MAX_KEPT_RAW : MAX_VALUE_LENGTH);
-
 /** Keep the entries of one group that pass its check; count the rest. */
 function sift(
   group: unknown,
@@ -378,7 +373,7 @@ function sift(
   let skipped = 0;
   for (const [key, value] of Object.entries(group)) {
     const keep =
-      budget.left > 0 && plainKey(key) && typeof value === "string" && value.length <= maxLengthOf(key)
+      budget.left > 0 && plainKey(key) && typeof value === "string" && value.length <= MAX_VALUE_LENGTH
         ? check(key, value)
         : null;
     if (keep === null) {
@@ -423,8 +418,6 @@ function getItem(key: string): string | null {
  *   ql-read    union: a chapter read in either copy is read.
  *   ql-peeked  union of marks; this browser's own mark for a card stands.
  *   ql-tried   union: a check answered wrong in either copy was tried.
- *   an applied task's answer: the version written last, whole. Two texts are
- *              not merged, and the one here stands on a tie.
  *   the rest   (ql-total, ql-last, ql-pos) describe this browser's latest
  *              visit, so what is here stands and the file only fills gaps.
  */
@@ -444,7 +437,6 @@ function mergeBrowserValue(key: string, local: string | null, incoming: string):
     const merged = [...new Set([...here, ...(parseAttempted(incoming) ?? [])])];
     return merged.length === here.length ? local : JSON.stringify(merged);
   }
-  if (key.startsWith(TASK_PREFIX)) return keptAt(incoming) > keptAt(local) ? incoming : local;
   return local;
 }
 

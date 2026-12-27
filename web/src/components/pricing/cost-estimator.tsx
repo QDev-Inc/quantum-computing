@@ -2,7 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { useLocale, localeCode } from "@/i18n";
-import { isTutorConfigured } from "@/lib/live-features";
+import { isTutorMetered } from "@/lib/live-features";
+import { planModels } from "@/lib/tutor-plans";
 import {
   HARDWARE_RATES,
   TASK_FEE_CREDITS,
@@ -100,14 +101,12 @@ function PresetChips({
  * lib/qpu-budget.ts `costMicros`, off the separate table in
  * components/quantum/cost.ts. Different table, different currency, ~12.6% apart, so
  * do not describe the two as one estimate (pricing-page.test.tsx bars that claim in
- * the copy). Tutor: nothing is metered. lambda/tutor DOES take a model parameter and
- * gate it on the caller's tier, but the deployed function has no wallet table and no
- * rate card, so it refuses every paid model and serves the free-tier default — so
- * the model chips are a what-if forecast, labelled and disclosed as one rather than
- * a selector for something purchasable today.
+ * the copy). Tutor: the typical published prices, multiplied. The copy around it
+ * says whether questions are charged on this site (isTutorMetered).
  */
 export function CostEstimator() {
   const { t, locale } = useLocale();
+  const metered = isTutorMetered();
   // One formatter for the whole component. `n.toLocaleString(loc)` constructs a
   // fresh Intl.NumberFormat per call (engines cache only the no-argument form),
   // and the six sites below — two value readouts, two aria-valuetexts, two preset
@@ -222,7 +221,7 @@ export function CostEstimator() {
           {t("pricingUi.priceTutorMonth")}
         </h3>
         <p className="mt-1 text-sm text-(--mut)">
-          {t("pricingUi.priceTutorBody")}
+          {t(metered ? "pricingUi.priceTutorBodyMetered" : "pricingUi.priceTutorBody")}
         </p>
 
         <div className="mt-6 space-y-5">
@@ -230,15 +229,16 @@ export function CostEstimator() {
             <span className="block text-sm font-medium text-(--ink) mb-1.5">
               {t("pricingUi.modelToPrice")}
             </span>
-            {/* The chips model a future bill; they buy nothing. The disclosure sits
-                above them — a buyer must meet it before the control, not a section
-                later — and the group's accessible name carries the same framing. */}
+            {/* The chips price a model; they do not choose or buy one. What it takes
+                to use a model sits above them, so a buyer meets it before the
+                control, and the group's accessible name says "to price" too. */}
             <p className="mb-2.5 text-xs text-caption">
-              {t(
-                isTutorConfigured()
-                  ? "pricingUi.modelNotSelectableYet"
-                  : "pricingUi.modelNotSelectableYetNoTutor",
-              )}
+              {metered
+                ? t("pricingUi.modelToPriceNote", {
+                    plus: planModels("plus", localeCode(locale)),
+                    pro: planModels("pro", localeCode(locale)),
+                  })
+                : t("pricingUi.modelNotSelectableYetNoTutor")}
             </p>
             <div className="flex flex-wrap gap-2" role="group" aria-label={t("pricingUi.tutorModel")}>
               {TUTOR_RATES.map((r, i) => (
@@ -297,7 +297,7 @@ export function CostEstimator() {
         <Readout label={t("pricingUi.perMonthLabel")} credits={tutorCredits} suffix={t("pricingUi.perMoSuffix")} />
         <p className="mt-3 text-xs text-caption">
           {t(
-            "pricingUi.aboutCreditsPerQ",
+            metered ? "pricingUi.aboutCreditsPerQMetered" : "pricingUi.aboutCreditsPerQ",
             {
               model: tutor.model,
               count: tutor.typicalCreditsPerQuestion,

@@ -1,152 +1,305 @@
-# Ask the margin — lesson tutor (streaming Lambda)
+# quantum-tutor
 
-A single, stateless, response-streaming Lambda that answers questions **grounded in
-the current lesson**, using Anthropic's first-party Messages API. The rest of the
-site stays a static export; this is the only server-side surface.
+"Ask the margin", the lesson tutor. A member on a lesson page asks a question, and a
+Claude model answers from that lesson's text, a few words at a time. An answer is paid
+for with the member's credits, or with one of the account's 10 free questions.
 
-> **Provider, 2026-08-17: this moved off Amazon Bedrock.** Bedrock never entitled
-> this account to the paid roster — `converse` answered
-> `anthropic.claude-sonnet-5 is not available for this account … contact AWS
-> Sales` for sonnet-5, opus-5 and fable-5, so every tier above free was
-> unreachable there. Only haiku-4-5 was ever invocable.
->
-> Worth knowing because it is the trap that hid it: `list-foundation-models`,
-> `list-inference-profiles` **and** `get-foundation-model-availability` all
-> reported the paid models present and `AUTHORIZED`. Availability describes the
-> model in the region, not your account's entitlement to invoke it. The only
-> honest check is an actual call.
->
-> Two consequences worth carrying: model inference is no longer on the AWS bill
-> at all (see Cost attribution below), and `RATES` in `tutor-billing.mjs` stopped
-> being a placeholder — Anthropic's published rates *are* the cost basis here,
-> where Bedrock's had to be re-derived from Cost Explorer.
+**Status on 2026-12-26: not deployed for learn.quantumdev.io.** The site shows no
+tutor until the settings in step 9 exist. Start at [Runbook](#runbook).
 
-- `index.mjs` — the streaming handler. Imports its prompt/grounding logic from
-  `tutor-core.mjs`; no hand-copied mirror.
-- `tutor-core.mjs` — **the single source of truth** for the strip/heading/system-prompt
-  logic. Committed, dependency-free ESM. Imported directly by `index.mjs` (`./tutor-core.mjs`)
-  and the corpus builder (`scripts/build_tutor_corpus.mjs`). It lives here so `sam build`
-  (default Node builder, `CodeUri: ./`) bundles it. The web app consumes a gitignored
-  prebuild copy, `web/src/lib/tutor-core.generated.ts` (see Notes).
-- `corpus.json` — generated grounding text, **not committed** (gitignored). Build it
-  before packaging: `npm --prefix lambda/tutor run build:corpus`. `npm run deploy`
-  chains it for you (see below). It is the ONLY thing the tutor is allowed to
-  answer from, so a stale copy is not a cosmetic problem — it is the deployed
-  product asserting something the curriculum no longer says. See
-  [The corpus gate](#the-corpus-gate).
-- `corpus-freshness.test.mjs` — the offline half of that gate. Rebuilds the corpus
-  into a temp dir and fails if `corpus.json` on disk differs, or if any section
-  carries the withdrawn sponsored-hardware wording. Runs under `npm test`.
-- `template.yaml` — AWS SAM (recommended). `trust.json` / `policy.json` — for the
-  raw AWS CLI path.
+## Layout
 
-## Prerequisites
+| File | What it holds |
+| --- | --- |
+| `index.mjs` | The settings, the AWS and Anthropic clients, and the exported `handler`. |
+| `tutor-handler.mjs` | One request: who is asking, what they may ask, hold, stream, settle. |
+| `tutor-store.mjs` | Every read and write of the wallet and free-question rows. The only file here that changes a balance. |
+| `tutor-billing.mjs` | The plans' models, the free trial, prices per model, credits per answer. Also copied into the site. |
+| `tutor-core.mjs` | The prompt, the text cleaning, the wire markers and the refusal codes. Also copied into the site. |
+| `corpus.json` | The lesson text. Built, not in git. See [The corpus gate](#the-corpus-gate). |
+| `template.yaml` | The function, its address, its log group and alarms. us-east-2. |
+| `edge.yaml` | CloudFront and the request limit in front of it. us-east-1. |
 
-1. **An Anthropic API key**, stored in one Secrets Manager secret as
-   `{"apiKey": "sk-ant-..."}`. The function reads it with its own execution role
-   on first model call, so it never enters the environment and is not visible via
-   `GetFunctionConfiguration`.
-   ```bash
-   # create it once (the value is piped, never an argument -- argv is world-readable)
-   printf '{"apiKey":"%s"}' "$KEY" | aws secretsmanager create-secret \
-     --name quantum-tutor --secret-string file:///dev/stdin --region us-east-2
+`sam build` packages only the `files` list in `package.json`. `template.test.mjs`
+checks it against what the handler imports. `npm run gen:tutor-core` in `web/` makes
+the site's copies of the two shared files; the site's build and tests run it.
 
-   # verify it exists WITHOUT reading the value
-   aws secretsmanager describe-secret --secret-id quantum-tutor --region us-east-2
-   ```
-   There is no model-access request to make and no inference profile to create:
-   model ids are the bare first-party strings in `tutor-billing.mjs` `MODEL_IDS`.
-2. AWS CLI v2 configured; Node 22 (matches the function's `nodejs22.x` runtime).
+## Who may ask what
 
-## Deploy (SAM, recommended)
+| Account | Models | Charged |
+| --- | --- | --- |
+| Not signed in | none | |
+| No plan, no credits | Haiku, 10 answers, once ever | No |
+| Plus | Haiku, Sonnet | Yes, Haiku too |
+| Pro | Haiku, Sonnet, Opus, Fable | Yes, Haiku too |
+| No plan, credits left | the Plus models (`MODELS_FOR_CREDITS_WITHOUT_A_PLAN`). When the credits do not cover a Haiku question, a free one if any is left | Yes |
+| A debt after a refund or dispute | none until it is settled | |
 
-```bash
-cd lambda/tutor
-npm install
-npm run deploy
-```
+`entitlement` in `tutor-billing.mjs` decides all of it. A member can have two questions
+in progress at a time (`MAX_OPEN_QUESTIONS`); a third is refused as `rate_limited`.
 
-`npm run deploy` is the whole recipe, and it deploys to QL-Prod (`--profile
-${QL_AWS_PROFILE:-ql-prod}`, never the shell's `AWS_PROFILE`). npm runs `predeploy` first, which rebuilds
-`corpus.json` from the current GUIDEs and then runs the preflight gate; a non-zero
-exit from either aborts before `sam build`, so you cannot ship a missing, stale or
-truncated corpus (the failure mode that answers OUT_OF_SCOPE to every learner), or a
-roster model whose id still carries a Bedrock prefix (which 404s at request time and
-is indistinguishable from a model outage, because the handler converts it into the
-in-band error sentinel inside a committed HTTP 200).
+## What a question costs, and when nothing is charged
 
-Add `-- --guided` on a first deploy to set the parameters:
+1. Before the model is called, the most the answer could cost is held on the wallet.
+   If the balance does not cover that, the question is refused, and the refusal says
+   how many credits it needs. That is several times the usual price of a question,
+   because the usual answer is far from the longest one.
+2. When the answer ends, it is priced from the tokens Anthropic reports, and the rest
+   of the hold goes back. The charge is never more than the hold.
+3. A refusal, an error or an empty answer gives the whole hold back. An answer that
+   reached its length limit is charged as usual and says it was cut short.
+4. A member who closes the page or presses Stop still pays: the answer is finished,
+   because Anthropic charges for it either way.
+5. A request that arrives twice with one `requestId` is answered and charged once.
+6. If the function dies between the hold and the end, the hold is on the wallet row
+   with its time. The member's next request, or just opening the panel, gives back
+   any hold older than three minutes. Nothing gives it back while they stay away.
+   The orphan-reserve alarms say when it happens.
 
-```bash
-npm run build:corpus \
-  && node deploy-check.mjs \
-  && sam build \
-  && sam deploy --guided --profile ql-prod \
-    --parameter-overrides \
-      SecretId=quantum-tutor \
-      MaxConcurrency=5 \
-      LogRetentionInDays=30
-# note the TutorUrl output. MaxConcurrency is the hard cost ceiling (reserved
-# concurrency). SecretId names the Secrets Manager secret holding the Anthropic
-# API key; the IAM grant is scoped to exactly that one secret, so this role
-# cannot read quantum-stripe's live Stripe key from the same account.
-# LogRetentionInDays sets the (now stack-managed) log group's retention.
-```
+A free question works the same way, on a `TRIAL#<sub>` row with a count that cannot
+pass 10. `TRIALDAY#<date>` counts the whole site's free questions for one UTC day; at
+`TrialDailyLimit` the free questions stop for everybody until the next day. One person
+can open many accounts, so that number is what limits spending nobody has paid for.
+A failed question returns the member's count but not the day's, so one account may send
+20 free questions a day, answered or not (`TRIAL_TRIES_PER_DAY`). Without that, one
+account could use up the day for everybody with questions the model declines.
 
-### Redeploying the live QL-Prod stack
+The wallet table deletes any row whose `expiresAt` has passed. No row the tutor writes
+may carry that attribute, and a site test checks it.
 
-The stack already exists (`quantum-tutor`, us-east-2, QL-Prod) and carries ten
-parameters set by hand during the domain flip. **Pass no `--parameter-overrides`
-at all.** SAM sends `UsePreviousValue=True` for every parameter absent from the
-overrides (`samcli/commands/deploy/deploy_context.py`, verified against the
-installed 1.162.1), so an argument-free deploy preserves all ten. The template's
-`AlertEmail` default is still `christian.perez@altivum.io` while the live stack
-carries `hq@quantumlearner.dev` with a CONFIRMED SNS subscription; anything that
-resolves defaults instead of previous values replaces that subscription and
-starts the 48-hour unconfirmed-then-silently-deleted clock, taking every tutor
-alarm dark. Same reasoning for `AllowedOrigin`.
+## The HTTP contract
+
+`POST` to the edge address with a JSON body. Two headers are required besides
+`content-type`: `x-tutor-auth`, the member's Cognito ID token (CloudFront signs with
+`Authorization`, so that one is taken), and `x-amz-content-sha256`, the SHA-256 of the
+body in hexadecimal.
+
+- `{"slug", "question", "model"?, "requestId"?}` streams text. HTTP 200 is sent before
+  any work is done, so everything after it is in the text. Newlines may come first.
+  A whole answer ends with `<<TUTOR-META>>` and JSON. A refusal is
+  `<<TUTOR-STREAM-ERROR>>` and JSON with a `code` from `TUTOR_CODES`, and with
+  `not_enough_credits` also `needed`, the credits the balance has to cover.
+- `{"status": true}` answers JSON with the member's access, balance and models. It
+  costs nothing.
+
+`/agents` and `/llms.txt` on the site describe this in full while the tutor is on
+(`web/src/lib/agent/tutor-api.ts`).
+
+## Test
 
 ```bash
-rm -rf lambda/tutor/.aws-sam      # never let a stale build tree be reused
-cd lambda/tutor
-npm install
-npm run deploy -- \
-  --stack-name quantum-tutor \
-  --region us-east-2 \
-  --profile ql-prod \
-  --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
-  --resolve-s3 \
-  --no-fail-on-empty-changeset
+cd lambda/tutor && npm ci && npm test
 ```
 
-`npm run deploy` — never a bare `sam` — is the whole point; see
-[The corpus gate](#the-corpus-gate). npm appends the `--` arguments to the end of
-the script string, so they land on `sam deploy`. `edge.yaml` (us-east-1) is NOT
-part of this: the corpus lives in the function, not the distribution.
+Everything runs offline: DynamoDB is an in-memory stand-in, Anthropic is a stub, and
+the sign-in tests sign tokens with keys they make themselves. One test is skipped
+until `npm run build:corpus` has run. `sam validate --lint --region us-east-2` must
+pass too.
 
-After it lands, verify rather than assume: `CodeSha256` changed, the packaged
-`corpus.json` contains no `sponsored budget`, the SNS subscription still reads
-CONFIRMED, all ten parameters unchanged — and then ask the deployed edge a
-`02-hardware` question about hardware access and read the answer.
+## Runbook
 
-> **First deploy after the log group was added to the template:** the
-> `/aws/lambda/quantum-tutor` group was auto-created by Lambda before it was in
-> `template.yaml`, so a plain `sam deploy` now fails `TutorLogGroup ... already
-> exists`. Resolve it once — see [Log retention (now in the template)](#log-retention).
+**Founder** steps are done in a browser. **Operator** steps are commands, run from the
+repository root unless they say otherwise. Steps 5 to 8 run twice: first against the
+sandbox wallet and a site on your own machine, then for real.
+
+### Before any of this
+
+- **Sign-in works on learn.quantumdev.io** with QDEV accounts, and Learn has its own
+  app client on that member pool.
+- **The billing stack exists** (`lambda/stripe/README.md`, steps 1 to 5), in the same
+  AWS account and region. It owns the wallet table. The store does not have to be open.
+
+### 1. Founder: the Anthropic account
+
+In the Claude Console, in the workspace that will pay for the tutor:
+
+1. **Set a monthly spend limit** for the workspace. If everything else in this
+   document fails, this is what stops the bill.
+2. **Create an API key** used by nothing else, so it can be switched off alone.
+
+### 2. Founder: two secrets in AWS
+
+In Secrets Manager, us-east-2, in the account that will run the tutor: **Store a new
+secret**, **Other type of secret**, **Plaintext**.
+
+| Name | Content |
+| --- | --- |
+| `quantum-tutor` | `{"apiKey": "<the key from step 1>"}` |
+| `quantum-rate-card` | `{"factor": "<the private rate factor>"}` |
+
+The factor turns what a question costs QDEV into what the member pays. It is one number
+for every surface that spends credits, and it never goes in this repository, a message
+or a command line.
+
+### 3. Operator: check the published prices
+
+Compare `RATES` in `tutor-billing.mjs` with Anthropic's price page, whose address is
+beside it. If a price changed, fix it and merge that first.
+
+### 4. Operator: name the AWS account
+
+`QL_AWS_PROFILE` names the AWS profile for the QDEV account that runs the tutor. It is
+not `ql-prod`, which is retired for Learn, and the shell's own `AWS_PROFILE` is never
+used. `--aws-account` is the account's name as its organization lists it, and the
+script checks that the profile reaches it. Where the organization cannot be read,
+export `QL_EXPECT_ACCOUNT=<12-digit id>` instead. That number never goes in this
+repository.
+
+### 5. Operator: deploy the function
+
+```bash
+cd lambda/tutor && npm ci && npm test
+QL_AWS_PROFILE=<profile> npm run deploy -- --aws-account "<AWS account name>" \
+  --stack-name quantum-tutor --region us-east-2 --capabilities CAPABILITY_IAM --resolve-s3 \
+  --parameter-overrides \
+    WalletTableName=quantum-stripe-sandbox-wallet \
+    UserPoolId=<staging member pool id> \
+    UserPoolClientId=<Learn's app client id on that pool> \
+    RateCardSecret=quantum-rate-card \
+    AllowedOrigin=http://localhost:3000
+```
+
+For real, use `WalletTableName=quantum-stripe-wallet` and the production pool and
+client, and leave out `AllowedOrigin`: its default is `https://learn.quantumdev.io`.
+
+- **Always `npm run deploy`, never `sam deploy`.** See [The corpus gate](#the-corpus-gate).
+- **`UserPoolId` and `UserPoolClientId` have no default.** With the wrong ones the stack
+  deploys and refuses every member as `sign_in`.
+- **Without `WalletTableName` or `RateCardSecret` the tutor refuses everything** as
+  `unavailable`. It never answers for free by accident.
+- `TrialDailyLimit` is 200 free questions a day for the whole site. Raise or lower it
+  here. `0` turns free questions off.
+- If AWS refuses the function's reserved concurrency, pass `MaxConcurrency=0`.
+- CloudFormation reads the rate factor when it updates the function. After changing the
+  secret, deploy again, then compare the deployed functions with
+  `node scripts/check-rate-parity.mjs`. It does not print the value.
+
+**Founder, the same day:** open the confirmation email from AWS Notifications at the
+`AlertEmail` address (default `info@quantumdev.io`) and confirm it. No alarm arrives
+until then, and AWS deletes an unconfirmed subscription after 48 hours without saying so.
+
+### 6. Operator: the edge
+
+The function's own address refuses everybody except CloudFront. `edge.yaml` is that
+CloudFront, with a limit on requests per address. It must be in us-east-1.
+
+```bash
+aws cloudformation deploy --region us-east-1 --profile "$QL_AWS_PROFILE" \
+  --stack-name quantum-tutor-edge --template-file lambda/tutor/edge.yaml \
+  --parameter-overrides \
+    FunctionUrlDomain=<host of the TutorUrl output from step 5> \
+    AllowedOrigin=<the same origin as in step 5>
+
+QL_AWS_PROFILE=<profile> AWS_ACCOUNT_NAME="<AWS account name>" \
+  DISTRIBUTION_ID=<DistributionId output> lambda/tutor/scripts/grant-oac.sh
+```
+
+`AllowedOrigin` must be the same in both stacks, or the browser cannot read the answer
+"too many requests". The grant is needed once per distribution, and again if the
+function is ever deleted and made anew. HTTP 403 from the edge address means the grant
+is missing or the body hash is wrong, and the site says the tutor is unavailable. 429
+with `"error":"rate_limited"` means the request limit; any other 429 is Lambda's own, for
+no free concurrency.
+
+### 7. Operator: try it without the site
+
+```bash
+URL=https://<DistributionDomainName>/
+BODY='{"status":true}'
+read -rs TOKEN    # an ID token, from a signed-in browser's storage. It lasts an hour.
+curl -sN "$URL" -H 'content-type: application/json' -H "x-tutor-auth: $TOKEN" \
+  -H "x-amz-content-sha256: $(printf %s "$BODY" | sha256sum | cut -d' ' -f1)" --data-raw "$BODY"
+```
+
+A new account answers `"access":"trial"` with `"trialLeft":10`. Then set `BODY` to
+`{"slug":"01-foundations","question":"What does a Hadamard gate do?"}` and send it
+again: an answer, then `<<TUTOR-META>>` with `"trialLeft":9`. Without the token header
+the answer is the code `sign_in`.
+
+### 8. Founder and operator: try it in the site
+
+Run the site at `http://localhost:3000` with the staging sign-in settings, the sandbox
+`BillingUrl`, `NEXT_PUBLIC_SALES_OPEN=1` and the two settings from step 9. In English
+and in Spanish:
+
+1. Signed out, open the tutor on a lesson. It asks you to sign in, and signing in comes
+   back to the lesson.
+2. As a new member, ask a question. The count goes from 10 to 9.
+3. Buy Plus with the test card 4242 4242 4242 4242. The tutor offers Haiku and Sonnet,
+   shows the balance, and the balance drops by what each answer says it cost.
+4. Refund the purchase in the Stripe sandbox after spending some of it. The tutor says
+   spending is paused.
+5. In the function's logs, every `tutorReserve` has a `tutorSettle` with the same
+   `requestId`.
+
+Then **publish the right figures.** The "about N credits" on the pricing page and in
+the panel are in `TUTOR_RATES` in `web/src/lib/pricing.ts`. They were set before the
+rate factor existed and before Sonnet's price here was corrected. Ask at least 10
+questions with each model on different lessons, and run `scripts/pricing/tutor-rates.mjs`
+as its header says. It prints one figure per model and writes nothing. Put them in
+`TUTOR_RATES` and merge that before the next step.
+
+Now do steps 5, 6 and 7 again with the real values.
+
+### 9. Founder: switch it on
+
+In Amplify's environment variables add both, and redeploy:
+
+| Setting | Value |
+| --- | --- |
+| `NEXT_PUBLIC_TUTOR_URL` | `https://<DistributionDomainName>/` |
+| `NEXT_PUBLIC_TUTOR_METERED` | `1` |
+
+The second one says the tutor spends credits. Together, and with sign-in configured,
+they bring the panel and change what the home page, the pricing page and the files for
+agents say about credits, and add to the privacy page what the tutor keeps about a member and
+for how long. Read that page in the build before it is live. It says 30 days for the
+logs, so change it if you deployed with another `LogRetentionInDays`. With only one of
+them the site stays as it is now. The store cannot open without the tutor:
+`NEXT_PUBLIC_SALES_OPEN=1` fails the build while `NEXT_PUBLIC_BILLING_URL`, either of
+these two, or a sign-in setting is missing.
+
+## Switching it off
+
+| Problem | Do this | What keeps working |
+| --- | --- | --- |
+| Take the tutor off the site | **Founder:** remove `NEXT_PUBLIC_TUTOR_METERED` in Amplify and redeploy. If the store is open, remove `NEXT_PUBLIC_SALES_OPEN` too, or the build fails | Lessons, wallets, renewals, cancelling |
+| Stop all model spending now | **Founder:** disable the API key in the Claude Console | The panel opens; every question fails and is not charged |
+| Stop it from AWS, now | **Operator:** `aws lambda put-function-concurrency --function-name quantum-tutor --reserved-concurrent-executions 0 --region us-east-2 --profile "$QL_AWS_PROFILE"`. The next deploy undoes it | Lessons. The panel says the tutor is not available, or that it could not be reached when the browser is not allowed to read AWS's answer |
+| Stop only the free questions | **Operator:** step 5 with `TrialDailyLimit=0`. The pricing page and the sign-in notice go on promising 10 free questions, so do this for hours, not weeks; for longer, take the tutor off the site | Members with a plan or credits. Everyone else reads that free questions are not available right now, and keeps the ones they had |
+| A bad deploy | **Operator:** check out the last good commit and run step 5 with the same parameters | |
+
+Members paid for credits that only the tutor uses. If it will be off for more than a
+short time, close the store as well.
+
+Deleting the stack leaves the log group, the two secrets and the wallet table.
+
+## Alarms
+
+All go to `AlertEmail`. Failures here happen inside an HTTP 200, so the function's own
+error count shows none of them.
+
+| Alarm | It means | Look at |
+| --- | --- | --- |
+| `quantum-tutor-errors` | Model calls are failing. Members are not charged | `tutorError` lines: a disabled key, the spend limit, an Anthropic outage |
+| `quantum-tutor-corpus-missing` | The function has no lesson text and refuses every question | Deploy with `npm run deploy` |
+| `quantum-tutor-rate-card-invalid` | No usable rate factor, so everything is refused | `RateCardSecret` and the secret's content |
+| `quantum-tutor-usage-shape-unrecognized` | Anthropic's usage report changed, and answers are not being charged | `readUsage` in `tutor-billing.mjs`, today |
+| `quantum-tutor-refund-failure` | A write after an answer failed. The hold returns at the member's next visit | The wallet table and the function's permissions |
+| `quantum-tutor-orphan-reserve`, `-daily` | A question was held and never settled | `tutorReserve` lines with no `tutorSettle` or `tutorHoldReleased` for the same `requestId` |
+| `quantum-tutor-trial-daily-limit` | The day's free questions are used up | How many different `sub` values the `tutorTrial` lines have. One account can add at most 20 to a day. Many accounts with a few each is ordinary interest; hundreds of new ones that each use all 10 is somebody farming |
+| `quantum-tutor-high-invocations-stack` | More than 500 requests in an hour | The edge's request counts, then the logs |
+
+The logs hold a member's id, the model, token counts and credits for 30 days
+(`LogRetentionInDays`). They never hold a question or an answer.
 
 ## The corpus gate
 
-**A bare `sam build` / `sam deploy` runs NO preflight.** npm fires `predeploy`
-only for `npm run deploy`; typing the SAM commands yourself skips the rebuild and
-skips `deploy-check.mjs` entirely. That is not hypothetical — it is what shipped
-to QL-Prod on 2026-08-29. The build tree left behind at `lambda/tutor/.aws-sam/`
-(28 Aug 22:18, two minutes before the function's `LastModified`) held a
-`corpus.json` byte-identical to the running artifact, and that corpus predated
-2026-08-19. Every `.mjs` in the package matched git; only the derived grounding
-text was wrong. It told learners a free account came with a sponsored budget on
-IQM Garnet and that the platform pays Amazon Braket — withdrawn from the GUIDE
-fourteen hours earlier, unfunded by the wallet, unsellable through a closed
-storefront — and it described library APIs deleted ten days before that.
+**A bare `sam build` or `sam deploy` checks nothing.** The tutor answers only from
+`corpus.json`, which is built from the lesson guides and is not in git. On 2026-08-29
+someone typed the SAM commands by hand and shipped a corpus from before a guide was
+corrected. For days the tutor told learners about sponsored hardware that no longer
+existed. `npm run deploy` rebuilds the corpus and checks it first.
 
 Nothing else could see it. `make drift` compares only `.mjs`/`.js` source bytes
 (`scripts/drift/rules.mjs`), so it reported the stack clean; widening that filter
@@ -162,7 +315,7 @@ that caused the incident.
 
 | Guard | Where | Catches | Scope |
 | --- | --- | --- | --- |
-| `npm run deploy` | `package.json` | The gate is chained INSIDE the `deploy` script as well as in `predeploy`, so `--ignore-scripts` does not strip it. | Only when you deploy through npm. |
+| `npm run deploy` | `scripts/deploy.mjs` | Proves the AWS account, rebuilds the corpus and runs the preflight, then builds and deploys. | Only when you deploy with it. |
 | `npm test` | `corpus-freshness.test.mjs` | A stale `corpus.json` in your working tree, offline, no credentials. Fails on the exact 2026-08-29 artifact. | Your machine, before you deploy. Not a deploy path. |
 | CI | `.github/workflows/tutor-corpus.yml` | A GUIDE edit that never reached the corpus — rebuilds on a clean checkout and runs the real preflight. | Pull requests and `main`. Cannot see your working tree. |
 | `node deploy-check.mjs` | manual / chained | Missing, empty, orphaned, stale or truncated sections; withdrawn sponsorship wording; Bedrock-prefixed roster model ids. | Only when something runs it. |
@@ -179,277 +332,25 @@ guard restores the failure it was written for.
 > 2026-09-04 by planting the withdrawn sentence in `corpus.json` and running a
 > bare `sam build`: it landed verbatim in `.aws-sam/build/TutorFunction/corpus.json`.
 >
-> **So: deploy this function with `npm run deploy`, or run the two lines under
-> [Deploy (raw CLI, fallback)](#deploy-raw-cli-fallback) yourself first. There is
-> no mechanism that will stop you if you do not.** Closing it for real means giving
-> the function a `BuildMethod: makefile` whose build target runs `deploy-check.mjs`,
-> or making a wrapper script the only documented deploy path. Both change how the
-> function is packaged, so neither is a thing to try for the first time on a deploy
-> day — it is owed work, not a decision that has been made and implemented.
+> **So: deploy this function with `npm run deploy`. There is no mechanism that will
+> stop you if you do not.** Closing it for real means giving
+> the function a `BuildMethod: makefile` whose build target runs `deploy-check.mjs`.
+> That changes how the function is packaged, so it is not a thing to try for the
+> first time on a deploy day. It is owed work.
 
 The content bar is the one guard that is NOT about freshness. A GUIDE that
 *reintroduces* the withdrawn sponsored-hardware promise rebuilds into a perfectly
 fresh corpus, so the freshness comparison passes it. `WITHDRAWN_CLAIM_PATTERNS` in
 `deploy-check.mjs` is the single definition of that bar; `corpus-freshness.test.mjs`
 imports it rather than holding a second copy. It used to live only in the test,
-which meant `npm run deploy` — the path this README recommends — would have shipped
-the promise.
+which meant `npm run deploy` would have shipped the promise.
 
-## Deploy (raw CLI, fallback)
+## What it costs to run
 
-```bash
-# Both lines, always. The build is not the gate; deploy-check.mjs is.
-npm --prefix lambda/tutor run build:corpus
-node lambda/tutor/deploy-check.mjs
-cd lambda/tutor && npm install --omit=dev && zip -r ../tutor.zip . -x '*.test.mjs' 'deploy-check.mjs' && cd ../..
+Anthropic bills the model use against the API key; it is not on the AWS bill. The AWS
+side is a small amount of Lambda, CloudFront, WAF and logs, tagged
+`Feature=ask-tutor`. What drives the model cost is in `docs/pricing-cost-basis.md`.
 
-aws iam create-role --profile ql-prod --role-name quantum-tutor-role \
-  --assume-role-policy-document file://lambda/tutor/trust.json
-aws iam put-role-policy --profile ql-prod --role-name quantum-tutor-role \
-  --policy-name tutor --policy-document file://lambda/tutor/policy.json
-
-aws lambda create-function --profile ql-prod --function-name quantum-tutor \
-  --runtime nodejs22.x --handler index.handler \
-  --role arn:aws:iam::<ACCOUNT_ID>:role/quantum-tutor-role \
-  --zip-file fileb://lambda/tutor.zip --timeout 60 --memory-size 512 \
-  --environment "Variables={SECRET_ID=quantum-tutor}"
-
-aws lambda create-function-url-config --profile ql-prod --function-name quantum-tutor \
-  --auth-type AWS_IAM --invoke-mode RESPONSE_STREAM \
-  --cors '{"AllowOrigins":["https://quantum.altivum.ai"],"AllowMethods":["POST"],"AllowHeaders":["content-type","x-amz-content-sha256"],"MaxAge":3600}'
-# the returned FunctionUrl is your ORIGIN, not your endpoint: the browser talks
-# to the CloudFront distribution in edge.yaml, which signs with OAC. AuthType
-# must be AWS_IAM to match the shipped stack -- NONE would leave the raw
-# Function URL callable by anyone, bypassing the WAF and its rate limit.
-```
-
-## Wire up the frontend
-
-Set the Function URL as `NEXT_PUBLIC_TUTOR_URL` in the Amplify app's environment
-variables and redeploy. The `<AskTutor />` affordance stays hidden until this is set
-and the learner is inside a `/learn/<slug>` lesson.
-
-## Smoke test
-
-Offline handler test (no AWS creds, stubs the Anthropic client, no `corpus.json`
-needed — the import-time corpus read is guarded). `npm install` is required first
-because `index.mjs` imports the Anthropic and AWS SDKs at module top:
-
-```bash
-cd lambda/tutor && npm install && npm test
-# node --test discovers all *.test.mjs:
-#  - index.test.mjs       streaming deltas, the <<TUTOR-STREAM-ERROR>> sentinel,
-#                         the out-of-scope / too-long gates (no model call), the
-#                         shared question cap, and the 45s stream deadline
-#  - handler-wiring.test.mjs the PRODUCTION wiring behind a fake `awslambda`:
-#                         statusCode 200 + text/plain, and the SECRET_ID env
-#                         contract against template.yaml
-#  - tutor-billing.test.mjs the money kernel: roster, rates, per-model request
-#                         shape, and the usage-report reader
-#  - tutor-core.test.mjs  strip/heading/system-prompt + corpus-entry logic
-#  - deploy-check.test.mjs the deploy preflight (model-id + corpus-freshness) validators
-#  - corpus-freshness.test.mjs
-#                         the corpus ON DISK vs a fresh rebuild of the GUIDEs,
-#                         plus a content bar on the withdrawn sponsorship wording
-```
-
-Live end-to-end (deployed Function URL):
-
-```bash
-# The shipped stack is AuthType AWS_IAM behind CloudFront+OAC, so an unsigned
-# POST to the raw Function URL returns 403 -- that is the hardening working, not
-# a broken deploy. Verify through the distribution the browser actually uses,
-# and send the body hash OAC requires on POST:
-BODY='{"slug":"05-quantum-chemistry","question":"why does the Z-string only act on the lower modes?"}'
-curl -N -X POST "https://<distribution-domain>" \
-  -H 'content-type: application/json' \
-  -H "x-amz-content-sha256: $(printf %s "$BODY" | shasum -a 256 | cut -d' ' -f1)" \
-  -d "$BODY"
-# expect a streamed, grounded answer; an out-of-scope question should be declined
-```
-
-## Notes
-
-- **Single-source tutor logic:** `tutor-core.mjs` is the only copy of the
-  strip/heading/system-prompt logic. `index.mjs` and `scripts/build_tutor_corpus.mjs`
-  import it natively (both are plain Node ESM). The web app does **not** import the
-  `.mjs` directly — ts-jest's transform key is `^.+\.tsx?$`, so a cross-boundary `.mjs`
-  re-export makes the Jest suite fail with `SyntaxError: Unexpected token 'export'`.
-  Instead the web `gen:tutor-core` script (run by the `pretest`/`prebuild` hooks) copies
-  `tutor-core.mjs` into the gitignored `web/src/lib/tutor-core.generated.ts` (with a
-  `// @ts-nocheck` banner so `next build`'s strict check passes), and `web/src/lib/tutor.ts`
-  re-exports it. `sam build` bundles `tutor-core.mjs` automatically because it sits under
-  `CodeUri`.
-- **Deployed artifact contents:** the `package.json` `files` whitelist
-  (`index.mjs`, `tutor-core.mjs`, `corpus.json`) scopes what `sam build` packages
-  (its Node builder honors npm pack semantics), so `index.test.mjs` and the non-runtime
-  `template.yaml`/`policy.json`/`trust.json` are kept out of the function bundle. The raw-CLI
-  `zip` path is a plain archive, so it excludes the test files and the preflight CLI
-  explicitly with `-x '*.test.mjs' 'deploy-check.mjs'`.
-- **Cost / abuse — two layers.**
-  1. **Per-IP rate limiting at the edge (`edge.yaml`).** WAF **cannot** attach
-     directly to a Lambda Function URL — WAFv2 web ACLs only attach to CloudFront,
-     ALB, API Gateway, AppSync, Cognito, App Runner, Verified Access. So per-IP
-     limiting requires fronting the Function URL with **CloudFront + a WAFv2
-     rate-based rule**. `edge.yaml` (a separate **us-east-1** stack — CloudFront-scope
-     WAF must live there) deploys that: a per-IP rate rule (default 300 req/60s →
-     **429**, via an explicit `CustomResponse` on the rule's Block action — WAF's
-     *default* block response is 403, so without it a throttled learner would be
-     indistinguishable from a signing failure) plus an **Origin Access Control**
-     that signs every CloudFront→origin request with SigV4. OAC **requires** the
-     Function URL `AuthType: AWS_IAM` (`FunctionUrlAuthType` param), which also
-     closes the public bypass — direct unsigned hits to the raw Function URL then
-     return 403. So at the edge: **429 = too fast, 403 = a signing/auth problem.** **POST through OAC
-     requires the client to send `x-amz-content-sha256` (SHA-256 of the body)** —
-     "Lambda doesn't support unsigned payloads"; `web/src/components/ask-tutor.tsx`
-     computes it via `web/src/lib/sha256.ts`, and the Function URL CORS allows the
-     header. Deploy + wire it with:
-     ```bash
-     # 1) us-east-2 stack stays as-is for now (AuthType still NONE during cutover):
-     sam deploy --parameter-overrides FunctionUrlAuthType=NONE ...
-     # 2) edge stack in us-east-1 (host part of the TutorUrl output):
-     aws cloudformation deploy --region us-east-1 --stack-name quantum-tutor-edge \
-       --template-file edge.yaml --capabilities CAPABILITY_IAM \
-       --parameter-overrides FunctionUrlDomain=<host-of-TutorUrl>
-     # 3) grant CloudFront OAC access to the Function URL (CLI only):
-     DISTRIBUTION_ID=<edge output DistributionId> ./scripts/grant-oac.sh
-     # 4) verify CloudFront streams a grounded answer (signed POST + x-amz-content-sha256),
-     #    point NEXT_PUBLIC_TUTOR_URL at https://<DistributionDomainName>/ and redeploy Amplify,
-     # 5) finally flip the Function URL closed: sam deploy --parameter-overrides FunctionUrlAuthType=AWS_IAM
-     ```
-     (API Gateway is **rejected** as the front door: HTTP APIs don't support Lambda
-     response streaming, which would break the streaming tutor UX.)
-  2. **`ReservedConcurrentExecutions`** (`MaxConcurrency`, default 5) — a hard
-     ceiling on simultaneous billable invocations behind the edge limit; excess is
-     throttled rather than fanning out into unbounded paid generations. The
-     template also scopes the Secrets Manager IAM `Resource` to the one secret
-     holding the API key (least privilege, not `*` — this role must not be able to
-     read quantum-stripe's live Stripe key from the same account), and the handler
-     caps `max_tokens` per model (`MAX_OUTPUT_TOKENS`).
-     Monitoring is now **stack-managed** (see [Alarms](#alarms)): the
-     `quantum-tutor-high-invocations-stack` alarm (hourly Invocations Sum > 500)
-     and the `quantum-tutor-errors` metric-filter alarm (any `tutorError` log line
-     in 5 minutes) both notify the stack's own `quantum-tutor-stack-alerts` SNS
-     topic (`AlertEmail` parameter). Log retention is likewise stack-managed by
-     the `TutorLogGroup` resource (`LogRetentionInDays`, default 30) — see
-     [Log retention](#log-retention).
-- **Teardown:** `sam delete` (SAM) or `aws lambda delete-function-url-config` +
-  `aws lambda delete-function` (CLI), then unset `NEXT_PUBLIC_TUTOR_URL`. Also
-  revoke the Anthropic API key in the Anthropic console and delete its secret —
-  `sam delete` does not remove a secret it did not create.
-
-## Alarms
-
-Two CloudWatch alarms are declared in `template.yaml`, both notifying the
-stack-managed `quantum-tutor-stack-alerts` SNS topic (email subscription via the
-`AlertEmail` parameter, default christian.perez@altivum.io):
-
-- **`quantum-tutor-high-invocations-stack`** — hourly Invocations Sum > 500.
-  The stack-managed successor to the console-created
-  `quantum-tutor-high-invocations` alarm (same metric, statistic, period, and
-  threshold). The name is deliberately different: `PutMetricAlarm` upserts by
-  name, so reusing the existing name would either fail stack creation or
-  silently seize the console-created resource — and then delete it on rollback.
-- **`quantum-tutor-errors`** — fed by the `TutorErrorMetricFilter` on the
-  function's log group (`QuantumTutor/TutorError`, Sum over 5 minutes > 0).
-  `index.mjs` streams inside a committed HTTP 200, so a model failure raises
-  neither the HTTP status nor the Lambda `Errors` metric; its only trace is the
-  `console.error(JSON.stringify({ tutorError: true, ... }))` line, which the
-  filter turns into a metric. The pattern is the literal term `"tutorError"`,
-  not a JSON selector — Lambda's default text log format prefixes
-  `console.error` output with timestamp/request-id, so a JSON selector would
-  never match. `template.test.mjs` pins the term to the actual emission in
-  `index.mjs` so the two cannot drift.
-
-The topic is named `quantum-tutor-stack-alerts`, **not** `quantum-tutor-alerts`:
-that topic already exists in the account, created by hand for the old
-console-managed alarm, and SNS `CreateTopic` is idempotent by name — reusing it
-would let CloudFormation silently claim the live topic and delete it (with its
-confirmed subscriptions) on stack delete or rollback.
-
-**Migration runbook (one-time, right after the first deploy of this version):**
-
-1. Manually delete the console-created alarm — it now duplicates the
-   stack-managed one:
-   ```bash
-   aws cloudwatch delete-alarms --region us-east-2 --alarm-names quantum-tutor-high-invocations
-   ```
-2. Optionally retire the hand-created `quantum-tutor-alerts` SNS topic once
-   nothing references it (step 1 removes its last consumer):
-   ```bash
-   aws sns delete-topic --region us-east-2 \
-     --topic-arn arn:aws:sns:us-east-2:<ACCOUNT_ID>:quantum-tutor-alerts
-   ```
-3. Confirm the new topic's email subscription from the `AlertEmail` inbox —
-   an SNS email subscription delivers nothing until confirmed once.
-
-## Log retention
-
-The function's CloudWatch log group is declared in `template.yaml`
-(`TutorLogGroup` → `/aws/lambda/quantum-tutor`) with a finite retention
-(`LogRetentionInDays`, default 30) instead of Lambda's never-expire default — so
-log spend is bounded and the policy lives in version control, not a one-off CLI call.
-
-**One-time reconciliation (existing stack only).** Lambda auto-created the group on
-the first deploy, before it was in the template, so a plain `sam deploy` now fails
-`TutorLogGroup ... already exists`. Pick one (region is **us-east-2**; confirm the
-stack name with `aws cloudformation list-stacks`):
-
-- **Preserve existing logs — CloudFormation resource import (two steps; an
-  `IMPORT` change set may contain ONLY imports, so it cannot use the full new
-  template while that template also adds other resources).**
-  1. Fetch the currently deployed template (`aws cloudformation get-template
-     --template-stage Original`), append ONLY the `TutorLogGroup` resource
-     (literal `LogGroupName: /aws/lambda/quantum-tutor`, `RetentionInDays: 30`,
-     `DeletionPolicy: Retain` — CloudFormation requires a DeletionPolicy on
-     every imported resource), and create + execute an `IMPORT` change set
-     against that template (`ResourceType: AWS::Logs::LogGroup`,
-     `LogicalResourceId: TutorLogGroup`, `ResourceIdentifier:
-     {"LogGroupName": "/aws/lambda/quantum-tutor"}`), passing
-     `UsePreviousValue` for the stack's existing parameters.
-  2. After `IMPORT_COMPLETE`, a normal `sam deploy` manages the group. The
-     template names the group with the LITERAL string (not
-     `!Sub "/aws/lambda/${TutorFunction}"`) deliberately: import stores the
-     literal physical name, and CloudFormation flags a raw `!Sub` against it
-     as a LogGroupName change — planning a replacement that fails on the
-     existing name.
-- **Simplest, drops existing logs.**
-  ```bash
-  aws logs delete-log-group --profile ql-prod --region us-east-2 --log-group-name /aws/lambda/quantum-tutor
-  sam deploy --profile ql-prod   # recreates it under the stack with the LogRetentionInDays retention
-  ```
-
-(The previous manual `aws logs put-retention-policy` step is no longer needed —
-retention is set by the template.)
-
-## Cost attribution (gen-AI vs free modules)
-
-The lessons stay free; the gen-AI tutor is tagged so its spend is attributable and
-ready to monetize. All tutor resources carry `Project=quantum`, `Feature=ask-tutor`,
-`CostCategory=genai`.
-
-**The dominant cost is no longer on the AWS bill at all.** Model inference is billed
-by Anthropic against the API key in the `quantum-tutor` secret, so Cost Explorer,
-`make cost`, and the tags below now cover only this stack's own AWS footprint:
-Lambda compute, CloudWatch Logs, the Function URL, and the edge distribution.
-
-Expect tutor inference in Cost Explorer to drop to zero from the cutover date.
-That is the provider move, not a usage collapse — read inference spend in the
-Anthropic console instead. The application inference profile `quantum-ask-tutor`
-that used to carry the tags onto every Bedrock billing record is now unused and
-can be deleted:
-
-```bash
-aws bedrock delete-inference-profile --region us-east-2 \
-  --inference-profile-identifier <AIP-ARN>
-```
-
-Per-request cost is still fully observable *inside* this repo, and more precisely
-than Cost Explorer ever showed: every metered generation logs `tutorReserve` and
-`tutorSettle` lines carrying the credits reserved, charged and refunded, and
-`RATES` in `tutor-billing.mjs` is now the provider's published rate rather than a
-placeholder pending verification.
-
-The AWS-side tags below remain useful for the compute footprint. All tutor
-resources carry `Project=quantum`, `Feature=ask-tutor`, `CostCategory=genai`.
-
+`probe-tokens.mjs` counts every lesson's prompt and says which models cache it. It
+costs nothing. `probe-cache.mjs` asks real questions, which costs a little, and proves
+that caching works. Run them after changing the prompt.

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 /**
  * What an agent gets from the exported site, read the two ways agents read
@@ -88,11 +88,62 @@ test("every file robots.txt names resolves", async ({ request }) => {
   for (const p of paths) expect([p, (await request.get(p)).status()]).toEqual([p, 200]);
 });
 
-test("a recall card is a named group an agent can work by role and name", async ({ page }) => {
+type Answers = Record<string, { reference: { options?: string[]; numbers?: Array<{ value: number }> } }>;
+
+/** Answer a marked question from curriculum-answers.json, the way an agent would. */
+async function answerRight(page: Page, id: string, answers: Answers) {
+  const question = page.locator(`[data-question="${id}"]`);
+  await expect(question).toBeVisible({ timeout: 5_000 });
+  const { options, numbers } = answers[id].reference;
+  // Option text shows its backticked parts as code, so it is matched without them.
+  for (const text of options ?? []) {
+    await question
+      .locator("fieldset button")
+      .filter({ hasText: text.replaceAll("`", "") })
+      .first()
+      .click();
+  }
+  for (const [i, n] of (numbers ?? []).entries()) await question.getByRole("textbox").nth(i).fill(String(n.value));
+  await question.getByRole("button", { name: "Check answer" }).click();
+  await expect(question.locator('[data-verdict="right"]')).toBeVisible();
+}
+
+test("a recall card is a named group an agent can answer by role and name", async ({ page, request }) => {
+  const { answers } = await (await request.get("/curriculum-answers.json")).json();
   await page.goto("/learn/00-linear-algebra.html#check-linalg-linear-equation-shape");
-  const card = page.getByRole("group", { name: /^Recall What makes an equation linear/ });
-  await expect(card).toBeVisible({ timeout: 5_000 });
-  await card.getByRole("button", { name: "Show answer" }).click();
-  await card.getByRole("button", { name: "Good" }).click();
-  await expect(card.getByRole("status")).toContainText(/review/i);
+  await expect(page.getByRole("group", { name: /^Recall Which of these equations are linear/ })).toBeVisible({
+    timeout: 5_000,
+  });
+  await answerRight(page, "linalg-linear-equation-shape", answers);
+  await expect(page.locator('[data-question="linalg-linear-equation-shape"]').getByRole("status")).toContainText(/review/i);
+});
+
+test("the placement quiz marks ten answers and says where to start, at 320px wide", async ({ page, request }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const curriculum = await (await request.get("/curriculum.json")).json();
+  const { answers } = await (await request.get("/curriculum-answers.json")).json();
+  const quiz = curriculum.sections
+    .find((s: { slug: string }) => s.slug === "00-prereqs")
+    .checks.filter((c: { kind: string }) => c.kind === "quiz");
+  expect(quiz).toHaveLength(10);
+  await page.goto(`/learn/00-prereqs.html#${quiz[0].anchor}`);
+  for (const { id } of quiz) await answerRight(page, id, answers);
+  const result = page.locator('[data-quiz-result="pass"]');
+  await expect(result).toContainText("10 of 10 right");
+  await expect(result.locator("[data-placement-next]")).toHaveAttribute("href", /^\/learn\/01-foundations/);
+  // Nothing in the quiz is wider than the screen.
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(wide).toBeLessThanOrEqual(0);
+});
+
+test("the site's own file of marked questions covers every quiz question and recall card", async ({ request }) => {
+  for (const base of ["", "/es"]) {
+    const curriculum = await (await request.get(`${base}/curriculum.json`)).json();
+    const { questions } = await (await request.get(`${base}/review-questions.json`)).json();
+    const ids = curriculum.sections
+      .flatMap((s: { checks: Array<{ id: string; kind: string }> }) => s.checks)
+      .filter((c: { kind: string }) => c.kind === "quiz" || c.kind === "card")
+      .map((c: { id: string }) => c.id);
+    expect(Object.keys(questions).sort()).toEqual([...ids].sort());
+  }
 });

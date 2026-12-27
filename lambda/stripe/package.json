@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "files": ["index.mjs", "catalog.mjs", "wallet-store.mjs", "clawback.mjs", "fulfillment.mjs"],
+  "files": ["index.mjs", "catalog.mjs", "ownership.mjs", "wallet-store.mjs", "clawback.mjs", "fulfillment.mjs", "subscriptions.mjs", "checkout.mjs", "secret.mjs", "close-member.mjs"],
   "scripts": {
     "test": "node --test"
   },

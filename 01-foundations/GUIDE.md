@@ -44,7 +44,7 @@ changes nothing you can measure. Only the *relative* phase between the $\ket{0}$
 parts is physical. Hold that thought — it is why the Bloch sphere works.
 
 ```qcard
-{"id":"found-global-phase-1","prompt":"Do a state and the same state multiplied by an overall phase factor (a global phase) produce any difference you can measure?","answer":"No. A global phase like `e^(iγ)` is physically invisible; only the relative phase between the `|0>` and `|1>` parts is observable."}
+{"id":"found-global-phase-1","prompt":"Which of these states can no measurement tell apart from `(|0⟩ + |1⟩)/√2`?","check":{"type":"choice","options":[{"text":"`(−|0⟩ − |1⟩)/√2`","correct":true},{"text":"`(|0⟩ − |1⟩)/√2`","why":"The minus sign is on the `|1⟩` part alone, so it is a relative phase. The state is a different one, even though both give 0 half the time."},{"text":"`(|0⟩ + i|1⟩)/√2`","why":"The i is on the `|1⟩` part alone, so it is a relative phase, and relative phase can be measured."},{"text":"`(i|0⟩ − i|1⟩)/√2`","why":"Take out the common factor i and `(|0⟩ − |1⟩)/√2` is left. Its two parts still differ by a minus sign, which is a relative phase."}]},"answer":"Multiply `(|0⟩ + |1⟩)/√2` by −1 and you get `(−|0⟩ − |1⟩)/√2`. The factor is on both parts, so it is a global phase and changes nothing you can measure. A factor on only one part changes the relative phase between `|0⟩` and `|1⟩`, and that is physical."}
 ```
 
 ## Measurement — what "looking" costs
@@ -59,11 +59,11 @@ irreversible**:
 
 So a single measurement tells you almost nothing. To see the *distribution* a state encodes,
 you prepare it, measure, and repeat — each run is a **shot**. The empirical histogram creeps
-toward the true Born-rule probabilities as the shot count grows, and never quite arrives.
+toward the true Born-rule probabilities as the shot count grows, and any one run can still miss them.
 That convergence is the entire reason real quantum hardware is billed per shot.
 
 ```qcard
-{"id":"found-shots-1","prompt":"Why does the empirical measurement histogram of a state never exactly match the Born-rule probabilities for any finite number of shots?","answer":"Each shot is a random sample, so the histogram only creeps toward the true probabilities as the shot count grows and never quite arrives; you'd reach them only in the limit of infinitely many shots."}
+{"id":"found-shots-1","prompt":"A state has P(0) = 0.5. You run 100 shots on a perfect, noiseless simulator and count 57 zeros. What explains the 57?","check":{"type":"choice","options":[{"text":"Each shot is a random draw, so 100 of them can land this far from 50.","correct":true},{"text":"The true P(0) must be close to 0.57, because the simulator has no noise.","why":"P(0) is fixed by the state at 0.5. A noiseless simulator still draws each shot at random, so one count of 100 does not reveal the exact probability."},{"text":"The simulator has a bug, because a noiseless run gives exactly 50 zeros.","why":"Noiseless means the gates and the readout make no errors. The outcome of each shot is still random, so counts vary from run to run."},{"text":"The first shots collapsed the state, so the later ones measured `|0⟩`.","why":"Every shot starts from a freshly prepared state. A collapse in one shot does not carry over to the next."}]},"answer":"Measurement is a random draw from the Born-rule probabilities, even on a perfect machine. A finite histogram scatters around them, and the scatter in the fraction shrinks as the shot count grows. A finite run can match the probabilities exactly, but only by luck."}
 ```
 
 Run it yourself. This is $\ket{+}$ again; fire 1 shot, then 10, 100, 1,000, 10,000 and watch
@@ -94,7 +94,7 @@ through the equator, and lands on the south pole:
 ```
 
 ```qcard
-{"id":"found-gate-rotation-1","prompt":"What is the geometric picture for any single-qubit quantum gate acting on the Bloch sphere?","answer":"Every single-qubit gate is a rotation of the Bloch sphere; it just turns the arrow (a unitary preserves length, so a unit vector stays a unit vector)."}
+{"id":"found-gate-rotation-1","prompt":"A single-qubit gate tips the arrow for `|0⟩` from the north pole down to a point on the equator. Where does the same gate send the arrow for `|1⟩`?","check":{"type":"choice","options":[{"text":"To the opposite point on the equator","correct":true},{"text":"To the same point on the equator as `|0⟩`","why":"Two different arrows would become one, and no rotation does that. A rotation keeps the angle between any two arrows."},{"text":"To the north pole, trading places with `|0⟩`","why":"The poles trade places only when the gate carries `|0⟩` all the way to the south pole. Here it stopped at the equator."},{"text":"Nowhere, it stays at the south pole","why":"The gate turns the whole sphere. If the south pole stayed still, the north pole would have stayed still too."}]},"answer":"A gate rotates the whole Bloch sphere as one rigid ball. `|0⟩` and `|1⟩` start at opposite ends of a line through the center, so they stay opposite. When one lands on the equator, the other lands on the equator's far side."}
 ```
 
 Build a state by hand and feel it. Drag $\theta$ (how far from the north pole) and $\phi$ (how
@@ -351,7 +351,7 @@ Look hard at $\ket{\Phi^+}$: there is **no way** to write it as (something for q
 is the definition of **entanglement**: a correlation with no classical analogue.
 
 ```qcard
-{"id":"found-entanglement-1","prompt":"What makes the Bell state `|Φ+⟩ = (|00⟩ + |11⟩)/√2` entangled rather than a product of two single-qubit states?","answer":"There is no way to write it as (something for qubit 0) tensor (something for qubit 1); the qubits have no individual states, only the pair does. That correlation with no classical analogue is entanglement."}
+{"id":"found-entanglement-1","prompt":"Which of these two-qubit states are entangled? Select every one that cannot be written as (a state for qubit 0) ⊗ (a state for qubit 1).","check":{"type":"multi","options":[{"text":"`(|01⟩ + |10⟩)/√2`","correct":true},{"text":"`(|00⟩ + |01⟩)/√2`","why":"Qubit 0 is `|0⟩` in both terms, so this factors as `|0⟩ ⊗ (|0⟩ + |1⟩)/√2`."},{"text":"`(|00⟩ − |11⟩)/√2`","correct":true},{"text":"`(|00⟩ + |01⟩ + |10⟩ + |11⟩)/2`","why":"This is `(|0⟩ + |1⟩)/√2` on each qubit, multiplied out. Many terms do not mean entanglement."}]},"answer":"A product state factors into one state for each qubit. In `(|01⟩ + |10⟩)/√2` and `(|00⟩ − |11⟩)/√2`, knowing qubit 0 fixes qubit 1, and no pair of separate states multiplies out to only those two terms. Only the pair has a state, and that is entanglement."}
 ```
 
 Here is the part that looks spooky. Measure qubit 0 of a Bell pair and you instantly know
@@ -516,40 +516,181 @@ circuit the way you would in a notebook and assign it to `circuit`.
 
 ## Check yourself
 
-Five questions that tie the module together. Try each before revealing the hint or answer.
+Five questions that tie the module together. Pick or type an answer. The site marks it, says why, and
+brings the question back for review, sooner if you missed it.
 
 ```quiz
 {
   "questions": [
     {
       "id": "found-plus-shot-stats",
-      "q": "You prepare `|+>` and take 1,000 shots. Roughly how many `0` outcomes do you expect, and why is it never exactly 500?",
-      "hint": "The Born rule fixes the true probability at 0.5; a finite sample fluctuates around the mean by an amount that grows like the square root of the shot count, not the count itself.",
-      "a": "About 500, give or take ~16 — shot noise scales like `sqrt(N*p*q)`, and `sqrt(250)` is about 16. You only hit the exact 50/50 in the limit of infinitely many shots."
+      "q": "You prepare `|+⟩` and take 400 shots. How many `0` outcomes do you expect? The count changes from run to run, with a typical spread of √(N × p × (1 − p)) for N shots and P(0) = p. What is that spread here?",
+      "hint": "The Born rule gives you p for `|+⟩`. Put N and p into the formula and take the square root last.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Expected zeros",
+            "answer": 200,
+            "tolerance": 0
+          },
+          {
+            "label": "Typical spread",
+            "answer": 10,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              200,
+              20
+            ],
+            "why": "That is √400. The factor p × (1 − p) belongs under the root too."
+          },
+          {
+            "values": [
+              200,
+              100
+            ],
+            "why": "That is 400 × 0.5 × 0.5. Take its square root to get the spread."
+          }
+        ]
+      },
+      "a": "`|+⟩` has P(0) = 0.5, so you expect 400 × 0.5 = 200 zeros, with a spread of √(400 × 0.5 × 0.5) = 10. Counts such as 193 or 208 are normal, and exactly 200 comes up in only about 4% of runs. Four times as many shots only double the spread, so the fraction of zeros closes in on 0.5.",
+      "review": "01-foundations#measurement-what-looking-costs"
     },
     {
       "id": "found-ry-axis-and-state",
-      "q": "Which axis does `RY(theta)` rotate the Bloch vector about, and what state is `RY(pi)|0>`?",
-      "hint": "The name says the axis. A `pi` rotation is a half-turn, which sends the north pole to the opposite pole.",
-      "a": "About the Y-axis. `RY(pi)|0> = |1>` (up to global phase) — a half-turn from north pole to south pole."
+      "q": "An arrow on the Bloch sphere starts at `|0⟩`. Which rotation brings it to `|+⟩ = (|0⟩ + |1⟩)/√2`?",
+      "hint": "`|+⟩` is on the equator, pointing along +X. How far is that from the north pole, and around which axis does the arrow swing to get there?",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`RY(π/2)`",
+            "correct": true
+          },
+          {
+            "text": "`RY(π)`",
+            "why": "That is a half-turn. The arrow passes the equator and ends at the south pole, `|1⟩`."
+          },
+          {
+            "text": "`RX(π/2)`",
+            "why": "This also tips the arrow down to the equator, but it turns around the X axis, so the arrow lands on the Y axis. The 50/50 split is right and the relative phase is wrong."
+          },
+          {
+            "text": "`RZ(π/2)`",
+            "why": "`RZ` turns around the vertical axis. The arrow for `|0⟩` lies on that axis, so it does not move."
+          }
+        ]
+      },
+      "a": "`|+⟩` is a quarter-turn from the north pole, along +X. `RY` turns around the Y axis, and `RY(π/2)` is that quarter-turn. Turn twice as far and `RY(π)` takes `|0⟩` to `|1⟩`.",
+      "review": "01-foundations#gates-as-rotations"
     },
     {
       "id": "found-global-phase-stats",
-      "q": "Do `|+>` and `e^(i*pi/4)|+>` produce different measurement statistics?",
-      "hint": "One of these differs from the other only by an overall (global) phase. Does the Born rule's squared magnitude remember a global phase?",
-      "a": "No. A global phase is physically invisible — `|e^(i*pi/4)|^2 = 1`, so every outcome probability is identical. Only relative phase between `|0>` and `|1>` is observable."
+      "q": "Someone hands you the state `e^(iπ/4)|+⟩`. What is the probability of reading 0 in the Z basis? And what is the probability of finding the qubit in `|+⟩` when you measure along X?",
+      "hint": "Does the factor `e^(iπ/4)` multiply both parts of the state or only the `|1⟩` part?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(0) along Z",
+            "answer": 0.5,
+            "tolerance": 0.005
+          },
+          {
+            "label": "P(+) along X",
+            "answer": 1,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.5,
+              0.5
+            ],
+            "why": "The Z basis splits 50/50, but along X the state is `|+⟩` itself, up to a global phase, so the outcome is certain."
+          },
+          {
+            "values": [
+              0.5,
+              0.8536
+            ],
+            "why": "0.85 is what you get when the phase sits on `|1⟩` alone, as after a `T` gate. Here the factor multiplies the whole state."
+          }
+        ]
+      },
+      "a": "The factor multiplies the whole state and `|e^(iπ/4)|² = 1`, so every probability is the one `|+⟩` gives: 0.5 for reading 0 along Z, and 1 for finding `|+⟩` along X. A global phase never shows in a measurement. The same phase on the `|1⟩` part alone would be a relative phase, and it would lower the second number to about 0.85.",
+      "review": "01-foundations#the-qubit-in-one-breath"
     },
     {
       "id": "found-bell-from-h-cnot",
-      "q": "Starting from `|00>`, you apply `H` to qubit 0 then `CNOT(0,1)`. What state results, and is it entangled?",
-      "hint": "H makes qubit 0 a 50/50 superposition; CNOT then flips qubit 1 in the half of the superposition where qubit 0 is 1. Try to factor the result into a tensor product of a qubit-0 state and a qubit-1 state.",
-      "a": "`(|00> + |11>)/sqrt(2)`, the Bell state `|Phi+>`. It is entangled — there is no way to write it as a product of two single-qubit states."
+      "q": "You start from `|10⟩`, so qubit 0 is 1 and qubit 1 is 0. You apply `H` to qubit 0 and then `CNOT(0,1)`. What state results, and is it entangled?",
+      "hint": "Read `H` on `|1⟩` from the second column of its matrix. Then apply the `CNOT` to each term and try to factor what you get.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`(|00⟩ − |11⟩)/√2`, entangled",
+            "correct": true
+          },
+          {
+            "text": "`(|00⟩ + |11⟩)/√2`, entangled",
+            "why": "That is the result from `|00⟩`. Here qubit 0 starts as `|1⟩`, and `H|1⟩ = (|0⟩ − |1⟩)/√2` brings a minus sign."
+          },
+          {
+            "text": "`(|00⟩ − |10⟩)/√2`, not entangled",
+            "why": "That is the state after the `H` alone. The `CNOT` still has to flip qubit 1 in the term where qubit 0 is 1."
+          },
+          {
+            "text": "`(|01⟩ + |10⟩)/√2`, entangled",
+            "why": "The qubits would disagree, which happens when qubit 1 starts as 1. Here it starts as 0, so the `CNOT` makes it agree with qubit 0."
+          }
+        ]
+      },
+      "a": "`H` turns qubit 0 into `(|0⟩ − |1⟩)/√2`, giving `(|00⟩ − |10⟩)/√2`. The `CNOT` flips qubit 1 only in the second term, giving `(|00⟩ − |11⟩)/√2`. This is the Bell state `|Φ−⟩`. It is entangled because no state for qubit 0 times a state for qubit 1 gives it.",
+      "review": "01-foundations#entanglement"
     },
     {
       "id": "found-bell-measurement-no-signaling",
-      "q": "You share a Bell pair `|Phi+>` with a friend across the galaxy, measure your qubit, and get `1`. What will your friend's qubit give?",
-      "hint": "`|Phi+>` has weight only on `|00>` and `|11>`. Given your outcome, which joint outcomes are still possible?",
-      "a": "`1`, with certainty. The outcomes are perfectly correlated — though note this transmits no usable message faster than light, since your own result was random."
+      "q": "You and a distant friend each hold one qubit of a pair in `|Φ+⟩ = (|00⟩ + |11⟩)/√2`. You measure yours and get `1`. What is the probability that your friend also gets `1`? Then you both measure 1,000 fresh pairs. How many of your friend's results do you expect to be `1`?",
+      "hint": "After your `1`, which of the two terms is still possible? For the second number, think about how often you get a `1` yourself.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(friend gets 1)",
+            "answer": 1,
+            "tolerance": 0.005
+          },
+          {
+            "label": "Friend's 1s in 1,000",
+            "answer": 500,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              1,
+              1000
+            ],
+            "why": "Your `1` settled that one pair. Each fresh pair gives `00` or `11` at random, so your friend gets a `1` about half the time."
+          },
+          {
+            "values": [
+              0.5,
+              500
+            ],
+            "why": "0.5 is right before you look. Once you have a `1`, only the `|11⟩` term is left, so your friend's result is certain."
+          }
+        ]
+      },
+      "a": "The pair has weight only on `00` and `11`, so your `1` means your friend gets `1` with certainty. Over many pairs your own results are random, so your friend's are too, with about 500 of each. Your friend's list looks like coin flips until the two of you compare notes, so the pair carries no message faster than light.",
+      "review": "01-foundations#entanglement"
     }
   ]
 }
@@ -578,9 +719,9 @@ Complete these notebooks in order:
 ## Put it to work
 
 The exercises so far handed you a circuit and asked for one thing. Work arrives differently: a
-person has a claim, some code and a deadline. Here is one request of that kind. Read it, do the
-work, and write your reply in the card below before you open the worked example. Allow most of an
-hour.
+person has a claim, some code and a deadline. Here is one request of that kind. Read it and
+do the work in the notebook, then answer the questions below the request. The site marks each one.
+Allow most of an hour.
 
 > **From:** Aisha, developer relations\
 > **Subject:** Is this pair entangled?
@@ -602,7 +743,7 @@ hour.
 > Is the README right? What is going on, and what do I change? The customer runs on Braket and
 > takes circuits only as OpenQASM 3 files, so I need the working pair as a file too.
 
-**Send back**
+**What she needs back**
 
 - a diagnosis Aisha can follow, with the counts of both tests before and after your change
 - one sentence to replace the README's, claiming no more than the tests show
@@ -614,24 +755,196 @@ seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
 
 ```quiz
 {
+  "task": {
+    "minutes": 50,
+    "example": "### What to tell Aisha\nThe README's evidence does not support its claim. Flip one coin, write the result on two slips of paper, and the slips also give only `00` and `11`.\n\nThe second test is the one that can tell the difference. With an `H` on both qubits first, a Bell pair still agrees in every shot. Yours agreed in 253 + 242 = 495 of 1,000, which is what two unrelated coins would do. Taken on their own, qubits 0 and 1 are a copied coin and not an entangled pair.\n\n### Why\nAfter `h(0).cnot(0, 1)` the state is (|00⟩ + |11⟩)/√2, a Bell pair. The logging gate makes it (|000⟩ + |111⟩)/√2. All three qubits are now entangled together, and any two of them on their own are not.\n\nFollow the second test by hand. `H` on both qubits turns |00⟩ into (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 and |11⟩ into (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Add them and `01` and `10` cancel, so the pair always agrees. With the third qubit in place, the first group carries a 0 on qubit 2 and the second a 1. They are no longer the same outcomes, so nothing cancels, and each of the four results keeps a probability of 1/4. Nobody has to read qubit 2 for this to happen.\n\nTwo things it is not. It is not noise: the simulator has none. It is not bad luck either: more shots settle closer to a quarter each.\n\nThe comment is therefore wrong. Copying a variable leaves the variable alone. A `cnot` onto a fresh qubit does not make a separate copy; it ties the new qubit into the state.\n\n### What to change\nDelete `cnot(1, 2)`. Counts over 1,000 shots, qubits 0 and 1 only:\n\n| Circuit | Direct: 00, 01, 10, 11 | `H` on both: 00, 01, 10, 11 |\n| --- | --- | --- |\n| As shipped | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Last gate deleted | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Last gate applied twice | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nThe third row is another valid repair: a second `cnot(1, 2)` undoes the first before the measurement. It passes both tests, but qubit 2 then always reads 0 and logs nothing, so deleting the gate is simpler. If the demo needs a log, record the measured bits. They are ordinary data and can be copied freely.\n\n### The README sentence\n\"On a noiseless simulator, qubits 0 and 1 agreed in 1,000 of 1,000 shots measured directly, and in 1,000 of 1,000 with an H on both first. A pair that is not entangled cannot average above 75% over those two tests.\"\n\nIt names the tests, the shots and the machine. It leans on the gates and measurements doing what they say, which is fair on a simulator. It is not a Bell (CHSH) test and does not claim to be.\n\n### The file\nType `H 0` and `CNOT 0 1` in the playground and download:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nBraket's local simulator accepts this file and returned 480 `00` and 520 `11`. The customer is on Braket, so `cnot` is the right name. For a tool outside Braket, say so: it may want the `stdgates.inc` line and `cx`.\n\n### Where answers go wrong\nThe common slip is to delete the gate and report only the first test. That test passed before the change too, so it proves nothing about the change."
+  },
   "questions": [
     {
-      "id": "apply-found-1",
-      "minutes": 50,
-      "q": "Two qubits agree in every shot, and someone calls them entangled. What would you run before you believed it, and what in the circuit could make that test fail while the first one still passes?",
-      "hint": "Run both tests on the circuit as it stands, then with its last gate removed. Then write down the state after each gate, and ask what qubit 2 holds at the end.",
-      "rubric": [
-        "Says whether the README's evidence supports its claim, and names something ordinary that would give the same counts.",
-        "Reads the second test: what a real pair would give, what Aisha got, and what the difference means.",
-        "Traces the difference to one line of the circuit and explains how that line causes it.",
-        "Shows the change working with the test that exposed the problem, at 1,000 shots or more, and not only with the test that hid it.",
-        "Takes up the comment in the code and says whether it holds.",
-        "The new README sentence names the tests that were run and claims only what they show.",
-        "The file has a version line, declares its qubits, holds the corrected circuit and measures it.",
-        "Tells Aisha which line to change, gives the new sentence word for word and includes the file."
-      ],
-      "a": "Put an `H` on both qubits and measure again. A Bell pair still agrees every time; a copied coin agrees only about half the time. Any gate that copies one of the two onto another qubit breaks that second test and leaves the first untouched, even if nobody ever reads the extra qubit.",
-      "example": "### What to tell Aisha\nThe README's evidence does not support its claim. Flip one coin, write the result on two slips of paper, and the slips also give only `00` and `11`.\n\nThe second test is the one that can tell the difference. With an `H` on both qubits first, a Bell pair still agrees in every shot. Yours agreed in 253 + 242 = 495 of 1,000, which is what two unrelated coins would do. Taken on their own, qubits 0 and 1 are a copied coin and not an entangled pair.\n\n### Why\nAfter `h(0).cnot(0, 1)` the state is (|00⟩ + |11⟩)/√2, a Bell pair. The logging gate makes it (|000⟩ + |111⟩)/√2. All three qubits are now entangled together, and any two of them on their own are not.\n\nFollow the second test by hand. `H` on both qubits turns |00⟩ into (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 and |11⟩ into (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Add them and `01` and `10` cancel, so the pair always agrees. With the third qubit in place, the first group carries a 0 on qubit 2 and the second a 1. They are no longer the same outcomes, so nothing cancels, and each of the four results keeps a probability of 1/4. Nobody has to read qubit 2 for this to happen.\n\nTwo things it is not. It is not noise: the simulator has none. It is not bad luck either: more shots settle closer to a quarter each.\n\nThe comment is therefore wrong. Copying a variable leaves the variable alone. A `cnot` onto a fresh qubit does not make a separate copy; it ties the new qubit into the state.\n\n### What to change\nDelete `cnot(1, 2)`. Counts over 1,000 shots, qubits 0 and 1 only:\n\n| Circuit | Direct: 00, 01, 10, 11 | `H` on both: 00, 01, 10, 11 |\n| --- | --- | --- |\n| As shipped | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Last gate deleted | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Last gate applied twice | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nThe third row is another valid repair: a second `cnot(1, 2)` undoes the first before the measurement. It passes both tests, but qubit 2 then always reads 0 and logs nothing, so deleting the gate is simpler. If the demo needs a log, record the measured bits. They are ordinary data and can be copied freely.\n\n### The README sentence\n\"On a noiseless simulator, qubits 0 and 1 agreed in 1,000 of 1,000 shots measured directly, and in 1,000 of 1,000 with an H on both first. A pair that is not entangled cannot average above 75% over those two tests.\"\n\nIt names the tests, the shots and the machine. It leans on the gates and measurements doing what they say, which is fair on a simulator. It is not a Bell (CHSH) test and does not claim to be.\n\n### The file\nType `H 0` and `CNOT 0 1` in the playground and download:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nBraket's local simulator accepts this file and returned 480 `00` and 520 `11`. The customer is on Braket, so `cnot` is the right name. For a tool outside Braket, say so: it may want the `stdgates.inc` line and `cx`.\n\n### Where answers go wrong\nThe common slip is to delete the gate and report only the first test. That test passed before the change too, so it proves nothing about the change."
+      "id": "apply-found-direct-evidence",
+      "q": "A README says: \"We only ever see `00` and `11`, so the two qubits are entangled.\" What do those counts show on their own?",
+      "hint": "Think of something ordinary, with no quantum part, that would give the same counts.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "The qubits are entangled, because `01` and `10` never appear",
+            "why": "A coin flip written on two slips of paper never gives `01` or `10` either, and nothing there is entangled."
+          },
+          {
+            "text": "The qubits always agree, which a copied coin flip does too",
+            "correct": true
+          },
+          {
+            "text": "The qubits are independent, because `00` and `11` are equally likely",
+            "why": "Independent qubits would give `01` and `10` about as often as `00` and `11`."
+          },
+          {
+            "text": "Nothing yet, because 1,000 shots are too few to tell",
+            "why": "1,000 shots with no disagreement settle that the qubits agree. More shots of the same test would not say why they agree."
+          }
+        ]
+      },
+      "a": "Agreement in one kind of measurement is what entangled pairs and copied coins have in common. A second test has to tell them apart.",
+      "review": "01-foundations#entanglement"
+    },
+    {
+      "id": "apply-found-second-test",
+      "q": "With an `H` on both qubits just before measuring, 1,000 shots gave `00` 253 times, `01` 231, `10` 274 and `11` 242. In what fraction of the shots did the two qubits agree, and what would a Bell pair have given?",
+      "hint": "Agreeing means both bits are the same, whichever value they have.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Fraction that agreed",
+            "answer": 0.495,
+            "tolerance": 0.0051
+          },
+          {
+            "label": "Fraction for a Bell pair",
+            "answer": 1,
+            "tolerance": 0.0051
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.253,
+              1
+            ],
+            "why": "That counts `00` only. `11` is agreement as well."
+          },
+          {
+            "values": [
+              0.495,
+              0.5
+            ],
+            "why": "Half is what unrelated coins give. After an `H` on both qubits, a Bell pair still agrees in every shot."
+          }
+        ]
+      },
+      "a": "253 + 242 = 495 of 1,000, which is what two unrelated coins would do. (|00⟩ + |11⟩)/√2 is unchanged by an `H` on both qubits, so a Bell pair would have agreed every time.",
+      "review": "01-foundations#entanglement"
+    },
+    {
+      "id": "apply-found-which-gate",
+      "q": "A circuit is `h(0)`, `cnot(0, 1)`, `cnot(1, 2)`. Nobody ever reads qubit 2, yet qubits 0 and 1 fail the test with an `H` on both. Why?",
+      "hint": "Write down the state after each gate, and ask what qubit 2 holds at the end.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "The last gate changes the value of qubit 1, so the pair stops agreeing",
+            "why": "Qubit 1 is the control of that gate, so its value stays. Measured directly, the pair still agrees in every shot."
+          },
+          {
+            "text": "The extra gate adds noise that the first test is too coarse to see",
+            "why": "The simulator has no noise, and the result is the same with perfect gates."
+          },
+          {
+            "text": "Qubit 2 holds a record of the pair's value, so `01` and `10` no longer cancel",
+            "correct": true
+          },
+          {
+            "text": "Leaving qubit 2 unread throws away half of the shots",
+            "why": "Every shot still gives a result for qubits 0 and 1. The counts add up to 1,000."
+          }
+        ]
+      },
+      "a": "After the last gate the state is (|000⟩ + |111⟩)/√2. The two branches now differ on qubit 2, so they no longer interfere, whether or not anyone reads it. Copying a bit is harmless; a `cnot` onto a fresh qubit ties that qubit into the state.",
+      "review": "01-foundations#entanglement"
+    },
+    {
+      "id": "apply-found-repairs",
+      "q": "Which of these circuits leave qubits 0 and 1 agreeing in every shot in both tests, measured directly and with an `H` on both first?",
+      "hint": "A pair passes when nothing outside it still holds a record of its value at the end.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "`h(0)`, `cnot(0, 1)`",
+            "correct": true
+          },
+          {
+            "text": "`h(0)`, `cnot(0, 1)`, `cnot(1, 2)`, `h(2)`",
+            "why": "The `h(2)` acts on qubit 2 alone, and nothing done to qubit 2 alone changes what qubits 0 and 1 show. They still fail the second test."
+          },
+          {
+            "text": "`h(0)`, `cnot(0, 1)`, `cnot(1, 2)`, `cnot(1, 2)`",
+            "correct": true
+          },
+          {
+            "text": "`h(0)`, `cnot(0, 1)`, `cnot(0, 2)`",
+            "why": "The copy is taken from qubit 0 instead of qubit 1, and it spoils the second test in the same way."
+          },
+          {
+            "text": "`h(1)`, `cnot(1, 0)`",
+            "correct": true
+          },
+          {
+            "text": "`h(0)`, `h(1)`",
+            "why": "These two are independent. Measured directly they agree only about half the time."
+          }
+        ]
+      },
+      "a": "Deleting the extra gate repairs the pair, and so does applying it twice, because the second one undoes the first. Which qubit is the control makes no difference to a Bell pair.",
+      "review": "01-foundations#entanglement"
+    },
+    {
+      "id": "apply-found-readme",
+      "q": "You repaired the pair on a noiseless simulator, and it now agrees in 1,000 of 1,000 shots in both tests. Which sentence belongs in the README?",
+      "hint": "Look for the tests, the number of shots and the machine, and for a claim no larger than those support.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "\"Simulated without noise, the pair agreed in 1,000 of 1,000 shots, directly and with an `H` on both first. Unentangled pairs average at most 75% over the two.\"",
+            "correct": true
+          },
+          {
+            "text": "\"After the repair, the pair agreed in 1,000 of 1,000 shots measured directly on a noiseless simulator, which confirms that the repair works and the qubits are entangled.\"",
+            "why": "The broken circuit passed the direct test too, so that test says nothing about the repair."
+          },
+          {
+            "text": "\"The pair passed a Bell test on a noiseless simulator in 1,000 of 1,000 shots, which rules out every classical explanation of the way the two qubits agree with each other.\"",
+            "why": "A Bell (CHSH) test uses other measurement angles. Neither of these two tests is one."
+          },
+          {
+            "text": "\"The pair agreed in 1,000 of 1,000 shots in both tests on a noiseless simulator, so the customer's hardware will prepare the same entangled pair.\"",
+            "why": "A noiseless simulator says what the circuit does when every gate is perfect. It says nothing about a particular machine."
+          }
+        ]
+      },
+      "a": "The sentence names both tests, the shots and the machine, and gives the limit that makes the result mean something: a pair that is not entangled cannot average above 75% over the two.",
+      "review": "01-foundations#entanglement"
+    },
+    {
+      "id": "apply-found-file",
+      "q": "A customer needs the corrected pair, and its measurement, as an OpenQASM 3 file. The file starts `OPENQASM 3.0;` and `qubit[2] q;`. Which lines come next?",
+      "hint": "The gates run from top to bottom, and the control is written first.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`cnot q[0], q[1]; h q[0]; bit[2] c; c = measure q;`",
+            "why": "The `cnot` runs while both qubits are still 0, so it does nothing. Qubit 1 always reads 0."
+          },
+          {
+            "text": "`h q[0]; h q[1]; bit[2] c; c = measure q;`",
+            "why": "Nothing joins the two qubits, so all four outcomes appear."
+          },
+          {
+            "text": "`h q[0]; cnot q[0], q[1]; cnot q[1], q[2]; bit[2] c; c = measure q;`",
+            "why": "This keeps the logging gate, and the file declares no third qubit for it to act on."
+          },
+          {
+            "text": "`h q[0]; cnot q[0], q[1]; bit[2] c; c = measure q;`",
+            "correct": true
+          }
+        ]
+      },
+      "a": "Braket accepts the gate name `cnot`. A tool outside Braket may want the line `include \"stdgates.inc\";` and the name `cx`.",
+      "review": "01-foundations#the-circuit-model"
     }
   ]
 }

@@ -1,7 +1,7 @@
 /**
- * The blocks of an applied task's worked example.
+ * The blocks of an applied task's full reply.
  *
- * An example runs to several paragraphs with a list, a table or a program in
+ * A reply runs to several paragraphs with a list, a table or a program in
  * it, and the quiz family carries no markdown pipeline (it is ESM-only and
  * heavy). So the `example` string has a small, fixed grammar, and anything
  * else is a paragraph:

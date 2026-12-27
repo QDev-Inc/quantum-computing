@@ -7,13 +7,24 @@
 # needs BOTH lambda:InvokeFunctionUrl AND lambda:InvokeFunction, each scoped to the
 # distribution ARN so only THIS distribution may invoke the function.
 #
-# Usage: DISTRIBUTION_ID=E123ABC ./grant-oac.sh
+# Usage: QL_AWS_PROFILE=<profile> AWS_ACCOUNT_NAME="<AWS account name>" \
+#          DISTRIBUTION_ID=E123ABC ./grant-oac.sh
 set -euo pipefail
 
-# WHICH ACCOUNT. quantum-tutor runs in QL-Prod. QL_AWS_PROFILE overrides the
-# profile; the shell's AWS_PROFILE never chooses it. Proven by account name.
+# WHICH ACCOUNT. No default. QL_AWS_PROFILE names the profile, never the shell's
+# AWS_PROFILE, and the account it reaches is proven: by AWS_ACCOUNT_NAME, or by
+# QL_EXPECT_ACCOUNT where the organization cannot be read.
+if [ -z "${AWS_ACCOUNT_NAME:-}" ] && [ -z "${QL_EXPECT_ACCOUNT:-}" ]; then
+  echo "REFUSING: nothing says which AWS account this is about. Set AWS_ACCOUNT_NAME," >&2
+  echo "          or QL_EXPECT_ACCOUNT. Nothing was changed." >&2
+  exit 1
+fi
 source "$(cd "$(dirname "$0")/../../../scripts/lib" && pwd)/aws-target.sh"
-ql_aws_target --default-profile ql-prod --account-name QL-Prod || exit 1
+if [ -n "${AWS_ACCOUNT_NAME:-}" ]; then
+  ql_aws_target --account-name "$AWS_ACCOUNT_NAME" || exit 1
+else
+  ql_aws_target || exit 1
+fi
 
 FUNCTION_NAME="${FUNCTION_NAME:-quantum-tutor}"
 REGION="${AWS_REGION:-us-east-2}"
@@ -21,7 +32,7 @@ ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 : "${DISTRIBUTION_ID:?Set DISTRIBUTION_ID to the CloudFront distribution id (edge.yaml output DistributionId)}"
 
 SOURCE_ARN="arn:aws:cloudfront::${ACCOUNT_ID}:distribution/${DISTRIBUTION_ID}"
-echo "Granting CloudFront ${SOURCE_ARN} access to ${FUNCTION_NAME} (${REGION})..."
+echo "Granting CloudFront distribution ${DISTRIBUTION_ID} access to ${FUNCTION_NAME} (${REGION})..."
 
 # add-permission is idempotent-unfriendly (a duplicate statement-id errors), so
 # treat an existing statement as success.

@@ -4,13 +4,16 @@
  * Every URL here comes from urls.ts, and build-agent-files.mjs fails the
  * build when one of them is not in the export (rule R1). The backends that
  * are off appear only under "Not available on this site", built from their
- * switches (rule R2). The file is English; the Spanish copies are linked.
+ * switches (rule R2). Those that need an account are described under "Using a
+ * QDEV account" once sign-in is on (account-tasks.ts). The file is English; the Spanish copies are linked.
  */
 import { agentT } from "@/lib/agent/agent-dict";
 import { sectionTitle } from "@/i18n/section-title";
 import { getSections } from "@/lib/sections";
 import { SITE_NAME } from "@/lib/site";
+import { accountNote, accountTasks, syncedToolsNote } from "./account-tasks";
 import { unavailableLines } from "./availability";
+import { tutorApiLines } from "./tutor-api";
 import {
   AGENTS_PAGE_PATH,
   SCHEMA_FILES,
@@ -50,9 +53,12 @@ export function llmsTxt(): string {
   );
   const tools = TOOL_PATHS.map((p) => `- [${p.slice(1)}](${abs(p)}): ${t(`agent.tools.${p.slice(1)}`)}`);
   const unavailable = unavailableLines("en").map((line) => `- ${line}`);
+  const account = accountTasks("en").map((a) => `- [${a.title}](${a.href}): ${a.text}`);
+  const synced = syncedToolsNote("en");
+  const tutor = tutorApiLines("en").map((line) => `- ${line}`);
   const parts = [
     `# ${SITE_NAME}`,
-    "> Quantum Learner (learn.quantumdev.io) is the Learn product of QDEV: a free course in quantum computing for developers, eight lessons from linear algebra to hybrid quantum-classical jobs, with checks, notebooks that run in the browser and a circuit playground. No account is needed; progress stays in the browser you use.",
+    `> Quantum Learner (learn.quantumdev.io) is the Learn product of QDEV: a free course in quantum computing for developers, eight lessons from linear algebra to hybrid quantum-classical jobs, with checks, notebooks that run in the browser and a circuit playground. ${accountNote("en")}`,
     `How to use this course with a learner, and every file listed here, is explained on [For AI agents](${abs(AGENTS_PAGE_PATH)}).`,
     "## Lessons",
     lessons.join("\n"),
@@ -76,8 +82,12 @@ export function llmsTxt(): string {
     "## Teaching with this course",
     [1, 2, 3, 4, 5].map((n) => `${n}. ${t(`agent.teaching.step${n}`)}`).join("\n"),
     "## Browser-only tools",
-    "These keep their state in this browser, with no server behind them, and are operable through the accessibility tree like the lessons. Progress moves between browsers through the Runbook backup.",
+    synced
+      ? `These work from the progress in this browser and are operable through the accessibility tree like the lessons. ${synced}`
+      : "These keep their state in this browser, with no server behind them, and are operable through the accessibility tree like the lessons. Progress moves between browsers through the Runbook backup.",
     tools.join("\n"),
+    ...(account.length ? [`## ${t("agent.account.heading")}`, t("agent.account.intro"), account.join("\n")] : []),
+    ...(tutor.length ? [`## ${t("agent.tutorApi.heading")}`, tutor.join("\n")] : []),
     ...(unavailable.length ? [`## ${t("agent.unavailable.heading")}`, unavailable.join("\n")] : []),
     "## Source",
     `- [${repoUrl().replace("https://github.com/", "")}](${repoUrl()}): the course, the simulator and this site. Its LICENSE file states the terms.`,

@@ -249,29 +249,16 @@ export interface TutorRate {
 }
 
 /**
- * PLANNED per-question tutor rates. These are published prices, not charges:
- * nothing on this platform debits the wallet yet.
+ * Published typical price of one question to each model, for display and the
+ * estimator. The charge itself is worked out in lambda/tutor from the tokens an
+ * answer really used, so a long question or a long answer costs more than this.
  *
- * The MECHANISM exists — `lambda/tutor/index.mjs` reads `body.model`, resolves it
- * against `ROSTER` in `lambda/tutor/tutor-billing.mjs`, reads the caller's tier and
- * reserves against the wallet, and `<AskTutor />` posts `{slug, question, model,
- * meta}`. What is missing is CONFIGURATION: the deployed function carries an empty
- * `WalletTableName` and an empty `RATE_CARD`, so `metering` is undefined, every
- * paid-model request is refused rather than served, and each question is answered
- * free on the free-tier default. That configuration gate — not absent code — is what
- * keeps this page's future-tense copy honest, and flipping it is a deploy, not a
- * feature. (This docblock asserted the opposite as fact until 2026-09, which would
- * lead a maintainer to badly wrong conclusions about what a deploy would enable.)
+ * Whether anything is charged at all is isTutorMetered() in lib/live-features.ts;
+ * the copy around these figures reads it. Which plan has which model is ROSTER in
+ * lambda/tutor/tutor-billing.mjs and nowhere else.
  *
- * Deliberately NO "which tier unlocks this model" field: a `plus`/`pro` chip beside
- * Sonnet or Opus advertises an unlock this page cannot demonstrate while metering is
- * off, which is the same dishonesty as the credentials wall promising a medal the
- * budget cannot buy. `ROSTER` is the server-authoritative tier-to-model mapping and
- * stays the only one; the column comes back when metering is switched on.
- *
- * Tutor pricing will be metered by tokens under the hood; these are the typical
- * per-question figures for a normal lesson exchange, used for display and the
- * estimator. Long questions or long answers will cost proportionally more.
+ * Recompute with scripts/pricing/tutor-rates.mjs before metering is switched on,
+ * and whenever a model, its provider price or the rate card changes.
  */
 export const TUTOR_RATES: TutorRate[] = [
   {
@@ -295,6 +282,11 @@ export const TUTOR_RATES: TutorRate[] = [
     noteKey: "pricingUi.tutorNoteFable",
   },
 ];
+
+/** The published typical price of a question to a model, from its full name ("Claude Haiku 4.5"). */
+export function typicalTutorCredits(label: string): number | undefined {
+  return TUTOR_RATES.find((r) => label.startsWith(r.model))?.typicalCreditsPerQuestion;
+}
 
 /* ------------------------------------------------------------------------- */
 /* Tiers                                                                     */
@@ -365,15 +357,10 @@ export const TIERS: Tier[] = [
     priceUsdPerMonth: 19,
     monthlyCredits: 1900,
     checkoutLookupKey: "ql_plus_monthly",
-    // Three bullets, all true today (the credit grant lands via lambda/stripe's
-    // invoice.paid handler, and WALLET# rows carry no expiresAt so credits do roll
-    // over). The two dropped bullets — "Claude Sonnet and Opus unlocked in the tutor"
-    // and "Run on any quantum backend from your balance" — describe capabilities the
-    // deployed configuration refuses: the tutor's roster gate exists but every paid
-    // model is refused while WalletTableName and RATE_CARD are empty, and lambda/qpu
-    // hardcodes IQM Garnet with LIFETIME_CAP_MICROS = 0, so there is no allowance at
-    // all. They come back with the deploy that turns metering on, not before.
-    featureKeys: ["pricingUi.plusF0", "pricingUi.plusF1", "pricingUi.plusF2"],
+    // All true today: the grant lands via lambda/stripe's invoice.paid handler and
+    // credits do roll over. plusTutor shows only while the tutor is metered
+    // (liveFeatureKeys). There is no hardware bullet: lambda/qpu has no allowance.
+    featureKeys: ["pricingUi.plusF0", "pricingUi.plusF1", "pricingUi.plusF2", "pricingUi.plusTutor"],
     footnoteKey: "pricingUi.plusFootnote",
   },
   {
@@ -383,11 +370,10 @@ export const TIERS: Tier[] = [
     priceUsdPerMonth: 59,
     monthlyCredits: 6500,
     checkoutLookupKey: "ql_pro_monthly",
-    // Two bullets: a larger grant is genuinely all Pro delivers over Plus today.
-    // "Claude Fable unlocked", "Priority queue on quantum hardware", and "Early access
-    // to new backends" all named machinery that does not exist — grep finds no priority
-    // queue, no backend gating, and no per-tier model routing in the repo.
-    featureKeys: ["pricingUi.proF0", "pricingUi.proF1"],
+    // A larger grant, and with a metered tutor its two strongest models. "Priority
+    // queue on quantum hardware" and "Early access to new backends" name machinery
+    // that does not exist, so neither is here.
+    featureKeys: ["pricingUi.proF0", "pricingUi.proF1", "pricingUi.proTutor"],
     footnoteKey: "pricingUi.proFootnote",
   },
 ];

@@ -13,6 +13,7 @@ import { lessonMarkdownPath } from "@/lib/agent/urls";
 import { renderChapters } from "@/lib/agent/chapters";
 import { lessonOutline } from "@/lib/lesson-outline";
 import { jsonLdScript, lessonJsonLd } from "@/lib/agent/json-ld";
+import { feedbackFor } from "@/lib/feedback/questions";
 
 interface PageProps {
   params: Promise<{ section: string }>;
@@ -113,6 +114,7 @@ export default async function SectionPage({ params }: PageProps) {
           headingsEn={headingsEn}
           headingsEs={headingsEs}
           notebooks={content.notebooks}
+          feedback={feedbackFor(slug)}
         />
       </div>
       {/* The sidebar renders AFTER the lesson so "Skip to content" lands

@@ -15,8 +15,10 @@ import {
   THINKING,
   CACHE_READ_MULTIPLIER,
   CACHE_WRITE_MULTIPLIER,
-  isAllowed,
-  resolveModel,
+  TRIAL_QUESTIONS,
+  TRIAL_MODEL,
+  MODELS_FOR_CREDITS_WITHOUT_A_PLAN,
+  entitlement,
   modelRequestOptions,
   readUsage,
   creditsForUsage,
@@ -49,24 +51,19 @@ function expectedCredits(model, legs) {
 }
 
 // ---- the roster IS the product claim ---------------------------------------
-// The live Stripe descriptions promise Sonnet+Opus on Plus and "the full roster
-// including Fable" on Pro. These assertions are what make that copy true; if a
-// tier is edited so the copy no longer holds, this reddens.
+// The storefront says Plus has Haiku and Sonnet, and Pro adds Opus and Fable.
+// These assertions are what make that copy true.
 
-test("the tiers deliver exactly what the storefront advertises", () => {
-  // Free: the funnel. Usable without paying, one fast model.
-  assert.deepEqual(ROSTER.free, ["haiku-4-5"]);
-  // Plus: "Claude Sonnet and Opus in the tutor" -> Sonnet at minimum.
-  assert.ok(ROSTER.plus.includes("sonnet-5"), "Plus must include Sonnet");
-  // Pro: "the full tutor model roster including Claude Fable".
-  assert.ok(ROSTER.pro.includes("fable-5"), "Pro must include Fable");
-  assert.ok(ROSTER.pro.includes("opus-5"), "Pro must include Opus");
-  // "full roster" means FULL — every priced model.
+test("the plans deliver exactly what the storefront advertises", () => {
+  assert.deepEqual(ROSTER, {
+    plus: ["haiku-4-5", "sonnet-5"],
+    pro: ["haiku-4-5", "sonnet-5", "opus-5", "fable-5"],
+  });
+  // Pro has every priced model.
   assert.deepEqual([...ROSTER.pro].sort(), Object.keys(RATES).sort());
 });
 
-test("tiers are strictly nested — paying can never REMOVE a model", () => {
-  for (const m of ROSTER.free) assert.ok(ROSTER.plus.includes(m), `plus lost ${m}`);
+test("Pro has everything Plus has", () => {
   for (const m of ROSTER.plus) assert.ok(ROSTER.pro.includes(m), `pro lost ${m}`);
 });
 
@@ -80,7 +77,7 @@ test("every roster model has a rate, a model id, and a label", () => {
 
 test("rates are ordered cheapest-to-dearest across the tier ladder", () => {
   // Not a pricing assertion — an ORDERING one: a higher tier's flagship must
-  // never be cheaper than the free tier's model, or the tiering is incoherent.
+  // never be cheaper than the trial's model, or the tiering is incoherent.
   const order = ["haiku-4-5", "sonnet-5", "opus-5", "fable-5"];
   for (let i = 1; i < order.length; i++) {
     assert.ok(RATES[order[i]].in > RATES[order[i - 1]].in, `${order[i]} input rate not > ${order[i - 1]}`);
@@ -92,30 +89,74 @@ test("rates are ordered cheapest-to-dearest across the tier ladder", () => {
   }
 });
 
+test("each rate is the provider's published list price", () => {
+  // Dollars per million tokens, as published on Anthropic's pricing page
+  // (checked 2026-12-26). Pinned because every other assertion in this file is a
+  // relationship, and all of them passed while sonnet-5 was above its real price,
+  // which would have charged learners more than the shared rate allows. When the
+  // provider changes a price, change RATES and this table together.
+  const PUBLISHED_USD_PER_MTOK = {
+    "haiku-4-5": [1, 5],
+    "sonnet-5": [2, 10],
+    "opus-5": [5, 25],
+    "fable-5": [10, 50],
+  };
+  assert.deepEqual(Object.keys(RATES).sort(), Object.keys(PUBLISHED_USD_PER_MTOK).sort());
+  for (const [model, [usdIn, usdOut]] of Object.entries(PUBLISHED_USD_PER_MTOK)) {
+    assert.deepEqual(RATES[model], { in: usdIn * 1_000_000, out: usdOut * 1_000_000 }, model);
+  }
+});
+
 // ---- entitlement -----------------------------------------------------------
 
-test("a tier cannot select a model above it", () => {
-  assert.equal(isAllowed("free", "haiku-4-5"), true);
-  assert.equal(isAllowed("free", "opus-5"), false);
-  assert.equal(isAllowed("plus", "sonnet-5"), true);
-  assert.equal(isAllowed("plus", "fable-5"), false, "Fable is Pro-only");
-  assert.equal(isAllowed("pro", "fable-5"), true);
+const can = (account) => {
+  const { access, models, charged } = entitlement(account);
+  return { access, models, charged };
+};
+
+test("a plan gives its models, charged, whatever the balance", () => {
+  for (const tier of ["plus", "pro"]) {
+    for (const credits of [0, 500]) {
+      assert.deepEqual(can({ tier, credits }), { access: "plan", models: ROSTER[tier], charged: true });
+    }
+    assert.ok(ROSTER[tier].includes(TIER_DEFAULT[tier]));
+    assert.equal(entitlement({ tier }).defaultModel, TIER_DEFAULT[tier]);
+  }
 });
 
-test("an unknown tier is treated as free — never as paid", () => {
-  // A wallet row with a garbage/legacy tier string must fail CLOSED.
-  assert.equal(isAllowed("enterprise", "opus-5"), false);
-  assert.equal(isAllowed(undefined, "sonnet-5"), false);
-  assert.equal(resolveModel("enterprise", "fable-5"), "haiku-4-5");
+test("credits left after a plan ends still buy answers, on the models one constant names", () => {
+  assert.ok(ROSTER[MODELS_FOR_CREDITS_WITHOUT_A_PLAN]);
+  for (const tier of ["free", undefined]) {
+    assert.deepEqual(can({ tier, credits: 1 }), {
+      access: "credits",
+      models: ROSTER[MODELS_FOR_CREDITS_WITHOUT_A_PLAN],
+      charged: true,
+    });
+  }
 });
 
-test("resolveModel serves the tier default rather than failing the question", () => {
-  assert.equal(resolveModel("free", undefined), "haiku-4-5");
-  assert.equal(resolveModel("pro", undefined), TIER_DEFAULT.pro);
-  // A free user asking for Opus gets an answer on Haiku, not an error.
-  assert.equal(resolveModel("free", "opus-5"), "haiku-4-5");
-  // A nonsense model name likewise degrades to the default.
-  assert.equal(resolveModel("pro", "gpt-9"), TIER_DEFAULT.pro);
+test("the trial is for an account with no plan and no credits, one model, until it is used", () => {
+  const trial = { access: "trial", models: [TRIAL_MODEL], charged: false };
+  assert.deepEqual(can({ tier: "free" }), trial);
+  assert.deepEqual(can({ trialUsed: TRIAL_QUESTIONS - 1 }), trial);
+  assert.equal(entitlement({ trialUsed: TRIAL_QUESTIONS - 1 }).trialLeft, 1);
+  for (const trialUsed of [TRIAL_QUESTIONS, TRIAL_QUESTIONS + 5]) {
+    assert.deepEqual(can({ trialUsed }), { access: "none", models: [], charged: false });
+    assert.equal(entitlement({ trialUsed }).trialLeft, 0);
+  }
+});
+
+test("credits owed pause everything, a plan and the trial included", () => {
+  for (const account of [{ tier: "pro", credits: 900 }, { credits: 5 }, {}]) {
+    assert.deepEqual(can({ ...account, debt: 1 }), { access: "paused", models: [], charged: false });
+  }
+});
+
+test("an unknown plan name counts as no plan, never as a paid one", () => {
+  for (const tier of ["enterprise", "constructor", "__proto__", "", null]) {
+    assert.equal(can({ tier }).access, "trial", String(tier));
+    assert.deepEqual(can({ tier, credits: 5 }).models, ROSTER[MODELS_FOR_CREDITS_WITHOUT_A_PLAN]);
+  }
 });
 
 // ---- metering --------------------------------------------------------------
@@ -170,13 +211,6 @@ test("the charge always covers the exact cost, and never by a full credit too mu
       );
     }
   }
-});
-
-test("the free tier is metered at zero no matter how much it used", () => {
-  assert.equal(
-    creditsForUsage("haiku-4-5", { input_tokens: 500_000, output_tokens: 100_000 }, { free: true }),
-    0,
-  );
 });
 
 test("a malformed or missing usage report never invents a charge", () => {
@@ -279,15 +313,6 @@ test("the factor is REQUIRED for a metered charge — absent or garbled throws, 
     );
   }
   assert.throws(() => creditsForUsage("opus-5", usage), /rate factor/, "no opts at all must throw");
-});
-
-test("the free tier ignores the factor entirely", () => {
-  const usage = { input_tokens: 1_000_000, output_tokens: 800 };
-  assert.equal(creditsForUsage("haiku-4-5", usage, { free: true }), 0);
-  assert.equal(creditsForUsage("haiku-4-5", usage, { free: true, factor: 3 }), 0);
-  // free:true must not even require a factor — the free path runs when the
-  // deployed config is absent, and must behave byte-identically to today.
-  assert.doesNotThrow(() => creditsForUsage("haiku-4-5", usage, { free: true }));
 });
 
 test("maxCreditsFor threads the factor, so the reserve scales with the charge", () => {
@@ -447,7 +472,7 @@ test("each model gets a request shape it will actually accept", () => {
   // Every field below is a 400 on some model in this roster, which is why the
   // shape is per-model rather than one branch:
   //   - Haiku 4.5 predates `output_config.effort` and REJECTS it, so the paid
-  //     models' effort hint must not leak onto the free tier's model.
+  //     models' effort hint must not leak onto it.
   //   - Fable 5 rejects `thinking:{type:"disabled"}` outright.
   //   - Opus 5 accepts `thinking:{type:"disabled"}` only at effort <= high.
   //   - temperature / top_p / top_k are rejected on every 4.7+ model, so the

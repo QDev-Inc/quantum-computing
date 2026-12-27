@@ -21,11 +21,15 @@ suite, not a review.
   when the export holds it; `AGENT_REQUIRE_LAB=1` (set in `amplify.yml`) makes
   a missing lab fatal.
 - **R2. No claim about a backend that is off.** Sign-in, sync, the tutor,
-  review emails, billing and hardware runs are never offered. They appear only
-  in a generated "Not available on this site" list, built from the
-  live-features switches (`web/src/lib/agent/availability.ts`). When a switch
-  turns on, its line disappears and nothing positive is added automatically:
-  turning a backend on in the agent files is a deliberate edit. The patterns
+  review emails, billing and hardware runs are never offered while they are
+  off. They appear only in a generated "Not available on this site" list, built
+  from the live-features switches (`web/src/lib/agent/availability.ts`). When a
+  switch turns on, its line disappears. For sign-in, billing and the tutor the
+  other half is written already, behind the same switches: "Using a QDEV
+  account" (`web/src/lib/agent/account-tasks.ts`; see below) and "The lesson
+  tutor" (`web/src/lib/agent/tutor-api.ts`). For any other backend nothing
+  positive is added automatically, and describing it is a deliberate edit. The
+  patterns
   (`claimHits` in `__tests__/_support/agent-copy.ts`) cover all six backends
   in both languages, and a match preceded by a negation in its clause does not
   count.
@@ -45,6 +49,10 @@ suite, not a review.
   `/pricing` (nothing is on sale), `/changelog` (a dated history, which may
   name a retired address) and `/privacy` (which of its sections describe
   something that is off). The note sits under the copy's `Canonical:` line.
+  `noteWhen` gives `/pricing` and `/privacy` other wordings once a setting
+  makes the first one false (`if`: any of the settings named; `all`: every one
+  of them); `noteFor` in the postbuild picks by the build's
+  own environment.
 - **R4. Answers live in a separate layer**, never inline with the question.
   See "The answer decision" below.
 - **R5. Every widget kind and every public page has an agent path**, or an
@@ -57,12 +65,14 @@ suite, not a review.
 | URL | Built by | What it is |
 |---|---|---|
 | `/llms.txt` | `src/app/llms.txt/route.ts` → `lib/agent/llms.ts` | The index an agent reads first: lessons, data files, how to run it locally, the teaching order, browser-only tools, what is not available |
+| "The lesson tutor" in `/llms.txt` and `/agents` | `lib/agent/tutor-api.ts` | How to ask the tutor, in its panel by stable ids or over HTTP: address, headers, body, stream format, refusal codes. Printed only while the tutor answers questions (`isTutorMetered`). It names no model (R3): the tutor's status answer lists them |
 | `/robots.txt` | `src/app/robots.txt/route.ts` → `lib/agent/robots.ts` | Allows everything; a comment block names the agent files |
 | `/site.json` | postbuild | Every public page with its full markdown (schema `site.v1`) |
 | `/<page>/index.md`, `/index.md` | postbuild, `scripts/agent/html-to-markdown.mjs` | A markdown copy of each public HTML page, beside its `.html` |
 | `/learn/<slug>/index.md`, `/es/learn/<slug>/index.md` | `src/app/(es/)learn/[section]/index.md/route.ts` → `lib/agent/lesson-markdown.ts` | Each lesson from its source, every widget written as a check block with its hints, no answers. The Spanish copy's header says the lesson page shows English until Español is chosen in its Language menu |
-| `/curriculum.json`, `/es/curriculum.json` | `lib/agent/curriculum.ts` | Lessons, chapters with minutes, notebooks with download and source URLs, exercise count, estimated minutes and the chapter each one practises, glossary, every check as a question with its hints and its grading method (every sentence in the file's language, the bit order stated), `simulator` (wheel, install line, a usage snippet and the note that `import qcsim` comes first), and `site.pageLanguage` |
-| `/curriculum-answers.json`, `/es/…` | `lib/agent/curriculum.ts` (`curriculumAnswers`) | Reference answers, keyed by check id, for after an attempt. A challenge or debug reference carries the playground program, the same circuit as runnable qcsim Python, its exact amplitudes and the qubit count; a predict or expect card carries its `explanation` |
+| `/curriculum.json`, `/es/curriculum.json` | `lib/agent/curriculum.ts` | Lessons, chapters with minutes, notebooks with download and source URLs, exercise count, estimated minutes and the chapter each one practises, glossary, every check as a question with its options or fields, its hints and its grading method (`option-choice` with `select` one or all, `numeric-answer` with a tolerance per field, or one of the circuit methods; every sentence in the file's language, the bit order stated), `simulator` (wheel, install line, a usage snippet and the note that `import qcsim` comes first), and `site.pageLanguage` |
+| `/curriculum-answers.json`, `/es/…` | `lib/agent/curriculum.ts` (`curriculumAnswers`) | Reference answers, keyed by check id, for after an attempt. A challenge or debug reference carries the playground program, the same circuit as runnable qcsim Python, its exact amplitudes and the qubit count; a predict or expect card carries its `explanation`; a quiz question or recall card carries the right `options` or `numbers`, the known wrong answers with why each is wrong, and its `explanation` |
+| `/review-questions.json`, `/es/review-questions.json` | `lib/review-chapters.ts` | The site's own file, not one for agents: every quiz question and recall card with its check, by review-card id. `/review` fetches it only when a due card kept no question it can ask. It holds the key, so `llms.txt` does not list it |
 | `/schemas/*.v1.schema.json` | `lib/agent/schemas.ts`, committed | JSON Schemas for the four data files, the progress backup and the playground share link; `UPDATE_AGENT_SCHEMAS=1 npx jest schemas-committed` rewrites them. `robots.txt` names each file: `/schemas/` itself has no index page |
 | `/agents`, `/es/agents` | `components/agents/agents-page-content.tsx` | The human-readable page for agents and for people who work with them |
 | `/lab/files/<section>/notebooks/<file>.ipynb` | the lab build | Each notebook, linked as "Download .ipynb" on every notebook card |
@@ -71,11 +81,13 @@ In the pages themselves:
 
 - **Every widget renders as text until it loads** (`lib/agent/fence-text.ts`,
   `WidgetPlaceholder` in `widget-fence.tsx`): title, summary, prompt, facts,
-  starter or broken code, deterministic options, and the hints the page shows
+  starter or broken code, the options in the order the page shows them or the
+  label of each number to give, and the hints the page shows
   before an attempt, behind one `<details>` per tier. A link to `#check-<id>`
   mounts that check on arrival.
 - **Hints by when the page shows them.** `hints` are offered before an
-  attempt (a quiz hint, a cost-estimate hint with its prices filled in).
+  attempt (a quiz question's or recall card's hint, a cost-estimate hint with
+  its prices filled in).
   `hintsAfterMiss` appear only after a wrong answer (a challenge's or debug's
   nudge then recipe, a Bloch target's hint); the lesson markdown labels them
   so, and the placeholder never shows them. A predict or expect card's `hint`
@@ -87,9 +99,13 @@ In the pages themselves:
   DefinedTermSet on the glossary index, a DefinedTerm on each term page. None
   of it names an offer, a price or an account.
 - **Operable through the accessibility tree**: every widget card is a group
-  named by its heading (an activity by heading and prompt); recall cards, the
-  self-check quiz and each quiz question are named groups, and the chosen
-  rating is `aria-pressed`; Monaco exposes its buffer; each runnable cell has
+  named by its heading (an activity by heading and prompt); a recall card and
+  each quiz question is a group named by its question (`data-question` holds
+  the check id), its options are `aria-pressed` buttons or checkboxes, its
+  number boxes are named by label and question, "Check answer" and "I don't
+  know" commit, and the verdict, the right answer and the reason are in a
+  status; a quiz's score and where to start are in a status of their own;
+  Monaco exposes its buffer; each runnable cell has
   a Plain text switch (`ql-editor-plain`, a browser preference that does not
   sync); Bloch angles take a typed value in degrees; a walkthrough marks its
   current caption `aria-current="step"` and, once stepped with its buttons,
@@ -120,31 +136,29 @@ conferred by joining and subscribing, both off here, so it stays out of
 `X-Robots-Tag: noindex` (lessons stay out of search until the founder decides
 otherwise; see "Left out").
 
-## Applied tasks
+## Using a QDEV account
 
-A lesson's "Put it to work" chapter holds a brief in prose and one task card: a
-`quiz` fence whose only question carries `rubric` and `example`
-(`web/src/components/quantum/applied-task.tsx`). The layers split like this:
+Every action a person can take has a path an assistant can follow, and the
+password and the payment are handed to the person in words. While sign-in is on,
+`llms.txt` and `/agents#account` list these, each only while its switch is on:
 
-- **Question layer.** The card's short question, its hint and the `rubric`,
-  the list of what a good answer does. In `curriculum.json` the check has a
-  `rubric` field and a fact saying where the brief is; the lesson markdown and
-  the placeholder list the same lines. No rubric line may state a result: a
-  figure that only the worked example gives fails
-  `__tests__/content/applied-tasks.test.ts`.
-- **Answers layer.** `reference` is the short conclusion and `example` the full
-  worked answer, one good answer among several.
-- **The gate.** The page opens the example once the box holds about a sentence
-  of the learner's own. The button keeps its name and its place in the tab
-  order while it is closed, says why, and moves to the box when pressed. A
-  learner who is stuck opens it by writing what they tried and where they
-  stopped, and the card says so. An agent can judge the learner's text against
-  the rubric, which the page does not do.
-- The learner's text is kept in their browser (`kept-work`, kind `task`) and in
-  the progress backup, under `ql-keep:task:<id>`. Restoring a backup keeps
-  whichever version was written last. The ticks are not kept at all.
-- `minutes` on the fence is the task's own time, and the chapter's `minutes` in
-  `curriculum.json` reports it.
+| Task | Link | Control | Needs |
+|---|---|---|---|
+| Sign in | `/login?next=<path>` | `sign-in-with-qdev` | sign-in |
+| Create an account | `https://quantumdev.io/account/?from=learn#sign-up` | `create-qdev-account` | sign-in |
+| Check the plan and credits | `/workspace#billing` | section `billing` | billing |
+| Buy a plan | `/pricing?plan=plus`, `/pricing?plan=pro` | heading `plan-plus`, `plan-pro` | the store |
+| Cancel, change the card | `/workspace#billing` | "Manage billing" | billing |
+| Keep progress made before signing in | `/workspace`; the same notice is on any page after signing in | `add-earlier-progress`, or `remove-earlier-progress` to delete it | sign-in |
+| Sign out | any page | `account-sign-out`, in the account menu | sign-in |
+| Delete the progress kept here | `/workspace` | `delete-learn-data`; in its panel, the box `delete-signed-out-progress` | sign-in |
+| Close the account | `https://quantumdev.io/account/#settings-close` | `close-qdev-account` | sign-in |
+
+The ids are a contract. They live in `web/src/lib/account-ids.ts`, the
+components take them from there, and tests pin the names. A sign-in that did not
+finish returns to `/login` with `?error=` (`cancelled`, `failed`, `expired`,
+`incomplete` or `timeout`) and says the reason in an alert. Each browser tab
+signs in by itself; signing out in one signs out all of them.
 
 ## The answer decision
 
@@ -175,12 +189,15 @@ The teaching order, published in both data files, on `/agents` and in
    there first, with Sure or Guessing. The site's lock-in records the real
    attempt, which is what schedules its review.
 2. If they are stuck, give the hints in `hints`, in order, before they answer.
-   The `hintsAfterMiss` tiers appear on the page after a wrong answer.
+   "I don't know" is an answer too: the page shows the right one and brings
+   the check back soon. The `hintsAfterMiss` tiers appear on the page after a
+   wrong answer.
 3. Grade their answer with the method in `grading`. qcsim runs the same
    state-vector math as the site's simulator (import it first; the playground
    mapping is on `/agents`). A circuit can be right without matching the
    reference.
-4. Show the reference last, and say it is one correct answer among many.
+4. Show the reference last. For a circuit, say it is one correct answer among
+   many.
 5. If you show an answer before the learner has answered on the site, tell
    them to leave that check until it comes back in review: a first solve made
    after seeing the answer is graded as if it were their own.

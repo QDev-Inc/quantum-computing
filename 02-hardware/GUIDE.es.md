@@ -74,7 +74,7 @@ campo se dedica a la mitigación de errores y, eventualmente, a la corrección d
 circuito que ejecutas en hardware real es una carrera contra este decaimiento.
 
 ```qcard
-{"id":"hw-nisq-noise-1","prompt":"En la era NISQ, ¿qué les ocurre a los picos de probabilidad ideales de un circuito a medida que el circuito se hace más profundo, y por qué?","answer":"Se difuminan hacia ruido aleatorio plano. Las compuertas reales se equivocan un poco, los cúbits filtran su estado al entorno (decoherencia) y la medición puede leer mal, de modo que los errores se acumulan y empeoran cuanto más profundo corre el circuito."}
+{"id":"hw-nisq-noise-1","prompt":"En una máquina ruidosa cada compuerta sale bien con probabilidad 0.98, sin depender de las demás. ¿Cuál es la probabilidad de que todas las compuertas salgan bien en un circuito de 10 compuertas? ¿Y en uno de 50? Da cada una como una probabilidad de 0 a 1, con dos decimales.","check":{"type":"number","fields":[{"label":"10 compuertas","answer":0.8171,"tolerance":0.005},{"label":"50 compuertas","answer":0.3642,"tolerance":0.005}],"misses":[{"values":[0.8,0],"why":"Restaste 2 % por cada compuerta. Las probabilidades se multiplican, 0.98 × 0.98 y así, de modo que el resultado se reduce sin llegar nunca a cero."},{"values":[0.98,0.98],"why":"Esa es la probabilidad de una sola compuerta. El circuito sale limpio solo cuando salen bien todas."},{"values":[0.1829,0.6358],"why":"Esa es la probabilidad de que falle al menos una compuerta. Réstala de 1."}]},"answer":"0.98^10 ≈ 0.82 y 0.98^50 ≈ 0.36. El circuito más profundo corre limpio solo una de cada tres veces, más o menos, y los errores de las demás ejecuciones reparten conteos entre los resultados equivocados. Así se aplanan los picos ideales hasta volverse ruido cuando el circuito es más profundo. La decoherencia y el error de lectura empujan en la misma dirección."}
 ```
 
 El decaimiento necesita un patrón de medida, y el par de Bell de arriba es el clásico: su
@@ -106,7 +106,7 @@ misma compuerta en una máquina de iones atrapados, donde cada cúbit ya está c
 demás: **cero** SWAPs.
 
 ```qcard
-{"id":"hw-swap-tax-1","prompt":"En un dispositivo de vecinos más cercanos (red), ¿qué debe hacer el compilador para ejecutar una compuerta de dos cúbits entre cúbits no adyacentes, y cuánto cuesta?","answer":"Inserta una cadena de compuertas `SWAP` a lo largo del camino más corto para juntar los dos cúbits. Cada `SWAP` cuesta aproximadamente tres compuertas de dos cúbits más, añadiendo profundidad de circuito y ruido. En una máquina todo-a-todo este costo es cero."}
+{"id":"hw-swap-tax-1","prompt":"Cinco cúbits están en línea, 0–1–2–3–4, y cada uno está cableado solo con sus vecinos. Quieres un `CNOT` entre el cúbit 0 y el cúbit 4. El enrutador usa `SWAP` para dejar los dos estados adyacentes y no devuelve nada a su sitio. ¿Cuál es el menor número de `SWAP`, y cuántas compuertas extra de dos cúbits son?","check":{"type":"number","fields":[{"label":"SWAP","answer":3,"tolerance":0},{"label":"Compuertas extra de dos cúbits","answer":9,"tolerance":0}],"misses":[{"values":[4,12],"why":"Hay cuatro enlaces entre los cúbits 0 y 4, pero los dos estados solo tienen que quedar uno junto al otro. En el último enlace corre el `CNOT`."},{"values":[3,3],"why":"Tres `SWAP` es correcto. Cada `SWAP` se construye con tres compuertas de dos cúbits."},{"values":[3,10],"why":"Contaste el `CNOT` que pediste. Las compuertas extra son las que añaden los `SWAP`."}]},"answer":"Tres `SWAP` llevan el estado del cúbit 0 hasta el cúbit 3, junto al cúbit 4. Cada `SWAP` son tres compuertas de dos cúbits, así que el enrutador añade nueve, con su profundidad y su ruido. En una máquina todo-a-todo no añade ninguna."}
 ```
 
 ```qtopo
@@ -260,7 +260,7 @@ cada uno una defensa contra desperdiciar tiempo y dinero en hardware real:
   de SV1. Por encima de eso vas con tu propio software de redes de tensores o con hardware.
 
 ```qcard
-{"id":"hw-dm1-noise-sim-1","prompt":"¿Qué simulador administrado de Braket puede modelar ruido, y por qué puede hacerlo cuando SV1 no?","answer":"`DM1`, el simulador de matriz de densidad. Una matriz de densidad puede representar estados mixtos (ruidosos), así que DM1 puede aplicar canales de ruido como despolarizante y amortiguamiento de amplitud. `SV1` es un simulador de vector de estado exacto y sin ruido."}
+{"id":"hw-dm1-noise-sim-1","prompt":"Quieres ver cómo el amortiguamiento de amplitud baja la fidelidad de un circuito de 10 cúbits, con un simulador administrado de Braket. ¿A cuál lo envías, y por qué?","check":{"type":"choice","options":[{"text":"A DM1, porque una matriz de densidad puede contener los estados mixtos que crea el ruido","correct":true},{"text":"A SV1, porque un vector de estado guarda todas las amplitudes y por eso registra cada error","why":"Un vector de estado describe un único estado definido. El ruido deja una mezcla probabilística de estados, y SV1 no tiene cómo contenerla."},{"text":"A SV1, porque admite 34 cúbits mientras que DM1 se detiene en 17","why":"Diez cúbits caben en cualquiera de los dos. Aquí decide que SV1 no tiene ruido, así que no puede aplicar el amortiguamiento."},{"text":"A TN1, porque su costo sigue al entrelazamiento y el amortiguamiento lo reduce","why":"TN1 está retirado, así que una tarea enviada ahí falla. El simulador administrado que modela ruido es DM1."}]},"answer":"DM1 es el simulador de matriz de densidad. Una matriz de densidad puede describir una mezcla probabilística de estados, llamada estado mixto, así que DM1 puede aplicar canales de ruido como el despolarizante y el amortiguamiento de amplitud, hasta 17 cúbits. SV1 es un simulador de vector de estado exacto y sin ruido."}
 ```
 
 La escalera solo funciona si conoces la respuesta limpia antes de que el ruido la toque — eso es lo
@@ -301,7 +301,7 @@ cobra como 3 segundos, es decir \$0.00375. Es poco una vez, y un bucle de entren
 tareas diminutas lo paga cada vez, así que cotiza esas contando tareas.
 
 ```qcard
-{"id":"hw-cost-model-1","prompt":"¿Cómo cobran los QPU por ejecutar un circuito en Amazon Braket, frente a los simuladores administrados?","answer":"Los QPU cobran por tarea (una tarifa fija cada vez que envías un circuito, p. ej. $0.30) más por disparo (cada repetición, p. ej. $0.08 en IonQ). Los simuladores administrados, en cambio, cobran por minuto de cómputo, con un mínimo de 3 segundos por tarea."}
+{"id":"hw-cost-model-1","prompt":"IonQ cobra $0.30 por tarea y $0.08 por disparo. SV1 cobra $0.075 por minuto, con un mínimo de 3 segundos por tarea. Envías una tarea de 100 disparos a IonQ. Envías la misma tarea de 100 disparos a SV1, donde calcula durante 2 minutos. ¿Cuánto es cada factura, en dólares?","check":{"type":"number","fields":[{"label":"IonQ","answer":8.3,"tolerance":0.005},{"label":"SV1","answer":0.15,"tolerance":0.001}],"misses":[{"values":[8,0.15],"why":"Te faltó la tarifa fija. Un QPU cobra por la tarea además de por sus disparos."},{"values":[8.3,0.45],"why":"SV1 no tiene tarifa por tarea. Cobra solo los minutos que calcula."},{"values":[30.08,0.15],"why":"Cruzaste las dos tarifas de IonQ. La mayor se paga una vez por la tarea y la menor por cada disparo."}]},"answer":"IonQ cuesta 0.30 + 100 × 0.08 = 8.30 dólares, una tarifa fija por la tarea más un cargo por cada disparo. SV1 cuesta 2 × 0.075 = 0.15 dólares, porque los simuladores administrados cobran tiempo de cómputo. El número de disparos no aparece en la factura de SV1, y el mínimo de 3 segundos importa solo en tareas más cortas."}
 ```
 
 La aritmética importa: 1,000 disparos en IonQ (Forte) son \$0.30 + 1,000 × \$0.08 = \$80.30 — por
@@ -442,34 +442,162 @@ Y QuEra — analógico, sin circuitos de compuertas, pero el medidor no lo sabe 
 }
 ```
 
-Compruébate:
+Compruébate. Elige o escribe una respuesta. El sitio la califica, te dice por qué y trae la pregunta de
+vuelta para repaso, antes si la fallaste.
 
 ```quiz
 {
   "questions": [
     {
       "id": "hard-device-topology-dense-qaoa",
-      "q": "Tu algoritmo es QAOA en un grafo denso donde casi cada cúbit debe interactuar con todos los demás. ¿Qué familia de hardware encaja mejor, y por qué?",
-      "hint": "Interacción densa significa muchas compuertas de dos cúbits entre pares arbitrarios. ¿Qué conectividad evita insertar cadenas de `SWAP` para pares distantes?",
-      "a": "Una máquina de iones atrapados (IonQ Forte). Su conectividad todo-a-todo significa que cualquier par se entrelaza de forma directa — sin sobrecarga de `SWAP` — que un grafo de interacción denso de otro modo impondría fuertemente en un dispositivo de red."
+      "q": "Tienes un circuito de compuertas de 20 cúbits para un grafo denso, así que cada par de cúbits debe interactuar. ¿Qué máquina lo ejecuta con menos compuertas de dos cúbits, y por qué?",
+      "hint": "Algunas de estas máquinas tienen que añadir compuertas que tu circuito nunca pidió. ¿Cuándo ocurre eso, y con qué pares?",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "IonQ Forte, porque cada par está enlazado y no hace falta ningún `SWAP`",
+            "correct": true
+          },
+          {
+            "text": "IQM Garnet, porque sus compuertas de nanosegundos recorren rápido las cadenas de `SWAP`",
+            "why": "Las compuertas rápidas acortan la ejecución, pero los `SWAP` siguen ahí. Cada uno añade tres compuertas de dos cúbits y sus errores."
+          },
+          {
+            "text": "Rigetti Cepheus, porque 107 cúbits dejan espacio para rodear a los ocupados",
+            "why": "Los cúbits de sobra en una red no enlazan pares distantes. El circuito sigue necesitando `SWAP` para cada par que no es adyacente."
+          },
+          {
+            "text": "QuEra Aquila, porque sus 256 átomos se pueden colocar con todos los pares cerca",
+            "why": "Aquila es una máquina analógica. Hace evolucionar átomos bajo un Hamiltoniano y no ejecuta circuitos de compuertas."
+          }
+        ]
+      },
+      "a": "Las máquinas de iones atrapados como IonQ Forte tienen conectividad todo-a-todo, así que cualquier par interactúa de forma directa y el enrutador no añade nada. En una red como la de Garnet o Cepheus la mayoría de los pares de un grafo denso no son adyacentes, y cada par distante cuesta una cadena de `SWAP` a tres compuertas de dos cúbits cada uno.",
+      "review": "02-hardware#las-tres-familias-de-hardware"
     },
     {
       "id": "hard-local-sim-first",
-      "q": "¿Por qué desarrollar y depurar en el simulador Local antes que en cualquier otra cosa?",
-      "hint": "Piensa en las tres cosas que el hardware real es y un simulador de laptop no: medido por consumo, en cola y lento para iterar.",
-      "a": "Es gratis, instantáneo y no tiene cola, así que puedes iterar con rapidez a costo cero. Reservas los simuladores administrados y los QPU para circuitos que ya validaste localmente."
+      "q": "Estás depurando un circuito de 6 cúbits y esperas ejecutarlo 25 veces antes de que quede bien, cada vez como una tarea de 200 disparos. IonQ cobra $0.30 por tarea y $0.08 por disparo. ¿Cuánto cuestan las 25 ejecuciones en IonQ, en dólares? ¿Y en el simulador local?",
+      "hint": "Calcula primero el precio de una sola ejecución. La tarifa fija vuelve con cada tarea. Luego recuerda qué peldaño de la escalera no cobra.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "IonQ",
+            "answer": 407.5,
+            "tolerance": 0.5
+          },
+          {
+            "label": "Simulador local",
+            "answer": 0,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              400.3,
+              0
+            ],
+            "why": "Pagaste la tarifa fija una vez como mucho. Cada una de las 25 ejecuciones es su propia tarea, así que la tarifa se cobra 25 veces."
+          },
+          {
+            "values": [
+              16.3,
+              0
+            ],
+            "why": "Eso es una ejecución. Piensas hacer 25."
+          }
+        ]
+      },
+      "a": "Una ejecución cuesta 0.30 + 200 × 0.08 = 16.30 dólares, así que 25 ejecuciones cuestan 407.50. El simulador local es gratis e instantáneo, y por eso ahí se buscan los errores. Sube a un simulador administrado o a un QPU cuando el circuito ya esté bien.",
+      "review": "02-hardware#la-escalera-de-simuladores-tu-defensa"
     },
     {
       "id": "hard-dm1-vs-sv1",
-      "q": "¿Qué te da DM1 que SV1 no?",
-      "hint": "Los nombres son la pista: vector de estado vs matriz de densidad. Una de esas representaciones puede expresar estados mixtos (ruidosos).",
-      "a": "Modelado de ruido. DM1 es un simulador de matriz de densidad, así que puede aplicar canales de ruido (despolarizante, amortiguamiento de amplitud, etc.) y mostrar cómo degradan los resultados. SV1 es un simulador de vector de estado exacto y sin ruido."
+      "q": "¿Cuáles de estos trabajos puedes darle a DM1 pero no a SV1? Marca todos los que correspondan.",
+      "hint": "Revisa dos cosas en cada trabajo. ¿Necesita un canal de ruido, y cabe dentro del límite de cúbits de DM1?",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Aplicar un canal despolarizante del 1 % tras cada compuerta de un circuito de 12 cúbits",
+            "correct": true
+          },
+          {
+            "text": "Aplicar un canal de amortiguamiento de amplitud a un cúbit de un circuito de 5 cúbits",
+            "correct": true
+          },
+          {
+            "text": "Aplicar un canal despolarizante del 1 % tras cada compuerta de un circuito de 25 cúbits",
+            "why": "DM1 tiene el canal pero se detiene en 17 cúbits, así que este trabajo no cabe en ninguno de los dos simuladores."
+          },
+          {
+            "text": "Ejecutar un circuito de 30 cúbits sin ruido y comprobar su respuesta",
+            "why": "Sin ruido, este trabajo es para SV1, que llega a 34 cúbits. Es demasiado grande para DM1."
+          },
+          {
+            "text": "Tomar 1,000 disparos de un circuito de 10 cúbits sin ruido y observar la dispersión",
+            "why": "La dispersión de los disparos viene del muestreo, y los dos simuladores pueden muestrear. No es ruido del dispositivo."
+          }
+        ]
+      },
+      "a": "DM1 trabaja con una matriz de densidad, así que puede aplicar canales de ruido como el despolarizante y el amortiguamiento de amplitud, hasta 17 cúbits. SV1 trabaja con un vector de estado. Es exacto y sin ruido, y llega a 34 cúbits. Los dos pueden devolver disparos, que se dispersan aunque no haya ruido.",
+      "review": "02-hardware#la-escalera-de-simuladores-tu-defensa"
     },
     {
       "id": "hard-swap-routing-cnot",
-      "q": "Quieres un `CNOT` entre dos cúbits en esquinas opuestas de un dispositivo de red cuadrada. ¿Cuánto cuesta eso comparado con la misma compuerta en una máquina todo-a-todo?",
-      "hint": "En una red los dos cúbits no son adyacentes, así que el enrutador debe juntarlos primero. ¿Qué operación hace eso, y cuál es su sobrecarga?",
-      "a": "En la red el compilador inserta una cadena de compuertas `SWAP` (cada una ~3 compuertas de dos cúbits) a lo largo del camino más corto para hacer los cúbits adyacentes, añadiendo profundidad y error. En una máquina todo-a-todo el costo es cero — ya están conectados."
+      "q": "Una red cuadrada de 4×4 enlaza cada cúbit solo con sus vecinos de fila y de columna. Quieres un `CNOT` entre dos esquinas opuestas. El enrutador deja los dos estados uno junto al otro con el menor número posible de `SWAP` y no devuelve nada a su sitio. ¿Cuántos `SWAP` son, cuántas compuertas extra de dos cúbits, y cuántas extra en una máquina todo-a-todo?",
+      "hint": "Cuenta los enlaces del camino más corto entre las esquinas. Los dos estados tienen que quedar en los dos extremos de un mismo enlace.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "SWAP, red",
+            "answer": 5,
+            "tolerance": 0
+          },
+          {
+            "label": "Compuertas extra, red",
+            "answer": 15,
+            "tolerance": 0
+          },
+          {
+            "label": "Compuertas extra, todo-a-todo",
+            "answer": 0,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              6,
+              18,
+              0
+            ],
+            "why": "El camino tiene seis enlaces, pero el propio `CNOT` corre en el último. Los `SWAP` solo tienen que cubrir los otros cinco."
+          },
+          {
+            "values": [
+              5,
+              5,
+              0
+            ],
+            "why": "Cinco `SWAP` es correcto. Cada uno se construye con tres compuertas de dos cúbits."
+          },
+          {
+            "values": [
+              2,
+              6,
+              0
+            ],
+            "why": "Ese camino va por la diagonal, y esta red no tiene enlaces diagonales. Ve por filas y columnas."
+          }
+        ]
+      },
+      "a": "El camino más corto tiene seis enlaces, tres a lo ancho y tres a lo largo. Cinco `SWAP` dejan los dos estados en cúbits vecinos y, a tres compuertas de dos cúbits cada uno, añaden 15 compuertas a un solo `CNOT`, con más profundidad y más error. En una máquina todo-a-todo los dos cúbits ya están conectados, así que no se añade nada.",
+      "review": "02-hardware#conectividad-la-restriccin-de-cableado"
     }
   ]
 }
@@ -479,34 +607,122 @@ Compruébate:
 
 ## Práctica mixta
 
-Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Elige tu respuesta y el sitio la califica y te dice por qué. Cada pregunta entra en tu cola de repaso, y las que falles vuelven antes.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-hard-bell-wrong-outcomes",
-      "q": "Ejecutas el circuito de Bell, `H` y luego `CNOT`, en una QPU. Alrededor del 4% de los shots devuelve `01` o `10`. ¿Es un error de tu circuito? ¿Cómo lo averiguas gratis?",
-      "hint": "Recuerda de Fundamentos qué resultados puede producir un par de Bell ideal. Luego pregúntate qué peldaño de la escalera de simuladores no tiene ruido ni factura.",
-      "a": "Es ruido del dispositivo, no un error. Un par de Bell ideal solo devuelve `00` y `11`, así que `01` y `10` vienen del error de la puerta de dos cúbits y del error de lectura. Ejecuta el mismo circuito en el simulador local: si solo devuelve `00` y `11`, el circuito está bien y el origen es el hardware."
+      "q": "Ejecutas `H 0`, `CNOT 0 1` con 1,000 disparos. Un QPU devuelve `00`: 486, `11`: 473, `01`: 22, `10`: 19. El simulador local, con el mismo código, devuelve `00`: 508, `11`: 492. ¿De dónde salen los 41 conteos discordantes?",
+      "hint": "Recuerda de Fundamentos qué resultados puede producir un par de Bell ideal. Luego pregúntate qué descarta la ejecución gratis.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Del error de compuertas y de lectura del dispositivo, pues el circuito está bien",
+            "correct": true
+          },
+          {
+            "text": "Del ruido de disparos, pues 1,000 disparos dejan una dispersión de unos pocos puntos porcentuales",
+            "why": "El ruido de disparos mueve conteos entre resultados que pueden ocurrir. Un par de Bell ideal da `01` y `10` con probabilidad cero, así que ningún número de disparos los produce."
+          },
+          {
+            "text": "De un `CNOT` que tiene el control y el objetivo intercambiados en el código",
+            "why": "El simulador ejecutó el mismo código y obtuvo solo `00` y `11`. Un `CNOT` invertido daría `00` y `10`, cerca de la mitad cada uno, y el simulador lo mostraría."
+          },
+          {
+            "text": "Del estado ideal, pues la `H` deja un poco de peso en `01` y en `10`",
+            "why": "El estado ideal es `(|00⟩ + |11⟩)/√2`, sin peso en `01` ni en `10`. Los conteos del simulador coinciden con eso."
+          }
+        ]
+      },
+      "a": "Un par de Bell ideal devuelve solo `00` y `11`. El simulador local confirma gratis que el código hace eso, así que el circuito está bien. Queda el hardware, donde las compuertas imperfectas y los cúbits mal leídos ponen cerca del 4 % de los disparos en `01` y `10`.",
+      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
     },
     {
       "id": "mix-hard-more-shots-or-not",
-      "q": "Tus resultados de GHZ en una QPU se alejan del ideal. Un colega dice: toma más shots. ¿Cuándo ayuda eso y cuándo no?",
-      "hint": "Dos cosas distintas emborronan un histograma. Una se reduce al crecer el número de shots. La otra es igual en cada shot.",
-      "a": "Más shots reducen el ruido de muestreo, la dispersión estadística que cae como uno sobre la raíz cuadrada del número de shots. No hacen nada contra el error de puertas y de lectura, que desplaza la distribución de la que sale cada shot, así que promediar más shots converge hacia el histograma equivocado. Si un simulador sin ruido con los mismos shots coincide con el ideal, la diferencia es ruido del dispositivo, y la solución es un circuito más corto o mejores cúbits, no más shots."
+      "q": "Un estado GHZ ideal de 3 cúbits da `000` la mitad de las veces. En un QPU la fracción de `000` es 0.45 tras 100 disparos, 0.437 tras 1,000 y 0.441 tras 10,000. ¿Qué cambios pueden acercar la fracción a 0.50? Marca todos los que correspondan.",
+      "hint": "Dos cosas emborronan un histograma. Una se reduce al crecer el número de disparos y la otra es igual en cada disparo. ¿Cuál queda con 10,000 disparos?",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Un circuito más corto para el mismo estado, con menos compuertas de dos cúbits",
+            "correct": true
+          },
+          {
+            "text": "Cúbits con mayor fidelidad de compuerta y de lectura",
+            "correct": true
+          },
+          {
+            "text": "100,000 disparos en lugar de 10,000, para un promedio más preciso",
+            "why": "La dispersión ya es de cerca de 0.005 con 10,000 disparos. Más disparos se asientan con más firmeza en 0.44, porque el dispositivo saca cada disparo de una distribución desplazada."
+          },
+          {
+            "text": "Los mismos 10,000 disparos divididos en 20 tareas separadas",
+            "why": "Dividir la ejecución cambia la factura, que ahora tiene 20 tarifas de tarea. Cada disparo pasa por las mismas compuertas ruidosas."
+          }
+        ]
+      },
+      "a": "El ruido de disparos cae como 1/√N, y con 10,000 disparos es de cerca de 0.005, mucho menos que la diferencia de 0.06. La diferencia viene del error de compuertas y de lectura, que desplaza la distribución de la que sale cada disparo, así que más disparos convergen al valor equivocado. Menos compuertas o mejores cúbits reducen el error mismo.",
+      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
     },
     {
       "id": "mix-hard-ghz-chain-or-fan",
-      "q": "Necesitas un estado GHZ de 5 cúbits en un dispositivo cuyos cúbits están conectados en línea. Tras la `H` en el cúbit 0, ¿qué es más barato: un `CNOT` del cúbit 0 a cada uno de los demás, o una cadena 0→1, 1→2, 2→3, 3→4? ¿Por qué ambos dan el mismo estado?",
-      "hint": "Cuenta qué `CNOT` actúan sobre vecinos. Luego piensa qué contiene el cúbit 1, en cada rama de la superposición, cuando ya corrió el primer `CNOT`.",
-      "a": "La cadena. Cada `CNOT` de la cadena actúa sobre vecinos, así que el enrutador no añade `SWAP`; el abanico necesita cadenas de `SWAP` para alcanzar los cúbits 2, 3 y 4. Ambos construyen GHZ porque tras el primer `CNOT` el cúbit 1 lleva el mismo valor que el cúbit 0 en cada rama, y sirve igual de bien como control del siguiente."
+      "q": "Necesitas un estado GHZ de 5 cúbits en un dispositivo cableado en línea, 0–1–2–3–4. Tras la `H` en el cúbit 0 puedes usar un abanico, con un `CNOT` del cúbit 0 a cada uno de los demás, o una cadena, 0→1, 1→2, 2→3, 3→4. ¿Cuál cuesta menos compuertas de dos cúbits en el dispositivo, y por qué?",
+      "hint": "Marca qué `CNOT` actúan sobre vecinos. Luego sigue el valor del cúbit 1, en cada rama de la superposición, cuando ya corrió el primer `CNOT`.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "La cadena, porque cada `CNOT` une a dos vecinos",
+            "correct": true
+          },
+          {
+            "text": "La cadena, porque su circuito empieza con menos `CNOT` que el abanico",
+            "why": "Cuéntalos antes del enrutamiento. Cada circuito tiene cuatro. La diferencia aparece después, cuando el abanico necesita `SWAP` y la cadena no."
+          },
+          {
+            "text": "El abanico, porque cuatro `CNOT` con el mismo control pueden correr en un solo paso",
+            "why": "Las compuertas que comparten un cúbit no pueden correr en el mismo paso, y los cúbits 2, 3 y 4 no están junto al cúbit 0. El enrutador tiene que añadir `SWAP`."
+          },
+          {
+            "text": "Ninguno, porque ambos tienen cuatro `CNOT` y el enrutamiento los trata igual",
+            "why": "Los cuatro de la cadena unen vecinos, así que no se añade nada. Tres de los cuatro del abanico necesitan `SWAP`, a tres compuertas de dos cúbits cada uno."
+          }
+        ]
+      },
+      "a": "Cada `CNOT` de la cadena actúa sobre vecinos, así que el enrutador no añade nada. El abanico necesita `SWAP` para alcanzar los cúbits 2, 3 y 4. Los dos crean el mismo estado GHZ: tras el primer `CNOT` el cúbit 1 tiene el mismo valor que el cúbit 0 en cada rama, y sirve igual de bien como control del siguiente eslabón.",
+      "review": "02-hardware#conectividad-la-restriccin-de-cableado"
     },
     {
       "id": "mix-hard-hh-cancels",
-      "q": "Un circuito aplica `H` dos veces seguidas al mismo cúbit. Un compilador borra ambas puertas antes de que el circuito llegue al dispositivo. ¿Por qué puede hacerlo y por qué es buena noticia en hardware?",
-      "hint": "Fundamentos: ¿qué es `H` aplicada dos veces? Esta sección: ¿qué te cuesta cada puerta que ejecutas, incluso una que no hace nada útil?",
-      "a": "`H` seguida de `H` es la identidad, así que quitar el par no cambia el estado. En hardware cada puerta trae algo de error y toma un tiempo durante el cual el cúbit pierde coherencia, de modo que un circuito con menos puertas da un resultado más fiel."
+      "q": "Un compilador puede borrar dos compuertas contiguas solo cuando, juntas, dejan igual cualquier estado. ¿Cuáles de estos pares puede borrar antes de que el circuito llegue al dispositivo? Marca todos los que correspondan.",
+      "hint": "Fundamentos describe estas compuertas como giros, intercambios y volteos condicionados. En cada par, pregúntate si la segunda compuerta deshace la primera.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "`H 0`, luego `H 0`",
+            "correct": true
+          },
+          {
+            "text": "`S 0`, luego `S 0`",
+            "why": "`S` es un cuarto de giro alrededor de Z. Dos hacen un medio giro, que es la compuerta `Z`, así que la fase relativa cambia."
+          },
+          {
+            "text": "`CNOT 0 1`, luego `CNOT 0 1`",
+            "correct": true
+          },
+          {
+            "text": "`CNOT 0 1`, luego `CNOT 1 0`",
+            "why": "La segunda compuerta usa el otro cúbit como control, así que no deshace la primera. Parte de `|10⟩` y terminas en `|01⟩`."
+          }
+        ]
+      },
+      "a": "`H` intercambia los ejes Z y X, así que una segunda `H` los devuelve a su lugar. Un segundo `CNOT` con el mismo control y el mismo objetivo voltea el objetivo de vuelta. Borrar cualquiera de los dos pares deja el estado como estaba, y en hardware eso es una ganancia: cada compuerta añade algo de error y toma un tiempo en el que los cúbits pierden coherencia, así que menos compuertas dan un resultado más fiel.",
+      "review": "01-foundations#las-puertas-con-nombre-y-lo-que-hace-la-fase"
     }
   ]
 }
@@ -534,8 +750,8 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
 
 ## Ponlo en práctica
 
-Un encargo, tal como podría llegarte. Resuélvelo y escribe tu recomendación en la tarjeta de abajo
-antes de abrir el ejemplo resuelto. Reserva casi una hora. Nada de esto envía una tarea.
+Un encargo, tal como podría llegarte. Resuélvelo en el cuaderno y responde a las preguntas
+que siguen al encargo. El sitio califica cada una. Reserva casi una hora. Nada de esto envía una tarea.
 
 > **De:** Ravi, grupo de materiales\
 > **Asunto:** ¿Qué máquina y cuántos disparos?
@@ -557,7 +773,8 @@ antes de abrir el ejemplo resuelto. Reserva casi una hora. Nada de esto envía u
 >
 > Nuestro modelo aproximado: el ruido encoge cada promedio por un factor F = (fidelidad de dos
 > cúbits)^(compuertas de dos cúbits ejecutadas) × (fidelidad de lectura)^10, y dividimos el promedio
-> medido entre F para corregirlo.
+> medido entre F para corregirlo. No nos fiamos de una corrección cuando queda menos de un tercio de
+> la señal, así que F tiene que ser al menos 1/3.
 >
 > El becario dice que B, porque es la más precisa. Finanzas dice que C, porque sus disparos son los
 > más baratos. ¿Cuál envío, con cuántos disparos por configuración, y cuánto costará? ¿Y qué
@@ -566,7 +783,7 @@ antes de abrir el ejemplo resuelto. Reserva casi una hora. Nada de esto envía u
 Los precios son las tarifas publicadas de tres máquinas de Braket. Las fidelidades y el número de SWAP
 están inventados para este encargo.
 
-**Qué entregar**
+**Qué necesita de vuelta**
 
 - una tabla con una fila o columna por dispositivo: compuertas ejecutadas, F, disparos por
   configuración, costo total y si respeta los límites
@@ -579,24 +796,221 @@ con tu número de disparos, los corrige con tu F y mira cuánto se dispersan.
 
 ```quiz
 {
+  "task": {
+    "minutes": 50,
+    "example": "### La tabla\nUna SWAP son tres compuertas de dos cúbits, así que A y C ejecutan 40 + 3 × 14 = 82.\n\n| | A | B | C |\n| --- | --- | --- | --- |\n| Compuertas de dos cúbits | 82 | 40 | 82 |\n| F | 0.459 | 0.748 | 0.292 |\n| Disparos por configuración | 11,851 | 4,473 | 29,400 |\n| Costo por configuración | $17.48 | $358.14 | $12.79 |\n| Costo, 8 configuraciones | $139.87 | $2,865.12 | $102.36 |\n| Los disparos caben en una tarea | sí | sí | sí |\n| Dentro de $300 | sí | no | sí |\n| F de al menos 1/3 | sí | sí | no |\n\nLos disparos salen de la barra de error. Un promedio de lecturas de ±1 tiene un error estándar de como mucho 1/√N, así que 0.02 pide 2,500 disparos en una máquina perfecta. Dividir entre F divide también esa barra de error, de modo que el promedio sin corregir debe tener un error de 0.02 × F, y eso pide 2,500/F².\n\nSáltate ese paso y los totales son $31.40, $1,602.40 y $10.90. C parece entonces una ganga, y sus respuestas corregidas tendrían una barra de error de 0.069, más del triple de lo que pidió Ravi.\n\n### La recomendación\nEnvía A con 12,000 disparos por configuración y añade una novena tarea cuya respuesta ya conozcas. Son 9 × $17.70 = $159.30.\n\n- B tiene la mejor señal, no necesita SWAP y pide menos disparos que ninguna. Cuesta más de nueve veces el presupuesto. Lo que compran $300 allí son 465 disparos por configuración, con una barra de error de unos 0.062.\n- C cuesta $37.51 menos que A y cabe en el presupuesto. Solo queda el 29% de la señal, por debajo del tercio que pide Ravi. Cada promedio medido se multiplicaría por 3.4 para corregirlo, frente a 2.2 en A, y cualquier fallo que el modelo no incluya, como una lectura que favorezca el 0, se multiplica por ese mismo número.\n\n### El riesgo principal\nEl riesgo principal es la propia F. Es un modelo aproximado alimentado con promedios publicados, y puede fallar de dos maneras.\n\nEl modelo puede no corresponder a la cantidad. 0.98^10 es la probabilidad de no leer mal ningún bit. Si la cantidad ±1 de Ravi es la paridad de los 10 bits, un bit mal leído le cambia el signo, y cada cúbit conserva 2 × 0.98 − 1 = 0.96 de la señal. La F de A es entonces 0.374 y no 0.459, así que dividir entre 0.459 deja cada respuesta un 19% más baja: un 0.50 verdadero se lee como 0.41. También cambia la comparación. A necesitaría 17,900 disparos por configuración, y puede tomarlos. C necesitaría unos 68,900, más que sus 50,000 por tarea, y queda fuera.\n\nLos datos pueden estar equivocados. Supón que la fidelidad de dos cúbits de A es 99.4% y no 99.3%. Tras 82 compuertas, F es 0.499 y no 0.459, y cada respuesta corregida sale un 8.6% más alta: un 0.50 verdadero se lee como 0.54.\n\nEn 0.50 los dos errores superan la barra de error que pidió Ravi, y ningún número de disparos los reduce. Para eso está la novena tarea, así que ejecútala primero. Su promedio medido, dividido entre el exacto, es una F medida, y 12,000 disparos la dan con un error de alrededor del 2% si el promedio exacto está cerca de 1. Corrige con esa F y calcula con ella los disparos de las otras 8. Si sale cerca de 0.37, 18,000 disparos por configuración siguen cabiendo en el presupuesto: 9 × $26.40 = $237.60.\n\n### Qué ejecutar primero, gratis\n- Pregunta a Ravi cuántos de los 10 bits multiplica la cantidad. La respuesta decide qué F se aplica.\n- Pregunta para qué es la ejecución. Diez cúbits caben en un portátil, así que el simulador local da los 8 promedios exactos sin costo. Si Ravi solo quiere los números, ya terminó y no debería enviar nada. Pagar por hardware tiene sentido si el objetivo es probar el método antes de un circuito demasiado grande para simularlo.\n- Guarda esos promedios exactos. Son las respuestas conocidas con las que comparar el hardware, y la configuración con el mayor de ellos sirve bien como novena tarea.\n- Prueba el plan en un dispositivo ruidoso simulado: toma 12,000 lecturas de un promedio encogido por 0.459, divide entre 0.459, repítelo unos miles de veces y comprueba que las respuestas se dispersan 0.02.\n- Enruta el circuito para la cuadrícula de A y cuenta las SWAP. Toda la tabla depende de ese 14.\n\n### Dónde fallan las respuestas\nLo más habitual es usar los mismos disparos en todos los dispositivos. Lo otro es contar una SWAP como una sola compuerta, lo que deja a A con F = 0.56 y 7,997 disparos, y una barra de error un quinto más ancha de lo pedido."
+  },
   "questions": [
     {
-      "id": "apply-hw-1",
-      "minutes": 50,
-      "q": "Corriges un promedio con ruido dividiéndolo entre F, la fracción de la señal que sobrevive. ¿Qué le hace eso al número de disparos que necesitas, y qué error sigue ahí por muchos que tomes?",
-      "hint": "Lleva un dispositivo hasta el final antes de comparar. Empieza por el resultado: si el promedio debe tener un error de 0.02 después de dividir entre F, ¿qué error debe tener antes?",
-      "rubric": [
-        "Cuenta las compuertas de dos cúbits que cada dispositivo ejecutaría de verdad, incluido el enrutamiento.",
-        "Mete el error de lectura en F y no en una nota al pie.",
-        "Calcula los disparos por configuración de cada dispositivo y dice qué les hace la corrección.",
-        "Los costos incluyen la tarifa por tarea y los disparos de las 8 configuraciones, y se comparan con los dos límites.",
-        "Descarta cada uno de los otros dispositivos con un número y dice qué hace mejor.",
-        "Nombra el riesgo principal que queda en el plan y dice si más disparos lo reducirían.",
-        "El plan gratuito incluye una ejecución cuya respuesta correcta se conoce de antemano.",
-        "Termina en una sola recomendación: una máquina, un número de disparos por configuración y un costo total."
-      ],
-      "a": "Dividir entre F divide también la barra de error entre F, así que los disparos crecen como 1/F². Un error en la propia F se queda: desplaza cada respuesta corregida en la misma proporción, y más disparos solo fijan con más firmeza el número equivocado.",
-      "example": "### La tabla\nUna SWAP son tres compuertas de dos cúbits, así que A y C ejecutan 40 + 3 × 14 = 82.\n\n| | A | B | C |\n| --- | --- | --- | --- |\n| Compuertas de dos cúbits | 82 | 40 | 82 |\n| F | 0.459 | 0.748 | 0.292 |\n| Disparos por configuración | 11,851 | 4,473 | 29,400 |\n| Costo por configuración | $17.48 | $358.14 | $12.79 |\n| Costo, 8 configuraciones | $139.87 | $2,865.12 | $102.36 |\n| Los disparos caben en una tarea | sí | sí | sí |\n| Dentro de $300 | sí | no | sí |\n\nLos disparos salen de la barra de error. Un promedio de lecturas de ±1 tiene un error estándar de como mucho 1/√N, así que 0.02 pide 2,500 disparos en una máquina perfecta. Dividir entre F divide también esa barra de error, de modo que el promedio sin corregir debe tener un error de 0.02 × F, y eso pide 2,500/F².\n\nSáltate ese paso y los totales son $31.40, $1,602.40 y $10.90. C parece entonces una ganga, y sus respuestas corregidas tendrían una barra de error de 0.069, más del triple de lo que pidió Ravi.\n\n### La recomendación\nEnvía A con 12,000 disparos por configuración y añade una novena tarea cuya respuesta ya conozcas. Son 9 × $17.70 = $159.30.\n\n- B tiene la mejor señal, no necesita SWAP y pide menos disparos que ninguna. Cuesta más de nueve veces el presupuesto. Lo que compran $300 allí son 465 disparos por configuración, con una barra de error de unos 0.062.\n- C cuesta $37.51 menos que A y respeta los dos límites. Pero solo queda el 29% de la señal, así que cada promedio medido se multiplica por 3.4 para corregirlo, frente a 2.2 en A. Cualquier fallo que el modelo no incluya, como una lectura que favorezca el 0, se multiplica por ese mismo número.\n\nC se puede defender si la cantidad usa solo unos pocos de los 10 bits. Elígela si el dinero es el límite estricto, y di que antes tiene que salir bien una ejecución de respuesta conocida.\n\n### El riesgo principal\nEl riesgo principal es la propia F. Es un modelo aproximado alimentado con promedios publicados, y puede fallar de dos maneras.\n\nEl modelo puede no corresponder a la cantidad. 0.98^10 es la probabilidad de no leer mal ningún bit. Si la cantidad ±1 de Ravi es la paridad de los 10 bits, un bit mal leído le cambia el signo, y cada cúbit conserva 2 × 0.98 − 1 = 0.96 de la señal. La F de A es entonces 0.374 y no 0.459, así que dividir entre 0.459 deja cada respuesta un 19% más baja: un 0.50 verdadero se lee como 0.41. También cambia la comparación. A necesitaría 17,900 disparos por configuración, y puede tomarlos. C necesitaría unos 68,900, más que sus 50,000 por tarea, y queda fuera.\n\nLos datos pueden estar equivocados. Supón que la fidelidad de dos cúbits de A es 99.4% y no 99.3%. Tras 82 compuertas, F es 0.499 y no 0.459, y cada respuesta corregida sale un 8.6% más alta: un 0.50 verdadero se lee como 0.54.\n\nEn 0.50 los dos errores superan la barra de error que pidió Ravi, y ningún número de disparos los reduce. Para eso está la novena tarea, así que ejecútala primero. Su promedio medido, dividido entre el exacto, es una F medida, y 12,000 disparos la dan con un error de alrededor del 2% si el promedio exacto está cerca de 1. Corrige con esa F y calcula con ella los disparos de las otras 8. Si sale cerca de 0.37, 18,000 disparos por configuración siguen cabiendo en el presupuesto: 9 × $26.40 = $237.60.\n\n### Qué ejecutar primero, gratis\n- Pregunta a Ravi cuántos de los 10 bits multiplica la cantidad. La respuesta decide qué F se aplica.\n- Pregunta para qué es la ejecución. Diez cúbits caben en un portátil, así que el simulador local da los 8 promedios exactos sin costo. Si Ravi solo quiere los números, ya terminó y no debería enviar nada. Pagar por hardware tiene sentido si el objetivo es probar el método antes de un circuito demasiado grande para simularlo.\n- Guarda esos promedios exactos. Son las respuestas conocidas con las que comparar el hardware, y la configuración con el mayor de ellos sirve bien como novena tarea.\n- Prueba el plan en un dispositivo ruidoso simulado: toma 12,000 lecturas de un promedio encogido por 0.459, divide entre 0.459, repítelo unos miles de veces y comprueba que las respuestas se dispersan 0.02.\n- Enruta el circuito para la cuadrícula de A y cuenta las SWAP. Toda la tabla depende de ese 14.\n\n### Dónde fallan las respuestas\nLo más habitual es usar los mismos disparos en todos los dispositivos. Lo otro es contar una SWAP como una sola compuerta, lo que deja a A con F = 0.56 y 7,997 disparos, y una barra de error un quinto más ancha de lo pedido."
+      "id": "apply-hw-gates",
+      "q": "Un circuito tiene 40 compuertas de dos cúbits tal como está dibujado, y el enrutador añade 14 SWAP para que quepa en la cuadrícula de un dispositivo. ¿Cuántas compuertas de dos cúbits ejecuta el dispositivo?",
+      "hint": "Una SWAP se construye con las compuertas de dos cúbits del propio dispositivo.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Compuertas de dos cúbits",
+            "answer": 82
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              54
+            ],
+            "why": "Eso cuenta cada SWAP como una compuerta. Una SWAP necesita tres."
+          },
+          {
+            "values": [
+              40
+            ],
+            "why": "Esas son las compuertas dibujadas. Las SWAP también se ejecutan en el dispositivo."
+          }
+        ]
+      },
+      "a": "Una SWAP son tres compuertas de dos cúbits, así que 40 + 3 × 14 = 82. El enrutamiento ha hecho crecer el circuito a más del doble.",
+      "review": "02-hardware#conectividad-la-restriccin-de-cableado"
+    },
+    {
+      "id": "apply-hw-signal",
+      "q": "Un dispositivo ejecuta 82 compuertas de dos cúbits con una fidelidad del 99.3% cada una y luego lee 10 cúbits al 98% cada uno. Según el modelo aproximado F = (fidelidad de compuerta)^(compuertas) × (fidelidad de lectura)^(cúbits leídos), ¿qué fracción de la señal sobrevive?",
+      "hint": "Calcula las dos potencias y multiplícalas.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "F",
+            "answer": 0.459,
+            "tolerance": 0.003
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.562
+            ],
+            "why": "Eso son solo las compuertas. Se leen los 10 cúbits, y cada lectura puede fallar."
+          },
+          {
+            "values": [
+              0.551
+            ],
+            "why": "Eso cuenta una sola lectura. Hay 10."
+          }
+        ]
+      },
+      "a": "0.993^82 es 0.562 y 0.98^10 es 0.817. Juntas dejan 0.459 de la señal, algo menos de la mitad.",
+      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
+    },
+    {
+      "id": "apply-hw-shots",
+      "q": "El ruido encoge un promedio de lecturas de más o menos 1 hasta 0.459 de su tamaño, y divides entre 0.459 para corregirlo. ¿Cuántos disparos le dan al promedio corregido un error estándar de 0.02? Toma 1/√disparos como error de un promedio sin corregir.",
+      "hint": "Empieza por el final. ¿Qué precisión necesita el promedio sin corregir, si al dividir entre 0.459 tiene que quedar 0.02?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Disparos",
+            "answer": 11866,
+            "tolerance": 120
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              2500
+            ],
+            "why": "Eso basta en una máquina perfecta. Dividir entre 0.459 también estira la barra de error, hasta 0.044."
+          },
+          {
+            "values": [
+              5447
+            ],
+            "why": "Eso divide entre F una sola vez. El error va como uno entre la raíz cuadrada de los disparos, así que F entra al cuadrado."
+          }
+        ]
+      },
+      "a": "El promedio sin corregir debe tener un error de 0.02 × 0.459, así que los disparos son 1/(0.02 × 0.459)², unos 11,900. Una máquina perfecta necesitaría 2,500.",
+      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
+    },
+    {
+      "id": "apply-hw-cost",
+      "q": "Ejecutas 8 configuraciones, una tarea para cada una, con 12,000 disparos por tarea. El dispositivo cobra $0.30 por tarea y $0.00145 por disparo. ¿Cuánto es el total, en dólares?",
+      "hint": "Calcula primero una tarea, con su tarifa incluida.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Costo total en dólares",
+            "answer": 141.6,
+            "tolerance": 0.01
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              139.5
+            ],
+            "why": "Eso cobra la tarifa de $0.30 una sola vez. La paga cada una de las 8 tareas."
+          },
+          {
+            "values": [
+              17.7
+            ],
+            "why": "Eso es una configuración. Hay 8."
+          }
+        ]
+      },
+      "a": "Una tarea cuesta $0.30 + 12,000 × $0.00145 = $17.70, y 8 cuestan $141.60. Casi todo son los disparos.",
+      "review": "02-hardware#costo-la-disciplina"
+    },
+    {
+      "id": "apply-hw-choice",
+      "q": "Necesitas 8 promedios por un máximo de $300, en un dispositivo que conserve al menos un tercio de la señal. A cuesta $139.87 y conserva el 46%. B cuesta $2,865.12 y conserva el 75%. C cuesta $102.36 y conserva el 29%. ¿Cuál envías?",
+      "hint": "Compara cada dispositivo con los dos límites antes de comparar precios.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "B, porque es el que más señal conserva",
+            "why": "B cuesta más de nueve veces el presupuesto. Con $300 daría unos 465 disparos por configuración, y una barra de error el triple de ancha."
+          },
+          {
+            "text": "A, el único que respeta los dos límites",
+            "correct": true
+          },
+          {
+            "text": "C, porque es el más barato que cabe en el presupuesto",
+            "why": "C conserva el 29%, por debajo del límite de un tercio. Cada promedio medido se multiplicaría por 3.4, y también cualquier fallo que el modelo no incluya."
+          },
+          {
+            "text": "Ninguno, porque ninguno cumple el presupuesto y el límite de señal",
+            "why": "Revisa A: $139.87 es menos de $300, y el 46% es más de un tercio."
+          }
+        ]
+      },
+      "a": "B queda fuera por el precio y C por la señal. A cuesta $37.51 más que C, y con eso la corrección es de 2.2 veces en lugar de 3.4.",
+      "review": "02-hardware#elegir-un-dispositivo"
+    },
+    {
+      "id": "apply-hw-left-over",
+      "q": "Corriges cada promedio dividiéndolo entre F, y F sale de fidelidades publicadas. ¿Qué error se queda, por muchos disparos que tomes?",
+      "hint": "Más disparos estrechan la dispersión alrededor de un valor. Pregúntate si es el valor correcto.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "La dispersión que viene de contar un número finito de disparos",
+            "why": "Esa se reduce como uno entre la raíz cuadrada de los disparos."
+          },
+          {
+            "text": "La barra de error más ancha que resulta de dividir entre F",
+            "why": "Eso también es dispersión, estirada por 1/F. Con más disparos baja."
+          },
+          {
+            "text": "Una F equivocada, que desplaza cada respuesta corregida",
+            "correct": true
+          },
+          {
+            "text": "El costo de la tarifa por tarea, repartido entre los disparos",
+            "why": "Eso es dinero y no un error, y por disparo baja cuando los disparos suben."
+          }
+        ]
+      },
+      "a": "Si la fidelidad de dos cúbits es en realidad 99.4% y no 99.3%, la F de 82 compuertas es 0.499 y no 0.459, y cada respuesta sale un 8.6% más alta. Una tarea cuya respuesta exacta conoces mide F directamente.",
+      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
+    },
+    {
+      "id": "apply-hw-free-first",
+      "q": "El circuito tiene 10 cúbits y todavía no has pagado nada. ¿Cuáles de estas cosas conviene hacer primero y no cuestan nada?",
+      "hint": "Pregúntate, en cada una, si llega a una máquina que cobra.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Simular el circuito en el simulador local para tener los promedios exactos",
+            "correct": true
+          },
+          {
+            "text": "Enviar una configuración al dispositivo más barato para ver qué aspecto tiene",
+            "why": "Eso es una tarea de pago, sea cual sea el dispositivo."
+          },
+          {
+            "text": "Enrutar el circuito para la cuadrícula del dispositivo y contar las SWAP",
+            "correct": true
+          },
+          {
+            "text": "Generar lecturas simuladas de un promedio encogido, corregirlas y comprobar la dispersión",
+            "correct": true
+          },
+          {
+            "text": "Ejecutar en el dispositivo una tarea de respuesta conocida para medir F",
+            "why": "Es la primera tarea que conviene pagar. Pero cuesta dinero."
+          }
+        ]
+      },
+      "a": "Diez cúbits caben en un portátil, así que el simulador local da las respuestas exactas con las que comparar el hardware. Contar las SWAP comprueba el número del que depende toda la tabla, y las lecturas simuladas comprueban el número de disparos.",
+      "review": "02-hardware#la-escalera-de-simuladores-tu-defensa"
     }
   ]
 }

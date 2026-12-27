@@ -25,3 +25,12 @@ export const OG_IMAGE = {
   height: 630,
   alt: `${SITE_NAME}: the QDEV mark beside learn.quantumdev.io`,
 };
+
+/** Where a member writes for help, including about a payment. */
+export const SUPPORT_EMAIL = "support@quantumdev.io";
+
+/**
+ * The subscription terms, once that page is published. While this is null
+ * nothing links to terms; set it and every buy button links to them.
+ */
+export const TERMS_URL: string | null = null;

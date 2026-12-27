@@ -63,6 +63,7 @@ WORKED_EXAMPLES += [
     *(8 * estimate_cost(p, shots=2500) for p in _HW_SHOTS),  # $31.40, $1,602.40, $10.90
     round(8 * _HW_SETTING["IQM"], 2) - round(8 * _HW_SETTING["Rigetti"], 2),  # $37.51 apart
     estimate_cost("IQM", shots=12_000),  # $17.70 — the recommended setting
+    8 * estimate_cost("IQM", shots=12_000),  # $141.60 — the eight settings alone
     9 * estimate_cost("IQM", shots=12_000),  # $159.30 — with a known-answer task
     estimate_cost("IQM", shots=18_000),  # $26.40 — a setting if the quantity is a 10-bit parity
     9 * estimate_cost("IQM", shots=18_000),  # $237.60 — the same nine tasks

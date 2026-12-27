@@ -5,13 +5,16 @@ import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import { AuthWall } from "@/components/auth/auth-wall";
 
+let mockRequired: boolean;
+jest.mock("@/lib/auth-config", () => ({ isAccountRequired: () => mockRequired }));
+
 let mockStatus: string;
 let mockPathname: string;
 const replace = jest.fn();
 
 jest.mock("@/components/auth/auth-provider", () => ({
   __esModule: true,
-  useAuth: () => ({ status: mockStatus, email: null, signOut: async () => {} }),
+  useAuth: () => ({ status: mockStatus, signOut: async () => {} }),
 }));
 
 jest.mock("next/navigation", () => ({
@@ -28,9 +31,30 @@ function renderWall() {
   );
 }
 
-describe("AuthWall", () => {
+describe("AuthWall, on a build that asks for no account", () => {
+  // Turning sign-in on must never close a page that was open (the default
+  // until the founder says otherwise).
+  it.each(["configuring", "unauthenticated", "authenticated", "unconfigured"])(
+    "every page is open while the status is %s",
+    (status) => {
+      mockRequired = false;
+      mockStatus = status;
+      replace.mockReset();
+      for (const p of ["/learn/01-foundations", "/workspace", "/review", "/credentials", "/playground"]) {
+        mockPathname = p;
+        const { unmount } = renderWall();
+        expect(screen.getByText(CHILD)).toBeInTheDocument();
+        unmount();
+      }
+      expect(replace).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("AuthWall, on a build that asks for an account", () => {
   beforeEach(() => {
     replace.mockReset();
+    mockRequired = true;
     mockStatus = "unauthenticated";
     mockPathname = "/learn/01-foundations";
   });
@@ -100,12 +124,34 @@ describe("AuthWall", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("redirects a signed-out visitor off a protected route with sign-up framing, preserving the destination", () => {
+  it("redirects a signed-out visitor off a protected route, preserving the destination", () => {
     mockPathname = "/playground";
     renderWall();
     expect(screen.queryByText(CHILD)).not.toBeInTheDocument();
-    // mode=signup opens the create-account view (a walled-off visitor is most
-    // likely a prospect); next= brings them back to where they were headed.
-    expect(replace).toHaveBeenCalledWith("/login?mode=signup&next=%2Fplayground");
+    expect(replace).toHaveBeenCalledWith("/login?next=%2Fplayground");
+  });
+
+  it("keeps the hash, which can hold a shared circuit", () => {
+    mockPathname = "/playground";
+    window.history.replaceState({}, "", "/playground#c=abc");
+    try {
+      renderWall();
+      expect(replace).toHaveBeenCalledWith("/login?next=%2Fplayground%23c%3Dabc");
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
+  it("keeps the query, so a buyer whose session ended still hears the payment went through", () => {
+    mockPathname = "/workspace";
+    window.history.replaceState({}, "", "/workspace?checkout=success");
+    try {
+      renderWall();
+      expect(replace).toHaveBeenCalledWith(
+        `/login?next=${encodeURIComponent("/workspace?checkout=success")}`,
+      );
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
   });
 });

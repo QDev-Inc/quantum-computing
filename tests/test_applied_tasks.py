@@ -393,11 +393,17 @@ def test_jobs_names_the_mistake(answer, says):
 
 
 def _task(section: str, spanish: bool) -> tuple[str, dict]:
-    """A guide's text and its applied-task question."""
+    """A guide's text and its applied-task quiz."""
     text = (REPO_ROOT / section / ("GUIDE.es.md" if spanish else "GUIDE.md")).read_text("utf-8")
     fences = [json.loads(f) for f in re.findall(r"^```quiz\n(.*?)\n```", text, flags=re.S | re.M)]
-    (task,) = [q for f in fences for q in f["questions"] if "rubric" in q]
-    return text, task
+    (quiz,) = [f for f in fences if "task" in f]
+    return text, quiz
+
+
+def _numbers(quiz: dict, question: str) -> list[float]:
+    """The answer key of one number question."""
+    (check,) = [q["check"] for q in quiz["questions"] if q["id"] == question]
+    return [field["answer"] for field in check["fields"]]
 
 
 BOTH = pytest.mark.parametrize("spanish", [False, True], ids=["en", "es"])
@@ -407,7 +413,7 @@ BOTH = pytest.mark.parametrize("spanish", [False, True], ids=["en", "es"])
 def test_hardware_example_follows_from_the_brief(spanish):
     from lib.utils.cost import PRICING, estimate_cost
 
-    example = _task("02-hardware", spanish)[1]["example"]
+    example = _task("02-hardware", spanish)[1]["task"]["example"]
     namespace: dict = {"np": np}
     exec(next(c for c in _cells(HARDWARE) if c.startswith("# Exercise 4:")) + HW, namespace)
     devices, plan = namespace["job_devices"], namespace["plan_run"]
@@ -428,6 +434,16 @@ def test_hardware_example_follows_from_the_brief(spanish):
         totals[name] = p
     assert [totals[n]["fits"] for n in "ABC"] == [True, False, True]
     assert f"${9 * estimate_cost('IQM', shots=12_000):.2f}" in example
+    quiz = _task("02-hardware", spanish)[1]
+    f = totals["A"]["F"]
+    assert _numbers(quiz, "apply-hw-gates") == [totals["A"]["gates"]]
+    assert _numbers(quiz, "apply-hw-signal") == [pytest.approx(f, abs=5e-4)]
+    assert _numbers(quiz, "apply-hw-shots") == [pytest.approx(totals["A"]["shots"], abs=20)]
+    assert _numbers(quiz, "apply-hw-cost") == [
+        pytest.approx(8 * estimate_cost("IQM", shots=12_000))
+    ]
+    # The brief's limit on the signal: A and B are over a third, C is under it.
+    assert [totals[n]["F"] >= 1 / 3 for n in "ABC"] == [True, True, False]
     # What the budget buys on B, and the error bar it leaves.
     shots = int((300 / 8 - 0.30) / 0.08)
     assert str(shots) in example and f"{1 / (totals['B']['F'] * shots**0.5):.3f}" in example
@@ -462,7 +478,7 @@ def test_hardware_example_follows_from_the_brief(spanish):
 def test_jobs_example_follows_from_the_script(spanish, tmp_path, monkeypatch):
     from lib.jobs import SimulatedJob, task_meter
 
-    text, task = _task("06-hybrid-jobs", spanish)
+    text, quiz = _task("06-hybrid-jobs", spanish)
     # Count one step's tasks by running the brief's own script on the simulator.
     broken = next(
         f for f in re.findall(r"^```python\n(.*?)\n```", text, flags=re.S | re.M) if "Garnet" in f
@@ -496,7 +512,10 @@ def test_jobs_example_follows_from_the_script(spanish, tmp_path, monkeypatch):
     assert job.result() == {}, "the brief says its results are empty"
     assert (tmp_path / "results.json").exists()
     tasks = 61 * count // 2
-    example = task["example"]
+    example = quiz["task"]["example"]
+    assert _numbers(quiz, "apply-jobs-task-count") == [count // 2, tasks]
+    assert _numbers(quiz, "apply-jobs-bill") == [pytest.approx(tasks * 1.75)]
+    assert _numbers(quiz, "apply-jobs-flat-curve") == [pytest.approx(46 * 9 * 1.75)]
     for figure in (
         f"{tasks} ",
         f"${tasks * 1.75:,.2f}",
@@ -524,6 +543,7 @@ def test_jobs_example_follows_from_the_script(spanish, tmp_path, monkeypatch):
     assert (second.state(), more, second.metrics()["iteration_number"][0]) == ("COMPLETED", 216, 6)
     result = second.result()
     assert result["tasks"] == 270 and result["energy"] < -0.98
+    assert _numbers(quiz, "apply-jobs-resumed-count") == [ran + more, result["tasks"]]
     for figure in ("60 + 216 = 276", "270", "steps 0 to 5", "steps 6 to 29"):
         assert figure in example
 
@@ -533,10 +553,30 @@ def test_foundations_file_runs_and_the_counts_are_possible(spanish):
     from braket.devices import LocalSimulator
     from braket.ir.openqasm import Program
 
-    example = _task("01-foundations", spanish)[1]["example"]
+    example = _task("01-foundations", spanish)[1]["task"]["example"]
     (qasm,) = re.findall(r"^```\n(OPENQASM.*?)\n```", example, flags=re.S | re.M)
     counts = LocalSimulator().run(Program(source=qasm), shots=1000).result().measurement_counts
     assert set(counts) == {"00", "11"}
+    quiz = _task("01-foundations", spanish)[1]
+    # The right line of the file question, and the circuits of the repairs question.
+    check = {q["id"]: q["check"] for q in quiz["questions"]}
+    (lines,) = [o["text"] for o in check["apply-found-file"]["options"] if o.get("correct")]
+    source = "OPENQASM 3.0; qubit[2] q; " + lines.strip("`")
+    counts = LocalSimulator().run(Program(source=source), shots=1000).result().measurement_counts
+    assert set(counts) == {"00", "11"}
+    from braket.circuits import Circuit
+
+    for option in check["apply-found-repairs"]["options"]:
+        agree = []
+        for rotate in (False, True):
+            circuit = Circuit()
+            for gate, args in re.findall(r"(h|cnot)\(([\d, ]+)\)", option["text"]):
+                getattr(circuit, gate)(*map(int, args.split(",")))
+            if rotate:
+                circuit.h(0).h(1)
+            counts = LocalSimulator().run(circuit, shots=1000).result().measurement_counts
+            agree.append(sum(n for bits, n in counts.items() if bits[0] == bits[1]))
+        assert (agree == [1000, 1000]) == bool(option.get("correct")), option["text"]
     for row in re.findall(r"\| (\d+(?:, \d+){3}) \| (\d+(?:, \d+){3}) \|", example):
         assert [sum(map(int, cell.split(", "))) for cell in row] == [1000, 1000]
 

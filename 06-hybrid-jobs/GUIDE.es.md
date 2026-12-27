@@ -25,7 +25,7 @@ Al completar esta sección, podrás:
 La decisión no es «los hybrid jobs son mejores». Un solo circuito que depuras de forma interactiva no tiene por qué ir dentro de un job: el arranque del contenedor por sí solo es puro overhead. El punto de equilibrio gira en torno a la *iteración*. Una tarea independiente es fire-and-forget: la envías y se coloca al final de la cola general del dispositivo, detrás de todo el mundo. Para un circuito, está bien. Para una optimización de quinientas iteraciones donde cada paso depende del anterior, esa espera en cola se paga *quinientas veces*, y tu optimizador clásico se queda ocioso entre una y otra.
 
 ```qcard
-{"id":"hybrid-break-even-iteration","prompt":"¿Cuál es el factor clave que determina si un Braket Hybrid Job supera a una tarea independiente en tiempo de reloj de pared?","answer":"La iteración. En una tarea independiente cada iteración vuelve al final de la cola general del dispositivo, así que un bucle de muchas iteraciones paga esa espera una vez por paso; un Hybrid Job da acceso prioritario para que las iteraciones corran una tras otra. Mucha espera en cola más muchas iteraciones favorece el job; pocas iteraciones rápidas favorecen la vía independiente."}
+{"id":"hybrid-break-even-iteration","prompt":"Un bucle de tareas independientes espera 2 minutos en la cola del dispositivo en cada iteración. Un Hybrid Job tarda 6 minutos en arrancar, y después sus iteraciones corren sin espera en cola. Los circuitos tardan lo mismo de las dos formas. ¿Tras cuántas iteraciones empatan, y cuántos minutos ahorra el job en 60 iteraciones?","check":{"type":"number","fields":[{"label":"Iteraciones para empatar","answer":3,"tolerance":0},{"label":"Minutos ahorrados en 60","answer":114,"tolerance":0}],"misses":[{"values":[3,120],"why":"El empate es correcto. 120 minutos es la espera en cola del bucle independiente. El job sigue gastando 6 minutos en arrancar, así que réstalos."},{"values":[3,126],"why":"El empate es correcto. Los 6 minutos de arranque son un costo del job, así que se restan del ahorro."},{"values":[12,114],"why":"El ahorro es correcto. Para el empate, pregúntate cuántas esperas de 2 minutos suman 6 minutos."}]},"answer":"El bucle independiente paga 2 minutos por iteración y el job paga 6 minutos una sola vez, así que empatan tras 3 iteraciones. En 60 iteraciones el bucle espera 120 minutos, y el job ahorra 120 − 6 = 114. Lo decide la iteración: un bucle largo en un dispositivo con mucha cola favorece el job, y unas pocas corridas rápidas favorecen las tareas independientes."}
 ```
 
 Un Hybrid Job cambia la economía. Braket levanta una instancia clásica administrada, ejecuta tu script ahí y — lo crucial — las tareas cuánticas que envía obtienen **acceso prioritario**: saltan al frente de la cola del dispositivo y corren una tras otra. Cambias un cargo por hora de instancia a cambio de eliminar toda esa espera repetida en cola. Mueve los controles de abajo para sentir el equilibrio: donde la espera en cola es real y el conteo de iteraciones es alto, el job gana en tiempo de reloj de pared de forma contundente; para un puñado de iteraciones rápidas, la vía independiente es más barata y sencilla.
@@ -69,7 +69,7 @@ El `device` que pasas a `create(...)` hace dos cosas. Las tareas enviadas a ese 
 Lo que vuelve es lo que guardas en el lugar correcto. `save_job_result()` escribe en el directorio de resultados del job, y Braket sube ese directorio. Un archivo que tu script escribe en su directorio de trabajo desaparece con el contenedor.
 
 ```qcard
-{"id":"hybrid-priority-job-token","prompt":"Dentro de un Hybrid Job, ¿qué otorga a las tareas cuánticas acceso prioritario al dispositivo en lugar de esperar en la cola general?","answer":"Un token de job. Mientras corre tu script, cada tarea cuántica que envía lleva un token de job que la marca como trabajo prioritario, de modo que las iteraciones saltan al frente de la cola del dispositivo y se completan una tras otra."}
+{"id":"hybrid-priority-job-token","prompt":"Dos tareas idénticas esperan la misma QPU. Un colega envió una desde su laptop hace una hora. Tu Hybrid Job envió la otra hace un minuto, y corre primero. ¿Qué la puso por delante?","check":{"type":"choice","options":[{"text":"El token de job que lleva cada tarea enviada por el script","correct":true},{"text":"El tipo de instancia más grande que elegiste para el contenedor","why":"La instancia ejecuta tu código clásico. Una más grande puede acelerar el paso del optimizador, pero no mueve una tarea en la cola del dispositivo."},{"text":"La tarifa por shot más alta que se cobra a las tareas de un job","why":"Las tareas de un job se cobran a las mismas tarifas por tarea y por shot que las independientes. La prioridad no tiene recargo."},{"text":"La copia compilada del circuito que quedó de una corrida anterior","why":"Reutilizar un circuito compilado ahorra tiempo de compilación cuando la tarea ya corre. No cambia el orden de la cola."}]},"answer":"Mientras corre tu script, cada tarea cuántica que envía lleva un token de job que la marca como trabajo prioritario. Esas tareas pasan por delante de la cola general, así que las iteraciones de un job se completan una tras otra."}
 ```
 
 Si quitas el contenedor y el token, cada tarea prioritaria sigue siendo solo un circuito y un conteo de shots. Lee una tarea a mitad del entrenamiento como lo hace el sampler del dispositivo: reporta qué estados de la base aparecen, nunca los signos de sus amplitudes:
@@ -85,7 +85,7 @@ Hay un segundo impuesto, más sutil, sobre los algoritmos variacionales. En hard
 La **compilación paramétrica** lo resuelve. Declaras los ángulos como parámetros libres, y Braket compila el circuito una vez y luego reutiliza el programa compilado entre iteraciones, sustituyendo los nuevos valores de los parámetros en cada ejecución:
 
 ```qcard
-{"id":"hybrid-parametric-compilation","prompt":"¿Cómo acelera la compilación paramétrica un bucle variacional que envía la misma estructura de circuito en cada iteración?","answer":"Declaras los ángulos de rotación como parámetros libres (`FreeParameter`), de modo que Braket compila el circuito una vez y luego reutiliza el programa compilado entre iteraciones, sustituyendo los nuevos valores de los parámetros en cada ejecución. El costo de compilación se paga una sola vez en lugar de por iteración."}
+{"id":"hybrid-parametric-compilation","prompt":"En una QPU superconductora, compilar un circuito tarda 6 segundos y ejecutarlo tarda 1 segundo. Un bucle ejecuta la misma estructura de circuito 200 veces con ángulos nuevos. ¿Cuántos segundos de compilación y ejecución necesita si compila cada vez, y si los ángulos se declaran como parámetros libres y compila una sola vez?","check":{"type":"number","fields":[{"label":"Compilando cada vez (s)","answer":1400,"tolerance":0},{"label":"Compilando una vez (s)","answer":206,"tolerance":0}],"misses":[{"values":[1400,200],"why":"El primero es correcto. Al segundo le falta la única compilación que todavía hay que hacer."},{"values":[1400,1400],"why":"Los parámetros libres permiten reutilizar el circuito compilado con valores nuevos, así que desaparecen 199 de las 200 compilaciones."},{"values":[1200,6],"why":"Esos son solo los tiempos de compilación. Cada una de las 200 ejecuciones tarda además 1 segundo, de las dos formas."}]},"answer":"Compilar cada vez cuesta 200 × (6 + 1) = 1,400 segundos. Con los ángulos declarados como parámetros libres (`FreeParameter`), Braket compila una vez y pone valores nuevos en cada ejecución: 6 + 200 × 1 = 206 segundos. El costo de compilar se paga una vez y deja de crecer con el número de iteraciones."}
 ```
 
 ```python
@@ -143,7 +143,7 @@ Cada punto de esa curva es un número calculado a partir de un estado cuántico:
 Un job que corre durante horas es un job que puede fallar por razones equivalentes a horas de trabajo: una instancia spot reclamada, un error transitorio del dispositivo, un timeout. Sin protección, un fallo en la iteración 480 de 500 tira a la basura cada paso completado — reinicias desde cero. El **checkpointing** es la cura. Tu script llama periódicamente a `save_job_checkpoint()` para persistir el estado de su optimizador; al reiniciar, `load_job_checkpoint()` reanuda desde el último punto guardado, y solo se rehace el trabajo desde ese checkpoint. Un job que falló no puede volver a arrancarse, así que el reinicio es un job nuevo: lo creas con `copy_checkpoints_from_job` apuntando al anterior, y su script le pasa a `load_job_checkpoint()` el nombre del job anterior. El trade-off es la granularidad: si haces checkpoint con demasiada poca frecuencia, un fallo aún te cuesta mucho; si haces checkpoint en cada paso, agregas overhead de I/O. Mueve el punto de fallo y el intervalo de checkpoint para ver cuánto cómputo salva cada estrategia:
 
 ```qcard
-{"id":"hybrid-checkpointing","prompt":"¿Cómo protege el checkpointing a un Hybrid Job de larga duración de perder todo el progreso cuando falla a mitad de la ejecución?","answer":"El script llama periódicamente a `save_job_checkpoint()` para persistir el estado de su optimizador; al reiniciar, `load_job_checkpoint()` reanuda desde el último punto guardado, de modo que solo se rehace el trabajo hecho desde ese checkpoint y no toda la corrida. El reinicio es un job nuevo, creado con `copy_checkpoints_from_job`, cuyo script le pasa a `load_job_checkpoint()` el nombre del job anterior."}
+{"id":"hybrid-checkpointing","prompt":"Un job de 200 iteraciones guarda un checkpoint cada 25. Falla justo después de terminar la iteración 140, y un job de reemplazo reanuda desde el último checkpoint. ¿Cuántas iteraciones ya terminadas rehace, y cuántas iteraciones ejecuta en total para llegar a 200?","check":{"type":"number","fields":[{"label":"Iteraciones rehechas","answer":15,"tolerance":0},{"label":"Iteraciones del job nuevo","answer":75,"tolerance":0}],"misses":[{"values":[140,200],"why":"Eso es reiniciar desde cero, que es lo que pasa sin checkpoint. Este job tiene guardado su estado de la iteración 125."},{"values":[15,60],"why":"La parte rehecha es correcta. El job nuevo parte de la iteración 125, así que ejecuta esas 15 iteraciones más las 60 que faltaban."},{"values":[0,60],"why":"El trabajo posterior al último checkpoint nunca se guardó. El último múltiplo de 25 antes de 140 es 125, así que el job nuevo parte de ahí."},{"values":[10,50],"why":"Eso cuenta desde la iteración 150. Ese checkpoint nunca se escribió, porque el job falló en la 140."}]},"answer":"El último checkpoint es el de la iteración 125, así que se rehacen las iteraciones 126 a 140: son 15. El job nuevo ejecuta de la 126 a la 200, que son 75. El script escribe el estado de su optimizador con `save_job_checkpoint()`. El job de reemplazo se crea con `copy_checkpoints_from_job`, y su script le pasa a `load_job_checkpoint()` el nombre del job anterior."}
 ```
 
 ```qcheckpoint
@@ -237,34 +237,134 @@ Para circuitos de más de ~20 qubits en un simulador, **CUDA-Q** ofrece simulaci
 
 ## Práctica mixta
 
-Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Elige o escribe una respuesta. El sitio la corrige, te dice por qué y trae la pregunta de vuelta para repasar, antes si fallaste.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-jobs-job-or-notebook",
-      "q": "Estás ejecutando VQE en H2: 50 iteraciones del optimizador, cada una enviando unos cuantos circuitos. Da una razón para envolverlo en un Hybrid Job cuando el destino es una QPU, y una razón para no molestarte cuando el destino es el simulador local.",
-      "hint": "Piensa dónde espera cada iteración. Luego piensa qué añade un job que una ejecución en tu portátil no necesita.",
-      "a": "En una QPU, cada tarea independiente vuelve a la cola del dispositivo, así que 50 iteraciones pagan la espera 50 veces; las tareas de un job tienen prioridad y corren una tras otra. En el simulador local no hay cola ni factura, así que un job solo añade el tiempo de arranque del contenedor y un cargo por instancia."
+      "q": "Ejecutas el mismo VQE de H2 dos veces, con 50 iteraciones del optimizador cada vez: una en una QPU con mucha cola y otra en el simulador local de tu laptop. ¿Dónde compensa envolverlo en un Hybrid Job, y por qué?",
+      "hint": "Piensa dónde espera cada iteración. Luego piensa qué añade un job que una ejecución en tu laptop no necesita.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "En la QPU, porque sus tareas pasan por delante de la cola general en cada iteración",
+            "correct": true
+          },
+          {
+            "text": "En la QPU, porque sus tareas se cobran a una tarifa más baja que las enviadas una por una",
+            "why": "Un job da prioridad y ningún descuento. Sus tareas pagan las mismas tarifas por tarea y por shot, y la instancia se cobra aparte."
+          },
+          {
+            "text": "En el simulador local, porque sus circuitos dejan de esperar detrás del trabajo de otras personas",
+            "why": "El simulador local corre en tu propia máquina y no tiene cola. Un job añadiría el arranque del contenedor y un cargo por instancia."
+          },
+          {
+            "text": "En ambos, porque la instancia administrada hace que el optimizador converja en menos iteraciones",
+            "why": "La instancia cambia dónde corre el bucle. El número de iteraciones depende del optimizador, del ansatz y del ruido."
+          }
+        ]
+      },
+      "a": "En una QPU, cada iteración independiente vuelve a la cola del dispositivo, así que 50 iteraciones pagan la espera 50 veces. Las tareas de un job tienen prioridad y corren una tras otra. En el simulador local no hay cola ni factura, así que un job solo añade el tiempo de arranque del contenedor y un cargo por instancia.",
+      "review": "06-hybrid-jobs#cundo-un-job-justifica-su-costo"
     },
     {
       "id": "mix-jobs-which-algorithms-compile-once",
-      "q": "Compilar un circuito paramétrico una vez y volver a enlazar sus ángulos ahorra tiempo en cada iteración. ¿Qué algoritmos de secciones anteriores se benefician y cuáles no?",
-      "hint": "Ordena los algoritmos que conoces con una pregunta: ¿se vuelve a ejecutar el mismo circuito con números distintos?",
-      "a": "Los variacionales se benefician: QAOA, VQE y los circuitos entrenados de la sección de aprendizaje automático vuelven a ejecutar una misma estructura de circuito con ángulos nuevos. Grover, Deutsch–Jozsa y la QFT ejecutan un circuito fijo, así que no hay nada que volver a enlazar."
+      "q": "Selecciona todas las cargas de trabajo que ahorran tiempo al compilar un circuito y ponerle ángulos nuevos en cada ejecución.",
+      "hint": "Pregúntale dos cosas a cada una: ¿el circuito conserva su estructura de una ejecución a otra?, ¿cambian sus ángulos?",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "QAOA para MaxCut en un grafo fijo, mientras el optimizador actualiza γ y β",
+            "correct": true
+          },
+          {
+            "text": "Un clasificador cuántico variacional de ansatz fijo, mientras el entrenamiento actualiza sus pesos",
+            "correct": true
+          },
+          {
+            "text": "La búsqueda de Grover de un estado marcado, enviada como una sola tarea de 1,000 shots",
+            "why": "El circuito es fijo y de todos modos se compila una vez para toda la tarea. No hay ángulos que actualizar entre ejecuciones."
+          },
+          {
+            "text": "Una QFT inversa de 4 qubits, enviada como una sola tarea de 1,000 shots",
+            "why": "Sí contiene ángulos de rotación, pero los fija el número de qubits. Nada cambia de una ejecución a otra, así que no hay valores nuevos que poner."
+          },
+          {
+            "text": "ADAPT-VQE de una ronda a la siguiente, cuando cada ronda añade un operador al ansatz",
+            "why": "Cada ronda cambia la estructura, así que hay un circuito nuevo que compilar. Poner ángulos nuevos solo ayuda dentro de una ronda, mientras el ansatz no cambia."
+          }
+        ]
+      },
+      "a": "El ahorro necesita una estructura de circuito que se ejecute muchas veces con números nuevos. QAOA, VQE con un ansatz fijo y los circuitos entrenados de la sección de aprendizaje automático funcionan así. Grover, Deutsch–Jozsa y la QFT ejecutan un circuito fijo, así que no hay valores nuevos que poner.",
+      "review": "06-hybrid-jobs#compila-una-vez-ejecuta-mil-veces"
     },
     {
       "id": "mix-jobs-what-a-checkpoint-holds",
-      "q": "Un job de VQE muere en la iteración 30 de 50. ¿Qué es lo mínimo que debías haber guardado para reanudar? ¿Por qué el estado cuántico no está en esa lista?",
+      "q": "Un job de VQE falla justo después de la iteración 30 de 50. Su optimizador guarda un promedio móvil de los gradientes anteriores. Selecciona todo lo que el checkpoint debe contener para que un job nuevo dé los 20 pasos que faltan como los habría dado el anterior.",
       "hint": "Pregúntate qué necesita el optimizador clásico para dar el paso 31. Luego recuerda de Fundamentos lo que la medición le hace a un estado.",
-      "a": "Los ángulos actuales, el número de iteración y el estado propio del optimizador; el historial de energías también es útil. El estado cuántico no se puede guardar: existe solo mientras corre un circuito, y la medición lo destruye. Cada iteración lo prepara de nuevo a partir de los ángulos, así que no hay nada cuántico que guardar: el registro clásico anterior es todo el checkpoint."
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Los ángulos actuales del ansatz",
+            "correct": true
+          },
+          {
+            "text": "El promedio móvil de los gradientes que lleva el optimizador",
+            "correct": true
+          },
+          {
+            "text": "El número de la última iteración terminada",
+            "correct": true
+          },
+          {
+            "text": "Las amplitudes del último estado que preparó la QPU",
+            "why": "El dispositivo nunca informa amplitudes, y la medición destruye el estado. Cada iteración lo prepara de nuevo a partir de los ángulos."
+          },
+          {
+            "text": "Los conteos de shots de las 30 iteraciones terminadas",
+            "why": "Sirven como registro. El optimizador ya los usó, y el paso 31 depende solo de los ángulos y del estado propio del optimizador."
+          }
+        ]
+      },
+      "a": "El checkpoint es un registro clásico: los ángulos actuales, el estado propio del optimizador y el número de iteración. El historial de energías también es útil. El estado cuántico no se puede guardar, porque existe solo mientras corre un circuito y la medición lo destruye. Tampoco hace falta, ya que cada iteración lo prepara de nuevo a partir de los ángulos.",
+      "review": "06-hybrid-jobs#sobrevivir-a-los-fallos"
     },
     {
       "id": "mix-jobs-plateau-runs-up-the-bill",
-      "q": "El costo de un job tiene dos flujos. Nómbralos. Luego di qué lección de la sección de aprendizaje automático advierte que ambos pueden seguir creciendo mientras el resultado deja de mejorar, y qué configuras para poner tope a cada flujo.",
-      "hint": "Un flujo es clásico y se cobra por tiempo. El otro es cuántico y se cobra por cantidad. Ahora imagina un optimizador dando pasos que no llevan a ninguna parte.",
-      "a": "La instancia clásica, que se cobra mientras el contenedor está en marcha, y las tareas cuánticas, que se cobran por tarea y por shot. En una meseta estéril los gradientes se desvanecen, así que el optimizador sigue iterando sin avanzar mientras ambos flujos siguen cobrando. Una comprobación de convergencia en el script termina el bucle antes. Un tiempo máximo de ejecución en la condición de parada pone tope al cargo de la instancia. Un contador de tareas en el script, o un límite de gasto de Braket en la QPU, pone tope al cargo cuántico."
+      "q": "Un job de entrenamiento en una QPU llega a una meseta estéril (barren plateau). Los gradientes se desvanecen, el resultado deja de mejorar y el bucle sigue enviando tareas. Selecciona todos los ajustes que detienen el cargo cuántico en una cantidad fijada de antemano.",
+      "hint": "Una parte de la factura crece con el tiempo y la otra con las tareas y los shots. Para cada ajuste, pregúntate qué parte detiene, o si detiene algo.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Un contador en el script que termina el bucle en el número de tareas que cotizaste",
+            "correct": true
+          },
+          {
+            "text": "Un límite de gasto de Braket fijado en esa QPU",
+            "correct": true
+          },
+          {
+            "text": "`maxRuntimeInSeconds` en la condición de parada del job",
+            "why": "Pone tope al cargo de la instancia. Un bucle rápido puede enviar muchas tareas antes de que se acabe el tiempo, así que el cargo cuántico no tiene un techo fijo."
+          },
+          {
+            "text": "Una alerta de AWS Budget sobre el gasto mensual de la cuenta",
+            "why": "Una alerta te avisa del gasto cuando ya ocurrió. El bucle sigue enviando tareas mientras lees el correo."
+          },
+          {
+            "text": "Un checkpoint guardado después de cada iteración",
+            "why": "Un checkpoint limita el trabajo que rehaces tras un fallo. Este job no ha fallado, así que sigue corriendo y sigue pagando."
+          }
+        ]
+      },
+      "a": "Un job paga dos flujos: la instancia clásica, que se cobra mientras el contenedor está en marcha, y las tareas cuánticas, que se cobran por tarea y por shot. En una meseta estéril ambos siguen creciendo sin que nada mejore. Un contador de tareas o un límite de gasto de Braket pone tope al cargo cuántico, y un tiempo máximo de ejecución pone tope al de la instancia. Una comprobación de convergencia en el script termina el bucle antes, y eso detiene los dos.",
+      "review": "06-hybrid-jobs#mantener-la-factura-bajo-control"
     }
   ]
 }
@@ -301,10 +401,9 @@ Cinco de los siete notebooks se ejecutan en tu navegador sin una cuenta de AWS. 
 
 ## Ponlo en práctica
 
-Un último encargo. Resuélvelo y escribe tu respuesta en la tarjeta de abajo antes de abrir el ejemplo
-resuelto. Reserva entre hora y media y dos horas. La factura y la lista de fallos son un buen punto
-para parar: tu texto se guarda, y el script puede esperar a otro día. Todo se ejecuta en el simulador
-gratuito.
+Un último encargo. Resuélvelo y responde a las preguntas que siguen al encargo. El sitio califica cada
+una. Reserva entre hora y media y dos horas. Las preguntas solo necesitan el encargo y el script, así
+que la reparación en el cuaderno puede esperar a otro día. Todo se ejecuta en el simulador gratuito.
 
 > **De:** Beatriz, ingeniería de plataforma\
 > **Asunto:** Por favor, mira esto antes de que lo lance otra vez
@@ -371,7 +470,7 @@ def main():
         json.dump({"angles": angles.tolist(), "history": history}, f)
 ```
 
-**Qué entregar**
+**Qué necesita de vuelta**
 
 - el costo, con el número de tareas del que sale
 - los fallos, cada uno con lo que causó, empezando por el más caro
@@ -384,25 +483,235 @@ el script reparado. Su comprobación corta tu job a mitad de camino e inicia otr
 
 ```quiz
 {
+  "task": {
+    "minutes": 105,
+    "example": "### La factura\nCada paso llama a `energy` una vez y luego dos veces por cada uno de los 4 ángulos: 9 tareas. Los pasos 0 a 60 son 61 pasos, así que 549 tareas. Una tarea cuesta $0.30 + 1,000 × $0.00145 = $1.75. Eso da $960.75, y algo más si el paso 61 había empezado. El primer intento no costó nada en la parte cuántica: `range` falló antes de enviar nada.\n\n### Los fallos, empezando por el más caro\n| Fallo | Qué causó |\n| --- | --- |\n| El ARN de Garnet está escrito en el código | Toda la factura. El simulador que eligió estaba esperando en `AMZN_BRAKET_DEVICE_ARN`, y el script nunca lo lee |\n| Nada cuenta las tareas ni nota una curva plana | Iba camino de 200 pasos y $3,150. La energía había dejado de mejorar hacia el paso 15, así que los últimos 46 pasos, $724.50, no compraron nada |\n| No hay checkpoint | Los ángulos de 61 pasos se perdieron, y un job nuevo empezaría en el paso 0 |\n| Los resultados van al directorio de trabajo, después del bucle | Hasta una ejecución completa los habría perdido: un job conserva lo que hay en su directorio de resultados |\n| Sin semilla y sin métrica | La ejecución no se puede repetir, y nadie pudo ver cómo se aplanaba la curva |\n| Los ajustes llegan como texto | El primer intento. Ya está corregido, y solo le costó tiempo |\n\n### ¿Debe lanzarlo otra vez?\nEsta tarde no, y en Garnet tampoco. El circuito tiene dos cúbits. El simulador gratuito encuentra los ángulos en segundos y llega al mínimo exacto, −1. Si lo que quiere es la lectura de Garnet en los mejores ángulos, eso es una tarea: $1.75. Si quiere mostrar que el propio bucle funciona en hardware, el script reparado con `max_tasks` en 135 hace 15 pasos por $236.25, y el log dice que con 15 basta.\n\n### El script reparado\n```\nimport os\n\nimport numpy as np\nfrom braket.circuits import Circuit\nfrom braket.devices import LocalSimulator\nfrom braket.jobs import (\n    get_hyperparameters,\n    load_job_checkpoint,\n    save_job_checkpoint,\n    save_job_result,\n)\nfrom braket.jobs.metrics import log_metric\n\nTASKS_PER_STEP = 1 + 2 * 4      # one energy, then two evaluations per angle\n\n\ndef get_device(arn):\n    if arn.startswith(\"local:\"):\n        return LocalSimulator()\n    from braket.aws import AwsDevice\n    return AwsDevice(arn)\n\n\ndef main():\n    hp = get_hyperparameters()                        # strings, so convert\n    steps = int(hp[\"steps\"])\n    shots = int(hp[\"shots\"])\n    seed = int(hp[\"seed\"])\n    max_tasks = int(hp[\"max_tasks\"])\n    learning_rate = float(hp.get(\"learning_rate\", \"0.4\"))\n    resume_from = hp.get(\"resume_from\")\n\n    arn = os.environ[\"AMZN_BRAKET_DEVICE_ARN\"]        # the device chosen at creation\n    device = get_device(arn)\n\n    if resume_from:\n        state = load_job_checkpoint(resume_from)\n        start, tasks = state[\"step\"] + 1, state[\"tasks\"]\n        angles, energy_now = np.array(state[\"angles\"]), state[\"energy\"]\n    else:\n        start, tasks, energy_now = 0, 0, None\n        angles = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)\n\n    def energy(a):\n        nonlocal tasks\n        tasks += 1\n        circuit = Circuit().ry(0, a[0]).ry(1, a[1]).cnot(0, 1).ry(0, a[2]).ry(1, a[3])\n        counts = device.run(circuit, shots=shots).result().measurement_counts\n        agree = counts.get(\"00\", 0) + counts.get(\"11\", 0)\n        return 2 * agree / shots - 1\n\n    for step in range(start, steps):\n        if tasks + TASKS_PER_STEP > max_tasks:\n            print(f\"stopping before step {step}: {tasks} of {max_tasks} tasks used\")\n            break\n        energy_now = energy(angles)\n        gradient = np.zeros(4)\n        for i in range(4):\n            shift = np.zeros(4)\n            shift[i] = np.pi / 2\n            gradient[i] = (energy(angles + shift) - energy(angles - shift)) / 2\n        angles = angles - learning_rate * gradient\n        log_metric(metric_name=\"energy\", value=energy_now, iteration_number=step)\n        save_job_checkpoint({\"step\": step, \"tasks\": tasks, \"angles\": angles.tolist(),\n                             \"energy\": energy_now})\n\n    save_job_result({\"energy\": energy_now, \"tasks\": tasks, \"device\": arn,\n                     \"angles\": angles.tolist()})\n\n\nif __name__ == \"__main__\":\n    main()\n```\n\n### La demostración\nSemilla 7, 30 pasos, 1,000 shots, y el primer job cortado tras 60 tareas:\n\n```\nrepair-1  FAILED     steps 0 to 5    60 tasks run\nrepair-2  COMPLETED  steps 6 to 29  216 tasks run\nresult: energy -1.0, tasks 270, device local:braket/braket.local.qubit\n```\n\nEl segundo job se creó con `copy_checkpoints_from_job` apuntando al ARN del primero y `resume_from` con su nombre. Cargó el paso 5, con 54 tareas contadas, y empezó en el paso 6.\n\nAhora suma las tareas: 60 + 216 = 276, y el script informa de 270. Las 6 que faltan se ejecutaron después del último checkpoint del primer job, así que nada las registró. Un contador guardado en un checkpoint puede quedarse corto hasta en un intervalo de checkpoint con cada fallo. Deja ese margen en `max_tasks` y pon un límite de gasto de Braket en el dispositivo como protección exterior, porque ese cuenta lo que se facturó.\n\nUn límite de tiempo no lo habría salvado. Detiene el reloj, y sin cola caben cientos de estas tareas cortas en una hora.\n\n### Otra forma de hacerlo\nTambién vale guardar un checkpoint cada 5 pasos, o terminar el bucle cuando la energía cambie menos que una tolerancia. Lo que importa es que el paso, los ángulos y el número de tareas se guarden juntos. Si guardas solo los ángulos, el segundo job vuelve a gastar todo su presupuesto.\n\nSi el bucle de verdad tiene que ejecutarse en Garnet, hay una forma más barata de enviarlo. Una tarea de IQM puede llevar un program set, así que los 9 circuitos de un paso pueden compartir una sola tarifa de tarea: 15 pasos cuestan 15 × ($0.30 + 9 × $1.45) = $200.25, frente a $236.25. El ejercicio mantiene una llamada por circuito para que su medidor pueda contarlas."
+  },
   "questions": [
     {
-      "id": "apply-jobs-1",
-      "minutes": 105,
-      "q": "Un hybrid job termina con una factura y sin resultados. ¿Qué revisas en su script, empezando por lo que más cuesta, y cómo calculas lo que gastó?",
-      "hint": "Empieza por el dinero. Busca cada línea que llega a `device.run` y cuenta cuántas veces pasa por ahí una vuelta del bucle. Después compara el dispositivo indicado al crear el job con el que abre el script.",
-      "rubric": [
-        "Cuenta las tareas a partir del código, paso a paso, antes de aplicar ningún precio.",
-        "Explica por qué hubo una factura, en términos que él pueda comprobar en su propio script.",
-        "Une cada fallo con lo que causó, empezando por el más caro.",
-        "El siguiente job sigue desde donde se detuvo el interrumpido, y termina donde terminaría una ejecución sin cortes.",
-        "La demostración son dos logs: un job cortado a mitad de camino y otro que termina el trabajo y tiene un resultado que mostrar.",
-        "Dice qué limita ahora el gasto, y qué habría detenido ese límite y qué no.",
-        "Otra persona podría volver a lanzar el script reparado, obtener la misma ejecución y ver cómo avanza.",
-        "Dice si debe lanzarlo otra vez, y dónde, con lo que el log ya muestra.",
-        "Cada fallo se describe en el script y viene con su arreglo, y no se dice nada de la persona."
-      ],
-      "a": "Primero, qué dispositivo abre: el de `AMZN_BRAKET_DEVICE_ARN` o uno escrito en el código. Después, qué detiene el gasto, qué guarda en el checkpoint y dónde guarda los resultados. La factura son las tareas de un paso, leídas en el código, por los pasos, por el precio de una tarea.",
-      "example": "### La factura\nCada paso llama a `energy` una vez y luego dos veces por cada uno de los 4 ángulos: 9 tareas. Los pasos 0 a 60 son 61 pasos, así que 549 tareas. Una tarea cuesta $0.30 + 1,000 × $0.00145 = $1.75. Eso da $960.75, y algo más si el paso 61 había empezado. El primer intento no costó nada en la parte cuántica: `range` falló antes de enviar nada.\n\n### Los fallos, empezando por el más caro\n| Fallo | Qué causó |\n| --- | --- |\n| El ARN de Garnet está escrito en el código | Toda la factura. El simulador que eligió estaba esperando en `AMZN_BRAKET_DEVICE_ARN`, y el script nunca lo lee |\n| Nada cuenta las tareas ni nota una curva plana | Iba camino de 200 pasos y $3,150. La energía había dejado de mejorar hacia el paso 15, así que los últimos 46 pasos, $724.50, no compraron nada |\n| No hay checkpoint | Los ángulos de 61 pasos se perdieron, y un job nuevo empezaría en el paso 0 |\n| Los resultados van al directorio de trabajo, después del bucle | Hasta una ejecución completa los habría perdido: un job conserva lo que hay en su directorio de resultados |\n| Sin semilla y sin métrica | La ejecución no se puede repetir, y nadie pudo ver cómo se aplanaba la curva |\n| Los ajustes llegan como texto | El primer intento. Ya está corregido, y solo le costó tiempo |\n\n### ¿Debe lanzarlo otra vez?\nEsta tarde no, y en Garnet tampoco. El circuito tiene dos cúbits. El simulador gratuito encuentra los ángulos en segundos y llega al mínimo exacto, −1. Si lo que quiere es la lectura de Garnet en los mejores ángulos, eso es una tarea: $1.75. Si quiere mostrar que el propio bucle funciona en hardware, el script reparado con `max_tasks` en 135 hace 15 pasos por $236.25, y el log dice que con 15 basta.\n\n### El script reparado\n```\nimport os\n\nimport numpy as np\nfrom braket.circuits import Circuit\nfrom braket.devices import LocalSimulator\nfrom braket.jobs import (\n    get_hyperparameters,\n    load_job_checkpoint,\n    save_job_checkpoint,\n    save_job_result,\n)\nfrom braket.jobs.metrics import log_metric\n\nTASKS_PER_STEP = 1 + 2 * 4      # one energy, then two evaluations per angle\n\n\ndef get_device(arn):\n    if arn.startswith(\"local:\"):\n        return LocalSimulator()\n    from braket.aws import AwsDevice\n    return AwsDevice(arn)\n\n\ndef main():\n    hp = get_hyperparameters()                        # strings, so convert\n    steps = int(hp[\"steps\"])\n    shots = int(hp[\"shots\"])\n    seed = int(hp[\"seed\"])\n    max_tasks = int(hp[\"max_tasks\"])\n    learning_rate = float(hp.get(\"learning_rate\", \"0.4\"))\n    resume_from = hp.get(\"resume_from\")\n\n    arn = os.environ[\"AMZN_BRAKET_DEVICE_ARN\"]        # the device chosen at creation\n    device = get_device(arn)\n\n    if resume_from:\n        state = load_job_checkpoint(resume_from)\n        start, tasks = state[\"step\"] + 1, state[\"tasks\"]\n        angles, energy_now = np.array(state[\"angles\"]), state[\"energy\"]\n    else:\n        start, tasks, energy_now = 0, 0, None\n        angles = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)\n\n    def energy(a):\n        nonlocal tasks\n        tasks += 1\n        circuit = Circuit().ry(0, a[0]).ry(1, a[1]).cnot(0, 1).ry(0, a[2]).ry(1, a[3])\n        counts = device.run(circuit, shots=shots).result().measurement_counts\n        agree = counts.get(\"00\", 0) + counts.get(\"11\", 0)\n        return 2 * agree / shots - 1\n\n    for step in range(start, steps):\n        if tasks + TASKS_PER_STEP > max_tasks:\n            print(f\"stopping before step {step}: {tasks} of {max_tasks} tasks used\")\n            break\n        energy_now = energy(angles)\n        gradient = np.zeros(4)\n        for i in range(4):\n            shift = np.zeros(4)\n            shift[i] = np.pi / 2\n            gradient[i] = (energy(angles + shift) - energy(angles - shift)) / 2\n        angles = angles - learning_rate * gradient\n        log_metric(metric_name=\"energy\", value=energy_now, iteration_number=step)\n        save_job_checkpoint({\"step\": step, \"tasks\": tasks, \"angles\": angles.tolist(),\n                             \"energy\": energy_now})\n\n    save_job_result({\"energy\": energy_now, \"tasks\": tasks, \"device\": arn,\n                     \"angles\": angles.tolist()})\n\n\nif __name__ == \"__main__\":\n    main()\n```\n\n### La demostración\nSemilla 7, 30 pasos, 1,000 shots, y el primer job cortado tras 60 tareas:\n\n```\nrepair-1  FAILED     steps 0 to 5    60 tasks run\nrepair-2  COMPLETED  steps 6 to 29  216 tasks run\nresult: energy -1.0, tasks 270, device local:braket/braket.local.qubit\n```\n\nEl segundo job se creó con `copy_checkpoints_from_job` apuntando al ARN del primero y `resume_from` con su nombre. Cargó el paso 5, con 54 tareas contadas, y empezó en el paso 6.\n\nAhora suma las tareas: 60 + 216 = 276, y el script informa de 270. Las 6 que faltan se ejecutaron después del último checkpoint del primer job, así que nada las registró. Un contador guardado en un checkpoint puede quedarse corto hasta en un intervalo de checkpoint con cada fallo. Deja ese margen en `max_tasks` y pon un límite de gasto de Braket en el dispositivo como protección exterior, porque ese cuenta lo que se facturó.\n\nUn límite de tiempo no lo habría salvado. Detiene el reloj, y sin cola caben cientos de estas tareas cortas en una hora.\n\n### Otra forma de hacerlo\nTambién vale guardar un checkpoint cada 5 pasos, o terminar el bucle cuando la energía cambie menos que una tolerancia. Lo que importa es que el paso, los ángulos y el número de tareas se guarden juntos. Si guardas solo los ángulos, el segundo job vuelve a gastar todo su presupuesto.\n\nSi el bucle de verdad tiene que ejecutarse en Garnet, hay una forma más barata de enviarlo. Una tarea de IQM puede llevar un program set, así que los 9 circuitos de un paso pueden compartir una sola tarifa de tarea: 15 pasos cuestan 15 × ($0.30 + 9 × $1.45) = $200.25, frente a $236.25. El ejercicio mantiene una llamada por circuito para que su medidor pueda contarlas."
+      "id": "apply-jobs-task-count",
+      "q": "Cada paso de un bucle de entrenamiento ejecuta el circuito una vez para la energía y luego dos veces por cada uno de 4 ángulos, y cada ejecución es una tarea cuántica. El log empieza en el paso 0 y termina en el paso 60. ¿Cuántas tareas tiene un paso, y cuántas había ejecutado el job?",
+      "hint": "Cuenta las veces que una vuelta del bucle llega al dispositivo y luego cuenta los pasos, con el paso 0 incluido.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Tareas en un paso",
+            "answer": 9
+          },
+          {
+            "label": "Tareas en total",
+            "answer": 549
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              9,
+              540
+            ],
+            "why": "Los pasos 0 a 60 son 61 pasos."
+          },
+          {
+            "values": [
+              5,
+              305
+            ],
+            "why": "El gradiente necesita dos ejecuciones por ángulo, una desplazada hacia arriba y otra hacia abajo."
+          },
+          {
+            "values": [
+              8,
+              488
+            ],
+            "why": "Eso deja fuera la ejecución que da la propia energía."
+          }
+        ]
+      },
+      "a": "1 + 2 × 4 = 9 tareas por paso, y los pasos 0 a 60 son 61 pasos: 549 tareas.",
+      "review": "06-hybrid-jobs#mantener-la-factura-bajo-control"
+    },
+    {
+      "id": "apply-jobs-bill",
+      "q": "Un job ejecutó 549 tareas de 1,000 shots cada una en un dispositivo que cobra $0.30 por tarea y $0.00145 por shot. ¿Cuánto costaron las tareas cuánticas, en dólares?",
+      "hint": "Calcula primero el precio de una tarea.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Costo en dólares",
+            "answer": 960.75,
+            "tolerance": 0.01
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              164.7
+            ],
+            "why": "Esas son solo las tarifas por tarea. Aquí los shots cuestan más que las tarifas."
+          },
+          {
+            "values": [
+              796.35
+            ],
+            "why": "Eso cobra una sola tarifa por tarea. Cada tarea paga la suya."
+          }
+        ]
+      },
+      "a": "Una tarea cuesta $0.30 + 1,000 × $0.00145 = $1.75, y 549 cuestan $960.75.",
+      "review": "06-hybrid-jobs#mantener-la-factura-bajo-control"
+    },
+    {
+      "id": "apply-jobs-why-billed",
+      "q": "Un job se creó con `device=\"local:braket/braket.local.qubit\"`, el simulador gratuito, y aun así acumuló una factura de hardware. Su script abre `AwsDevice(\"arn:...:device/qpu/iqm/Garnet\")`. ¿Por qué hubo factura?",
+      "hint": "Compara el dispositivo indicado al crear el job con el que abre el script.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "El simulador local cobra cada tarea que se ejecuta dentro de un job",
+            "why": "El simulador local es gratuito, dentro de un job o fuera de él."
+          },
+          {
+            "text": "Braket pasa un job a hardware cuando el simulador es demasiado lento",
+            "why": "Braket nunca cambia el dispositivo. El script decide cuál abre."
+          },
+          {
+            "text": "El hardware queda reservado mientras haya algún job en marcha",
+            "why": "El hardware se cobra por tarea y por shot. Un job que nunca lo llama no debe nada por él."
+          },
+          {
+            "text": "El script abre el dispositivo escrito en su código y nunca lee el elegido",
+            "correct": true
+          }
+        ]
+      },
+      "a": "El dispositivo elegido al crear el job le llega al script en `AMZN_BRAKET_DEVICE_ARN`, y el script tiene que leerlo. Una dirección escrita en el código gana a lo que se haya elegido.",
+      "review": "06-hybrid-jobs#dentro-de-un-hybrid-job"
+    },
+    {
+      "id": "apply-jobs-flat-curve",
+      "q": "Un bucle cuesta $1.75 por tarea y tiene 9 tareas por paso. Su energía dejó de mejorar hacia el paso 15, y siguió hasta terminar el paso 60. Contando desde el paso 15, ¿cuántos dólares no compraron nada?",
+      "hint": "Cuenta los pasos del 15 al 60 con los dos extremos incluidos.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Dólares que no compraron nada",
+            "answer": 724.5,
+            "tolerance": 0.01
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              80.5
+            ],
+            "why": "Eso es una tarea por paso. Un paso son 9 tareas."
+          },
+          {
+            "values": [
+              708.75
+            ],
+            "why": "Los pasos 15 a 60 son 46 pasos, no 45, porque cuentan los dos extremos."
+          }
+        ]
+      },
+      "a": "Los pasos 15 a 60 son 46 pasos. 46 × 9 × $1.75 = $724.50, unas tres cuartas partes de la factura. Parar cuando la curva se aplana, o limitar las tareas, habría evitado casi todo ese gasto.",
+      "review": "06-hybrid-jobs#mantener-la-factura-bajo-control"
+    },
+    {
+      "id": "apply-jobs-empty-results",
+      "q": "El script de un job escribe `results.json` en su directorio de trabajo después del bucle. El job se cancela en el paso 60 de 200. ¿Qué cambio habría salvado los ángulos a los que había llegado?",
+      "hint": "Pregúntate qué existe en el momento en que el job se detiene, y dónde tienen que estar los archivos de un job para sobrevivir.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Escribir el mismo archivo en el directorio de resultados tras el bucle",
+            "why": "El bucle no terminó, así que una línea posterior nunca se ejecutó."
+          },
+          {
+            "text": "Llamar a `save_job_checkpoint` dentro del bucle",
+            "correct": true
+          },
+          {
+            "text": "Imprimir los ángulos cuando el bucle haya terminado",
+            "why": "El bucle no terminó, así que no se habría impreso nada."
+          },
+          {
+            "text": "Poner al job un límite de tiempo más largo",
+            "why": "El job lo canceló una persona. Un límite más largo no lo habría evitado, ni habría guardado nada."
+          }
+        ]
+      },
+      "a": "Un checkpoint escrito durante el bucle se copia fuera mientras el job está en marcha, así que sigue ahí cuando se detiene. El archivo tiene un segundo fallo: hasta un job completo conserva solo lo que hay en su directorio de resultados, que es donde escribe `save_job_result`.",
+      "review": "06-hybrid-jobs#dentro-de-un-hybrid-job"
+    },
+    {
+      "id": "apply-jobs-resumed-count",
+      "q": "Un job ejecuta 9 tareas por paso y guarda un checkpoint, con su cuenta de tareas, después de cada paso. Se corta tras 60 tareas. Un segundo job continúa desde el último checkpoint y ejecuta 216 más hasta terminar. ¿Cuántas tareas se facturaron, y qué dice la cuenta del propio script?",
+      "hint": "Calcula cuántos pasos completos caben en 60 tareas. Eso es lo que sabe el checkpoint.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Tareas facturadas",
+            "answer": 276
+          },
+          {
+            "label": "La cuenta del script",
+            "answer": 270
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              276,
+              276
+            ],
+            "why": "La cuenta sigue desde el último checkpoint, que se guardó tras 54 tareas."
+          },
+          {
+            "values": [
+              270,
+              270
+            ],
+            "why": "Se facturaron las 60 tareas del primer job, también las posteriores a su último checkpoint."
+          }
+        ]
+      },
+      "a": "Facturadas: 60 + 216 = 276. El checkpoint tenía 6 pasos completos, 54 tareas, así que el script informa de 54 + 216 = 270. Las 6 tareas de en medio se pagaron y nunca se registraron, así que deja margen para ellas en cualquier límite que lleve el script.",
+      "review": "06-hybrid-jobs#sobrevivir-a-los-fallos"
+    },
+    {
+      "id": "apply-jobs-press-go",
+      "q": "Alguien quiere volver a lanzar esta tarde, en hardware, un bucle de entrenamiento de dos cúbits. El script abre el hardware por su dirección en el código, no tiene checkpoint ni límite, y el simulador gratuito llega al mínimo exacto en segundos. Necesita los ángulos y una lectura del hardware en esos ángulos. ¿Qué le dices?",
+      "hint": "Pregúntate qué necesita del hardware y cuántas tareas son.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Que lo lance tal como está, indicando el simulador al crear el job",
+            "why": "El script ignora esa elección y vuelve a abrir el hardware."
+          },
+          {
+            "text": "Que lo lance en el hardware cuando guarde checkpoints",
+            "why": "Los checkpoints protegen el trabajo. El bucle seguiría pagando miles de tareas que el simulador hace gratis."
+          },
+          {
+            "text": "Que no lo lance: que entrene en el simulador y pague una sola tarea",
+            "correct": true
+          },
+          {
+            "text": "Que lo lance en el hardware con un límite de tiempo para el job",
+            "why": "En una hora caben cientos de estas tareas cortas, así que un límite de tiempo frena poco la factura."
+          }
+        ]
+      },
+      "a": "Los ángulos no cuestan nada en el simulador, y la lectura es una tarea: $1.75 con 1,000 shots en Garnet. El script sigue necesitando sus reparaciones antes de que alguien lo ejecute como job.",
+      "review": "06-hybrid-jobs#mantener-la-factura-bajo-control"
     }
   ]
 }

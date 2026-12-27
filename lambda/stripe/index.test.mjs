@@ -9,7 +9,9 @@ import {
   CATALOG,
   SIGNATURE_REJECTED,
   LIVEMODE_MISMATCH,
+  PRODUCT_METADATA,
 } from "./index.mjs";
+import { planLine, subscription } from "./__fixtures__/stripe.mjs";
 
 const TABLE = "quantum-stripe-wallet";
 const ORIGIN = "https://quantum.altivum.ai";
@@ -48,13 +50,17 @@ function stubStripe(over = {}) {
     sessionsCreate: [],
     portalCreate: [],
     subsRetrieve: [],
+    subsList: [],
+    sessionsList: [],
+    sessionsExpire: [],
     constructEvent: [],
   };
   return {
     calls,
     customers: {
-      create: async (p) => {
+      create: async (p, opts) => {
         calls.customersCreate.push(p);
+        calls.customersCreateOpts = opts;
         return over.customer ?? { id: "cus_new" };
       },
     },
@@ -70,6 +76,10 @@ function stubStripe(over = {}) {
           calls.sessionsCreate.push(p);
           return over.session ?? { id: "cs_1", url: "https://checkout.stripe.com/c/cs_1" };
         },
+        list: async (p) => {
+          calls.sessionsList.push(p);
+          return { data: [] };
+        },
       },
     },
     billingPortal: {
@@ -84,6 +94,10 @@ function stubStripe(over = {}) {
       retrieve: async (id) => {
         calls.subsRetrieve.push(id);
         return over.subscription ?? { metadata: {} };
+      },
+      list: async (p) => {
+        calls.subsList.push(p);
+        return { data: [] };
       },
     },
     invoices: {
@@ -160,6 +174,9 @@ test("GET /wallet defaults to the free tier and zero credits when absent", async
     credits: 0,
     subscriptionStatus: null,
     clawbackOwedCredits: 0,
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: false,
+    hasBillingAccount: false,
   });
 });
 
@@ -171,6 +188,9 @@ test("GET /wallet returns the stored tier, balance, and status", async () => {
         tier: { S: "plus" },
         credits: { N: "1890" },
         subscriptionStatus: { S: "active" },
+        currentPeriodEnd: { N: "1800000000" },
+        cancelAtPeriodEnd: { BOOL: true },
+        stripeCustomerId: { S: "cus_1" },
       },
     },
   });
@@ -181,6 +201,9 @@ test("GET /wallet returns the stored tier, balance, and status", async () => {
     credits: 1890,
     subscriptionStatus: "active",
     clawbackOwedCredits: 0,
+    currentPeriodEnd: 1800000000,
+    cancelAtPeriodEnd: true,
+    hasBillingAccount: true,
   });
   // keyed by the WALLET# pk, never anything from the request body
   assert.equal(ddb.calls[0].input.Key.pk.S, "WALLET#user-1");
@@ -212,14 +235,12 @@ test("POST /checkout creates a subscription session with server-set metadata", a
   assert.equal(s.client_reference_id, "user-1");
   assert.equal(s.customer, "cus_new");
   assert.equal(s.line_items[0].price, "price_resolved");
-  // credits/tier are set server-side from CATALOG, not from the client.
-  // NOTE: this stamp is permanent for the life of the subscription — invoice.paid reads
-  // subscription.metadata.credits on every renewal, so repricing CATALOG changes NEW
-  // subscribers only. Existing subscribers keep the grant they signed up with until their
-  // subscription metadata is explicitly backfilled.
-  assert.equal(s.subscription_data.metadata.credits, "1900");
-  assert.equal(s.subscription_data.metadata.tier, "plus");
-  assert.equal(s.subscription_data.metadata.userId, "user-1");
+  // The subscription carries WHO it is for and WHOSE product it is, and nothing
+  // about the plan: tier and grant are read from its price through CATALOG on
+  // every event, so a stamp here could only go stale.
+  assert.deepEqual(s.subscription_data.metadata, { product: "quantum-learner", userId: "user-1" });
+  assert.equal(s.metadata.product, "quantum-learner");
+  assert.equal(s.metadata.lookupKey, "ql_plus_monthly");
   // dynamic payment methods: payment_method_types must NEVER be set
   assert.equal("payment_method_types" in s, false);
 });
@@ -518,9 +539,26 @@ test("a LIVE key in a sandbox stack is refused before the client is built", () =
   // Restricted keys carry the same authority for this purpose.
   assert.throws(() => assertKeyMatchesStack("rk_live_abc123", "quantum-stripe-sandbox"), /LIVE Stripe key/);
   // The legitimate pairings, and the mode each one reports.
-  assert.equal(assertKeyMatchesStack("sk_live_abc123", "quantum-stripe"), true);
-  assert.equal(assertKeyMatchesStack("sk_test_abc123", "quantum-stripe-sandbox"), false);
-  assert.equal(assertKeyMatchesStack("sk_test_abc123", undefined), false);
+  for (const kind of ["sk", "rk"]) {
+    assert.equal(assertKeyMatchesStack(`${kind}_live_abc123`, "quantum-stripe"), true);
+    assert.equal(assertKeyMatchesStack(`${kind}_test_abc123`, "quantum-stripe-sandbox"), false);
+  }
+});
+
+test("a TEST key outside a sandbox stack is refused: a test card would buy real credits", () => {
+  for (const prefix of ["quantum-stripe", "quantum-stripe-eu", "", undefined]) {
+    for (const key of ["sk_test_abc123", "rk_test_abc123"]) {
+      assert.throws(() => assertKeyMatchesStack(key, prefix), /TEST Stripe key/, `${key} in ${prefix}`);
+    }
+  }
+});
+
+test("something that is not a secret or restricted key is refused in every stack", () => {
+  for (const prefix of ["quantum-stripe", "quantum-stripe-sandbox"]) {
+    for (const key of [undefined, "", "pk_live_abc123", "whsec_abc123", " sk_live_abc123"]) {
+      assert.throws(() => assertKeyMatchesStack(key, prefix), /not a Stripe secret or restricted key/);
+    }
+  }
 });
 
 test("a correctly signed event from the WRONG mode is refused, alertably", async () => {
@@ -571,8 +609,9 @@ test("a matching livemode passes through, and an unset expectation checks nothin
           id: `evt_ok_${String(expectLivemode)}_${livemode}`,
           type: "customer.subscription.deleted",
           livemode,
-          data: { object: { metadata: { userId: "user-1" } } },
+          data: { object: { id: "sub_1", metadata: { userId: "user-1" } } },
         },
+        subscription: subscription({ userId: "user-1", status: "canceled" }),
       }),
       ddb,
       tableName: TABLE,
@@ -584,7 +623,7 @@ test("a matching livemode passes through, and an unset expectation checks nothin
       makeEvent({ method: "POST", path: "/webhook", sub: null, rawBody: "{}", headers: { "stripe-signature": "sig" } })
     );
     assert.equal(res.statusCode, 200, `expectLivemode=${expectLivemode} livemode=${livemode}`);
-    assert.equal(ddb.calls.length, 1, "the delivery was handled");
+    assert.ok(txItems(ddb), "the delivery was handled");
   }
 });
 
@@ -689,18 +728,20 @@ test("webhook invoice.paid grants period credits from the CURRENT parent.subscri
       object: {
         id: "in_modern",
         billing_reason: "subscription_create",
-        parent: { type: "subscription_details", subscription_details: { subscription: "sub_1" } },
+        amount_paid: 5900,
+        lines: { data: [planLine("ql_pro_monthly")] },
+        parent: { type: "subscription_details", subscription_details: { subscription: "sub_1", metadata: { userId: "user-7" } } },
       },
     },
   };
   const { res, ddb, stripe } = await deliverWebhook(event, {
-    subscription: { metadata: { userId: "user-7", tier: "pro", credits: "6200" } },
+    subscription: subscription({ userId: "user-7", lookupKey: "ql_pro_monthly" }),
   });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(stripe.calls.subsRetrieve, ["sub_1"]);
   const tx = txItems(ddb);
   assert.equal(tx[1].Update.Key.pk.S, "WALLET#user-7");
-  assert.equal(tx[1].Update.ExpressionAttributeValues[":amt"].N, "6200");
+  assert.equal(tx[1].Update.ExpressionAttributeValues[":amt"].N, "6500");
   assert.equal(tx[1].Update.ExpressionAttributeValues[":tier"].S, "pro");
 });
 
@@ -714,16 +755,18 @@ test("webhook invoice.paid credits a renewal when subscription_details is expand
       object: {
         id: "in_expanded",
         billing_reason: "subscription_cycle",
-        parent: { type: "subscription_details", subscription_details: { subscription: { id: "sub_exp" } } },
+        amount_paid: 1900,
+        lines: { data: [planLine("ql_plus_monthly")] },
+        parent: { type: "subscription_details", subscription_details: { subscription: { id: "sub_exp" }, metadata: { userId: "user-8" } } },
       },
     },
   };
   const { res, ddb, stripe } = await deliverWebhook(event, {
-    subscription: { metadata: { userId: "user-8", tier: "plus", credits: "1890" } },
+    subscription: subscription({ id: "sub_exp", userId: "user-8" }),
   });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(stripe.calls.subsRetrieve, ["sub_exp"]); // the id, never the object
-  assert.equal(txItems(ddb)[1].Update.ExpressionAttributeValues[":amt"].N, "1890");
+  assert.equal(txItems(ddb)[1].Update.ExpressionAttributeValues[":amt"].N, "1900");
 });
 
 test("webhook invoice.paid still credits the LEGACY top-level subscription field", async () => {
@@ -732,14 +775,26 @@ test("webhook invoice.paid still credits the LEGACY top-level subscription field
   const event = {
     id: "evt_inv_legacy",
     type: "invoice.paid",
-    data: { object: { id: "in_legacy", billing_reason: "subscription_cycle", subscription: "sub_1" } },
+    data: {
+      object: {
+        id: "in_legacy",
+        billing_reason: "subscription_cycle",
+        amount_paid: 5900,
+        subscription: "sub_1",
+        subscription_details: { metadata: { userId: "user-7" } },
+        // Lines had their own older shape too: `type`, and the price inline.
+        lines: {
+          data: [{ type: "subscription", proration: false, amount: 5900, price: { id: "price_x", lookup_key: "ql_pro_monthly" } }],
+        },
+      },
+    },
   };
   const { res, ddb, stripe } = await deliverWebhook(event, {
-    subscription: { metadata: { userId: "user-7", tier: "pro", credits: "6200" } },
+    subscription: subscription({ userId: "user-7", lookupKey: "ql_pro_monthly" }),
   });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(stripe.calls.subsRetrieve, ["sub_1"]);
-  assert.equal(txItems(ddb)[1].Update.ExpressionAttributeValues[":amt"].N, "6200");
+  assert.equal(txItems(ddb)[1].Update.ExpressionAttributeValues[":amt"].N, "6500");
 });
 
 test("webhook invoice.paid LOGS when a subscription invoice has no resolvable id", async () => {
@@ -869,8 +924,9 @@ test("webhook invoice.paid LOGS when the subscription carries no metadata.userId
       },
     },
   };
-  // stubStripe's default subscription is `{ metadata: {} }` — exactly this shape.
-  const { out, lines, logged } = await deliverCapturing(event);
+  const { out, lines, logged } = await deliverCapturing(event, {
+    subscription: subscription({ id: "sub_nouser", metadata: PRODUCT_METADATA }),
+  });
   assert.equal(out.res.statusCode, 200);
   assert.equal(out.ddb.calls.length, 0, "nothing granted");
   assert.equal(lines.length, 1);
@@ -879,9 +935,10 @@ test("webhook invoice.paid LOGS when the subscription carries no metadata.userId
   assert.match(logged[0], /sub_nouser/);
 });
 
-test("webhook invoice.paid LOGS a tier lit with no parseable credits", async () => {
+test("webhook invoice.paid LOGS a tier lit by an invoice that paid nothing", async () => {
   // The one case where the wallet and the tier disagree: the subscriber goes
-  // active but the period's credits never land.
+  // active but the period's credits never land. A $0 invoice is how that happens:
+  // no money came in for the plan, so no credits go out (rule 11).
   const event = {
     id: "evt_inv_zerocredits",
     type: "invoice.paid",
@@ -889,12 +946,14 @@ test("webhook invoice.paid LOGS a tier lit with no parseable credits", async () 
       object: {
         id: "in_zerocredits",
         billing_reason: "subscription_cycle",
+        amount_paid: 0,
+        lines: { data: [planLine("ql_plus_monthly")] },
         parent: { type: "subscription_details", subscription_details: { subscription: "sub_z" } },
       },
     },
   };
   const { out, lines, logged } = await deliverCapturing(event, {
-    subscription: { metadata: { userId: "user-12", tier: "plus" } }, // no credits
+    subscription: subscription({ id: "sub_z", userId: "user-12" }),
   });
   assert.equal(out.res.statusCode, 200);
   assert.equal(lines.length, 1);
@@ -1030,9 +1089,10 @@ test("webhook customer.subscription.deleted downgrades the tier to free", async 
   const event = {
     id: "evt_del",
     type: "customer.subscription.deleted",
-    data: { object: { metadata: { userId: "user-3" }, status: "canceled" } },
+    data: { object: { id: "sub_1", metadata: { userId: "user-3" }, status: "canceled" } },
   };
-  const core = createHandlerCore({ stripe: stubStripe({ event }), ddb, tableName: TABLE, webhookSecret: SECRET, siteOrigin: ORIGIN });
+  const canceled = subscription({ userId: "user-3", status: "canceled" });
+  const core = createHandlerCore({ stripe: stubStripe({ event, subscription: canceled }), ddb, tableName: TABLE, webhookSecret: SECRET, siteOrigin: ORIGIN });
   await core(makeEvent({ method: "POST", path: "/webhook", sub: null, rawBody: "{}", headers: { "stripe-signature": "sig" } }));
   const tx = txItems(ddb);
   assert.equal(tx[1].Update.ExpressionAttributeValues[":tier"].S, "free");
@@ -1120,8 +1180,8 @@ const cancelledAt = (leg) => {
   return e;
 };
 
-const deliver = (ddb, event) =>
-  createHandlerCore({ stripe: stubStripe({ event }), ddb, tableName: TABLE, webhookSecret: SECRET, siteOrigin: ORIGIN })(
+const deliver = (ddb, event, stripeOver = {}) =>
+  createHandlerCore({ stripe: stubStripe({ event, ...stripeOver }), ddb, tableName: TABLE, webhookSecret: SECRET, siteOrigin: ORIGIN })(
     makeEvent({ method: "POST", path: "/webhook", sub: null, rawBody: "{}", headers: { "stripe-signature": "sig" } })
   );
 
@@ -1603,12 +1663,13 @@ test("D5: a renewal grant pays down clawback debt before granting spendable cred
         object: {
           id: "in_garnish",
           billing_reason: "subscription_cycle",
+          lines: { data: [planLine("ql_plus_monthly")] },
           amount_paid: 1900,
           parent: { type: "subscription_details", subscription_details: { subscription: "sub_g" } },
         },
       },
     },
-    subscription: { metadata: { userId: "user-8", tier: "plus", credits: "1900" } },
+    subscription: subscription({ id: "sub_g", userId: "user-8" }),
   });
   const core = createHandlerCore({ stripe, ddb, tableName: TABLE, webhookSecret: SECRET, siteOrigin: ORIGIN });
   const res = await core(
@@ -1636,12 +1697,13 @@ test("D6: a debt larger than the grant consumes the whole renewal, and the recei
         object: {
           id: "in_garnish_all",
           billing_reason: "subscription_cycle",
+          lines: { data: [planLine("ql_plus_monthly")] },
           amount_paid: 1900,
           parent: { type: "subscription_details", subscription_details: { subscription: "sub_g" } },
         },
       },
     },
-    subscription: { metadata: { userId: "user-8", tier: "plus", credits: "1900" } },
+    subscription: subscription({ id: "sub_g", userId: "user-8" }),
     invoice: { payments: { data: [{ payment: { payment_intent: "pi_renewal" } }] } },
   });
   const core = createHandlerCore({ stripe, ddb, tableName: TABLE, webhookSecret: SECRET, siteOrigin: ORIGIN });
@@ -1798,27 +1860,37 @@ test("D10: a clawback contended PAST the budget throws, 500s, and says so", asyn
   assert.match(logged, /charge\.refunded/);
 });
 
-test("customer.subscription.updated writes ONLY subscriptionStatus", async () => {
-  // This is the path that records past_due / unpaid — what the spend surfaces
-  // read to explain a refusal — and no delivery test drove it. It must not
-  // touch tier or credits: a card that failed is not a plan change, and a
-  // stray :amt here would be a credit nobody paid for.
+test("customer.subscription.updated writes the plan Stripe reports NOW, and never a credit", async () => {
+  // This used to write only the status, copied from the event. That left the
+  // period end, a pending cancellation and a changed plan unrecorded, and let a
+  // late event overwrite a newer status. It now writes the whole state, read
+  // back from Stripe. What has not changed: a failed card is not a plan change,
+  // so past_due keeps its tier, and a stray :amt here would be a credit nobody
+  // paid for.
   const ddb = walletDdb({ wallet: { credits: { N: "1000" } } });
-  const res = await deliver(ddb, {
-    id: "evt_sub_updated",
-    type: "customer.subscription.updated",
-    data: { object: { id: "sub_1", status: "past_due", metadata: { userId: "user-9" } } },
-  });
+  const res = await deliver(
+    ddb,
+    {
+      id: "evt_sub_updated",
+      type: "customer.subscription.updated",
+      data: { object: { id: "sub_1", status: "active", metadata: { userId: "user-9" } } },
+    },
+    { subscription: subscription({ status: "past_due" }) }
+  );
   assert.equal(res.statusCode, 200);
   const tx = txOf(ddb);
+  assert.equal(tx.length, 2, "the event marker and the wallet, no receipt and no grant marker");
   assert.equal(tx[0].Put.Item.pk.S, "EVENT#evt_sub_updated", "still exactly once");
-  const w = tx[1].Update;
-  assert.equal(w.ExpressionAttributeValues[":ss"].S, "past_due");
-  assert.equal(w.ExpressionAttributeValues[":tier"], undefined, "a failed payment is not a plan change");
-  assert.equal(w.ExpressionAttributeValues[":amt"], undefined, "and it grants nothing");
+  const values = tx[1].Update.ExpressionAttributeValues;
+  assert.equal(values[":ss"].S, "past_due", "the status Stripe holds, not the one in the event");
+  assert.equal(values[":tier"].S, "plus", "a failed payment is not a plan change");
+  assert.equal(values[":sid"].S, "sub_1");
+  assert.equal(values[":cpe"].N, "1800000000");
+  assert.equal(values[":cap"].BOOL, false);
+  assert.equal(values[":amt"], undefined, "and it grants nothing");
 });
 
-test("customer.subscription.updated without a userId touches DynamoDB not at all", async () => {
+test("customer.subscription.updated for a subscription with no member and no tag touches DynamoDB not at all", async () => {
   const ddb = walletDdb({});
   const res = await deliver(ddb, {
     id: "evt_sub_updated_anon",
@@ -1955,13 +2027,14 @@ test("a subscription invoice records amountPaidCents on the receipt", async () =
         object: {
           id: "in_price",
           billing_reason: "subscription_cycle",
+          lines: { data: [planLine("ql_plus_monthly")] },
           amount_paid: 1900,
           parent: { type: "subscription_details", subscription_details: { subscription: "sub_p" } },
         },
       },
     },
     {
-      subscription: { metadata: { userId: "user-8", tier: "plus", credits: "1900" } },
+      subscription: subscription({ id: "sub_p", userId: "user-8" }),
       invoice: { payments: { data: [{ payment: { payment_intent: "pi_renewal" } }] } },
     }
   );

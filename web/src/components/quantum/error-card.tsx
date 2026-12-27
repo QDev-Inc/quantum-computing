@@ -114,8 +114,8 @@ export function VerdictBadge({
 /**
  * The geometry-free tone pair for a revealed panel (a hint, a worked answer, an
  * itemized breakdown, a verdict body): a left rule plus a tinted fill. Kept
- * SEMANTICALLY NEUTRAL — quiz's hint/answer disclosures compute no verdict, so
- * they must not consume `VERDICT_STYLES` — and `VERDICT_STYLES` is defined in
+ * SEMANTICALLY NEUTRAL: a hint or an "I don't know" answer is no verdict, so it
+ * must not consume `VERDICT_STYLES`, and `VERDICT_STYLES` is defined in
  * terms of it, so a token retune reaches both families at once. The recipe had
  * been hand-written verbatim in five widgets.
  */

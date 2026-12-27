@@ -25,7 +25,7 @@ After completing this section, you will be able to:
 The decision is not "hybrid jobs are better." A single circuit you are debugging interactively has no business inside a job — the container startup alone is pure overhead. The break-even is about *iteration*. A standalone task is fire-and-forget: you submit it and it joins the back of the device's general queue, behind everyone else on Earth. For one circuit, fine. For a five-hundred-iteration optimization where each step depends on the last, that queue wait is paid *five hundred times over*, and your classical optimizer sits idle between every one.
 
 ```qcard
-{"id":"hybrid-break-even-iteration","prompt":"What is the key factor that determines whether a Braket Hybrid Job beats a standalone task on wall-clock time?","answer":"Iteration. In a standalone task each iteration rejoins the back of the device's general queue, so a high-iteration loop pays that queue wait once per step; a Hybrid Job gives priority access so iterations run back-to-back. High queue wait plus many iterations favors the job; a few quick iterations favors standalone."}
+{"id":"hybrid-break-even-iteration","prompt":"A standalone loop waits 2 minutes in the device queue on every iteration. A Hybrid Job takes 6 minutes to start, and after that its iterations run with no queue wait. The circuits themselves take the same time either way. After how many iterations are the two level, and how many minutes does the job save over 60 iterations?","check":{"type":"number","fields":[{"label":"Iterations until they are level","answer":3,"tolerance":0},{"label":"Minutes saved over 60","answer":114,"tolerance":0}],"misses":[{"values":[3,120],"why":"The first number is right. 120 minutes is the queue wait of the standalone loop. The job still spends 6 minutes starting, so take those off."},{"values":[3,126],"why":"The first number is right. The 6 minutes of startup are a cost of the job, so they come off the saving."},{"values":[12,114],"why":"The saving is right. For the first number, ask how many waits of 2 minutes add up to 6 minutes."}]},"answer":"The standalone loop pays 2 minutes per iteration and the job pays 6 minutes once, so they are level after 3 iterations. Over 60 iterations the loop waits 120 minutes, and the job saves 120 − 6 = 114. Iteration decides it: a long loop on a busy device favors the job, and a few quick runs favor standalone tasks."}
 ```
 
 A Hybrid Job changes the economics. Braket spins up a managed classical instance, runs your script there, and — crucially — the quantum tasks it submits get **priority access**: they jump to the front of the device queue and run back-to-back. You trade a per-hour instance charge for the elimination of all that repeated queueing. Move the sliders below to feel the trade — where the queue wait is real and the iteration count is high, the job wins on wall-clock by a landslide; for a handful of quick iterations, the standalone path is cheaper and simpler.
@@ -69,7 +69,7 @@ The `device` you pass to `create(...)` does two things. Tasks sent to that devic
 What comes back is what you save in the right place. `save_job_result()` writes to the job's results directory, and Braket uploads that directory. A file your script writes to its working directory goes away with the container.
 
 ```qcard
-{"id":"hybrid-priority-job-token","prompt":"Inside a Hybrid Job, what gives the quantum tasks priority access to the device instead of waiting in the general queue?","answer":"A job token. While your script runs, every quantum task it submits carries a job token that marks it as priority work, so iterations jump to the front of the device queue and complete one after another."}
+{"id":"hybrid-priority-job-token","prompt":"Two identical tasks are waiting for the same QPU. A colleague sent one from a laptop an hour ago. Your Hybrid Job sent the other a minute ago, and it runs first. What put it ahead?","check":{"type":"choice","options":[{"text":"The job token carried by every task the script submits","correct":true},{"text":"The larger instance type you chose for the container","why":"The instance runs your classical code. A bigger one can speed up the optimizer step, but it does not move a task in the device queue."},{"text":"The higher per-shot rate charged for tasks from a job","why":"Tasks from a job are billed at the same per-task and per-shot rates as standalone ones. Priority carries no surcharge."},{"text":"The compiled copy of the circuit kept from an earlier run","why":"Reusing a compiled circuit saves compile time once the task is running. It does not change the order of the queue."}]},"answer":"While your script runs, every quantum task it submits carries a job token that marks it as priority work. Those tasks go ahead of the general queue, so a job's iterations complete one after another."}
 ```
 
 Strip away the container and the token, though, and each priority task is still just a circuit and a shot count. Read one mid-training task the way the device's sampler does — it reports which basis states show up, never the signs on their amplitudes:
@@ -85,7 +85,7 @@ There is a second, subtler tax on variational algorithms. On hardware that must 
 **Parametric compilation** fixes this. You declare the angles as free parameters, and Braket compiles the circuit once, then reuses the compiled program across iterations, substituting new parameter values each run:
 
 ```qcard
-{"id":"hybrid-parametric-compilation","prompt":"How does parametric compilation accelerate a variational loop that submits the same circuit structure each iteration?","answer":"You declare the rotation angles as free parameters (`FreeParameter`), so Braket compiles the circuit once and then reuses the compiled program across iterations, substituting new parameter values each run. The compilation cost is paid once instead of per iteration."}
+{"id":"hybrid-parametric-compilation","prompt":"On a superconducting QPU, compiling a circuit takes 6 seconds and running it takes 1 second. A loop runs the same circuit structure 200 times with new angles. How many seconds of compiling and running does it need if it compiles every time, and if the angles are declared as free parameters and it compiles once?","check":{"type":"number","fields":[{"label":"Compiling every time (s)","answer":1400,"tolerance":0},{"label":"Compiling once (s)","answer":206,"tolerance":0}],"misses":[{"values":[1400,200],"why":"The first is right. The second leaves out the one compilation that still has to happen."},{"values":[1400,1400],"why":"Free parameters let the compiled circuit be reused with new values, so 199 of the 200 compilations disappear."},{"values":[1200,6],"why":"Those are the compile times alone. Each of the 200 runs also takes 1 second, both ways."}]},"answer":"Compiling every time costs 200 × (6 + 1) = 1,400 seconds. With the angles declared as free parameters (`FreeParameter`), Braket compiles once and binds new values on each run: 6 + 200 × 1 = 206 seconds. The compile cost is paid once and no longer grows with the number of iterations."}
 ```
 
 ```python
@@ -143,7 +143,7 @@ Every point on that curve is one number computed from one quantum state: an expe
 A job that runs for hours is a job that can fail for hours' worth of reasons: a spot instance reclaimed, a transient device error, a timeout. Without protection, a failure at iteration 480 of 500 throws away every completed step — you restart from zero. **Checkpointing** is the cure. Your script periodically calls `save_job_checkpoint()` to persist its optimizer state; on restart, `load_job_checkpoint()` resumes from the last saved point, and only the work since that checkpoint is redone. A failed job cannot itself be started again, so the restart is a new job: you create it with `copy_checkpoints_from_job` pointing at the old one, and its script passes the old job's name to `load_job_checkpoint()`. The trade-off is granularity: checkpoint too rarely and a failure still costs you a lot; checkpoint every step and you add I/O overhead. Move the failure point and the checkpoint interval to see how much compute each strategy salvages:
 
 ```qcard
-{"id":"hybrid-checkpointing","prompt":"How does checkpointing protect a long-running Hybrid Job from losing all progress when it fails mid-run?","answer":"The script periodically calls `save_job_checkpoint()` to persist its optimizer state; on restart, `load_job_checkpoint()` resumes from the last saved point, so only the work done since that checkpoint is redone rather than the entire run. The restart is a new job, created with `copy_checkpoints_from_job`, whose script passes the old job's name to `load_job_checkpoint()`."}
+{"id":"hybrid-checkpointing","prompt":"A job of 200 iterations saves a checkpoint after every 25. It fails just after finishing iteration 140, and a replacement job resumes from the last checkpoint. How many finished iterations does it redo, and how many iterations does it run in all to reach 200?","check":{"type":"number","fields":[{"label":"Iterations redone","answer":15,"tolerance":0},{"label":"Iterations the new job runs","answer":75,"tolerance":0}],"misses":[{"values":[140,200],"why":"That is a restart from zero, which is what happens with no checkpoint. This job has its state saved from iteration 125."},{"values":[15,60],"why":"The redone part is right. The new job starts from iteration 125, so its run is those 15 iterations plus the 60 that were left."},{"values":[0,60],"why":"The work after the last checkpoint was never saved. The last multiple of 25 before 140 is 125, so the new job starts from there."},{"values":[10,50],"why":"That counts from iteration 150. That checkpoint was never written, because the job failed at 140."}]},"answer":"The last checkpoint is at iteration 125, so iterations 126 to 140 are redone: 15 of them. The new job runs from 126 to 200, which is 75. The script writes its optimizer state with `save_job_checkpoint()`. The replacement job is created with `copy_checkpoints_from_job`, and its script passes the old job's name to `load_job_checkpoint()`."}
 ```
 
 ```qcheckpoint
@@ -237,34 +237,134 @@ For circuits beyond ~20 qubits on a simulator, **CUDA-Q** provides GPU-accelerat
 
 ## Mixed practice
 
-Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Pick or type an answer. The site marks it, tells you why, and brings the question back for review, sooner if you missed it.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-jobs-job-or-notebook",
-      "q": "You are running VQE on H2: 50 optimizer iterations, each submitting a handful of circuits. Give one reason to wrap it in a Hybrid Job when the target is a QPU, and one reason not to bother when the target is the Local simulator.",
+      "q": "You run the same VQE on H2 twice, 50 optimizer iterations each time: once on a busy QPU, and once on the local simulator of your laptop. Where does wrapping it in a Hybrid Job pay off, and why?",
       "hint": "Think about where each iteration waits. Then think about what a job adds that a laptop run does not need.",
-      "a": "On a QPU, each standalone task rejoins the device queue, so 50 iterations pay the wait 50 times; a job's tasks get priority and run back to back. On the Local simulator there is no queue and no bill, so a job only adds container startup time and an instance charge."
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "On the QPU, because its tasks go ahead of the general queue on every iteration",
+            "correct": true
+          },
+          {
+            "text": "On the QPU, because its tasks are billed at a lower rate than tasks sent one by one",
+            "why": "A job gives priority and no discount. Its tasks pay the same per-task and per-shot rates, and the instance is billed on top."
+          },
+          {
+            "text": "On the local simulator, because its circuits no longer wait behind other people's work",
+            "why": "The local simulator runs on your own machine and has no queue. A job would add container startup and an instance charge."
+          },
+          {
+            "text": "On both, because the managed instance makes the optimizer converge in fewer iterations",
+            "why": "The instance changes where the loop runs. The number of iterations depends on the optimizer, the ansatz and the noise."
+          }
+        ]
+      },
+      "a": "On a QPU, each standalone iteration goes back to the device queue, so 50 iterations pay the wait 50 times. A job's tasks get priority and run back to back. On the local simulator there is no queue and no bill, so a job only adds container startup time and an instance charge.",
+      "review": "06-hybrid-jobs#when-a-job-earns-its-keep"
     },
     {
       "id": "mix-jobs-which-algorithms-compile-once",
-      "q": "Compiling a parametric circuit once and re-binding its angles saves time on every iteration. Which algorithms from earlier sections gain from it, and which do not?",
-      "hint": "Sort the algorithms you know by one question: does the same circuit run again with different numbers in it?",
-      "a": "The variational ones gain: QAOA, VQE and the trained circuits of the machine-learning section all rerun one circuit structure with new angles. Grover, Deutsch–Jozsa and the QFT run a fixed circuit, so there is nothing to re-bind."
+      "q": "Select every workload that saves time by compiling one circuit and binding new angles to it on each run.",
+      "hint": "Ask two things of each one: does the circuit keep its structure from run to run, and do its angles change?",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "QAOA for MaxCut on a fixed graph, as the optimizer updates γ and β",
+            "correct": true
+          },
+          {
+            "text": "A variational quantum classifier with a fixed ansatz, as training updates its weights",
+            "correct": true
+          },
+          {
+            "text": "Grover's search for one marked state, sent as a single task of 1,000 shots",
+            "why": "The circuit is fixed and compiles once for the whole task anyway. There are no angles to update between runs."
+          },
+          {
+            "text": "An inverse QFT on 4 qubits, sent as a single task of 1,000 shots",
+            "why": "It does contain rotation angles, but the number of qubits fixes them. Nothing changes from run to run, so there is nothing to bind."
+          },
+          {
+            "text": "ADAPT-VQE from one round to the next, as each round adds an operator to the ansatz",
+            "why": "Each round changes the structure, so there is a new circuit to compile. Binding new angles helps only inside a round, while the ansatz stays the same."
+          }
+        ]
+      },
+      "a": "The saving needs one circuit structure that runs many times with new numbers in it. QAOA, VQE with a fixed ansatz and the trained circuits of the machine-learning section all work that way. Grover, Deutsch–Jozsa and the QFT run a fixed circuit, so there is nothing to bind.",
+      "review": "06-hybrid-jobs#compile-once-run-a-thousand-times"
     },
     {
       "id": "mix-jobs-what-a-checkpoint-holds",
-      "q": "A VQE job dies at iteration 30 of 50. What is the least you needed to have saved in order to resume? Why is the quantum state not on that list?",
+      "q": "A VQE job fails just after iteration 30 of 50. Its optimizer keeps a running average of past gradients. Select everything the checkpoint must hold for a new job to take the remaining 20 steps as the old one would have.",
       "hint": "Ask what the classical optimizer needs in order to take step 31. Then recall from Foundations what measurement does to a state.",
-      "a": "The current angles, the iteration number and the optimizer's own state; the energy history is useful too. The quantum state cannot be saved: it exists only while a circuit runs, and measurement destroys it. Each iteration prepares it again from the angles, so nothing quantum needs saving: the classical record above is the whole checkpoint."
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "The current angles of the ansatz",
+            "correct": true
+          },
+          {
+            "text": "The optimizer's running average of the gradients",
+            "correct": true
+          },
+          {
+            "text": "The number of the last finished iteration",
+            "correct": true
+          },
+          {
+            "text": "The amplitudes of the last state the QPU prepared",
+            "why": "The device never reports amplitudes, and measurement destroys the state. Each iteration prepares it again from the angles."
+          },
+          {
+            "text": "The shot counts from all 30 finished iterations",
+            "why": "They are useful as a record. The optimizer has already used them, and step 31 depends only on the angles and the optimizer's own state."
+          }
+        ]
+      },
+      "a": "The checkpoint is a classical record: the current angles, the optimizer's own state and the iteration number. The energy history is useful too. The quantum state cannot be saved, because it exists only while a circuit runs and measurement destroys it. It does not need saving either, since every iteration prepares it again from the angles.",
+      "review": "06-hybrid-jobs#surviving-failure"
     },
     {
       "id": "mix-jobs-plateau-runs-up-the-bill",
-      "q": "A job's cost has two streams. Name them. Then say which lesson from the machine-learning section warns that both can keep growing while the result stops improving, and what you set to cap each stream.",
-      "hint": "One stream is classical and billed by time. The other is quantum and billed by count. Now picture an optimizer taking steps that go nowhere.",
-      "a": "The classical instance, billed for as long as the container runs, and the quantum tasks, billed per task and per shot. On a barren plateau the gradients vanish, so the optimizer keeps iterating without progress while both streams keep billing. A convergence check in the script ends the loop early. A maximum runtime in the stopping condition caps the instance charge. A task counter in the script, or a Braket spending limit on the QPU, caps the quantum charge."
+      "q": "A training job on a QPU reaches a barren plateau. The gradients vanish, the result stops improving, and the loop keeps submitting tasks. Select every setting that stops the quantum charge at an amount you fixed in advance.",
+      "hint": "One part of the bill grows with time and the other with tasks and shots. For each setting, ask which part it stops, or whether it stops anything.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "A counter in the script that ends the loop at the number of tasks you priced",
+            "correct": true
+          },
+          {
+            "text": "A Braket spending limit set on that QPU",
+            "correct": true
+          },
+          {
+            "text": "`maxRuntimeInSeconds` in the job's stopping condition",
+            "why": "It caps the instance charge. A fast loop can submit many tasks before the time runs out, so the quantum charge has no fixed ceiling."
+          },
+          {
+            "text": "An AWS Budget alert on the account's monthly spend",
+            "why": "An alert tells you about spend after it has happened. The loop keeps submitting tasks while you read the email."
+          },
+          {
+            "text": "A checkpoint saved after every iteration",
+            "why": "A checkpoint limits the work you redo after a failure. This job has not failed, so it keeps running and keeps paying."
+          }
+        ]
+      },
+      "a": "A job pays two streams: the classical instance, billed for as long as the container runs, and the quantum tasks, billed per task and per shot. On a barren plateau both keep growing while nothing improves. A task counter or a Braket spending limit caps the quantum charge, and a maximum runtime caps the instance charge. A convergence check in the script ends the loop early, which stops both.",
+      "review": "06-hybrid-jobs#keeping-the-bill-in-check"
     }
   ]
 }
@@ -301,10 +401,9 @@ Five of the seven notebooks run in your browser with no AWS account. They run ea
 
 ## Put it to work
 
-One last request. Work it through, then write your reply in the card below before you open the
-worked example. Allow an hour and a half to two hours. The bill and the list of faults make a good
-place to stop: your text is kept, and the script can wait for another day. Everything runs on the
-free simulator.
+One last request. Work it through, then answer the questions below the request. The site marks each
+one. Allow an hour and a half to two hours. The questions need only the request and the script, so the
+repair in the notebook can wait for another day. Everything runs on the free simulator.
 
 > **From:** Beatriz, platform engineering\
 > **Subject:** Please look at this before he starts it again
@@ -371,7 +470,7 @@ def main():
         json.dump({"angles": angles.tolist(), "history": history}, f)
 ```
 
-**Send back**
+**What she needs back**
 
 - the cost, with the task count it comes from
 - the faults, each with what it caused, most expensive first
@@ -384,25 +483,235 @@ repaired script. Its check cuts your job off partway and starts a second one fro
 
 ```quiz
 {
+  "task": {
+    "minutes": 105,
+    "example": "### The bill\nEach step calls `energy` once, then twice for each of the 4 angles: 9 tasks. Steps 0 to 60 are 61 steps, so 549 tasks. One task is $0.30 + 1,000 × $0.00145 = $1.75. That makes $960.75, and a little more if step 61 had begun. The first attempt cost nothing on the quantum side: `range` raised before anything was submitted.\n\n### The faults, most expensive first\n| Fault | What it caused |\n| --- | --- |\n| The Garnet ARN is written into the code | The whole bill. The simulator he chose was waiting in `AMZN_BRAKET_DEVICE_ARN`, and the script never reads it |\n| Nothing counts tasks or notices a flat curve | It was on its way to 200 steps and $3,150. The energy had stopped improving by step 15, so the last 46 steps, $724.50, bought nothing |\n| No checkpoint | The angles from 61 steps are gone, and a new job would begin at step 0 |\n| Results go to the working directory, after the loop | Even a finished run would have lost them: a job keeps what is in its results directory |\n| No seed and no metric | The run cannot be repeated, and nobody could watch the curve go flat |\n| Settings arrive as strings | The first attempt. Already fixed, and it cost him only time |\n\n### Should he press go again?\nNot this afternoon, and not on Garnet. The circuit has two qubits. The free simulator finds the angles in seconds and reaches the exact minimum, −1. If what he wants is Garnet's reading at the best angles, that is one task: $1.75. If he wants to show the loop itself working on hardware, the repaired script with `max_tasks` at 135 runs 15 steps for $236.25, and the log says 15 are enough.\n\n### The repaired script\n```\nimport os\n\nimport numpy as np\nfrom braket.circuits import Circuit\nfrom braket.devices import LocalSimulator\nfrom braket.jobs import (\n    get_hyperparameters,\n    load_job_checkpoint,\n    save_job_checkpoint,\n    save_job_result,\n)\nfrom braket.jobs.metrics import log_metric\n\nTASKS_PER_STEP = 1 + 2 * 4      # one energy, then two evaluations per angle\n\n\ndef get_device(arn):\n    if arn.startswith(\"local:\"):\n        return LocalSimulator()\n    from braket.aws import AwsDevice\n    return AwsDevice(arn)\n\n\ndef main():\n    hp = get_hyperparameters()                        # strings, so convert\n    steps = int(hp[\"steps\"])\n    shots = int(hp[\"shots\"])\n    seed = int(hp[\"seed\"])\n    max_tasks = int(hp[\"max_tasks\"])\n    learning_rate = float(hp.get(\"learning_rate\", \"0.4\"))\n    resume_from = hp.get(\"resume_from\")\n\n    arn = os.environ[\"AMZN_BRAKET_DEVICE_ARN\"]        # the device chosen at creation\n    device = get_device(arn)\n\n    if resume_from:\n        state = load_job_checkpoint(resume_from)\n        start, tasks = state[\"step\"] + 1, state[\"tasks\"]\n        angles, energy_now = np.array(state[\"angles\"]), state[\"energy\"]\n    else:\n        start, tasks, energy_now = 0, 0, None\n        angles = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)\n\n    def energy(a):\n        nonlocal tasks\n        tasks += 1\n        circuit = Circuit().ry(0, a[0]).ry(1, a[1]).cnot(0, 1).ry(0, a[2]).ry(1, a[3])\n        counts = device.run(circuit, shots=shots).result().measurement_counts\n        agree = counts.get(\"00\", 0) + counts.get(\"11\", 0)\n        return 2 * agree / shots - 1\n\n    for step in range(start, steps):\n        if tasks + TASKS_PER_STEP > max_tasks:\n            print(f\"stopping before step {step}: {tasks} of {max_tasks} tasks used\")\n            break\n        energy_now = energy(angles)\n        gradient = np.zeros(4)\n        for i in range(4):\n            shift = np.zeros(4)\n            shift[i] = np.pi / 2\n            gradient[i] = (energy(angles + shift) - energy(angles - shift)) / 2\n        angles = angles - learning_rate * gradient\n        log_metric(metric_name=\"energy\", value=energy_now, iteration_number=step)\n        save_job_checkpoint({\"step\": step, \"tasks\": tasks, \"angles\": angles.tolist(),\n                             \"energy\": energy_now})\n\n    save_job_result({\"energy\": energy_now, \"tasks\": tasks, \"device\": arn,\n                     \"angles\": angles.tolist()})\n\n\nif __name__ == \"__main__\":\n    main()\n```\n\n### The proof\nSeed 7, 30 steps, 1,000 shots, and the first job cut off after 60 tasks:\n\n```\nrepair-1  FAILED     steps 0 to 5    60 tasks run\nrepair-2  COMPLETED  steps 6 to 29  216 tasks run\nresult: energy -1.0, tasks 270, device local:braket/braket.local.qubit\n```\n\nThe second job was created with `copy_checkpoints_from_job` set to the first one's ARN and `resume_from` set to its name. It loaded step 5, with 54 tasks counted, and began at step 6.\n\nNow add up the tasks: 60 + 216 = 276, and the script reports 270. The 6 missing ones ran after the first job's last checkpoint, so nothing recorded them. A counter kept in a checkpoint can fall short by up to one checkpoint interval at every failure. Leave that much room in `max_tasks`, and set a Braket spending limit on the device as the outer guard, because it counts what was billed.\n\nA run-time limit would not have saved him. It stops the clock, and with no queue, hundreds of these short tasks fit in an hour.\n\n### Another way to do it\nCheckpointing every 5 steps is fine too, and so is ending the loop when the energy changes by less than a tolerance. What matters is that step, angles and task count are saved together. Save only the angles and the second job spends its whole allowance again.\n\nIf the loop really has to run on Garnet, there is a cheaper way to send it. An IQM task can carry a program set, so the 9 circuits of a step can share one task fee: 15 steps cost 15 × ($0.30 + 9 × $1.45) = $200.25, against $236.25. The exercise keeps one call per circuit so that its meter can count them."
+  },
   "questions": [
     {
-      "id": "apply-jobs-1",
-      "minutes": 105,
-      "q": "A hybrid job ends with a bill and no results. What do you check in its script, starting with whatever costs the most, and how do you work out what it spent?",
-      "hint": "Start with the money. Find every line that reaches `device.run`, and count how many times one pass of the loop gets there. Then compare the device named when the job was created with the one the script opens.",
-      "rubric": [
-        "Counts the tasks from the code, step by step, before applying any price.",
-        "Explains why there was a bill at all, in terms he could check in his own script.",
-        "Pairs each fault with what it caused, most expensive first.",
-        "The next job carries on from where the killed one stopped, and ends where an uninterrupted run would.",
-        "The proof is two logs: one job cut off partway, and a second that finishes the work and has a result to show.",
-        "Says what now limits the spending, and what that limit would and would not have caught.",
-        "Someone else could run the repaired script again, get the same run, and see how it is going.",
-        "Says whether he should start it again, and on what, using what the log already shows.",
-        "Every fault is described in the script and comes with its fix, and nothing is said about the person."
-      ],
-      "a": "First, which device it opens: the one in `AMZN_BRAKET_DEVICE_ARN`, or one written into the code. Then what stops it spending, what it checkpoints, and where it saves its results. The bill is the tasks in one step, read from the code, times the steps, times the price of one task.",
-      "example": "### The bill\nEach step calls `energy` once, then twice for each of the 4 angles: 9 tasks. Steps 0 to 60 are 61 steps, so 549 tasks. One task is $0.30 + 1,000 × $0.00145 = $1.75. That makes $960.75, and a little more if step 61 had begun. The first attempt cost nothing on the quantum side: `range` raised before anything was submitted.\n\n### The faults, most expensive first\n| Fault | What it caused |\n| --- | --- |\n| The Garnet ARN is written into the code | The whole bill. The simulator he chose was waiting in `AMZN_BRAKET_DEVICE_ARN`, and the script never reads it |\n| Nothing counts tasks or notices a flat curve | It was on its way to 200 steps and $3,150. The energy had stopped improving by step 15, so the last 46 steps, $724.50, bought nothing |\n| No checkpoint | The angles from 61 steps are gone, and a new job would begin at step 0 |\n| Results go to the working directory, after the loop | Even a finished run would have lost them: a job keeps what is in its results directory |\n| No seed and no metric | The run cannot be repeated, and nobody could watch the curve go flat |\n| Settings arrive as strings | The first attempt. Already fixed, and it cost him only time |\n\n### Should he press go again?\nNot this afternoon, and not on Garnet. The circuit has two qubits. The free simulator finds the angles in seconds and reaches the exact minimum, −1. If what he wants is Garnet's reading at the best angles, that is one task: $1.75. If he wants to show the loop itself working on hardware, the repaired script with `max_tasks` at 135 runs 15 steps for $236.25, and the log says 15 are enough.\n\n### The repaired script\n```\nimport os\n\nimport numpy as np\nfrom braket.circuits import Circuit\nfrom braket.devices import LocalSimulator\nfrom braket.jobs import (\n    get_hyperparameters,\n    load_job_checkpoint,\n    save_job_checkpoint,\n    save_job_result,\n)\nfrom braket.jobs.metrics import log_metric\n\nTASKS_PER_STEP = 1 + 2 * 4      # one energy, then two evaluations per angle\n\n\ndef get_device(arn):\n    if arn.startswith(\"local:\"):\n        return LocalSimulator()\n    from braket.aws import AwsDevice\n    return AwsDevice(arn)\n\n\ndef main():\n    hp = get_hyperparameters()                        # strings, so convert\n    steps = int(hp[\"steps\"])\n    shots = int(hp[\"shots\"])\n    seed = int(hp[\"seed\"])\n    max_tasks = int(hp[\"max_tasks\"])\n    learning_rate = float(hp.get(\"learning_rate\", \"0.4\"))\n    resume_from = hp.get(\"resume_from\")\n\n    arn = os.environ[\"AMZN_BRAKET_DEVICE_ARN\"]        # the device chosen at creation\n    device = get_device(arn)\n\n    if resume_from:\n        state = load_job_checkpoint(resume_from)\n        start, tasks = state[\"step\"] + 1, state[\"tasks\"]\n        angles, energy_now = np.array(state[\"angles\"]), state[\"energy\"]\n    else:\n        start, tasks, energy_now = 0, 0, None\n        angles = np.random.default_rng(seed).uniform(0, 2 * np.pi, 4)\n\n    def energy(a):\n        nonlocal tasks\n        tasks += 1\n        circuit = Circuit().ry(0, a[0]).ry(1, a[1]).cnot(0, 1).ry(0, a[2]).ry(1, a[3])\n        counts = device.run(circuit, shots=shots).result().measurement_counts\n        agree = counts.get(\"00\", 0) + counts.get(\"11\", 0)\n        return 2 * agree / shots - 1\n\n    for step in range(start, steps):\n        if tasks + TASKS_PER_STEP > max_tasks:\n            print(f\"stopping before step {step}: {tasks} of {max_tasks} tasks used\")\n            break\n        energy_now = energy(angles)\n        gradient = np.zeros(4)\n        for i in range(4):\n            shift = np.zeros(4)\n            shift[i] = np.pi / 2\n            gradient[i] = (energy(angles + shift) - energy(angles - shift)) / 2\n        angles = angles - learning_rate * gradient\n        log_metric(metric_name=\"energy\", value=energy_now, iteration_number=step)\n        save_job_checkpoint({\"step\": step, \"tasks\": tasks, \"angles\": angles.tolist(),\n                             \"energy\": energy_now})\n\n    save_job_result({\"energy\": energy_now, \"tasks\": tasks, \"device\": arn,\n                     \"angles\": angles.tolist()})\n\n\nif __name__ == \"__main__\":\n    main()\n```\n\n### The proof\nSeed 7, 30 steps, 1,000 shots, and the first job cut off after 60 tasks:\n\n```\nrepair-1  FAILED     steps 0 to 5    60 tasks run\nrepair-2  COMPLETED  steps 6 to 29  216 tasks run\nresult: energy -1.0, tasks 270, device local:braket/braket.local.qubit\n```\n\nThe second job was created with `copy_checkpoints_from_job` set to the first one's ARN and `resume_from` set to its name. It loaded step 5, with 54 tasks counted, and began at step 6.\n\nNow add up the tasks: 60 + 216 = 276, and the script reports 270. The 6 missing ones ran after the first job's last checkpoint, so nothing recorded them. A counter kept in a checkpoint can fall short by up to one checkpoint interval at every failure. Leave that much room in `max_tasks`, and set a Braket spending limit on the device as the outer guard, because it counts what was billed.\n\nA run-time limit would not have saved him. It stops the clock, and with no queue, hundreds of these short tasks fit in an hour.\n\n### Another way to do it\nCheckpointing every 5 steps is fine too, and so is ending the loop when the energy changes by less than a tolerance. What matters is that step, angles and task count are saved together. Save only the angles and the second job spends its whole allowance again.\n\nIf the loop really has to run on Garnet, there is a cheaper way to send it. An IQM task can carry a program set, so the 9 circuits of a step can share one task fee: 15 steps cost 15 × ($0.30 + 9 × $1.45) = $200.25, against $236.25. The exercise keeps one call per circuit so that its meter can count them."
+      "id": "apply-jobs-task-count",
+      "q": "Each step of a training loop runs the circuit once for the energy, then twice for each of 4 angles, and every run is one quantum task. The log starts at step 0 and ends at step 60. How many tasks is one step, and how many had the job run?",
+      "hint": "Count the times one pass of the loop reaches the device, then count the steps, step 0 included.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Tasks in one step",
+            "answer": 9
+          },
+          {
+            "label": "Tasks in all",
+            "answer": 549
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              9,
+              540
+            ],
+            "why": "Steps 0 to 60 are 61 steps."
+          },
+          {
+            "values": [
+              5,
+              305
+            ],
+            "why": "The gradient needs two runs for each angle, one shifted up and one shifted down."
+          },
+          {
+            "values": [
+              8,
+              488
+            ],
+            "why": "That leaves out the run that gives the energy itself."
+          }
+        ]
+      },
+      "a": "1 + 2 × 4 = 9 tasks a step, and steps 0 to 60 are 61 steps: 549 tasks.",
+      "review": "06-hybrid-jobs#keeping-the-bill-in-check"
+    },
+    {
+      "id": "apply-jobs-bill",
+      "q": "A job ran 549 tasks of 1,000 shots each on a device that charges $0.30 per task and $0.00145 per shot. What did the quantum tasks cost, in dollars?",
+      "hint": "Price one task first.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Cost in dollars",
+            "answer": 960.75,
+            "tolerance": 0.01
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              164.7
+            ],
+            "why": "Those are the task fees alone. The shots cost more than the fees here."
+          },
+          {
+            "values": [
+              796.35
+            ],
+            "why": "That charges a single task fee. Every task pays its own."
+          }
+        ]
+      },
+      "a": "One task is $0.30 + 1,000 × $0.00145 = $1.75, and 549 of them are $960.75.",
+      "review": "06-hybrid-jobs#keeping-the-bill-in-check"
+    },
+    {
+      "id": "apply-jobs-why-billed",
+      "q": "A job was created with `device=\"local:braket/braket.local.qubit\"`, the free simulator, and still ran up a hardware bill. Its script opens `AwsDevice(\"arn:...:device/qpu/iqm/Garnet\")`. Why was there a bill?",
+      "hint": "Compare the device named when the job was created with the one the script opens.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "The local simulator charges for every task run inside a job",
+            "why": "The local simulator is free, in a job or out of one."
+          },
+          {
+            "text": "Braket moves a job to hardware when the simulator is too slow",
+            "why": "Braket never swaps the device. The script decides which one it opens."
+          },
+          {
+            "text": "The hardware is reserved for as long as any job is running",
+            "why": "Hardware is billed by task and by shot. A job that never calls it owes nothing for it."
+          },
+          {
+            "text": "The script opens the device written in its code and never reads the one chosen",
+            "correct": true
+          }
+        ]
+      },
+      "a": "The device chosen at creation reaches the script in `AMZN_BRAKET_DEVICE_ARN`, and the script has to read it. An address written into the code wins over whatever was chosen.",
+      "review": "06-hybrid-jobs#inside-a-hybrid-job"
+    },
+    {
+      "id": "apply-jobs-flat-curve",
+      "q": "A loop costs $1.75 a task and 9 tasks a step. Its energy stopped improving by step 15, and it ran on to the end of step 60. Counting from step 15, how many dollars bought nothing?",
+      "hint": "Count the steps from 15 to 60 with both ends included.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Dollars that bought nothing",
+            "answer": 724.5,
+            "tolerance": 0.01
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              80.5
+            ],
+            "why": "That is one task for each step. A step is 9 tasks."
+          },
+          {
+            "values": [
+              708.75
+            ],
+            "why": "Steps 15 to 60 are 46 steps, not 45, because both ends count."
+          }
+        ]
+      },
+      "a": "Steps 15 to 60 are 46 steps. 46 × 9 × $1.75 = $724.50, about three quarters of the whole bill. A stop when the curve goes flat, or a cap on tasks, would have kept most of it.",
+      "review": "06-hybrid-jobs#keeping-the-bill-in-check"
+    },
+    {
+      "id": "apply-jobs-empty-results",
+      "q": "A job's script writes `results.json` to its working directory after the loop ends. The job is cancelled at step 60 of 200. Which change would have saved the angles it had reached?",
+      "hint": "Ask what exists at the moment the job is stopped, and where a job's files have to be to survive it.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Write the same file to the results directory after the loop",
+            "why": "The loop never ended, so a line after it never ran."
+          },
+          {
+            "text": "Call `save_job_checkpoint` inside the loop",
+            "correct": true
+          },
+          {
+            "text": "Print the angles once the loop has finished",
+            "why": "The loop never finished, so nothing would have been printed."
+          },
+          {
+            "text": "Set a longer run-time limit on the job",
+            "why": "The job was cancelled by a person. A longer limit would not have stopped that, or saved anything."
+          }
+        ]
+      },
+      "a": "A checkpoint written during the loop is copied out while the job runs, so it is there when the job is stopped. The file has a second fault: even a finished job keeps only what is in its results directory, which `save_job_result` writes to.",
+      "review": "06-hybrid-jobs#inside-a-hybrid-job"
+    },
+    {
+      "id": "apply-jobs-resumed-count",
+      "q": "A job runs 9 tasks a step and saves a checkpoint, with its running task count, after each step. It is cut off after 60 tasks. A second job resumes from the last checkpoint and runs 216 more to finish. How many tasks were billed, and what does the script's own count say?",
+      "hint": "Work out how many whole steps fit in 60 tasks. That is what the checkpoint knows about.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Tasks billed",
+            "answer": 276
+          },
+          {
+            "label": "The script's count",
+            "answer": 270
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              276,
+              276
+            ],
+            "why": "The count restarts from the last checkpoint, which was saved after 54 tasks."
+          },
+          {
+            "values": [
+              270,
+              270
+            ],
+            "why": "All 60 tasks of the first job were billed, including those after its last checkpoint."
+          }
+        ]
+      },
+      "a": "Billed: 60 + 216 = 276. The checkpoint held 6 whole steps, 54 tasks, so the script reports 54 + 216 = 270. The 6 tasks in between were paid for and never recorded, so leave room for them under any cap the script keeps.",
+      "review": "06-hybrid-jobs#surviving-failure"
+    },
+    {
+      "id": "apply-jobs-press-go",
+      "q": "Someone wants to rerun a two-qubit training loop on hardware this afternoon. The script opens the hardware by its address in the code, has no checkpoint and no cap, and the free simulator reaches the exact minimum in seconds. They need the angles, and one hardware reading at those angles. What do you tell them?",
+      "hint": "Ask what they need from the hardware, and how many tasks that takes.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Rerun it as it is, and name the simulator when creating the job",
+            "why": "The script ignores that choice and opens the hardware again."
+          },
+          {
+            "text": "Rerun it on the hardware once it saves checkpoints",
+            "why": "Checkpoints protect the work. The loop would still pay for thousands of tasks that the simulator does for nothing."
+          },
+          {
+            "text": "Do not rerun it: train on the simulator, then pay for one task",
+            "correct": true
+          },
+          {
+            "text": "Rerun it on the hardware with a limit on how long the job may run",
+            "why": "Hundreds of these short tasks fit in an hour, so a time limit is a weak cap on the bill."
+          }
+        ]
+      },
+      "a": "The angles cost nothing on the simulator, and the reading is one task: $1.75 at 1,000 shots on Garnet. The script still needs its repairs before anyone runs it as a job.",
+      "review": "06-hybrid-jobs#keeping-the-bill-in-check"
     }
   ]
 }

@@ -8,8 +8,12 @@
 // A badge binds to a hash of the holder's EMAIL, never to their Cognito sub: a
 // sub identifies an account RECORD, and this project has seen both ways that
 // breaks — an account deleted and recreated gets a new sub, and the same person
-// arriving via native vs Google sign-in gets two. Email survives both and both
-// auth methods carry it as an ID-token claim.
+// arriving via two sign-in methods gets two. Email survived both.
+//
+// Sign-in is QDEV's since 2026-12-26, and QDEV gives no app an email address, so
+// no session carries the claim this looks up and no holder sees their badge on
+// their own credentials page. The proof pages do not depend on it. Binding a
+// badge to a QDEV account is a decision still to be made.
 //
 // The hash is not a privacy guarantee (emails are enumerable, so a guess can be
 // tested against this file); it exists so the PUBLIC repo holds no address. The

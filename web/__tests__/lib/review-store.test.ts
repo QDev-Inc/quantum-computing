@@ -108,7 +108,7 @@ describe("review-store", () => {
   });
 
   describe("KIND_LABELS + dueByKind (the Valve breakdown)", () => {
-    it("names all six Rep kinds", () => {
+    it("names the six Rep kinds and the marked questions", () => {
       expect(KIND_LABELS).toEqual({
         challenge: "Circuit challenge",
         predict: "Prediction",
@@ -116,6 +116,7 @@ describe("review-store", () => {
         cost: "Cost estimate",
         debug: "Fix the circuit",
         expect: "Expectation value",
+        recall: "Recall",
       });
     });
 
@@ -140,6 +141,16 @@ describe("review-store", () => {
       gradeCard("authored:z", "good", 0); // no setCardContent → no kind
       const counts = dueByKind(2 * DAY);
       expect(counts.unknown).toBe(1);
+    });
+
+    // Quiz questions and recall cards were cached without a kind until they
+    // were marked. Their ids say what they are.
+    it.each(["quiz:prereq-born", "linalg-shape"])("counts %p as recall, with or without a stored kind", (id) => {
+      gradeCard(id, "good", 0);
+      setCardContent(id, { prompt: "p", answer: "a" });
+      expect(dueByKind(2 * DAY)).toEqual({ recall: 1 });
+      setCardContent(id, { prompt: "p", answer: "a", kind: "recall", source: "{}" });
+      expect(dueByKind(2 * DAY)).toEqual({ recall: 1 });
     });
 
     // `kind` is an unchecked cast at a localStorage/sync trust boundary, so it

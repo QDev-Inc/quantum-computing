@@ -57,6 +57,19 @@ The lesson runtime executes learner Python in a **dedicated worker**
 this spec's network assertions also pin down that worker-originated requests
 (the wasm boot, the wheel install) stay same-origin.
 
+## `module-feedback.e2e.ts`
+
+The feedback form at the foot of each lesson. For all 8 modules in both languages
+it checks that the form fits a 390 px phone: no sideways scroll, answer rows at
+least 44 px tall and a comment box iOS will not zoom into. One module is then
+answered by keyboard, sent to an endpoint that fails, sent again and thanked, and
+the request is compared with what `lambda/feedback` reads. The report holds a
+picture of every form.
+
+The form exists only in a build with `NEXT_PUBLIC_FEEDBACK_URL` set. CI sets it to
+`https://feedback.invalid`, which the test answers for. Locally, build the same way
+or the spec skips.
+
 ## `runnable-editor.e2e.ts`
 
 Covers the inline ```runnable fence (01-foundations' live Python sandbox), which
@@ -218,7 +231,7 @@ base-URL computation.
 In CI this runs in the `build-smoke` job (step **In-browser smoke (Playwright)**),
 reusing the artifacts that job already builds.
 
-On a red CI run, download the **`playwright-report`** artifact from the workflow
+After a CI run, download the **`playwright-report`** artifact from the workflow
 run: it carries `web/playwright-report/` (open `index.html`) and
 `web/test-results/`, which holds the `on-first-retry` trace — open that at
 [trace.playwright.dev](https://trace.playwright.dev) or with

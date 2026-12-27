@@ -3,8 +3,9 @@
 import type { ReactNode } from "react";
 import { LocaleLink as Link } from "@/components/locale-link";
 import { GLOSSARY } from "@/lib/glossary";
-import { isAuthConfigured } from "@/lib/auth-config";
-import { isSyncConfigured, isTutorConfigured } from "@/lib/live-features";
+import { isAccountRequired, isAuthConfigured } from "@/lib/auth-config";
+import { isSyncConfigured, isTutorMetered } from "@/lib/live-features";
+import { TRIAL_QUESTIONS } from "@/lib/tutor";
 import { pitchFor } from "@/lib/section-pitch";
 import { CurriculumGrid } from "@/components/curriculum-grid";
 import { WelcomeHero } from "@/components/welcome/hero";
@@ -36,14 +37,18 @@ const FIRST_LESSON_HREF = "/learn/00-prereqs";
 function AuthCtas({
   align = "start",
   secondary = "curriculum",
+  offerAccount,
   t,
 }: {
   align?: "start" | "center";
+  /** Ask for an account in the primary slot: this build needs one for the
+      lessons, or the block around these links is about what an account does. */
+  offerAccount: boolean;
   /** The text link beside the button: the learning path, or the block that picks a starting lesson. */
   secondary?: "curriculum" | "whereToStart";
   t: (key: string) => string;
 }) {
-  const configured = isAuthConfigured();
+  const accounts = isAuthConfigured();
   const justify = align === "center" ? "justify-center" : "";
   // The system's primary: the ink fill at 44px with gate-box corners.
   const primary =
@@ -51,23 +56,24 @@ function AuthCtas({
   return (
     <div>
       <div className={`flex flex-wrap items-center gap-x-8 gap-y-4 ${justify}`}>
-        {configured ? (
-          <>
-            <Link href="/login?mode=signup" className={primary}>
-              {t("home.signUpFree")}
-            </Link>
-            <Link href="/login" className="text-action focus-ring rounded-xs">
-              {t("home.signIn")}
-            </Link>
-          </>
-        ) : (
-          // With no accounts there is nothing to sign up for, and nothing is
-          // needed: every lesson opens as it is. The primary slot used to hold
-          // an inert "Sign-up coming soon" badge, which left a first visit
-          // with no way in above the fold.
-          <Link href={FIRST_LESSON_HREF} className={primary}>
-            {t("home.startFirstLesson")}
+        {offerAccount ? (
+          <Link href="/login" className={primary}>
+            {t("auth.signInOrCreate")}
           </Link>
+        ) : (
+          // Every lesson opens as it is, so the way in is the first lesson. The
+          // primary slot used to hold an inert "Sign-up coming soon" badge,
+          // which left a first visit with no way in above the fold.
+          <>
+            <Link href={FIRST_LESSON_HREF} className={primary}>
+              {t("home.startFirstLesson")}
+            </Link>
+            {accounts && (
+              <Link href="/login" className="text-action focus-ring rounded-xs">
+                {t("home.signIn")}
+              </Link>
+            )}
+          </>
         )}
         {secondary === "whereToStart" ? (
           <a href={`#${WHERE_TO_START_ID}`} className="text-action focus-ring rounded-xs">
@@ -106,9 +112,9 @@ export function HomePageContent({
   // What this build can actually do. A band or sentence that describes a
   // backend shows only when that backend is configured, so the page never
   // advertises what the live site cannot do (CLAUDE.md, rule 13).
-  const accounts = isAuthConfigured();
-  const synced = accounts && isSyncConfigured();
-  const tutor = isTutorConfigured();
+  const synced = isAuthConfigured() && isSyncConfigured();
+  const required = isAccountRequired();
+  const tutor = isTutorMetered();
 
   const bands: FeatureBandProps[] = [
     {
@@ -135,7 +141,7 @@ export function HomePageContent({
     {
       kicker: t("home.bandCurriculumKicker"),
       title: t("home.bandCurriculumTitle"),
-      body: t(accounts ? "home.bandCurriculumBody" : "home.bandCurriculumBodyNoAccount", {
+      body: t(required ? "home.bandCurriculumBody" : "home.bandCurriculumBodyNoAccount", {
         notebooks: notebookTotal,
         sections: sections.length,
       }),
@@ -148,7 +154,7 @@ export function HomePageContent({
     bands.push({
       kicker: t("home.bandTutorKicker"),
       title: t("home.bandTutorTitle"),
-      body: t("home.bandTutorBody"),
+      body: t("home.bandTutorBody", { trial: TRIAL_QUESTIONS }),
       href: "#curriculum",
       linkLabel: t("home.bandTutorCta"),
       visual: <TutorMock />,
@@ -184,7 +190,7 @@ export function HomePageContent({
         subtitle={t(tutor ? "home.subtitleWithTutor" : "home.subtitle")}
         ctas={
           <>
-            <AuthCtas align="start" secondary="whereToStart" t={t} />
+            <AuthCtas align="start" secondary="whereToStart" offerAccount={required} t={t} />
             <ContinueReading />
           </>
         }
@@ -261,9 +267,9 @@ export function HomePageContent({
             {t(synced ? "home.accountBody" : "home.accountBodyLocal")}
           </p>
           <div className="mt-10">
-            <AuthCtas align="start" t={t} />
+            <AuthCtas align="start" offerAccount={required || synced} t={t} />
           </div>
-          <p className="mt-8 text-sm text-(--text-secondary)">{t(accounts ? "home.accountReassurance" : "home.accountReassuranceNoAccount")}</p>
+          <p className="mt-8 text-sm text-(--text-secondary)">{t(required || synced ? "home.accountReassurance" : "home.accountReassuranceNoAccount")}</p>
         </div>
       </section>
 

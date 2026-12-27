@@ -69,7 +69,7 @@ describe("chapterMeta", () => {
   });
 
   it("takes an applied task's own time, and does not split its chapter for it", () => {
-    const task = JSON.stringify({ questions: [{ id: "t", q: "q", a: "a", rubric: ["r"], example: "e", minutes: 50 }] });
+    const task = JSON.stringify({ questions: [{ id: "t", q: "q", a: "a" }], task: { minutes: 50, example: "e" } });
     const fence = el("pre", [el("code", [text(task)], { className: ["language-quiz"] })]);
     expect(chapterMeta([p(180), fence])).toEqual({ minutes: 50, widgets: 1 });
     // Reading time still wins where it is the longer of the two.

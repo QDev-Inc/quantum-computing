@@ -13,30 +13,23 @@ import {
   invoiceSubscriptionId,
   looksSubscriptionInvoice,
 } from "./fulfillment.mjs";
+import { SUBSCRIPTION_REVIEW } from "./subscriptions.mjs";
 import { ledgerDdb, recording, racing } from "./__fixtures__/ledger-ddb.mjs";
 import { captureConsoleError } from "./__fixtures__/console.mjs";
+import { PRODUCT_METADATA } from "./catalog.mjs";
+import { fakeStripe, paidInvoice, subscription as subscriptionOf, subscriptionSession } from "./__fixtures__/stripe.mjs";
 
 const TABLE = "quantum-stripe-wallet";
 
-/** The two Stripe calls the invoice path makes, canned. */
-function stubStripe({ subscription, invoice, retrieveThrows } = {}) {
-  const calls = { subsRetrieve: [], invoicesRetrieve: [] };
-  return {
-    calls,
-    subscriptions: {
-      retrieve: async (id) => {
-        calls.subsRetrieve.push(id);
-        return subscription ?? { metadata: {} };
-      },
-    },
-    invoices: {
-      retrieve: async (id, opts) => {
-        calls.invoicesRetrieve.push({ id, opts });
-        if (retrieveThrows) throw Object.assign(new Error("boom"), { name: "StripeConnectionError" });
-        return invoice ?? { payments: { data: [] } };
-      },
-    },
-  };
+/** fakeStripe with one canned subscription, and the invoice expand optionally failing. */
+function stubStripe({ subscription, paymentIntent = null, retrieveThrows } = {}) {
+  const stripe = fakeStripe({ subscriptions: [subscription ?? subscriptionOf()], paymentIntent });
+  if (retrieveThrows) {
+    stripe.invoices.retrieve = async () => {
+      throw Object.assign(new Error("boom"), { name: "StripeConnectionError" });
+    };
+  }
+  return stripe;
 }
 
 function fulfillment(ddb, stripeOver) {
@@ -61,15 +54,7 @@ const topup = (over = {}) => ({
 });
 const EVT = { id: "evt_cs", type: "checkout.session.completed" };
 const INVOICE = { id: "evt_inv", type: "invoice.paid" };
-const modernInvoice = (over = {}) => ({
-  id: "in_1",
-  billing_reason: "subscription_cycle",
-  amount_paid: 1900,
-  parent: { type: "subscription_details", subscription_details: { subscription: "sub_1" } },
-  ...over,
-});
-const SUBSCRIPTION = { metadata: { userId: "user-9", tier: "plus", credits: "1900" } };
-const PAYMENTS = { payments: { data: [{ payment: { payment_intent: "pi_renewal" } }] } };
+const modernInvoice = paidInvoice;
 
 // ---- the Stripe-shape helpers ------------------------------------------------
 
@@ -222,7 +207,7 @@ test("a settled top-up with unusable metadata.credits grants nothing and says so
   for (const credits of ["not-a-number", "0", "-5", undefined]) {
     const ddb = recording(ledgerDdb());
     const lines = await captureConsoleError(() =>
-      fulfillment(ddb).fulfillCheckoutSession(EVT, topup({ metadata: credits === undefined ? {} : { credits } }))
+      fulfillment(ddb).fulfillCheckoutSession(EVT, topup({ metadata: credits === undefined ? PRODUCT_METADATA : { credits } }))
     );
     assert.equal(ddb.calls.length, 0, `credits=${credits}`);
     assert.equal(lines.length, 1, `credits=${credits}`);
@@ -230,9 +215,10 @@ test("a settled top-up with unusable metadata.credits grants nothing and says so
   }
 });
 
-test("a subscription session lights the tier immediately and grants no credits", async () => {
+test("a subscription session lights the tier Stripe reports and grants no credits", async () => {
   const ddb = ledgerDdb();
-  const res = await fulfillment(ddb).fulfillCheckoutSession(EVT, topup({ mode: "subscription", metadata: { tier: "pro" } }));
+  const f = fulfillment(ddb, { subscription: subscriptionOf({ lookupKey: "ql_pro_monthly" }) });
+  const res = await f.fulfillCheckoutSession(EVT, subscriptionSession());
   assert.deepEqual(res, { sub: "user-9", outcome: "applied" });
   const w = ddb.wallet("user-9");
   assert.equal(w.tier.S, "pro");
@@ -244,7 +230,7 @@ test("a subscription session lights the tier immediately and grants no credits",
 
 test("a paid subscription invoice grants the period's credits, lights the tier, and writes a receipt keyed by the invoice's PaymentIntent", async () => {
   const ddb = ledgerDdb();
-  const f = fulfillment(ddb, { subscription: SUBSCRIPTION, invoice: PAYMENTS });
+  const f = fulfillment(ddb, { paymentIntent: "pi_renewal" });
   const res = await f.fulfillInvoicePaid(INVOICE, modernInvoice());
   assert.deepEqual(res, { sub: "user-9", deltaCredits: 1900, owedDelta: 0, outcome: "applied" });
   assert.deepEqual(f.stripe.calls.subsRetrieve, ["sub_1"]);
@@ -260,7 +246,7 @@ test("a paid subscription invoice grants the period's credits, lights the tier, 
 
 test("a renewal garnishes the debt FULLY before anything becomes spendable; the receipt records the full grant", async () => {
   const ddb = ledgerDdb(wallet({ credits: { N: "0" }, clawbackOwedCredits: { N: "2500" } }));
-  const res = await fulfillment(ddb, { subscription: SUBSCRIPTION, invoice: PAYMENTS }).fulfillInvoicePaid(INVOICE, modernInvoice());
+  const res = await fulfillment(ddb, { paymentIntent: "pi_renewal" }).fulfillInvoicePaid(INVOICE, modernInvoice());
   assert.deepEqual(res, { sub: "user-9", deltaCredits: 0, owedDelta: -1900, outcome: "applied" });
   assert.equal(ddb.wallet("user-9").credits.N, "0");
   assert.equal(owed(ddb), "600");
@@ -289,32 +275,44 @@ test("an invoice with no resolvable subscription: silent for a one-off, the pinn
 
 test("a subscription with no metadata.userId cannot be attributed: pinned phrase, no write", async () => {
   const ddb = recording(ledgerDdb());
-  const lines = await captureConsoleError(() => fulfillment(ddb).fulfillInvoicePaid(INVOICE, modernInvoice()));
-  assert.equal(ddb.calls.length, 0);
+  const anonymous = subscriptionOf({ metadata: PRODUCT_METADATA });
+  const lines = await captureConsoleError(() =>
+    fulfillment(ddb, { subscription: anonymous }).fulfillInvoicePaid(INVOICE, modernInvoice())
+  );
+  assert.equal(txCount(ddb), 0);
   assert.equal(lines.length, 1);
   assert.ok(lines[0].join(" ").includes(GRANT_WITHHELD));
   assert.match(lines[0].join(" "), /sub_1/);
 });
 
-test("no parseable credits: the tier still lights, the period is withheld, and the phrase says so", async () => {
-  const ddb = recording(ledgerDdb());
-  const f = fulfillment(ddb, { subscription: { metadata: { userId: "user-9", tier: "plus" } } });
+test("a price CATALOG does not know: the period is withheld, the stored tier stays, and both are said", async () => {
+  // This was "no parseable credits in the subscription's metadata". The grant now
+  // comes from the price, so an unknown price is how one goes missing.
+  const ddb = recording(ledgerDdb(wallet({ tier: { S: "plus" } })));
+  const f = fulfillment(ddb, {
+    subscription: subscriptionOf({
+      items: { data: [{ current_period_end: 1_800_000_000, price: { id: "price_ql_plus_monthly", lookup_key: null } }] },
+    }),
+  });
+  f.stripe.prices.retrieve = async (id) => ({ id, lookup_key: null });
   let res;
   const lines = await captureConsoleError(async () => {
     res = await f.fulfillInvoicePaid(INVOICE, modernInvoice());
   });
   assert.deepEqual(res, { sub: "user-9", outcome: "applied" });
-  assert.equal(ddb.wallet("user-9").tier.S, "plus");
+  assert.equal(ddb.wallet("user-9").tier.S, "plus", "a paying member keeps their tier");
+  assert.equal(ddb.wallet("user-9").subscriptionStatus.S, "active");
   assert.equal(ddb.wallet("user-9").credits, undefined);
   assert.equal(f.stripe.calls.invoicesRetrieve.length, 0, "no receipt to key, so no expand round-trip");
-  assert.equal(lines.length, 1);
+  assert.equal(lines.length, 2);
   assert.ok(lines[0].join(" ").includes(GRANT_WITHHELD));
+  assert.ok(lines[1].join(" ").includes(SUBSCRIPTION_REVIEW));
 });
 
 test("no PaymentIntent resolvable: the grant still lands, without a receipt, and CLAWBACK_UNRECLAIMED says why", async () => {
   const ddb = ledgerDdb();
   const lines = await captureConsoleError(() =>
-    fulfillment(ddb, { subscription: SUBSCRIPTION }).fulfillInvoicePaid(INVOICE, modernInvoice())
+    fulfillment(ddb).fulfillInvoicePaid(INVOICE, modernInvoice())
   );
   assert.equal(ddb.wallet("user-9").credits.N, "1900", "the buyer paid");
   assert.equal([...ddb.store.keys()].some((k) => k.startsWith("RECEIPT#")), false, "not auto-refundable");
@@ -322,14 +320,51 @@ test("no PaymentIntent resolvable: the grant still lands, without a receipt, and
   assert.ok(lines[0].join(" ").includes(CLAWBACK_UNRECLAIMED));
 });
 
-test("invoicePaymentIntent swallows a failed expand, logs it, and returns nothing", async () => {
-  const f = fulfillment(ledgerDdb(), { retrieveThrows: true });
-  let pi;
-  const lines = await captureConsoleError(async () => {
-    pi = await f.invoicePaymentIntent("in_1");
-  });
-  assert.equal(pi, undefined);
-  assert.equal(lines.length, 1);
-  assert.match(lines[0].join(" "), /could not expand payments/);
-  assert.match(lines[0].join(" "), /StripeConnectionError/);
+test("a payment read that fails stops the grant before anything is written, so Stripe delivers it again", async () => {
+  const ddb = ledgerDdb();
+  const f = fulfillment(ddb, { retrieveThrows: true });
+  await assert.rejects(() => f.invoicePaymentIntent("in_1"), { name: "StripeConnectionError" });
+  await assert.rejects(() => f.fulfillInvoicePaid(INVOICE, modernInvoice()), { name: "StripeConnectionError" });
+  assert.equal(ddb.store.size, 0);
+});
+
+// ---- writes of subscription state under contention ----------------------------
+// Moved here from wallet-store.test.mjs with the retry loop they pin: a state
+// write is now read from Stripe again on each attempt, so the loop lives where
+// Stripe is asked.
+
+const conflict = () => {
+  const e = new Error("cancelled");
+  e.name = "TransactionCanceledException";
+  e.CancellationReasons = [{ Code: "TransactionConflict" }, { Code: "TransactionConflict" }];
+  return e;
+};
+
+test("a state write retries on contention, asking Stripe again, and reports applied or replay", async () => {
+  const ddb = recording(
+    racing(ledgerDdb(), () => {
+      throw conflict();
+    }, { times: 2 })
+  );
+  const f = fulfillment(ddb, { subscription: subscriptionOf({ status: "past_due" }) });
+  const evt = { id: "evt_1", type: "customer.subscription.updated" };
+  assert.deepEqual(await f.syncSubscription(evt, "sub_1", "user-9"), { sub: "user-9", outcome: "applied" });
+  assert.equal(txCount(ddb), 3, "two conflicts, then the commit");
+  assert.equal(f.stripe.calls.subsRetrieve.length, 3, "each attempt reads Stripe afresh");
+
+  assert.deepEqual(await f.syncSubscription(evt, "sub_1", "user-9"), { sub: "user-9", outcome: "replay" });
+  assert.equal(txCount(ddb), 4, "a replay is an answer, not contention");
+});
+
+test("a state write gives up after eight attempts with the event type in the error", async () => {
+  const ddb = recording(
+    racing(ledgerDdb(), () => {
+      throw conflict();
+    }, { times: Infinity })
+  );
+  await assert.rejects(
+    () => fulfillment(ddb).syncSubscription({ id: "evt_1", type: "customer.subscription.deleted" }, "sub_1", "user-9"),
+    /customer\.subscription\.deleted: wallet write contended past retry budget for user-9/
+  );
+  assert.equal(txCount(ddb), 8, "the budget is eight attempts, not an unbounded spin");
 });

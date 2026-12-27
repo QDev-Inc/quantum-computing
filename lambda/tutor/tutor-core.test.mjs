@@ -12,19 +12,39 @@ import {
   SECTION_CHAR_CAP,
   MAX_QUESTION_CHARS,
   TUTOR_ERROR_SENTINEL,
-  OUT_OF_SCOPE_MESSAGE,
+  TUTOR_META_SENTINEL,
+  TUTOR_CODES,
   stripGuideForTutor,
   extractSectionHeadings,
   buildCorpusEntry,
   buildSystemPrompt,
 } from "./tutor-core.mjs";
 
-test("constants: sentinel is a delimited token; out-of-scope message is true inside a lesson", () => {
+test("constants: the sentinels are delimited tokens no answer would contain", () => {
   assert.equal(TUTOR_ERROR_SENTINEL, "<<TUTOR-STREAM-ERROR>>");
-  // The panel only renders inside /learn/<slug>, so the copy must not tell the
-  // learner to open a lesson they are demonstrably already reading.
-  assert.match(OUT_OF_SCOPE_MESSAGE, /don't have the text for this lesson/i);
-  assert.doesNotMatch(OUT_OF_SCOPE_MESSAGE, /open a lesson/i);
+  assert.equal(TUTOR_META_SENTINEL, "<<TUTOR-META>>");
+});
+
+test("constants: the refusal codes are a public contract and are only ever added to", () => {
+  assert.deepEqual(Object.keys(TUTOR_CODES), [
+    "sign_in",
+    "not_in_plan",
+    "not_enough_credits",
+    "spending_paused",
+    "trial_used",
+    "trial_day_limit",
+    "trial_off",
+    "trial_paused",
+    "rate_limited",
+    "duplicate",
+    "unavailable",
+    "unknown_lesson",
+    "bad_request",
+    "too_long",
+    "declined",
+    "failed",
+  ]);
+  for (const [code, text] of Object.entries(TUTOR_CODES)) assert.match(text, /^[A-Z].*\.$/, code);
 });
 
 test("constants: the caps are sized for the real curriculum, not a placeholder", () => {

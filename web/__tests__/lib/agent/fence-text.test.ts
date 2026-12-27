@@ -28,7 +28,10 @@ function answerStrings(lang: string, body: string): { secrets: string[]; shown: 
     const s = parseDebugCircuit(body).spec!;
     return { secrets: [s.target.program], shown: [s.broken.program] };
   }
-  if (lang === "quiz") return { secrets: parseQuiz(body).questions.flatMap((q) => [q.a, q.example ?? ""]), shown: [] };
+  if (lang === "quiz") {
+    const { questions, task } = parseQuiz(body);
+    return { secrets: [...questions.map((q) => q.a), ...(task ? [task.example] : [])], shown: [] };
+  }
   if (lang === "qcard") return { secrets: [parseCard(body).spec!.answer], shown: [] };
   if (lang === "qblochtarget" && data.blind === true) {
     return { secrets: [(data.target as { program: string }).program], shown: [] };

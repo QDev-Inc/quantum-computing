@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SectionCard } from "@/components/section-card";
+import { isAccountRequired } from "@/lib/auth-config";
+import { loginPath } from "@/lib/login-path";
 import { GlossaryCard } from "@/components/glossary-card";
 import { SectionGateModal, type GateSection } from "@/components/section-gate-modal";
 
@@ -11,32 +13,25 @@ export interface CurriculumSection extends GateSection {
 }
 
 /**
- * The welcome page's curriculum grid. Anyone can browse the modules; opening
- * one is where the sign-up gate lives. Signed-in learners click straight
- * through; signed-out visitors get a per-section preview dialog with the
- * account CTAs instead.
+ * The welcome page's curriculum grid. The cards are plain links to the lessons.
+ *
+ * On a build that asks for an account (isAccountRequired) opening a module is
+ * where the account gate lives: signed-in learners click straight through;
+ * signed-out visitors get a per-section preview dialog with the way to sign in.
  *
  * The still-resolving "configuring" state gates too (the safe default for a
  * prospect); if the session then resolves to signed-in while the dialog is
- * open, it offers "Continue to section" rather than asking them to sign up.
- * When auth isn't configured at all there is nothing to sign up for, so the
- * cards stay plain links — the state unit tests and an env-less local export
- * render. The CONFIGURED production build is different since the platform
- * AuthWall landed (a72b705): the provider prerenders as "configuring", so the
- * exported HTML carries the gated cards (aria-haspopup) and protected routes
- * prerender as the wall's gate screen.
+ * open, it offers "Continue to section" rather than asking them to sign in.
  *
  * The glossary card gates here too, but routes instead of opening the
- * section-shaped preview dialog: signed-out clicks go to
- * /login?mode=signup&next=/glossary (sign-up framing, destination kept) —
- * without this, the AuthWall would yank the visitor to a bare sign-in form
- * while the identical-looking section cards get the polished pitch.
+ * section-shaped preview dialog: signed-out clicks go to the sign-in page with
+ * the glossary as the way back.
  */
 export function CurriculumGrid({ sections }: { sections: CurriculumSection[] }) {
   const { status } = useAuth();
   const [gatedSection, setGatedSection] = useState<CurriculumSection | null>(null);
 
-  const gate = status === "unauthenticated" || status === "configuring";
+  const gate = isAccountRequired() && status !== "authenticated";
 
   return (
     <>
@@ -66,11 +61,7 @@ export function CurriculumGrid({ sections }: { sections: CurriculumSection[] }) 
         ))}
         <li>
           <GlossaryCard
-            href={
-              gate
-                ? `/login?mode=signup&next=${encodeURIComponent("/glossary")}`
-                : undefined
-            }
+            href={gate ? loginPath("/glossary") : undefined}
           />
         </li>
       </ul>

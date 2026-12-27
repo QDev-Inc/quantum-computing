@@ -1,4 +1,4 @@
-.PHONY: setup guards git-filters lab test check-notebook devices cost lint stripe-parity drift fleet design-sync deploy-infra teardown-infra lock-container
+.PHONY: setup guards git-filters lab test check-notebook devices cost lint stripe-catalog stripe-parity drift fleet design-sync deploy-infra teardown-infra lock-container
 
 setup:
 	@echo "Installing dependencies..."
@@ -63,31 +63,38 @@ lint:
 	ruff check .
 	ruff format --check .
 
-KEYREF ?= op://Quantum Learner/Stripe/add more/Secret Key
+# The Stripe targets. Both read the key from the STRIPE_API_KEY environment
+# variable. Set it without typing it on a command line, where it would land in
+# shell history:
+#   read -rs STRIPE_API_KEY && export STRIPE_API_KEY
+# ACCOUNT is an alias, live or sandbox, resolved in scripts/stripe/lib/accounts.mjs.
 
-# The endpoint we expect to be receiving our events. Threaded into the webhook
-# check so an endpoint NOBODY put there — the one Dashboard change that
-# exfiltrates every event payload — is a failure instead of an OK line. This is
-# the QL-Prod billing webhook recorded in scripts/migration/README.md. Override
-# for a sandbox run, or pass ENDPOINT= (empty) to skip the URL identity check.
-ENDPOINT ?= https://00tlxl2jte.execute-api.us-east-2.amazonaws.com/webhook
+stripe-catalog:
+	@# Create the products, prices and billing portal configuration in Stripe.
+	@# A dry run unless told to write:
+	@#   make stripe-catalog ACCOUNT=sandbox            make stripe-catalog ACCOUNT=sandbox APPLY=1
+	@#   make stripe-catalog ACCOUNT=live               make stripe-catalog ACCOUNT=live CONFIRM_LIVE=1
+	@test -n "$(ACCOUNT)" || { echo "ACCOUNT=live or ACCOUNT=sandbox is required"; exit 2; }
+	@node scripts/stripe/provision-catalog.mjs --expect-account $(ACCOUNT) $(if $(filter 1,$(APPLY)),--apply) $(if $(filter 1,$(CONFIRM_LIVE)),--confirm-live)
 
 stripe-parity:
 	@# Does the Stripe Dashboard match the code? Two things no test in this repo
 	@# can see, because the Dashboard is not in the repo. Read-only; needs a key.
-	@#   make stripe-parity ACCOUNT=live
-	@#   make stripe-parity ACCOUNT=sandbox KEYREF="op://Quantum Learner/Stripe Sandbox/Secret Key" ENDPOINT=https://axikm3lao9.execute-api.us-east-2.amazonaws.com/webhook
-	@# ACCOUNT takes an alias (live/sandbox) resolved through
-	@# scripts/stripe/lib/accounts.mjs, or an explicit acct_... An alias cannot go
-	@# stale the way the written-down sandbox id did.
+	@#   make stripe-parity ACCOUNT=live ENDPOINT=<the billing stack's WebhookUrl output>
+	@# ENDPOINT is the address we expect to be receiving our events. With it, an
+	@# endpoint NOBODY put there (the one Dashboard change that sends every event
+	@# payload to a stranger) is a failure instead of an OK line. It has no default,
+	@# because a remembered address goes stale. ENDPOINT= (empty) skips the check.
 	@# Both ALWAYS run, and the exit codes accumulate — same shape as `drift`
 	@# below, for the same reason. These scripts exit 1 on ordinary drift, so a
 	@# recipe of two separate lines aborts after the first report in exactly the
 	@# case the target exists for: on 2026-08-17 the live endpoint was subscribed
 	@# to 4 of 9 events AND the product descriptions had drifted, and only the
-	@# first would have been shown. One shell also means one 1Password prompt.
-	@test -n "$(ACCOUNT)" || { echo "ACCOUNT=acct_... is required"; exit 2; }
-	@code=0; export STRIPE_API_KEY="$$(op read '$(KEYREF)')"; \
+	@# first would have been shown.
+	@test -n "$(ACCOUNT)" || { echo "ACCOUNT=live or ACCOUNT=sandbox is required"; exit 2; }
+	@test "$(origin ENDPOINT)" != undefined || { echo "ENDPOINT=<the stack's WebhookUrl output> is required (ENDPOINT= to skip the address check)"; exit 2; }
+	@test -n "$$STRIPE_API_KEY" || { echo "STRIPE_API_KEY is not set in the environment"; exit 2; }
+	@code=0; \
 	 node scripts/stripe/check-webhook-parity.mjs --expect-account $(ACCOUNT) $(if $(ENDPOINT),--expect-url $(ENDPOINT)) || code=$$?; \
 	 node scripts/stripe/check-catalog-parity.mjs --expect-account $(ACCOUNT) || code=$$?; \
 	 exit $$code

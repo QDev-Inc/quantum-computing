@@ -53,9 +53,11 @@ export const REQUIRED_WEBHOOK_EVENTS = [
 // The published catalog's lookup keys -> what checking out each one means.
 // A /checkout request may name ONLY these keys, so a caller can never coerce an
 // arbitrary Stripe price or credit amount. The credit counts are the server-
-// side source of truth (mirroring web/src/lib/pricing.ts): they are written
-// into Stripe metadata at session creation and read back, verbatim, by the
-// webhook, so the wallet is never at the mercy of a mis-tagged price.
+// side source of truth (mirroring web/src/lib/pricing.ts). A top-up's count is
+// written into Stripe metadata at session creation and read back by the webhook.
+// A subscription's tier and monthly grant are looked up HERE, by the lookup_key
+// of the price Stripe says the member is on, so a plan change takes effect
+// without anything being rewritten in Stripe.
 export const CATALOG = {
   ql_plus_monthly: { mode: "subscription", tier: "plus", credits: 1900 },
   ql_pro_monthly: { mode: "subscription", tier: "pro", credits: 6500 },
@@ -64,6 +66,15 @@ export const CATALOG = {
   ql_credits_5000: { mode: "payment", tier: null, credits: 5000 },
   ql_credits_10000: { mode: "payment", tier: null, credits: 10000 },
 };
+
+/**
+ * The mark on every Stripe object this function creates: sessions,
+ * subscriptions, payment intents and customers. The Stripe account may serve
+ * other QDEV products, and a webhook endpoint receives the subscribed event
+ * types for the WHOLE account, so this is how the handler tells its own objects
+ * from theirs (ownership.mjs).
+ */
+export const PRODUCT_METADATA = { product: "quantum-learner" };
 
 // Custom top-ups: any whole-dollar amount in [MIN, MAX], credited 1:1 at the
 // $0.01 peg (100 credits per dollar). Priced ad hoc via price_data against the

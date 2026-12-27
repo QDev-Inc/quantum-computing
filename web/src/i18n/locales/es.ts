@@ -107,31 +107,40 @@ export const es: TranslationDict = {
     resetStarter: "Volver al código inicial",
     resetDone: "El editor volvió al código inicial.",
   },
-  attempt: {
-    label: "Tu respuesta (opcional)",
-    note: "Lo que escribes en Tu respuesta se queda en esta página. No se guarda ni se envía.",
-    yours: "Tu respuesta",
-    rateNote: "Califica solo lo que intentaste antes.",
+  marked: {
+    chooseOne: "Elige una",
+    chooseAll: "Marca todas las respuestas correctas",
+    typeNumber: {
+      one: "Escribe el número",
+      other: "Escribe un número en cada casilla",
+    },
+    numberHelp: "Vale un decimal, una fracción o un porcentaje: 0.5, 1/2, 50%.",
+    check: "Comprobar respuesta",
+    dontKnow: "No lo sé",
+    pickFirst: "Elige antes una respuesta o pulsa No lo sé.",
+    fillFirst: "Escribe antes un número en cada casilla o pulsa No lo sé.",
+    unreadable:
+      "«{{entry}}» no se lee como un número, así que no se calificó nada. Escríbelo como 0.5, 1/2 o 50%.",
+    lastAnswer: "Tu última respuesta, guardada en este navegador.",
+    hereIsTheAnswer: "Esta es la respuesta.",
+    optionRight: "respuesta correcta",
+    optionPickedRight: "tu elección, correcta",
+    optionPickedWrong: "tu elección, incorrecta",
+    boxRight: "Correcto",
+    boxWrong: "No del todo.",
+    theNumber: "El número es {{answer}}.",
+    theNumberWithin: "El número es {{answer}}. Vale cualquiera a {{tolerance}} o menos de él.",
+    missedRight: {
+      one: "Te faltó {{count}} respuesta correcta. Está marcada arriba.",
+      other: "Te faltaron {{count}} respuestas correctas. Están marcadas arriba.",
+    },
+    explanation: "Explicación",
   },
   task: {
     eyebrow: "Encargo práctico",
-    intro: "Escribe tu respuesta al encargo de arriba. Incluye en ella una respuesta a esta pregunta, que es la parte que vuelve en el repaso:",
-    lookFor: "Qué hace una buena respuesta",
-    note: "Se guarda en este navegador mientras escribes, así que no se pierde al recargar. Va en la copia que puedes descargar desde el Runbook, y a ninguna otra parte.",
-    notStored: "Este navegador no está guardando tu texto, así que se perderá al recargar. Cópialo en un lugar seguro antes de salir de la página.",
-    full: "El cuadro está lleno. Admite {{max}} caracteres, y lo que escribas o pegues después se queda fuera. Guarda el resto en otro lugar.",
-    locked:
-      "El ejemplo resuelto se abre cuando hayas escrito una respuesta propia, de una frase al menos. ¿Te atascaste? Escribe qué intentaste y dónde te detuviste. Con eso basta para abrirlo.",
-    ready: "El ejemplo resuelto ya se puede abrir. Tu respuesta se queda en la página, encima.",
-    show: "Mostrar el ejemplo resuelto",
-    hide: "Ocultar el ejemplo resuelto",
-    example: "Un ejemplo resuelto",
-    codeRegion: "Código del ejemplo resuelto",
-    tableRegion: "Tabla del ejemplo resuelto",
-    compare: "Ahora revisa tu propia respuesta, línea por línea",
-    ticksNote: "Marca lo que hace la tuya. Las marcas son para ti: no se puntúan ni se guardan.",
-    howWell: "¿Qué tan bien se sostuvo tu propia respuesta?",
-    rateNote: "Esto decide cuándo vuelve en el repaso la pregunta corta de arriba.",
+    example: "Una respuesta completa para comparar con la tuya",
+    codeRegion: "Código de la respuesta",
+    tableRegion: "Tabla de la respuesta",
   },
   python: {
     outputHeading: "Salida",
@@ -182,7 +191,7 @@ export const es: TranslationDict = {
     emptyNoCards: "Sin tarjetas aún",
     emptyUpToDate: "Nada pendiente — estás al día",
     emptyNoCardsHint:
-      "Trabaja una lección y califica sus tarjetas de recuerdo para empezar a armar un horario de repaso.",
+      "Trabaja una lección y responde sus preguntas para empezar a armar un horario de repaso.",
     nextDue: {
       one: "Próximo repaso: {{date}}, {{count}} tarjeta.",
       other: "Próximo repaso: {{date}}, {{count}} tarjetas.",
@@ -199,7 +208,8 @@ export const es: TranslationDict = {
     itemReviewedSuffix: ", repasado",
     itemRevisitSuffix: ", por repasar",
     revisitLabel: "Por repasar",
-    recallKind: "Recordar",
+    openLesson: "Respóndela en la lección",
+    cannotAsk: "Esta tarjeta no se puede calificar aquí por ahora.",
     stuckSummary: "¿Atascado? Muestra una respuesta correcta",
     kindLabels: {
       challenge: "Reto de circuito",
@@ -208,6 +218,7 @@ export const es: TranslationDict = {
       cost: "Estimación de costo",
       debug: "Corregir el circuito",
       expect: "Valor esperado",
+      recall: "Recordar",
       unknown: "Otro",
     },
   },
@@ -217,35 +228,24 @@ export const es: TranslationDict = {
       one: "{{count}} seguida",
       other: "{{count}} seguidas",
     },
-    showAnswer: "Mostrar respuesta",
-    answerLabel: "Respuesta",
-    howWell: "¿Qué tan bien lo recordaste?",
-    again: "De nuevo",
-    hard: "Difícil",
-    good: "Bien",
-    easy: "Fácil",
-    outcomeNoop:
-      "Horario sin cambios — esta tarjeta ya fue repasada y aún no está pendiente.",
-    outcomeScheduled: "Próximo repaso {{phrase}}.",
   },
   quiz: {
-    eyebrow: "Autoevaluación",
-    showAll: "Mostrar todas las respuestas",
-    hideAll: "Ocultar todas las respuestas",
+    eyebrow: "Cuestionario",
     hint: "Pista",
     hideHint: "Ocultar pista",
-    showAnswer: "Mostrar respuesta",
-    hideAnswer: "Ocultar respuesta",
-    answerLabel: "Respuesta",
     hintLabel: "Pista",
-    howWell: "¿Qué tan bien lo recordaste?",
-    again: "De nuevo",
-    hard: "Difícil",
-    good: "Bien",
-    easy: "Fácil",
-    outcomeNoop:
-      "Horario sin cambios — esta tarjeta ya fue repasada y aún no está pendiente.",
-    outcomeScheduled: "Próximo repaso {{phrase}}.",
+    progress: "{{answered}} de {{total}} respondidas, {{right}} correctas",
+    score: "{{right}} de {{total}} correctas",
+    placementRule:
+      "Con {{pass}} de las {{total}} correctas puedes empezar en {{lesson}}. Respóndelas todas para ver tu resultado.",
+    placementPass: "Puedes empezar en {{lesson}}.",
+    placementStart: "Empezar con {{lesson}}",
+    placementFail: "Para empezar en {{lesson}} hacen falta {{pass}} de {{total}}.",
+    lastResult: "Tu último resultado",
+    readFirst: "Lee antes estos capítulos:",
+    readAgain: "Estos capítulos enseñan lo que fallaste:",
+    startAgain: "Empezar de nuevo",
+    startAgainNote: "Esto borra las respuestas de arriba. Tu calendario de repaso queda igual.",
     parseError: "error al analizar el cuestionario",
   },
   workspace: {
@@ -259,7 +259,7 @@ export const es: TranslationDict = {
       other: "{{count}} son habilidades retenidas",
     },
     valveRetainedWarning:
-      "— un \"De nuevo\" restablece {{them}} a un intervalo de 1 día.",
+      "— un fallo {{them}} devuelve a un intervalo de 1 día.",
     valveThemOne: "lo",
     valveThemOther: "los",
     ctaReview: {
@@ -269,7 +269,7 @@ export const es: TranslationDict = {
     ctaStart: "Ver por dónde empezar",
     ctaContinue: "Continuar con {{title}}",
     ctaLab: "Abrir el laboratorio",
-    headlineNoTracked: "Aún no has calificado un ejercicio.",
+    headlineNoTracked: "Aún no has respondido ninguna pregunta.",
     headlineNothingDue: "Nada está pendiente ahora mismo.",
     headlineNextDue: {
       one: "Nada pendiente. Próximo ejercicio en {{count}} día.",
@@ -290,10 +290,8 @@ export const es: TranslationDict = {
     subtitle:
       "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, cuadernos que se ejecutan en tu navegador y un camino hacia el hardware cuántico real. Gratis, sin instalar nada.",
     subtitleWithTutor:
-      "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, un camino hacia el hardware cuántico real y un tutor de IA al margen. Gratis, en tu navegador.",
-    signUpFree: "Regístrate gratis",
+      "Desde los fundamentos de circuitos hasta cargas híbridas de producción — un playground en vivo, un camino hacia el hardware cuántico real y un tutor de IA al margen. Las lecciones son gratis, en tu navegador.",
     signIn: "Iniciar sesión",
-    signUpSoon: "Registro próximamente",
     startFirstLesson: "Empezar la primera lección",
     exploreCurriculum: "Explorar el currículo",
     findStart: "Ver por dónde empezar",
@@ -305,7 +303,7 @@ export const es: TranslationDict = {
       "2": "Sé hacer las dos cosas.",
     },
     startWith: "Empieza por {{section}}",
-    startUnsure: "¿No lo tienes claro? El cuestionario de ubicación tiene diez preguntas. Si aciertas siete sin consultar nada, puedes empezar por Fundamentos.",
+    startUnsure: "¿No lo tienes claro? El cuestionario de ubicación tiene diez preguntas y califica tus respuestas. Con siete correctas puedes empezar por Fundamentos. Con menos, te dice qué capítulos leer antes.",
     startQuiz: "Hacer el cuestionario de ubicación",
     sceneFridgeAlt:
       "Un refrigerador de dilución, la etapa de enfriamiento de una computadora cuántica superconductora: cinco placas apiladas unidas por postes, con bobinas y cables entre ellas",
@@ -344,7 +342,7 @@ export const es: TranslationDict = {
     bandTutorKicker: "Tutor de IA",
     bandTutorTitle: "Un tutor de IA que sabe exactamente dónde estás",
     bandTutorBody:
-      "Cada lección incluye Pregunta al margen: pulsa Cmd-K o Ctrl-K, pregunta lo que te confunde y un tutor con Claude transmite una respuesta anclada a la página exacta que lees — sin cambiar de pestaña ni pegar contexto. Incluido gratis para cada aprendiz.",
+      "Cada lección incluye Pregunta al margen: pulsa Cmd-K o Ctrl-K, pregunta lo que te confunde y un tutor con Claude transmite una respuesta anclada a la página exacta que lees — sin cambiar de pestaña ni pegar contexto. Una cuenta gratuita tiene {{trial}} preguntas; después, las preguntas cuestan créditos.",
     bandTutorCta: "Conócelo dentro de cualquier lección",
     toolChallengesTitle: "Retos que se califican solos",
     toolChallengesBody:
@@ -365,8 +363,7 @@ export const es: TranslationDict = {
       "Tu progreso se queda en este navegador",
     accountBodyLocal:
       "El progreso de las lecciones, las tarjetas de repaso y los circuitos guardados se quedan en este dispositivo. Borrar los datos de este sitio los elimina, y algunos navegadores los borran por su cuenta tras un tiempo sin visitas, así que descarga una copia desde el Runbook.",
-    accountReassurance:
-      "Correo o Google. Sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
+    accountReassurance: "Sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
     accountReassuranceNoAccount:
       "Sin cuenta y sin tarjeta de crédito — todo el currículo y el simulador son gratuitos.",
     learningPath: "Ruta de aprendizaje",
@@ -482,7 +479,6 @@ export const es: TranslationDict = {
     confirm: "¿Confirmar?",
     save: "Guardar",
     cancel: "Cancelar",
-    signedIn: "Sesión iniciada",
     notFound: "No encontrado",
   },
   theme: {
@@ -576,12 +572,23 @@ export const es: TranslationDict = {
     olderCopyOpenLabAria: "Abrir el explorador de archivos del laboratorio: {{label}}",
     olderCopyReset:
       "El laboratorio abre tu copia, así que no ves las correcciones posteriores. Para obtener el cuaderno actual, ciérralo en el laboratorio, haz clic derecho en el archivo en su explorador de archivos y elige Delete. En una pantalla táctil, mantén pulsado el archivo; si no se abre ningún menú, necesitas un ratón o un trackpad. Tus cambios en esa copia también se borran.",
+    feedback: {
+      title: "Ayúdanos a mejorar este módulo",
+      intro:
+        "Tus respuestas nos muestran qué cambiar aquí. Responde las que quieras. Las guardamos sin tu nombre ni tu cuenta.",
+      comment: "¿Hay algo más que deberíamos cambiar?",
+      commentHint: "No incluyas nombres, correos electrónicos ni nada privado.",
+      send: "Enviar comentarios",
+      sending: "Enviando…",
+      clear: "Borrar respuestas",
+      empty: "Elige una respuesta o escribe un comentario primero.",
+      failed: "Tus comentarios no se enviaron. Tus respuestas siguen aquí, así que puedes intentarlo de nuevo.",
+      sent: "Gracias. Recibimos tus comentarios sobre este módulo.",
+    },
   },
   gate: {
     sectionPreview: "Vista previa de la sección",
     continueToSection: "Continuar a la sección",
-    createFreeAccount: "Crear una cuenta gratuita",
-    signIn: "Iniciar sesión",
     notebookLine: {
       one: "{{count}} cuaderno práctico — {{runNote}}",
       other: "{{count}} cuadernos prácticos — {{runNote}}",
@@ -596,93 +603,84 @@ export const es: TranslationDict = {
   },
   auth: {
     signIn: "Iniciar sesión",
-    signUp: "Crea tu cuenta",
-    confirmEmail: "Confirma tu correo",
-    confirmBtn: "Confirmar",
-    forgotPassword: "Restablece tu contraseña",
-    resetPassword: "Establece una nueva contraseña",
-    email: "Correo electrónico",
-    password: "Contraseña",
-    confirmPassword: "Confirmar contraseña",
-    newPassword: "Nueva contraseña",
-    confirmNewPassword: "Confirmar nueva contraseña",
-    confirmationCode: "Código de confirmación",
-    resetCode: "Código de restablecimiento",
-    signingIn: "Iniciando sesión…",
-    creating: "Creando…",
-    confirming: "Confirmando…",
-    sending: "Enviando…",
-    saving: "Guardando…",
-    createAccount: "Crear cuenta",
-    forgotLink: "¿Olvidaste tu contraseña?",
-    alreadyHaveAccount: "¿Ya tienes una cuenta? Inicia sesión",
-    enterCode: "Ingresa el código de 6 dígitos que enviamos a {{email}}.",
-    yourAddress: "tu dirección",
-    resendCode: "Reenviar código",
-    resendCodeCooldown: "Reenviar código ({{seconds}}s)",
-    codeOnWay: "Un nuevo código está en camino.",
-    sendResetCode: "Enviar código de restablecimiento",
-    backToSignIn: "Volver a iniciar sesión",
-    setNewPassword: "Establecer nueva contraseña",
-    continueWithGoogle: "Continuar con Google",
-    googleFailed: "El inicio de sesión con Google no se completó. Inténtalo de nuevo.",
-    signInTimedOut:
-      "El inicio de sesión está tardando más de lo habitual. Si en un momento no has entrado, inténtalo de nuevo.",
+    signInOrCreate: "Inicia sesión o crea una cuenta",
+    panelBody:
+      "Quantum Learner usa tu cuenta de QDEV. La página de QDEV te pide la contraseña y luego te trae de vuelta aquí.",
+    signInWithQdev: "Iniciar sesión con tu cuenta de QDEV",
+    opening: "Abriendo la página de inicio de sesión de QDEV…",
+    noAccountYet: "¿Aún no tienes una cuenta de QDEV?",
+    createAccount: "Crea una en quantumdev.io",
+    comeBack: "Después vuelve a esta página para iniciar sesión.",
+    lessonsOpen:
+      "Las lecciones, el playground y el progreso de este navegador no necesitan cuenta.",
+    signingIn: "Iniciando tu sesión…",
+    startAgain: "Empezar de nuevo",
     checkingAccess: "Comprobando tu acceso…",
     accountMenu: "Cuenta",
+    yourAccount: "Tu cuenta de QDEV",
     workspace: "Espacio de trabajo",
     signOut: "Cerrar sesión",
-    passwordsMatch: "Las contraseñas coinciden",
-    passwordMeetsAll: "La contraseña cumple todos los requisitos.",
-    criterionMet: "cumplido",
-    criterionNotMet: "no cumplido",
-    pwLength: "Al menos 8 caracteres",
-    pwUpper: "Una letra mayúscula",
-    pwLower: "Una letra minúscula",
-    pwNumber: "Un número",
     errors: {
-      incorrectCredentials: "Correo o contraseña incorrectos.",
-      confirmEmailFirst:
-        "Primero confirma tu correo — acabamos de enviarte un código nuevo.",
-      emailExists: "Ya existe una cuenta con ese correo.",
-      codeMismatch: "Ese código no coincide. Revísalo e inténtalo de nuevo.",
-      codeExpired: "Ese código ha expirado. Solicita uno nuevo.",
-      invalidPassword:
-        "La contraseña debe tener al menos 8 caracteres con mayúscula, minúscula y un número.",
-      tooManyAttempts: "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
-      resetRequired:
-        "Debes establecer una contraseña nueva antes de iniciar sesión: solicita un código de restablecimiento.",
-      googleSessionActive:
-        "Ya has iniciado sesión con Google. Recarga esta página para continuar.",
-      generic: "Algo salió mal. Inténtalo de nuevo.",
+      cancelled: "El inicio de sesión se canceló en la página de QDEV. Puedes intentarlo de nuevo.",
+      failed: "QDEV no pudo iniciar tu sesión. Inténtalo de nuevo.",
+      expired: "Ese inicio de sesión había caducado o ya se había usado. Inténtalo de nuevo.",
+      incomplete: "Ese inicio de sesión no terminó. Inténtalo de nuevo.",
+      timeout: "QDEV tardó demasiado en responder, así que se detuvo el inicio de sesión. Inténtalo de nuevo.",
+      notStarted:
+        "No se pudo abrir la página de inicio de sesión de QDEV. Revisa tu conexión e inténtalo de nuevo.",
     },
   },
+  accountNotice: {
+    claimLabel: "Progreso sin asignar en este dispositivo",
+    claimItems: { one: "elemento sin asignar", other: "elementos sin asignar" },
+    claimTitle: "Este navegador tiene progreso hecho sin iniciar sesión.",
+    claimBody:
+      "Tu cuenta todavía no lo muestra. Añádelo, o quítalo de este navegador si no es tuyo.",
+    claimAdd: "Añadir a mi cuenta",
+    claimDiscard: "No es mío, quitarlo",
+    claimLater: "Ahora no",
+    elsewhereLabel: "Sin sesión en esta pestaña",
+    elsewhere:
+      "Tienes la sesión de Learn iniciada en otra pestaña, pero no en esta. Lo que hagas aquí se guarda en este navegador y no en tu cuenta.",
+    elsewhereSignIn: "Iniciar sesión aquí",
+  },
   deleteAccount: {
-    ariaLabel: "Eliminar cuenta",
-    title: "Eliminar cuenta",
-    intro: "Esto elimina permanentemente:",
-    itemProgress: "tu progreso sincronizado en el servidor (incluido tu correo)",
+    title: "Eliminar tus datos de Learn",
+    blurb: "Elimina el progreso de aprendizaje que Quantum Learner guarda de ti. Pide confirmación primero.",
+    intro: "Esto elimina de forma permanente:",
+    itemProgress: "tu progreso sincronizado en el servidor",
     itemPrefs: "tu preferencia de recordatorios por correo",
-    itemAccount: "tu cuenta e inicio de sesión",
-    itemLocal: "la copia local de tu progreso en este dispositivo",
+    itemLocal:
+      "la copia de tu progreso en este navegador, con tus últimas respuestas, los capítulos que has leído y tu lugar en cada lección",
+    alsoSignedOut: {
+      one: "Eliminar también el {{count}} elemento de progreso hecho en este navegador sin iniciar sesión. Deja esto sin marcar si es de otra persona: entonces se queda en este navegador.",
+      other:
+        "Eliminar también los {{count}} elementos de progreso hechos en este navegador sin iniciar sesión. Deja esto sin marcar si son de otra persona: entonces se quedan en este navegador.",
+    },
+    keeps: "Tu cuenta de QDEV sigue abierta. Al terminar se cierra tu sesión.",
+    keepsBilling:
+      "Tu cuenta de QDEV, tu plan, tus créditos y tus registros de pago se quedan como están. Al terminar se cierra tu sesión.",
+    noUndo: "No se puede deshacer y no hay periodo de recuperación.",
     confirmLabel: "Escribe la palabra de abajo para confirmar:",
-    noUndo: "No hay deshacer ni periodo de recuperación.",
-    blurb: "Elimina permanentemente tu cuenta y todos los datos. Pide confirmación primero.",
     deleting: "Eliminando…",
-    submit: "Eliminar mi cuenta",
-    partialPrefs:
-      "Se eliminó tu progreso sincronizado, pero no se pudo eliminar tu preferencia de correo.",
-    prefsFailed: "No se pudo eliminar tu preferencia de correo.",
-    partialAccount:
-      "Se eliminaron tus datos del servidor, pero no se pudo eliminar la cuenta.",
-    accountFailed: "No se pudo eliminar la cuenta.",
-    tryAgain: " Inténtalo de nuevo.",
+    submit: "Eliminar mis datos de Learn",
+    closeIntro: "Tu cuenta es de QDEV. Elimina primero tus datos de Learn y después",
+    closeLink: "cierra tu cuenta de QDEV en quantumdev.io",
+    closeEndsPlan:
+      "Al cerrarla, un plan de Learn termina de inmediato, sin reembolso por el tiempo restante, y pierdes los créditos sin usar, también los que compraste.",
+    progressFailed:
+      "No se pudo eliminar tu progreso sincronizado del servidor. No se eliminó nada. Inténtalo de nuevo.",
+    prefsFailed:
+      "No se pudo eliminar tu preferencia de recordatorios por correo. No se eliminó nada. Inténtalo de nuevo.",
+    prefsFailedAfter:
+      "Tu progreso sincronizado se eliminó del servidor, pero tu preferencia de recordatorios por correo no. Inténtalo de nuevo para terminar.",
   },
   tutor: {
     ask: "Preguntar",
-    asking: "Preguntando…",
+    stop: "Detener",
     thinking: "Pensando…",
-    answerReady: "Respuesta lista",
+    checking: "Consultando tu cuenta…",
+    answerReady: "Respuesta lista.",
     title: "Pregunta al margen",
     ariaAsk: "Preguntar sobre esta lección",
     ariaDialog: "Tutor de la lección",
@@ -690,19 +688,53 @@ export const es: TranslationDict = {
     groundedIn: "Basado en:",
     emptyHint:
       "Pregunta lo que quieras sobre esta lección. Respondo solo con el texto de la lección y te haré una pregunta antes de darte la respuesta completa.",
+    youAsked: "Preguntaste:",
     questionLabel: "Tu pregunta",
     placeholder: "p. ej. ¿por qué la cadena Z solo actúa en los modos inferiores?",
     enterHint: "Enter para enviar, Mayús+Enter para una línea nueva",
-    rateLimited: "Demasiadas preguntas en poco tiempo — espera un minuto e inténtalo de nuevo.",
-    unavailable: "El tutor no está disponible ahora — inténtalo de nuevo en breve.",
-    couldNotAnswer: "El tutor no pudo responder esa solicitud — inténtalo de nuevo.",
-    hitError: "El tutor encontró un error. Inténtalo de nuevo.",
-    noAnswer: "El tutor no envió una respuesta — inténtalo de nuevo.",
-    stopped: "El tutor dejó de responder — inténtalo de nuevo.",
-    unreachable: "No se pudo contactar al tutor — revisa tu conexión.",
     modelLabel: "Modelo del tutor",
-    costCredits: "{{credits}} créditos",
-    costIncluded: "incluido",
+    modelOption: "{{model}} (cerca de {{credits}})",
+    credits: {
+      one: "{{n}} crédito",
+      other: "{{n}} créditos",
+    },
+    balance: "Saldo: {{credits}}",
+    trialLeft: {
+      one: "Te queda {{n}} pregunta gratis",
+      other: "Te quedan {{n}} preguntas gratis",
+    },
+    costTrial: "pregunta gratis",
+    costNothing: "sin cobro",
+    // Ver la nota en en.ts: la respuesta se termina y se cobra aunque nadie la lea.
+    stopped: "Detenido. El tutor ya había empezado, así que esta pregunta cuenta igual.",
+    cutShort: "Esta respuesta llegó a su límite de longitud y termina aquí. Para seguir, pide el resto en una pregunta nueva.",
+    signIn: "Inicia sesión o crea una cuenta",
+    seePricing: "Ver planes y créditos",
+    checkAgain: "Comprobar de nuevo",
+    creditsNeeded:
+      "Tu saldo tiene que cubrir {{credits}} antes de que empiece esta pregunta: es la respuesta más larga que podría dar este modelo. Solo pagas la longitud real. No se cobró nada.",
+    refusal: {
+      sign_in: "El tutor necesita una cuenta gratuita de QDEV. Una cuenta nueva tiene {{n}} preguntas gratis. La lección sigue abierta sin cuenta.",
+      not_in_plan: "Tu plan no incluye ese modelo. Elige otro, o mira qué tiene cada plan.",
+      not_enough_credits: "Tus créditos no cubren esta pregunta. No se cobró nada.",
+      spending_paused:
+        "Un reembolso o una disputa dejó {{owed}} pendientes, así que el gasto está en pausa hasta que se salde. No se cobró nada.",
+      trial_used: "Ya usaste tus {{n}} preguntas gratis. Un plan tiene créditos para más.",
+      trial_day_limit:
+        "Enviaste demasiadas preguntas gratis hoy, contando las que no tuvieron respuesta. Puedes volver a preguntar después de medianoche UTC.",
+      trial_off: "Las preguntas gratis no están disponibles ahora. Las que te quedan no se pierden.",
+      trial_paused: "Las preguntas gratis se acabaron por hoy, para todo el mundo. Vuelven a medianoche UTC. Esta no contó.",
+      rate_limited: "Demasiadas preguntas en poco tiempo. Espera un minuto e inténtalo de nuevo. No se cobró nada.",
+      duplicate: "Esta pregunta ya se había enviado. No se cobró nada más.",
+      unavailable: "El tutor no está disponible ahora. Inténtalo más tarde. No se cobró nada.",
+      unknown_lesson: "El tutor no tiene esta lección. No se cobró nada.",
+      bad_request: "El tutor no pudo leer esa pregunta. No se cobró nada.",
+      too_long: "La pregunta es demasiado larga. Acórtala y envíala de nuevo. No se cobró nada.",
+      declined: "El tutor no quiso responder a eso. Prueba a preguntarlo de otra manera. No se cobró nada.",
+      failed: "Algo falló antes de terminar la respuesta. No se cobró nada. Inténtalo de nuevo.",
+      unreachable: "No se pudo contactar con el tutor. Revisa tu conexión.",
+      interrupted: "Se perdió la conexión antes de terminar la respuesta. Si el tutor la terminó, la pregunta cuenta igual.",
+    },
   },
   glossaryUi: {
     searchLabel: "Buscar términos del glosario",
@@ -743,6 +775,8 @@ export const es: TranslationDict = {
     loading: "Cargando tu espacio de trabajo",
     redirecting: "Redirigiendo al inicio de sesión…",
     noAccounts: "Este sitio aún no tiene cuentas. Lo que ves aquí se guarda en este navegador. El Runbook permite descargar una copia.",
+    signedOut:
+      "No has iniciado sesión. Lo que ves aquí se guarda en este navegador. El Runbook permite descargar una copia.",
     fullLedger: "Registro completo →",
     noSkills: "Aún no hay habilidades registradas. Responde una comprobación en una lección y aparecerá aquí.",
     days: "{{count}} d",
@@ -847,12 +881,12 @@ export const es: TranslationDict = {
     skillsRetention: "Habilidades en retención comprobada",
     emptyTitle: "Tu Runbook está vacío — por ahora.",
     emptyBody:
-      "Califica tu primer ejercicio en una lección y aparecerá aquí. Cada día que practicas marca el gráfico; cada habilidad que mantienes afilada sube el conteo de arriba.",
+      "Responde tu primera pregunta en una lección y aparecerá aquí. Cada día que practicas marca el gráfico; cada habilidad que mantienes afilada sube el conteo de arriba.",
     startLesson: "Empezar una lección",
     goToReview: "Ir a repasar",
     backupHeading: "Copia de seguridad",
     backupLocalOnly: "Tu progreso se guarda en este navegador y en ningún otro lugar.",
-    backupBody: "Descarga una copia para conservarlo o para llevarlo a otro navegador. Incluye tus respuestas a los encargos prácticos. El texto de los editores de código de las lecciones no se incluye.",
+    backupBody: "Descarga una copia para conservarlo o para llevarlo a otro navegador.",
     backupDownload: "Descargar mi progreso",
     backupRestore: "Restaurar desde un archivo",
     backupRestoreNote:
@@ -1035,11 +1069,46 @@ export const es: TranslationDict = {
     // Ver la nota en en.ts: la tarjeta del plan actual no ofrece comprarlo otra vez.
     currentPlan: "Plan actual",
     managePlan: "Gestionar la facturación",
+    // Ver la nota en en.ts: el nombre del botón cuando se conoce el plan.
+    managePlanNamed: "Gestionar la facturación de {{name}}",
+    planAndBilling: "Plan y facturación",
+    yourBilling: "Tu facturación",
+    planLabel: "Plan",
+    balanceLabel: "Saldo",
+    seePlans: "Ver los planes",
+    renewsOn: "Se renueva el {{date}}",
+    endsOn: "Termina el {{date}}. No se renovará.",
+    paymentFailed: "El pago falló.",
+    paymentFailedBody:
+      "El último pago de tu suscripción no se completó. Abre Gestionar la facturación para actualizar tu tarjeta.",
+    planPaused: "Plan en pausa.",
+    planPausedBody: "Abre Gestionar la facturación para ver tu suscripción.",
+    balanceUnavailable: "Saldo no disponible.",
+    balanceUnavailableBody:
+      "No se pudieron cargar tu plan ni tu saldo. Aun así puedes abrir Gestionar la facturación para cancelar un plan o actualizar tu tarjeta.",
+    checkBalanceAgain: "Comprobar de nuevo",
+    checkingBalance: "Comprobando…",
+    checkingPlan: "Comprobando tu plan…",
+    buyingPaused: "Podrás comprar un plan aquí cuando se cargue tu plan actual.",
+    // Ver la nota en en.ts: el monto viene de TIERS.
+    renewalTerms:
+      "{{price}} cada mes. Se renueva automáticamente hasta que canceles. Puedes cancelar en línea en cualquier momento desde Gestionar la facturación.",
+    readTerms: "Leer las condiciones de la suscripción",
+    planYouChose: "Este es el plan que elegiste. No se ha cobrado nada.",
+    changePlan:
+      "Tienes {{current}}. Para cambiar a {{next}}, cancela {{current}} en Gestionar la facturación y elige {{next}} aquí cuando {{current}} termine.",
+    settleFirst:
+      "Ya tienes una suscripción con un problema. Abre Gestionar la facturación para resolverlo o cancelarla antes de elegir {{next}}.",
+    planNotOnSale: "No está a la venta por ahora.",
+    salesClosed: "Ventas cerradas:",
+    salesClosedBody:
+      " por ahora no se pueden comprar planes nuevos ni recargas. Todavía puedes gestionar o cancelar tu plan aquí abajo.",
+    alreadySubscribedOpening: "Ya tienes una suscripción. Abriendo Gestionar la facturación…",
+    alreadySubscribed:
+      "Ya tienes una suscripción, así que no se inició otra. Abre Gestionar la facturación para verla o cancelarla.",
     portalFailed: "No se pudo abrir el portal de facturación. Inténtalo de nuevo.",
     startFreeWhileWait: "Empieza gratis mientras esperas",
     launchingSoon: "Próximamente",
-    signUpFree: "Regístrate gratis",
-    signUpSoon: "Registro próximamente",
     launchPricing: "Antes de comprar:",
     launchPricingBody:
       " las billeteras ya están activas, pero todavía nada las descuenta. Nada se mide todavía y las ejecuciones de hardware no están disponibles por ahora, así que un saldo que compres hoy no compra nada hoy. Los créditos no expiran y empiezan a medirse cuando se lance la facturación del tutor y del hardware.",
@@ -1054,8 +1123,6 @@ export const es: TranslationDict = {
     ratesIntro:
       "La lista completa de precios — sin velo de ventas empresariales. Estas son las tarifas que cobrará la medición: las ejecuciones en QPU suman una tarifa fija de {{fee}} créditos por tarea, y los simuladores gestionados se facturan por minuto. El simulador del navegador es gratis y lo será siempre.",
     aiTutor: "Tutor de IA",
-    tutorTypical:
-      "Créditos típicos por pregunta cuando se lance la medición del tutor. Hoy cada pregunta la responde gratis Claude Haiku, y el modelo no se puede elegir.",
     tutorTypicalNoTutor:
       "Créditos típicos por pregunta cuando se lance la medición del tutor. El tutor todavía no funciona en este sitio.",
     quantumHardware: "Hardware cuántico",
@@ -1069,7 +1136,7 @@ export const es: TranslationDict = {
     faqHeading: "Preguntas justas",
     faqLearningQ: "¿Aprender es realmente gratis para siempre?",
     faqLearningA:
-      "Sí. El currículo completo, el simulador del navegador, el playground, el glosario y el repaso de repetición espaciada son gratis con una cuenta gratuita — correo o Google, sin tarjeta de crédito. Ese es el producto, no una prueba.",
+      "Sí. El currículo completo, el simulador del navegador, el playground, el glosario y el repaso de repetición espaciada son gratis con una cuenta gratuita, sin tarjeta de crédito. Ese es el producto, no una prueba.",
     faqLearningANoAccount:
       "Sí. El currículo completo, el simulador del navegador, el playground, el glosario y el repaso de repetición espaciada son gratis, sin cuenta y sin tarjeta de crédito. Ese es el producto, no una prueba.",
     faqCreditsQ: "¿Qué compran los créditos?",
@@ -1094,7 +1161,7 @@ export const es: TranslationDict = {
       "La facturación se lanza pronto; los precios de esta página son de lanzamiento. Hasta entonces nada se mide, las ejecuciones de hardware no están disponibles por ahora, y todo lo que necesitas para aprender es gratis y sin cuenta.",
     ctaHeading: "Empieza a aprender hoy. La billetera puede esperar.",
     ctaBody:
-      "Todo lo que necesitas para aprender computación cuántica ya es gratis — solo una cuenta gratuita. Correo o Google, sin tarjeta de crédito.",
+      "Todo lo que necesitas para aprender computación cuántica ya es gratis — solo una cuenta gratuita, sin tarjeta de crédito.",
     ctaBodyNoAccount:
       "Todo lo que necesitas para aprender computación cuántica ya es gratis, sin cuenta y sin tarjeta de crédito.",
     free: "Gratis",
@@ -1111,8 +1178,6 @@ export const es: TranslationDict = {
     perMoSuffix: " / mes",
     tutorModel: "Modelo del tutor a calcular",
     modelToPrice: "Modelo a calcular",
-    modelNotSelectableYet:
-      "Todavía no se puede elegir — hoy cada pregunta la responde gratis Claude Haiku. Calcula aquí cualquier modelo para ver cuánto costaría con la medición.",
     modelNotSelectableYetNoTutor:
       "Todavía no se puede elegir — el tutor todavía no funciona en este sitio. Calcula aquí cualquier modelo para ver cuánto costaría con la medición.",
     // Ver la nota en en.ts: los dos grupos necesitan nombres distintos.
@@ -1146,6 +1211,13 @@ export const es: TranslationDict = {
     // Ver la nota en en.ts: "en camino", nunca "ya están".
     checkoutSuccess:
       "Pago recibido. Tus créditos están en camino — llegan a tu billetera en cuanto Stripe confirma el pago, normalmente en cuestión de segundos.",
+    checkoutSuccessPlan:
+      "Pago recibido. Tu plan y tus créditos están en camino. Aparecen aquí en cuanto Stripe confirma el pago, normalmente en segundos.",
+    checkoutPlanArrived: "Pago recibido. {{name}} está activo y tu saldo es de {{credits}}.",
+    checkoutCreditsArrived: "Pago recibido. Tu saldo ahora es de {{credits}}.",
+    // Le sigue la dirección de soporte como enlace.
+    checkoutLate:
+      "Pago recibido. Todavía no se refleja en tu saldo. Recarga esta página en unos minutos y, si nada ha cambiado, escribe a",
     checkoutCancelled: "Checkout cancelado — no se cobró nada.",
     dismissNotice: "Descartar",
     // Ver la nota en en.ts: el 403 del servidor, dicho con claridad.
@@ -1159,18 +1231,56 @@ export const es: TranslationDict = {
     freeF3: "Progreso y circuitos guardados sincronizados entre dispositivos",
     freeF3Local:
       "Progreso y circuitos guardados en tu navegador",
-    freeF4: "El tutor de IA es gratis para probar",
+    freeF4: "{{trial}} preguntas gratis al tutor de IA",
     plusTagline: "Créditos mensuales, incluidos en tu suscripción.",
     plusFootnote: "Cancela cuando quieras. Los créditos comprados no expiran.",
     plusF0: "Todo lo de Gratis",
     // Ver la nota en en.ts: la cifra viene de TIERS, nunca del diccionario.
     plusF1: "{{credits}} cada mes",
     plusF2: "Los créditos se acumulan mientras estés suscrito",
+    // Ver la nota en en.ts: los nombres vienen de la lista del servidor.
+    plusTutor: "Modelos del tutor: {{models}}",
     proTagline: "El paquete mensual de créditos más grande.",
     proFootnote:
       "Para quienes más lo usan. Cancela cuando quieras; los créditos no expiran.",
     proF0: "Todo lo de Plus",
     proF1: "{{credits}} cada mes — un {{bonus}}% de bonificación sobre pago por uso",
+    proTutor: "Modelos del tutor: {{models}}",
+    // ---- el tutor cobra créditos (isTutorMetered) ---- Ver la nota en en.ts.
+    headlineAfterMetered: ". El tutor de IA funciona con créditos.",
+    heroBodyMetered:
+      "Todo el currículo, el simulador y el playground son gratuitos, para siempre. Los créditos pagan las preguntas al tutor de IA, porque cada respuesta cuesta dinero real. Las ejecuciones de hardware no están disponibles por ahora. Un crédito es un centavo, siempre.",
+    principleWalletBodyMetered:
+      "Un crédito es un centavo, siempre. Los planes incluyen créditos cada mes, y quienes están suscritos pueden recargar desde {{min}}. Los créditos comprados no expiran.",
+    principleLineBodyMetered:
+      "Los créditos pagan las preguntas al tutor de IA. El currículo, el simulador del navegador y el playground siguen gratis. Las ejecuciones en hardware cuántico y los minutos en los simuladores gestionados también costarán créditos, a las tarifas de abajo, cuando este sitio los ofrezca.",
+    launchPricingBodyMetered:
+      " los créditos pagan las preguntas al tutor de IA. Las ejecuciones de hardware no están disponibles por ahora, así que hoy los créditos no las compran. Los créditos comprados no expiran.",
+    earlyAccessBodyMetered:
+      " los planes y las recargas todavía no están a la venta, y estos son los precios de lanzamiento. El tutor de IA está abierto: una cuenta sin plan tiene {{trial}} preguntas gratis. Las ejecuciones de hardware no están disponibles por ahora.",
+    ratesIntroMetered:
+      "La lista completa de precios. Las preguntas al tutor se cobran hoy. Las tarifas de hardware y de los simuladores gestionados se publican por adelantado: las ejecuciones de hardware no están disponibles por ahora. Una ejecución de hardware sumará una tarifa fija de {{fee}} créditos por tarea, y los simuladores gestionados se facturarán por minuto. El simulador del navegador es gratis y lo será siempre.",
+    tutorTypical:
+      "Créditos típicos por pregunta. Una pregunta larga o una respuesta larga cuesta más. El tutor muestra el cobro exacto después de cada respuesta.",
+    faqCreditsAMetered:
+      "Preguntas al tutor de IA. Antes de que empiece una respuesta, tu saldo tiene que cubrir la respuesta más larga que podría dar el modelo. Solo pagas la longitud real, y una respuesta que falla no se cobra. Un crédito equivale a un centavo. Las ejecuciones de hardware no están disponibles por ahora, así que hoy los créditos no pagan cómputo cuántico.",
+    faqTutorQ: "¿Qué modelos del tutor tiene cada plan?",
+    faqTutorA:
+      "Una cuenta sin plan tiene {{trial}} preguntas gratis a {{free}}, una sola vez. Cuando las preguntas gratis de todo el sitio se acaban por un día, vuelven a medianoche UTC. Plus tiene {{plus}}. Pro tiene {{pro}}. Si cancelas, los créditos comprados que te queden siguen sirviendo con los modelos de Plus.",
+    faqBackendsAMetered:
+      "Porque las máquinas realmente cuestan distinto. Un disparo de iones atrapados en IonQ lista aproximadamente 180 veces un disparo superconductor en Rigetti. Publicamos la tarifa de cada backend para que el precio de la física nunca sea un misterio. Las ejecuciones de hardware no están disponibles por ahora en este sitio.",
+    faqBuyAMetered:
+      "Justo en esta página: elige un plan o, con un plan, recarga cualquier monto en dólares enteros de ${{min}} a ${{max}}. El checkout es una página hospedada de Stripe, y los créditos llegan a tu billetera cuando se completa el pago. Los créditos comprados no expiran.",
+    faqWhenAMetered:
+      "Los planes y las recargas todavía no están a la venta; los precios de esta página son los de lanzamiento. Hasta entonces una cuenta tiene {{trial}} preguntas gratis al tutor de IA, y todo lo demás que necesitas para aprender es gratis.",
+    modelToPriceNote: "Plus tiene {{plus}}. Pro tiene {{pro}}.",
+    priceTutorBodyMetered:
+      "Preguntas típicas. Las derivaciones largas cuestan más. Esto es una estimación, no un cobro.",
+    aboutCreditsPerQMetered: {
+      one: "{{model}} cuesta alrededor de {{count}} crédito por pregunta. {{note}}",
+      other: "{{model}} cuesta alrededor de {{count}} créditos por pregunta. {{note}}",
+    },
+    proFootnoteMetered: "Para quienes más lo usan. Cancela cuando quieras. Los créditos comprados no expiran.",
     techSuperconducting108: "Superconductor, 108 cúbits",
     techSuperconducting: "Superconductor",
     techNeutralAtom: "Analógico de átomos neutros",
@@ -1186,24 +1296,33 @@ export const es: TranslationDict = {
     title: "Privacidad",
     eyebrow: "Política",
     lead:
-      "La versión corta: tu progreso de aprendizaje vive en tu navegador. Si creas una cuenta, guardamos tu correo y una copia de ese progreso para que te siga entre dispositivos — y puedes borrar todo, de forma permanente, tú mismo.",
+      "La versión corta: tu progreso de aprendizaje vive en tu navegador. Iniciar sesión es opcional y usa tu cuenta de QDEV. Cuando has iniciado sesión y la sincronización está abierta, guardamos una copia de ese progreso para que te siga entre dispositivos, y puedes eliminar esa copia tú mismo.",
     whatWeStore: "Qué almacenamos",
     storeLocal:
-      "Sin una cuenta, todo — progreso de lecciones, tarjetas de repaso, estado de widgets — se guarda solo en el almacenamiento local de tu navegador. Nada te identifica y nada sale de tu dispositivo excepto las solicitudes que cargan el sitio.",
+      "Sin una cuenta, todo — progreso de lecciones, tarjetas de repaso, estado de widgets — se guarda solo en el almacenamiento local de tu navegador. Nada te identifica y nada sale de tu dispositivo excepto las solicitudes que cargan el sitio y lo que decidas enviarnos, como tus comentarios sobre un módulo.",
     storeCircuits:
       "Los circuitos que guardas en el playground siguen la misma regla: viven en el almacenamiento local de tu navegador y, si inicias sesión, se incluyen en la instantánea de progreso sincronizado descrita abajo.",
     storeServerIntro:
-      "Si creas una cuenta y usas la sincronización, almacenamos en nuestros servidores (AWS, región us-east-2):",
-    storeEmail:
-      "tu correo y credenciales de inicio de sesión, en Amazon Cognito (las contraseñas las maneja por completo Cognito; nunca las vemos)",
+      "Cuando inicias sesión, guardamos solo lo que necesitan las funciones abiertas en este sitio, en nuestros servidores (AWS, región us-east-2):",
+    storeAccount:
+      "el identificador de tu cuenta de QDEV, una cadena aleatoria que te representa. Tu correo y tu contraseña se quedan en QDEV: los escribes en la página de inicio de sesión de QDEV, y este sitio no recibe ninguno de los dos",
     storeProgress:
       "una instantánea de tu progreso de aprendizaje (secciones completadas, estado de programación de tarjetas de repaso), en Amazon DynamoDB, asociada a tu cuenta",
     storePrefs:
       "tu preferencia de recordatorios por correo — desactivada salvo que la enciendas — y, si la activas, la fecha del último correo que te enviamos",
     storeHardware:
       "si ejecutas un circuito en hardware cuántico real, un registro de esa ejecución (dispositivo, número de disparos, costo y un hash del circuito) para aplicar los límites de gasto de hardware",
+    storeBilling:
+      "si compras un plan o créditos, tu plan, tu saldo de créditos y un registro de cada pago. Stripe, nuestro proveedor de pagos, te pide el correo y la tarjeta en su propia página; los datos de tu tarjeta nunca nos llegan",
     storeTutor:
       "Si le haces una pregunta al tutor de la lección, la pregunta y el contexto de la lección se envían a nuestro servicio de tutor (AWS, us-east-2), que los reenvía a Anthropic, el proveedor de IA, para generar la respuesta.",
+    // Ver la nota en en.ts: solo con el tutor de pago.
+    storeTutorRecords:
+      "Para el tutor también guardamos, con el identificador de tu cuenta, cuántas preguntas gratis has usado, tu plan y tu saldo de créditos, y los créditos apartados mientras se escribe una respuesta. No guardamos la pregunta ni la respuesta.",
+    storeTutorLogs:
+      "Los registros del servicio guardan una anotación de cada pregunta durante 30 días: el identificador de tu cuenta, el modelo, la cantidad de tokens y los créditos que costó.",
+    storeFeedback:
+      "Si envías comentarios al final de un módulo, guardamos las respuestas que elegiste, tu comentario, el módulo, el idioma de la página y la fecha (AWS, us-east-2). No guardamos con ellos ningún nombre, correo, cuenta ni dirección de red, hayas iniciado sesión o no. El comentario se guarda tal como lo escribes, así que no incluyas nada privado. Un resumen semanal, con los comentarios, llega a nuestro propio buzón.",
     storeAggregates:
       "Aparte de cualquier cuenta, nuestros servidores guardan un conteo diario de cómo se usa el sitio: cuántas personas llegaron al sitio, cuántas iniciaron sesión, cuántas abrieron cada cuaderno de lección, cuántas abrieron cada sección del curso, a cuántas secciones del curso llegaron las visitas de ese día y hasta qué sección llegaron más lejos las personas que leyeron ese día. Estos conteos se calculan después, a partir de los registros de acceso ordinarios de nuestro proveedor de alojamiento web — el registro de las solicitudes que cargan el sitio — y solo se conservan los totales diarios. Mientras se cuenta un día, sus solicitudes se agrupan por dirección de red para poder distinguir los rastreadores automáticos de las personas, y para que alguien que abre el mismo cuaderno dos veces se cuente una sola vez; esas direcciones se usan para el conteo y luego se descartan, nunca se anotan. Lo que conservamos no contiene direcciones, ni agentes de usuario, ni URLs de solicitudes, ni ningún identificador, ni nada que enlace un día con otro. En un día tranquilo, cuando solo visitan unas pocas personas, estos totales son inevitablemente una descripción aproximada de la lectura de ese puñado de personas — pero nunca de quiénes son.",
     whatWeDont: "Qué no recopilamos",
@@ -1211,7 +1330,7 @@ export const es: TranslationDict = {
       "Sin analítica ni scripts de seguimiento en tu navegador. No se añade nada a la página para observarte: ningún script de analítica, ninguna cookie de seguimiento, ninguna baliza, ningún identificador de visitante. Sí contamos el uso, pero solo en nuestros propios servidores y solo como totales diarios; la sección anterior explica exactamente qué son esos totales.",
     noAds: "Sin publicidad, y no se vende ni se comparte datos con fines publicitarios.",
     noCookies:
-      "Sin cookies de seguimiento. Los tokens de inicio de sesión se guardan en el almacenamiento de sesión por pestaña de tu navegador.",
+      "Sin cookies de seguimiento. Los tokens de inicio de sesión se guardan en el almacenamiento de sesión por pestaña de tu navegador. La página de inicio de sesión de QDEV, en su propia dirección, usa la cookie que mantiene tu sesión abierta allí.",
     noThirdParty:
       "Sin fuentes, CDN ni balizas de terceros — el sitio y su entorno Python en el navegador se sirven desde nuestro propio origen. (Una excepción: si nuestra copia del entorno Python no carga, el navegador puede recurrir a la CDN pública jsDelivr.)",
     emails: "Correos",
@@ -1219,7 +1338,15 @@ export const es: TranslationDict = {
       "Los recordatorios de repaso son estrictamente opt-in: el valor predeterminado es desactivado, y no se envía nada a menos que los actives en tu espacio de trabajo. Cuando están activos, recibes como máximo un correo cada 7 días, y solo cuando realmente tienes tarjetas de repaso pendientes. Cada correo incluye cancelación en un clic, y puedes desactivar los recordatorios en tu espacio de trabajo en cualquier momento.",
     retention: "Retención y eliminación",
     retentionDelete:
-      "Los datos del servidor se conservan hasta que los elimines. Tu espacio de trabajo tiene un control \"Eliminar cuenta\" que borra de forma permanente tu progreso sincronizado, tu preferencia de correo, la cuenta misma y la copia local de este dispositivo — en ese orden, y se detiene y te avisa si algún paso falla. No hay deshacer ni periodo de recuperación.",
+      "Los datos del servidor se conservan hasta que los elimines. Cuando has iniciado sesión, tu espacio de trabajo tiene un control \"Eliminar tus datos de Learn\" que borra de forma permanente tu progreso sincronizado, tu preferencia de correo y la copia de este navegador, con los capítulos que has leído y tu lugar en cada lección — en ese orden, y se detiene y te avisa si algún paso falla. El progreso hecho en este navegador sin iniciar sesión también se elimina si marcas la casilla correspondiente. No se puede deshacer y no hay periodo de recuperación. Los registros de pagos y de ejecuciones en hardware se conservan, y tu cuenta de QDEV sigue abierta.",
+    retentionClose:
+      "Tu cuenta es de QDEV. Elimina primero tus datos de Learn, porque con la cuenta cerrada no podrás iniciar sesión aquí para hacerlo. En quantumdev.io puedes",
+    retentionCloseLink:
+      "cerrar tu cuenta de QDEV",
+    retentionTutor:
+      "Borrar tus datos desde tu espacio de trabajo no elimina los registros del tutor: el número de preguntas gratis usadas, el plan y el saldo de créditos se quedan en nuestros servidores. Escribe a la dirección de abajo para preguntar por ellos.",
+    retentionFeedback:
+      "Los comentarios sobre los módulos se eliminan de nuestra base de datos unos 12 meses después de que los envías. Nada en ellos indica quién los envió, así que no podemos encontrar los tuyos para eliminarlos antes.",
     retentionLogs:
       "Los registros operativos del servicio (para depuración y prevención de abusos) se conservan en AWS CloudWatch durante 30 días y luego se eliminan automáticamente. Los registros de acceso de nuestro proveedor de alojamiento web, que anotan las solicitudes que cargan el sitio, se conservan según el calendario del propio proveedor y no los retenemos nosotros; una vez al día leemos los del día anterior, producimos los totales diarios descritos arriba y guardamos solo esos totales. Los totales se conservan de forma indefinida.",
     contact: "Contacto",
@@ -1405,10 +1532,6 @@ export const es: TranslationDict = {
       hartree: "{{value}} hartree",
       angstrom: "{{value}} ángstrom",
       blochVector: "Vector de Bloch x {{x}}, y {{y}}, z {{z}}",
-    },
-    quiz: {
-      hintFor: "Pista para la pregunta {{n}}",
-      answerTo: "Respuesta a la pregunta {{n}}",
     },
     circuit: {
       ariaEmpty: {

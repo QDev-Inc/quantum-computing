@@ -28,9 +28,9 @@
  *     guards corpus-vs-GUIDE collisions; this closes GUIDE-vs-GUIDE).
  *
  * ```quiz fences are gated too, in their own table further down: same JSON-spec
- * + parser + ErrorCard shape, with stable per-question ids that feed FSRS via
- * learner self-rating (no auto-grader / truth kernel), so the Rep rules above
- * do not apply to them.
+ * + parser + ErrorCard shape, with stable per-question ids that feed FSRS. The
+ * site marks each question against its `check`; checked-questions.test.ts holds
+ * the rules for those.
  */
 import { readFileSync, readdirSync, existsSync } from "fs";
 import path from "path";
@@ -170,12 +170,12 @@ describe.each(fences.map((f, i) => [`${f.guide} ${f.token} #${i}`, f] as const))
 /**
  * ```quiz fences. Structurally the same shape as the six gated kinds — a JSON
  * spec, a dedicated parser, an ErrorCard degrade on any failure — but with no
- * `kind` envelope and no auto-grader: each question carries a stable `id` and
- * the learner self-rates after reveal (Again/Hard/Good/Easy), feeding the same
- * FSRS store as ```qcard under the `quiz:` card-key prefix. It therefore gets
+ * `kind` envelope: each question carries a stable `id` and the `check` the site
+ * marks it with, feeding the same FSRS store as ```qcard under the `quiz:`
+ * card-key prefix. It therefore gets
  * its own collector rather than being folded into the Rep table above, but the
  * same guarantee: a typo'd fence fails CI instead of shipping as a parse-error
- * card where a 4-to-10 question self-check should be.
+ * card where a 4-to-10 question quiz should be.
  */
 function collectQuizFences(): { guide: string; body: string }[] {
   const out: { guide: string; body: string }[] = [];

@@ -17,70 +17,87 @@
  * express "the second event sees what the first one wrote" — and that sequence is
  * exactly where the dispute arithmetic goes wrong.
  *
+ * A lone UpdateItem is a transaction of one leg.
+ *
  * Only the expression shapes this handler actually emits are supported:
- * `SET a = :x, b = :y` and `ADD credits :amt, clawbackOwedCredits :owed`.
+ * `SET a = :x, b = :y` and `ADD credits :amt, clawbackOwedCredits :owed`, and
+ * conditions made of `attribute_[not_]exists(x)` and `x = :y` joined by AND. An
+ * unknown clause throws, so a new condition cannot pass by being ignored.
  */
 export function ledgerDdb(rows = {}) {
   const store = new Map(Object.entries(rows));
   const num = (item, k) => Number(item?.[k]?.N ?? 0);
+  /** As DynamoDB does it: comparing an attribute the row lacks is false, not zero. */
+  const holds = (clause, cur, values) => {
+    const exists = clause.match(/^attribute_(not_)?exists\((\w+)\)$/);
+    if (exists) return (cur?.[exists[2]] !== undefined) === !exists[1];
+    const eq = clause.match(/^(\w+) = (:\w+)$/);
+    if (!eq) throw new Error(`ledgerDdb: unsupported condition "${clause}"`);
+    return JSON.stringify(cur?.[eq[1]]) === JSON.stringify(values[eq[2]]);
+  };
+  /** All of it or none of it. */
+  function transact(items) {
+    // Validate every condition BEFORE applying anything (transaction semantics).
+    const reasons = items.map((leg) => {
+      const op = leg.Put ?? leg.Update ?? leg.ConditionCheck;
+      const cur = store.get((leg.Put ? leg.Put.Item.pk : op.Key.pk).S);
+      const clauses = op.ConditionExpression?.split(" AND ") ?? [];
+      return clauses.every((c) => holds(c, cur, op.ExpressionAttributeValues))
+        ? { Code: "None" }
+        : { Code: "ConditionalCheckFailed" };
+    });
+    if (reasons.some((r) => r.Code !== "None")) {
+      const e = new Error("cancelled");
+      e.name = "TransactionCanceledException";
+      e.CancellationReasons = reasons;
+      throw e;
+    }
+    for (const leg of items) {
+      if (leg.Put) {
+        store.set(leg.Put.Item.pk.S, { ...leg.Put.Item });
+        continue;
+      }
+      if (!leg.Update) continue;
+      const pk = leg.Update.Key.pk.S;
+      const item = { ...(store.get(pk) ?? { pk: { S: pk } }) };
+      const vals = leg.Update.ExpressionAttributeValues ?? {};
+      const expr = leg.Update.UpdateExpression;
+      const setPart = expr.match(/SET (.*?)(?= ADD |$)/)?.[1];
+      for (const a of setPart ? setPart.split(",") : []) {
+        const [k, v] = a.split("=").map((s) => s.trim());
+        if (vals[v]) item[k] = { ...vals[v] };
+      }
+      const addPart = expr.match(/ADD (.*)$/)?.[1];
+      for (const a of addPart ? addPart.split(",") : []) {
+        const [k, v] = a.trim().split(/\s+/);
+        item[k] = { N: String(num(item, k) + Number(vals[v].N)) };
+      }
+      store.set(pk, item);
+    }
+  }
   return {
     store,
     wallet: (sub) => store.get(`WALLET#${sub}`),
     receipt: (pi) => store.get(`RECEIPT#${pi}`),
+    grant: (id) => store.get(`GRANT#${id}`),
     async send(cmd) {
       const name = cmd.constructor.name;
       if (name === "GetItemCommand") {
         const item = store.get(cmd.input.Key.pk.S);
         return item ? { Item: item } : {};
       }
+      if (name === "UpdateItemCommand") {
+        try {
+          transact([{ Update: cmd.input }]);
+        } catch (e) {
+          // A single write reports a failed condition under its own name.
+          if (e.name === "TransactionCanceledException") e.name = "ConditionalCheckFailedException";
+          throw e;
+        }
+        return {};
+      }
       if (name !== "TransactWriteItemsCommand") return {};
-      // Validate every condition BEFORE applying anything (transaction semantics).
-      for (const leg of cmd.input.TransactItems) {
-        const op = leg.Put ?? leg.Update ?? leg.ConditionCheck;
-        const pk = (leg.Put ? leg.Put.Item.pk : op.Key.pk).S;
-        const cond = op.ConditionExpression;
-        if (!cond) continue;
-        const cur = store.get(pk);
-        if (cond.includes("attribute_not_exists(pk)") && cur) {
-          const e = new Error("cancelled");
-          e.name = "TransactionCanceledException";
-          e.CancellationReasons = cmd.input.TransactItems.map((l) =>
-            l === leg ? { Code: "ConditionalCheckFailed" } : { Code: "None" }
-          );
-          throw e;
-        }
-        const eq = cond.match(/(\w+) = (:\w+)/);
-        if (eq && cur && num(cur, eq[1]) !== Number(op.ExpressionAttributeValues[eq[2]].N)) {
-          const e = new Error("cancelled");
-          e.name = "TransactionCanceledException";
-          e.CancellationReasons = cmd.input.TransactItems.map((l) =>
-            l === leg ? { Code: "ConditionalCheckFailed" } : { Code: "None" }
-          );
-          throw e;
-        }
-      }
-      for (const leg of cmd.input.TransactItems) {
-        if (leg.Put) {
-          store.set(leg.Put.Item.pk.S, { ...leg.Put.Item });
-          continue;
-        }
-        if (!leg.Update) continue;
-        const pk = leg.Update.Key.pk.S;
-        const item = { ...(store.get(pk) ?? { pk: { S: pk } }) };
-        const vals = leg.Update.ExpressionAttributeValues ?? {};
-        const expr = leg.Update.UpdateExpression;
-        const setPart = expr.match(/SET (.*?)(?= ADD |$)/)?.[1];
-        for (const a of setPart ? setPart.split(",") : []) {
-          const [k, v] = a.split("=").map((s) => s.trim());
-          if (vals[v]) item[k] = { ...vals[v] };
-        }
-        const addPart = expr.match(/ADD (.*)$/)?.[1];
-        for (const a of addPart ? addPart.split(",") : []) {
-          const [k, v] = a.trim().split(/\s+/);
-          item[k] = { N: String(num(item, k) + Number(vals[v].N)) };
-        }
-        store.set(pk, item);
-      }
+      transact(cmd.input.TransactItems);
       return {};
     },
   };

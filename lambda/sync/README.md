@@ -34,7 +34,7 @@ snapshot so the review-email sender can reach the learner without a Cognito
   read; a mismatch returns **409 version-conflict** so the client re-pulls,
   re-merges, and re-pushes (first write: `baseVersion: 0` with no existing
   item). The snapshot must be a flat object of `qc:*`-keyed strings, and its
-  **UTF-8 byte length** is capped at `MAX_SNAPSHOT_BYTES` (256KB) → **413**.
+  **UTF-8 byte length** is capped at `MAX_SNAPSHOT_BYTES` (350KB) → **413**.
   Byte length, not string length: card content is full of 3-byte math glyphs
   (ψ, ⟩, ×), so counting UTF-16 code units would admit ~780KB of UTF-8 — past
   DynamoDB's 400KB item limit, turning the 413 into an unhandled
@@ -63,7 +63,7 @@ Offline handler + template tests (no AWS creds; DynamoDB is stubbed):
 cd lambda/sync && npm ci && npm test
 # node --test discovers all *.test.mjs:
 #  - index.test.mjs     the GET/PUT/DELETE routes, the 409 optimistic-concurrency
-#                       path, the qc:*-namespace + 256KB snapshot validation
+#                       path, the qc:*-namespace + 350KB snapshot validation
 #  - template.test.mjs  structural template assertions: throttle, authorizer,
 #                       alarms wired to the alerts topic, Retain + PITR
 ```
@@ -113,7 +113,7 @@ cadence. The sync client PUTs one snapshot per debounce window (20s trailing /
 60s maxWait — `web/src/components/progress-sync.tsx`), i.e. at most ~1
 PUT/user/min plus a GET at page load, so the throttle never touches a real
 user. Without it, the only ceiling is `ReservedConcurrentExecutions=10`, and a
-flood of `MAX_SNAPSHOT_BYTES` (256KB) PUTs at ~100-200 rps inside that ceiling
-is ~256 WCU per write against the PAY_PER_REQUEST table — roughly $115-230/hr
+flood of `MAX_SNAPSHOT_BYTES` (350KB) PUTs at ~100-200 rps inside that ceiling
+is ~350 WCU per write against the PAY_PER_REQUEST table — roughly $160-315/hr
 of on-demand DynamoDB write cost. The throttle caps that blast radius at the
 front door; excess requests get a 429 before invoking anything.

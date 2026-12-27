@@ -102,11 +102,11 @@ solutions**). Nothing else is possible, and that fact survives all the way up in
 higher dimensions.
 
 ```qcard
-{"id":"linalg-linear-equation-shape","prompt":"What makes an equation linear? Classify these three: `2*x + 3*y = 8`, `x*y = 8`, `x**2 = 8`.","answer":"Linear means every unknown appears alone, to the first power, scaled by a number and added. `2*x + 3*y = 8` is linear. `x*y = 8` is not, because the unknowns multiply each other. `x**2 = 8` is not, because the power is two."}
+{"id":"linalg-linear-equation-shape","prompt":"Which of these equations are linear in the unknowns `x` and `y`? Select every one that is.","check":{"type":"multi","options":[{"text":"`y = 3x - 4`","correct":true},{"text":"`x/2 + y = 7`","correct":true},{"text":"`x*y + x = 6`","why":"The term `x*y` multiplies one unknown by the other. In a linear equation each unknown is multiplied only by a number."},{"text":"`x² + y = 9`","why":"Here `x` is squared. Linear means the first power only."},{"text":"`1/x + y = 3`","why":"Dividing by `x` is the same as raising it to the power −1. Linear means the first power only."}]},"answer":"An equation is linear when every unknown appears alone, to the first power, multiplied by a number and added to the others. `y = 3x - 4` is linear because it can be rewritten as `-3x + y = -4`. `x/2 + y = 7` is linear because dividing `x` by 2 multiplies it by the number 1/2."}
 ```
 
 ```qcard
-{"id":"linalg-solution-count-2x2","prompt":"A system of two linear equations in two unknowns can have how many solutions? Name every case and the picture that goes with it.","answer":"Exactly three cases. One solution (the two lines cross at a point), no solution (the lines are parallel and never meet), or infinitely many (the two equations describe the same line). There is no system with exactly two solutions."}
+{"id":"linalg-solution-count-2x2","prompt":"How many solutions does the system `x + 2y = 4` and `3x + 6y = 15` have?","check":{"type":"choice","options":[{"text":"None: the lines are parallel and never meet","correct":true},{"text":"Exactly one: the lines cross at a single point","why":"Multiply the first equation by 3 and its left side becomes `3x + 6y`, the same as the second. Lines with the same direction cannot cross at a single point."},{"text":"Exactly two: one value for `x` and one for `y`","why":"One solution is a pair, a value for `x` together with a value for `y`. Two straight lines can never share exactly two points."},{"text":"Infinitely many: both equations describe the same line","why":"For that, 3 times the first equation would have to be the second one. Three times 4 is 12, and the second equation says 15."}]},"answer":"Three times the first equation is `3x + 6y = 12`, and the second one says that same left side is 15. Both cannot be true, so the lines are parallel and there is no solution. A system of two linear equations has one solution, none, or infinitely many, and nothing else is possible."}
 ```
 
 The method that scales is **elimination**: scale one equation so a variable's coefficients
@@ -140,7 +140,7 @@ equations to the single statement $Ax = b$ — is the first genuinely new idea i
 algebra, and every later idea is a consequence of it.
 
 ```qcard
-{"id":"linalg-system-as-matrix-equation","prompt":"Rewrite the system `2x + 3y = 8` and `x - y = -1` in the form `A @ x = b`. What goes in `A`, what goes in `b`, and what does `x` hold?","answer":"`A = [[2, 3], [1, -1]]` holds the coefficients, one equation per row. `b = [8, -1]` holds the right-hand sides. `x = [x, y]` is the column of unknowns you are solving for."}
+{"id":"linalg-system-as-matrix-equation","prompt":"The system `3y - x = 5` and `2x = 8 + y` is written as `A @ v = b`, with `v = [x, y]` and `b = [5, 8]`. What are the four entries of `A`?","check":{"type":"number","fields":[{"label":"Row 1, column 1","answer":-1,"tolerance":0},{"label":"Row 1, column 2","answer":3,"tolerance":0},{"label":"Row 2, column 1","answer":2,"tolerance":0},{"label":"Row 2, column 2","answer":-1,"tolerance":0}],"misses":[{"values":[3,-1,2,-1],"why":"The first row keeps the order in which the equation was written. Column 1 belongs to `x`, so the coefficient of `x` goes first."},{"values":[-1,3,2,1],"why":"In the second equation `y` moves to the left side, and its sign changes when it does."},{"values":[3,-1,2,1],"why":"Two things to fix. Column 1 belongs to `x`, so its coefficient goes first, and `y` changes sign when it moves to the left side."}]},"answer":"With the unknowns on the left in the order `x`, `y`, the equations read `-x + 3y = 5` and `2x - y = 8`. So `A = [[-1, 3], [2, -1]]` holds the coefficients, one equation per row, and `b = [5, 8]` holds the right-hand sides."}
 ```
 
 ### 2. Matrices: adding, subtracting, scaling
@@ -160,11 +160,11 @@ up one-for-one, the operation is not merely awkward, it is undefined — **two m
 be added only when their shapes are identical**. Not compatible, not close: identical.
 
 ```qcard
-{"id":"linalg-addition-shape-rule","prompt":"When can two matrices be added? Can you add a matrix of shape `(2, 2)` to one of shape `(2, 3)`?","answer":"Only when their shapes are identical, because addition works entry by entry and every entry needs a partner in the same position. A `(2, 2)` and a `(2, 3)` cannot be added at all."}
+{"id":"linalg-addition-shape-rule","prompt":"`A = [[7, 0, 1], [2, 5, 8]]`. Which of these matrices can be added to `A`?","check":{"type":"choice","options":[{"text":"`[[1, 2, 3], [4, 5, 6]]`","correct":true},{"text":"`[[1, 2], [3, 4], [5, 6]]`","why":"This one is 3-by-2 and `A` is 2-by-3. The same two numbers in the other order make a different shape."},{"text":"`[[1, 2, 3, 4, 5, 6]]`","why":"It has six entries, as `A` does, but all of them in one row. Every entry needs a partner in the same row and the same column."},{"text":"`[[1, 2], [3, 4]]`","why":"It has two rows, as `A` does, but only two columns. The third column of `A` would have nothing to add to."}]},"answer":"Addition works entry by entry, so every entry needs a partner in the same position and the shapes must be identical. `A` has shape `(2, 3)`, two rows and three columns, and only another `(2, 3)` matrix can be added to it."}
 ```
 
 ```qcard
-{"id":"linalg-scalar-multiplication","prompt":"What does `3 * A` do to a matrix `A`, and what shape does the result have?","answer":"It multiplies every single entry of `A` by 3 and leaves the layout alone, so the result has exactly the same shape as `A`. Scaling never moves an entry to a new position."}
+{"id":"linalg-scalar-multiplication","prompt":"`A = [[1, 4], [3, 2]]` and `B = [[5, 1], [2, 6]]`. What are the entries of `2 * A - B`?","check":{"type":"number","fields":[{"label":"Row 1, column 1","answer":-3,"tolerance":0},{"label":"Row 1, column 2","answer":7,"tolerance":0},{"label":"Row 2, column 1","answer":4,"tolerance":0},{"label":"Row 2, column 2","answer":-2,"tolerance":0}],"misses":[{"values":[-8,6,2,-8],"why":"That is `2 * (A - B)`. The 2 multiplies only `A`, before the subtraction."},{"values":[-4,3,1,-4],"why":"That is `A - B`. Multiply every entry of `A` by 2 first."},{"values":[3,-7,-4,2],"why":"That is `B - 2 * A`. The order of a subtraction decides the signs."}]},"answer":"Scaling multiplies every entry and moves none, so `2 * A` is `[[2, 8], [6, 4]]`, with the same shape as `A`. Subtracting `B` position by position gives `[[-3, 7], [4, -2]]`."}
 ```
 
 Run the operations, then run the failure. The `try`/`except` at the bottom is not defensive
@@ -212,7 +212,7 @@ $$
 $$
 
 ```qcard
-{"id":"linalg-multiplication-shape-rule","prompt":"Which shapes can be multiplied, and what shape comes out? Work it for a `(2, 3)` times a `(3, 4)`.","answer":"The columns of the left matrix must equal the rows of the right one. A `(2, 3)` times a `(3, 4)` is legal because the inner 3s agree, and the result has shape `(2, 4)` — the two outer numbers. Reversing them, `(3, 4)` times `(2, 3)`, is undefined."}
+{"id":"linalg-multiplication-shape-rule","prompt":"`A` has shape `(5, 2)` and `C` has shape `(4, 3)`. What shape must `B` have for `A @ B @ C` to be defined?","check":{"type":"number","fields":[{"label":"Rows of B","answer":2,"tolerance":0},{"label":"Columns of B","answer":4,"tolerance":0}],"misses":[{"values":[4,2],"why":"Those are the right numbers in the wrong order. The rows of `B` must match the columns of `A`."},{"values":[5,3],"why":"That is the shape of the finished product. `B` has to fit between `A` and `C`."}]},"answer":"In a product, the columns of the left matrix must equal the rows of the right one. `A` has 2 columns, so `B` needs 2 rows, and `C` has 4 rows, so `B` needs 4 columns. The outer numbers remain, so the whole product has shape `(5, 3)`."}
 ```
 
 NumPy will do both a matrix product and an entrywise product for you, and it uses two
@@ -224,7 +224,7 @@ return an answer, and outside a few special cases such as the identity it is not
 answer.
 
 ```qcard
-{"id":"linalg-at-versus-star","prompt":"In NumPy, what is the difference between `A @ B` and `A * B`?","answer":"`@` is matrix multiplication — row `i` of `A` walked against column `j` of `B`, summed. `*` is elementwise multiplication, pairing entries by position. For square matrices both run without error and generally return different results, which is why the bug is so easy to miss."}
+{"id":"linalg-at-versus-star","prompt":"`A = [[1, 2], [3, 4]]` and `B = [[2, 0], [1, 3]]` are NumPy arrays. What is the top-left entry of each result?","check":{"type":"number","fields":[{"label":"A @ B","answer":4,"tolerance":0},{"label":"A * B","answer":2,"tolerance":0}],"misses":[{"values":[2,4],"why":"The two are swapped. `@` walks a row against a column and adds, and `*` multiplies the two entries in the same position."},{"values":[2,2],"why":"That is right for `*`. For `@`, walk the whole first row of `A` against the whole first column of `B` and add the products."}]},"answer":"`@` walks row 1 of `A` against column 1 of `B` and adds, `1*2 + 2*1 = 4`. `*` multiplies the two entries in the same position, `1*2 = 2`. Both run without an error on square matrices of the same size, which is why mixing them up is so easy to miss."}
 ```
 
 ```runnable
@@ -251,7 +251,7 @@ depends on this, which is why "apply $H$ then $X$" and "apply $X$ then $H$" are 
 different circuits.
 
 ```qcard
-{"id":"linalg-multiplication-not-commutative","prompt":"Is matrix multiplication commutative? What does `A @ B` versus `B @ A` mean for a sequence of operations?","answer":"No. `A @ B` and `B @ A` are usually different matrices, and for non-square shapes only one of them may be defined. Order carries meaning: applying B then A is a different operation from applying A then B."}
+{"id":"linalg-multiplication-not-commutative","prompt":"`A = [[1, 1], [0, 1]]` and `B = [[2, 0], [0, 3]]`. What is the top-right entry of each product?","check":{"type":"number","fields":[{"label":"A @ B","answer":3,"tolerance":0},{"label":"B @ A","answer":2,"tolerance":0}],"misses":[{"values":[2,3],"why":"The two are swapped. In `A @ B` the rows come from `A` and the columns from `B`."},{"values":[3,3],"why":"`A @ B` is right. Work out `B @ A` separately, with the rows of `B` and the columns of `A`, because the order changes the result."},{"values":[0,0],"why":"That is what `A * B` gives, entry by entry. Here each entry is a row walked against a column."}]},"answer":"In `A @ B` that entry is `1*0 + 1*3 = 3`, and in `B @ A` it is `2*1 + 0*1 = 2`. Matrix multiplication is not commutative, so the order of the factors carries meaning. For non-square shapes one of the two orders may not even be defined."}
 ```
 
 The most useful special case of the rule is a matrix times a **column vector** — an
@@ -261,7 +261,7 @@ picture: a matrix is a machine that transforms vectors, and multiplying by it is
 the machine.
 
 ```qcard
-{"id":"linalg-matrix-times-vector","prompt":"What shape comes out of a `(2, 2)` matrix times a `(2, 1)` column vector, and what is the operation doing?","answer":"A `(2, 1)` column vector — the inner 2s cancel and the outer numbers remain. Read it as a transformation: the matrix takes a vector in and hands a transformed vector back, which is why matrices describe operations rather than just data."}
+{"id":"linalg-matrix-times-vector","prompt":"`M = [[2, 1], [0, 3]]` takes in the column vector `v = [[4], [5]]`. What does `M @ v` hand back?","check":{"type":"number","fields":[{"label":"Top entry","answer":13,"tolerance":0},{"label":"Bottom entry","answer":15,"tolerance":0}],"misses":[{"values":[8,19],"why":"You walked the columns of `M` against `v`. Use its rows."},{"values":[8,15],"why":"The 1 in the top row of `M` was left out. It multiplies the 5 and adds to the top entry."}]},"answer":"Each row of `M` is walked against `v`, so the top entry is `2*4 + 1*5 = 13` and the bottom one is `0*4 + 3*5 = 15`. A `(2, 2)` matrix times a `(2, 1)` column vector gives another `(2, 1)` column vector. The matrix takes a vector in and hands a transformed vector back."}
 ```
 
 ```runnable
@@ -349,11 +349,11 @@ print("A.T @ B.T  (not the same matrix):\n", A.T @ B.T)
 ```
 
 ```qcard
-{"id":"linalg-transpose-shape","prompt":"What does the transpose do to a matrix of shape `(2, 5)`, and how do you write it in NumPy?","answer":"It flips the matrix across its main diagonal, turning rows into columns, so the shape reverses to `(5, 2)`. In NumPy it is `A.T`."}
+{"id":"linalg-transpose-shape","prompt":"`A` has shape `(2, 5)`, and the number 7 sits in its row 2, column 4 (counting from 1). What is the shape of `A.T`, and where is the 7 in it?","check":{"type":"number","fields":[{"label":"Rows of A.T","answer":5,"tolerance":0},{"label":"Columns of A.T","answer":2,"tolerance":0},{"label":"Row of the 7","answer":4,"tolerance":0},{"label":"Column of the 7","answer":2,"tolerance":0}],"misses":[{"values":[5,2,2,4],"why":"The shape is right. The 7 moves too, because row 2 of `A` becomes column 2 of `A.T`."},{"values":[2,5,2,4],"why":"That is `A` itself. The transpose turns rows into columns."}]},"answer":"The transpose flips the matrix across its main diagonal, so rows become columns. The shape reverses from `(2, 5)` to `(5, 2)`, and the entry in row 2, column 4 moves to row 4, column 2."}
 ```
 
 ```qcard
-{"id":"linalg-transpose-of-product","prompt":"Expand `(A @ B).T`. Why does the order flip?","answer":"`(A @ B).T` equals `B.T @ A.T`. The order flips because of where each entry comes from: entry `(i, j)` of `(A @ B).T` is entry `(j, i)` of `A @ B`, which is row `j` of `A` against column `i` of `B`, and that is row `i` of `B.T` against column `j` of `A.T`. Writing `A.T @ B.T` is the classic error: for non-square shapes it may not even be defined, and for square ones it is defined and simply gives a different matrix."}
+{"id":"linalg-transpose-of-product","prompt":"The product `A @ B @ C` is defined. Which expression always equals `(A @ B @ C).T`?","check":{"type":"choice","options":[{"text":"`C.T @ B.T @ A.T`","correct":true},{"text":"`A.T @ B.T @ C.T`","why":"The factors keep their order here. Transposing a product reverses the order."},{"text":"`B.T @ A.T @ C.T`","why":"`A` and `B` are flipped, but `C` stayed at the end. Treat `A @ B` as one matrix, and the rule moves `C.T` to the front."},{"text":"`C.T @ A.T @ B.T`","why":"`C.T` is in the right place. `A @ B` is a product too, so its order also flips."}]},"answer":"Use the product rule twice. `((A @ B) @ C).T` is `C.T @ (A @ B).T`, and `(A @ B).T` is `B.T @ A.T`. The order flips because entry `(i, j)` of `(A @ B).T` is row `j` of `A` against column `i` of `B`, and that is row `i` of `B.T` against column `j` of `A.T`."}
 ```
 
 A matrix that is its own transpose, $A = A^T$, is called **symmetric**. Symmetric matrices
@@ -363,7 +363,7 @@ matrices `00-prereqs` introduces. You do not have to hunt for one — any square
 contains a symmetric matrix, extractable in a single line.
 
 ```qcard
-{"id":"linalg-symmetric-definition","prompt":"What makes a matrix symmetric, and how do you build one from any square matrix `M`?","answer":"A matrix is symmetric when it equals its own transpose: `A == A.T`, so the entry in row i column j matches the entry in row j column i. From any square `M`, both `M + M.T` and `M @ M.T` are always symmetric."}
+{"id":"linalg-symmetric-definition","prompt":"`S = [[1, 4, p], [q, 2, 6], [5, r, 3]]` is symmetric. What are `p`, `q` and `r`?","check":{"type":"number","fields":[{"label":"p","answer":5,"tolerance":0},{"label":"q","answer":4,"tolerance":0},{"label":"r","answer":6,"tolerance":0}],"misses":[{"values":[-5,-4,-6],"why":"The mirrored entries are equal, with the same sign. Opposite signs would give `S.T == -S` off the diagonal."}]},"answer":"A matrix is symmetric when it equals its own transpose, so the entry in row i, column j matches the entry in row j, column i. `p` in row 1, column 3 matches the 5 in row 3, column 1. In the same way `q` matches the 4 and `r` matches the 6."}
 ```
 
 ```runnable
@@ -409,43 +409,163 @@ the gate." Nothing new has to be learned about the arithmetic. Only the vocabula
 
 ## Check yourself
 
-Five questions that tie the module together. Try each before revealing the hint or the
-answer. After you reveal, rate how well you recalled it (Again / Hard / Good / Easy); those
-ratings enter your spaced-repetition schedule so the skill comes back when you are about to
-forget it.
+Five questions that tie the module together. Pick or type an answer, and the site marks it
+and says why. Every question then comes back for review, and one you miss comes back sooner.
+If you are stuck, open the hint.
 
 ```quiz
 {
   "questions": [
     {
       "id": "linalg-quiz-solution-count",
-      "q": "Two linear equations in two unknowns. How many solutions can the system have, and what does each case look like as a picture?",
-      "hint": "Each equation is a straight line in the plane, and a solution is a point both lines pass through. Enumerate what two lines can do to each other — there are fewer possibilities than you might expect, and 'exactly two crossings' is not one of them.",
-      "a": "Three cases only. One solution when the lines cross at a single point, no solution when they are parallel and never meet, and infinitely many when the two equations describe the same line."
+      "q": "The system `2x + y = 3` and `6x + 3y = k` has infinitely many solutions. What is `k`?",
+      "hint": "Each equation is a straight line, and a solution is a point on both lines. Ask what the two lines must do to share infinitely many points.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "k",
+            "answer": 9,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              3
+            ],
+            "why": "With `k = 3` the lines are parallel and there is no solution. Multiplying the first equation by 3 scales its right side too."
+          },
+          {
+            "values": [
+              1
+            ],
+            "why": "The left side was multiplied by 3. The right side must be multiplied by 3 too, and you divided it."
+          }
+        ]
+      },
+      "a": "Infinitely many solutions means both equations describe the same line. The second must then be the first multiplied by 3 on both sides, so `k = 9`. With any other `k` the lines are parallel and there is no solution.",
+      "review": "00-linear-algebra#1-linear-equations-and-what-solving-means"
     },
     {
       "id": "linalg-quiz-shape-rules",
-      "q": "Given `A` of shape `(2, 3)` and `B` of shape `(3, 2)`: can you compute `A + B`? Can you compute `A @ B`? What shape does the legal one produce?",
-      "hint": "The two operations have completely different rules. Addition works entry by entry, so it asks whether every entry has a partner in the same position. Multiplication walks rows against columns, so it only asks whether the inner dimensions agree.",
-      "a": "`A + B` is undefined — addition requires identical shapes, and `(2, 3)` is not `(3, 2)`. `A @ B` is legal because the inner 3s agree, and it produces shape `(2, 2)`."
+      "q": "`A` has shape `(2, 3)` and `B` has shape `(3, 2)`. Which of these are defined? Select every one that is.",
+      "hint": "The two operations have different rules. Addition pairs entries by position. Multiplication walks rows against columns. Write the two shapes side by side for each one.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "`A + B`",
+            "why": "Addition needs identical shapes, and `(2, 3)` is a different shape from `(3, 2)`."
+          },
+          {
+            "text": "`A @ B`",
+            "correct": true
+          },
+          {
+            "text": "`B @ A`",
+            "correct": true
+          },
+          {
+            "text": "`A @ A`",
+            "why": "The inner numbers of `(2, 3)` and `(2, 3)` are 3 and 2, and they must agree. Only a square matrix can be multiplied by itself."
+          },
+          {
+            "text": "`A + B.T`",
+            "correct": true
+          }
+        ]
+      },
+      "a": "Addition needs identical shapes, and `B.T` has shape `(2, 3)`, the same as `A`. Multiplication needs the inner numbers to agree. `A @ B` is `(2, 3)` times `(3, 2)` and gives shape `(2, 2)`, while `B @ A` is `(3, 2)` times `(2, 3)` and gives shape `(3, 3)`.",
+      "review": "00-linear-algebra#3-matrix-multiplication"
     },
     {
       "id": "linalg-quiz-matmul-vs-star",
-      "q": "In NumPy, what do `A @ B` and `A * B` each compute, and why is mistaking one for the other such a dangerous bug?",
-      "hint": "One of these follows the rows-times-columns rule of linear algebra; the other pairs entries position by position. Now ask what happens when both matrices are square and both operations are therefore legal.",
-      "a": "`@` is matrix multiplication (row i of A walked against column j of B, summed); `*` is elementwise multiplication. For square matrices both succeed and generally return different numbers, so the mistake produces wrong answers silently instead of raising an error."
+      "q": "You want the matrix product `A @ B` but type `A * B`. For which shapes does NumPy return an answer with no error, so the mistake goes unnoticed?",
+      "hint": "Forget which one you wanted. `*` pairs entries by position, as addition does. Ask which pair of shapes lets it do that.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`A` is `(2, 2)` and `B` is `(2, 2)`",
+            "correct": true
+          },
+          {
+            "text": "`A` is `(2, 3)` and `B` is `(3, 2)`",
+            "why": "`A @ B` is defined here, but `*` cannot pair the positions of a `(2, 3)` with those of a `(3, 2)`. NumPy raises an error, so you find out at once."
+          },
+          {
+            "text": "`A` is `(2, 3)` and `B` is `(3, 4)`",
+            "why": "The matrix product is defined and has shape `(2, 4)`. `*` needs matching positions, so NumPy raises an error."
+          },
+          {
+            "text": "`A` is `(3, 3)` and `B` is `(3, 2)`",
+            "why": "The rows match but the columns do not, 3 against 2. `*` cannot pair the entries, so NumPy raises an error."
+          }
+        ]
+      },
+      "a": "`@` walks row `i` of `A` against column `j` of `B` and adds, while `*` pairs entries by position. When both matrices are square and the same size, both operators run, and they generally return different numbers. The wrong answer arrives with no warning.",
+      "review": "00-linear-algebra#3-matrix-multiplication"
     },
     {
       "id": "linalg-quiz-transpose-of-product",
-      "q": "Expand `(A @ B).T` in terms of `A.T` and `B.T`, and explain why the answer is not `A.T @ B.T`.",
-      "hint": "Track the shapes. If A is `(m, n)` and B is `(n, p)`, then `A @ B` is `(m, p)` and its transpose is `(p, m)`. Now check which of the two candidate products actually has shape `(p, m)`.",
-      "a": "`(A @ B).T == B.T @ A.T` — the order flips. Entry `(i, j)` of `(A @ B).T` is row `j` of `A` against column `i` of `B`, which is row `i` of `B.T` against column `j` of `A.T`. The shapes agree: `B.T @ A.T` is `(p, n)` times `(n, m)`, giving the required `(p, m)`. `A.T @ B.T` is `(n, m)` times `(p, n)`: for non-square shapes it may not even be defined, and for square ones it is defined and simply gives a different matrix."
+      "q": "`A` and `B` are any two square matrices of the same size. How do you compute the entry in row 1, column 2 of `(A @ B).T`?",
+      "hint": "First find where that entry sits in `A @ B`, before the transpose moved it. Then apply the rows-times-columns rule there.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Row 2 of `A` against column 1 of `B`",
+            "correct": true
+          },
+          {
+            "text": "Row 1 of `A` against column 2 of `B`",
+            "why": "That is the entry in row 1, column 2 of `A @ B`. The transpose moves it to row 2, column 1."
+          },
+          {
+            "text": "Row 1 of `B` against column 2 of `A`",
+            "why": "That is an entry of `B @ A`. Transposing `A @ B` gives `B.T @ A.T`, so the rows of `B.T` are the columns of `B`."
+          },
+          {
+            "text": "Row 1 of `A.T` against column 2 of `B.T`",
+            "why": "That is an entry of `A.T @ B.T`, the classic error. The order of the factors flips."
+          }
+        ]
+      },
+      "a": "Row 1, column 2 of the transpose is row 2, column 1 of `A @ B`, which is row 2 of `A` against column 1 of `B`. The same number is row 1 of `B.T` against column 2 of `A.T`, and that is why `(A @ B).T` equals `B.T @ A.T`. For square matrices `A.T @ B.T` is defined too, and it is generally a different matrix.",
+      "review": "00-linear-algebra#4-transpose-submatrices-and-the-properties-that-hold"
     },
     {
       "id": "linalg-quiz-symmetric-construction",
-      "q": "What makes a matrix symmetric, and how would you produce one from the arbitrary square matrix `M = [[4, 1, 7], [2, 9, 0], [5, 3, 6]]`?",
-      "hint": "The definition is an equation relating the matrix to its own transpose. For the construction, think about what averaging a matrix with its transpose does to the entry in row i column j versus the entry in row j column i.",
-      "a": "A matrix is symmetric when `A == A.T`, so entry (i, j) always equals entry (j, i). Averaging any square matrix with its transpose gives one: `S = (M + M.T) / 2` satisfies `S == S.T` for every square `M`."
+      "q": "Which of these are symmetric for every square matrix `M`? Select every one that is.",
+      "hint": "Transpose each expression with the rules of this lesson, and see whether you get the same expression back.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "`M + M.T`",
+            "correct": true
+          },
+          {
+            "text": "`M.T @ M`",
+            "correct": true
+          },
+          {
+            "text": "`M @ M`",
+            "why": "Its transpose is `M.T @ M.T`, which is generally different. With `M = [[1, 1], [0, 1]]` the product is `[[1, 2], [0, 1]]`, and the 2 has no matching 2 across the diagonal."
+          },
+          {
+            "text": "`M - M.T`",
+            "why": "Its transpose is `M.T - M`, the same numbers with opposite signs."
+          },
+          {
+            "text": "`3 * M`",
+            "why": "Scaling moves no entry. If `M` is not symmetric, `3 * M` is not symmetric either."
+          }
+        ]
+      },
+      "a": "A matrix is symmetric when it equals its own transpose. `(M + M.T).T` is `M.T + M`, the same sum. `(M.T @ M).T` is `M.T @ M` again, because the order flips and `(M.T).T` is `M`, and `M @ M.T` works for the same reason. Dividing the sum by 2 gives the average `(M + M.T) / 2`, which is symmetric too.",
+      "review": "00-linear-algebra#4-transpose-submatrices-and-the-properties-that-hold"
     }
   ]
 }
@@ -481,10 +601,10 @@ short exercises.
 ## Self-Assessment
 
 When you finish, you should be able to answer all five questions in
-[Check yourself](#check-yourself) without looking anything up. If two or more give you
-trouble, replay the matching notebook before starting `00-prereqs`.
+[Check yourself](#check-yourself) without looking anything up. If you miss two or more,
+replay the matching notebook before starting `00-prereqs`.
 
-A short list of what "ready" looks like:
+By now:
 
 - You reach for `.shape` before you reach for an operator
 - You can multiply a 2-by-2 matrix and a 2-by-1 column vector on paper, correctly, first try
@@ -493,7 +613,7 @@ A short list of what "ready" looks like:
 - You write `(A @ B).T` as `B.T @ A.T` automatically, and you can say why the order flips by following one entry, not by counting shapes
 - You can build a symmetric matrix from any square matrix in one line
 
-If those feel routine, move on to [00-prereqs](../00-prereqs/GUIDE.md).
+With four or five of the questions right, go on to [00-prereqs](../00-prereqs/GUIDE.md).
 
 ---
 

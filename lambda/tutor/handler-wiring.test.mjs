@@ -37,7 +37,8 @@ globalThis.awslambda = {
   },
 };
 
-const { handler, OUT_OF_SCOPE_MESSAGE } = await import("./index.mjs");
+const { handler } = await import("./index.mjs");
+const { TUTOR_ERROR_SENTINEL } = await import("./tutor-core.mjs");
 
 test("the streaming handler is constructed when the runtime provides awslambda", () => {
   assert.equal(typeof handler, "function", "handler must exist inside the Lambda runtime");
@@ -47,12 +48,10 @@ test("it commits 200 with text/plain — the contract the client's byte reader d
   const chunks = [];
   const sink = { write: (s) => chunks.push(s), end: () => {} };
 
-  // A slug no corpus can contain, so this exercises the wiring without a real
-  // model call — the module-scope client here is the production one, and it
-  // would try to read the API key out of Secrets Manager if it were reached.
-  // Reaching the refusal instead is itself the proof that the credential is
-  // deferred: an eagerly-built client would have needed AWS to get this far.
-  await handler({ body: JSON.stringify({ slug: "__wiring-probe__", question: "hi" }) }, sink);
+  // Nothing is configured here, so the request is refused as unavailable. Getting
+  // that far is itself the proof that the credential is deferred: a client built
+  // at load time would have needed AWS.
+  await handler({ body: JSON.stringify({ slug: "00-prereqs", question: "hi" }) }, sink);
 
   assert.equal(recorded.length, 1, "HttpResponseStream.from must be called once per invocation");
   const init = recorded[0];
@@ -62,10 +61,56 @@ test("it commits 200 with text/plain — the contract the client's byte reader d
     "text/plain; charset=utf-8",
     "the client reads raw bytes, not JSON or SSE"
   );
-  // The wrapper must actually RUN the core, not merely build it: the refusal for
-  // the unknown slug is the observable proof that the core executed and wrote to
-  // the sink the wrapper handed it.
-  assert.equal(chunks.join(""), OUT_OF_SCOPE_MESSAGE);
+  assert.equal(init.headers["Cache-Control"], "no-store", "an answer belongs to one member");
+  // The wrapper must actually RUN the core, not merely build it, and an unset
+  // pool, table and factor must refuse rather than answer for free.
+  const reply = chunks.join("");
+  assert.ok(reply.startsWith(TUTOR_ERROR_SENTINEL));
+  assert.equal(JSON.parse(reply.slice(TUTOR_ERROR_SENTINEL.length)).code, "unavailable");
+});
+
+test("the verifier checks an ID token for the configured pool and client", async () => {
+  const { buildVerifier } = await import("./index.mjs");
+  assert.equal(buildVerifier({ userPoolId: "", clientId: "x" }), undefined);
+  assert.equal(buildVerifier({ userPoolId: "us-east-2_AbCdEfGhI", clientId: "" }), undefined);
+
+  // A real RS256 key pair, made here, stands in for the pool's published keys, so
+  // the library's own checks run and nothing leaves the machine.
+  const { generateKeyPairSync, createSign } = await import("node:crypto");
+  const pool = "us-east-2_AbCdEfGhI";
+  const client = "1example23456789012345678";
+  const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const other = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const verifier = buildVerifier({ userPoolId: pool, clientId: client });
+  verifier.cacheJwks({ keys: [{ ...pair.publicKey.export({ format: "jwk" }), kid: "k1", alg: "RS256", use: "sig" }] });
+
+  const encode = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const token = (claims = {}, key = pair.privateKey) => {
+    const now = Math.floor(Date.now() / 1000);
+    const body = `${encode({ alg: "RS256", kid: "k1" })}.${encode({
+      sub: "ada",
+      iss: `https://cognito-idp.us-east-2.amazonaws.com/${pool}`,
+      aud: client,
+      token_use: "id",
+      iat: now,
+      exp: now + 600,
+      ...claims,
+    })}`;
+    return `${body}.${createSign("RSA-SHA256").update(body).sign(key).toString("base64url")}`;
+  };
+
+  assert.equal((await verifier.verify(token())).sub, "ada");
+  const past = Math.floor(Date.now() / 1000) - 10;
+  for (const [why, bad] of [
+    ["expired", token({ exp: past })],
+    ["another app's client", token({ aud: "9other98765432109876543210" })],
+    ["another pool", token({ iss: "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_ZzZzZzZzZ" })],
+    ["an access token", token({ token_use: "access" })],
+    ["signed by someone else", token({}, other.privateKey)],
+    ["not a token", "ada"],
+  ]) {
+    await assert.rejects(verifier.verify(bad), undefined, why);
+  }
 });
 
 test("every env var the handler reads is declared in template.yaml", () => {
@@ -76,6 +121,10 @@ test("every env var the handler reads is declared in template.yaml", () => {
   const source = readFileSync(new URL("./index.mjs", import.meta.url), "utf8");
   const template = readFileSync(new URL("./template.yaml", import.meta.url), "utf8");
 
+  // Environment reads belong in index.mjs alone, or this check misses them.
+  for (const file of ["tutor-handler.mjs", "tutor-store.mjs", "tutor-billing.mjs", "tutor-core.mjs"]) {
+    assert.doesNotMatch(readFileSync(new URL(`./${file}`, import.meta.url), "utf8"), /process\.env/, file);
+  }
   const read = [...source.matchAll(/process\.env\.([A-Z0-9_]+)/g)].map((m) => m[1]);
   assert.ok(read.includes("SECRET_ID"), "the handler must still read SECRET_ID");
   assert.ok(

@@ -37,8 +37,14 @@ const cardKey = (id: string) => toLocalKey(`${CARD_PREFIX}${id}`);
 const CONTENT_PREFIX = "qc:card-content:";
 const contentKey = (id: string) => toLocalKey(`${CONTENT_PREFIX}${id}`);
 
-/** The graded-Rep kinds /review can re-mount as LIVE widgets (see review-dashboard). */
-export type CardKind = "challenge" | "predict" | "bloch" | "cost" | "debug" | "expect";
+/** The graded Reps: one fence, one card, filed under `<kind>:<id>`. */
+export type RepKind = "challenge" | "predict" | "bloch" | "cost" | "debug" | "expect";
+/**
+ * Every kind /review can re-mount for a marked attempt (see review-dashboard).
+ * "recall" is a quiz question (`quiz:<id>`) or a recall card (a bare id): its
+ * card id is not `recall:<id>`, so it is not a RepKind.
+ */
+export type CardKind = RepKind | "recall";
 
 /** The lesson chapter a card was met in (see lib/chapter-location). */
 export interface CardLocation {
@@ -52,10 +58,10 @@ export interface CardContent extends CardLocation {
   prompt: string;
   answer: string;
   /**
-   * Rep kind + the raw fence source, cached by the graded widgets so /review
-   * can re-mount the LIVE widget for a genuine re-attempt instead of a text
-   * recall card. Absent for authored qcards and for content cached before
-   * these fields existed — readers must treat them as optional and fall back.
+   * The kind, and what /review needs to mount the card again for a marked
+   * attempt: the raw fence source for a Rep, and the check with its hint for a
+   * marked question (lib/marked-question.ts). Absent in content cached before
+   * these fields existed, so readers must treat them as optional.
    */
   kind?: CardKind;
   source?: string;
@@ -227,6 +233,7 @@ export const KIND_LABELS: Record<CardKind, string> = {
   cost: "Cost estimate",
   debug: "Fix the circuit",
   expect: "Expectation value",
+  recall: "Recall",
 };
 
 /** Locale-aware kind label via the i18n catalog. */
@@ -239,28 +246,38 @@ export function kindLabel(
 }
 
 /**
- * Normalize a stored `kind` to a bucket the breakdown can render. `getCardContent`
- * is an unchecked cast at a localStorage/sync trust boundary, so the field can be
- * any string — including a prototype key. Own-property membership (not `??`, which
- * only catches null/undefined, and not a raw index, which inherits from
- * Object.prototype) collapses every unrecognized value into "unknown".
+ * True for a marked question's card: a quiz question (`quiz:<id>`) or a recall
+ * card (a bare id). Read from the id, so it holds for a card whose content was
+ * cached before `kind` was stored for these.
  */
-function kindBucket(kind: string | undefined): CardKind | "unknown" {
-  return kind && Object.hasOwn(KIND_LABELS, kind) ? (kind as CardKind) : "unknown";
+export function isRecallCard(id: string): boolean {
+  return id.startsWith("quiz:") || !id.includes(":");
+}
+
+/**
+ * A card's kind for a label or a count. The stored `kind` is an unchecked cast
+ * at a localStorage/sync trust boundary, so it can be any string, including a
+ * prototype key: own-property membership collapses every unrecognized value
+ * into "unknown". With no stored kind the id says whether it is a marked
+ * question.
+ */
+export function cardKind(id: string, kind: string | undefined): CardKind | "unknown" {
+  if (kind !== undefined) return Object.hasOwn(KIND_LABELS, kind) ? (kind as CardKind) : "unknown";
+  return isRecallCard(id) ? "recall" : "unknown";
 }
 
 /**
  * The due count, broken down by Rep kind — the Valve's named breakdown ("4 Circuit
- * challenge · 2 Prediction · 1 Bloch target"). A due card whose content was cached
- * before `kind` existed, is an authored qcard, or carries an unrecognized kind
- * counts under "unknown", so the parts always sum to dueCount() — workspace.ts
+ * challenge · 2 Prediction · 1 Bloch target"). A due Rep whose content was cached
+ * before `kind` existed, or a card with an unrecognized kind, counts under
+ * "unknown", so the parts always sum to dueCount() — workspace.ts
  * renders a FIXED key list, so a foreign bucket would vanish from the rows while
  * still inflating the headline number.
  */
 export function dueByKind(nowMs: number = Date.now()): Record<CardKind | "unknown", number> {
   const counts = {} as Record<CardKind | "unknown", number>;
   for (const id of dueCardIds(nowMs)) {
-    const kind = kindBucket(getCardContent(id)?.kind);
+    const kind = cardKind(id, getCardContent(id)?.kind);
     counts[kind] = (counts[kind] ?? 0) + 1;
   }
   return counts;

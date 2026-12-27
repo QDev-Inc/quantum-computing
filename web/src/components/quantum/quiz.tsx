@@ -1,331 +1,261 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
-// The LEAN import path (./error-card, not ./widget-ui): quiz needs only the
-// shell, the failure card, the eyebrow and the reveal-panel tones, and
-// widget-ui statically pulls the math kernel, the Dirac state readout, format
-// and CopyButton — none of which quiz can execute — straight into this
-// widget's own code-split chunk.
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL } from "./error-card";
-import { isAppliedTask, parseQuiz, quizCardId } from "@/lib/quiz-schema";
-import { gradeCardIfDue, setCardContent } from "@/lib/review-store";
-import {
-  nextIntervalDays,
-  reviewDayPhrase,
-  type CardState,
-  type Rating,
-} from "@/lib/review-schedule";
+import { secondaryActionClass } from "./answer-ui";
+import { MarkedQuestion, RereadLink } from "./marked-question";
+import { WorkedReply } from "./worked-reply";
+import { parseQuiz, quizCardId, type ParsedQuiz, type QuizQuestion } from "@/lib/quiz-schema";
+import { fromQuiz, reviewHref } from "@/lib/marked-question";
+import { clearKept, loadKeptQuiz, writeKeptQuiz } from "@/lib/kept-work";
+import type { CardLocation } from "@/lib/review-store";
+import { sectionShort } from "@/i18n/section-title";
 import { useLocale } from "@/i18n";
-import { AttemptCompare, AttemptField, AttemptNote } from "./attempt-field";
-import { AppliedTask } from "./applied-task";
-import { renderInline } from "./inline-code";
-import { RATING_CHOSEN, RATING_ORDER, RATING_TONE } from "./rating-row";
+import type { Locale } from "@/i18n/types";
+import { TransitionLink } from "@/components/transition-link";
 
 /**
- * Interactive self-check rendered from a ```quiz fenced block in a GUIDE.
- * Each question carries an optional thoughtful hint and a worked answer; the
- * learner reveals the answer, then self-rates (Again / Hard / Good / Easy).
- * A rating writes an FSRS card under `quiz:<id>` so the question resurfaces
- * on /review — the same mastery loop as ```qcard, for multi-question section
- * checkpoints (placement quiz, end-of-module checks).
+ * A quiz rendered from a ```quiz fenced block in a GUIDE: marked questions
+ * (marked-question.tsx), a running count, and a result once every question has
+ * an answer. The data shape is in @/lib/quiz-schema, which the GUIDE-corpus
+ * tests run over every fence.
  *
- * Data shape (JSON inside the fence) — parsed by @/lib/quiz-schema, which the
- * GUIDE-corpus gate validates at build time:
- *   { "questions": [ { "id": "...", "q": "...", "hint": "...", "a": "..." }, ... ] }
+ * The count and the score use the FIRST answer to each question, so trying one
+ * again after its answer was shown does not raise a score. "Start again" clears
+ * the answers and the result kept for this quiz and nothing else: the review
+ * schedule stays. A finished result is shown at the top on later visits.
  *
- * A question with a `rubric` and an `example` is an applied task: it is alone
- * in its fence and renders as ./applied-task instead.
+ * A quiz with `placement` says where to start. At the pass mark or above it
+ * links to the next lesson; either way it lists the chapters that teach what
+ * was missed.
+ *
+ * A quiz with `task` is an applied task: the job is described above it, and its
+ * result opens one full reply to the whole job (worked-reply.tsx).
  *
  * IMPORTANT: never rename or reuse a question `id` — it is the localStorage
  * key, so a changed id silently orphans a learner's progress on that card.
- *
- * Rendering is client-side: like every fenced widget this mounts behind
- * widget-fence's approach gate with `ssr:false`, so the answer text arrives in
- * the RSC payload rather than as server-rendered DOM, and the reveal toggles it
- * into the document.
- *
- * Field bodies use only inline `code` (no block math), so a tiny inline
- * formatter handles rendering — keeping this component free of the ESM-only
- * markdown pipeline, exactly like CircuitLab.
  */
 
-function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      className={`w-3.5 h-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={2}
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-    </svg>
-  );
-}
-
-function HintIcon() {
-  return (
-    <svg
-      className="w-3.5 h-3.5"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M9 18h6m-5 3h4m-6.6-7.3A6 6 0 1118 10c0 1.6-.8 3-2 3.9-.6.5-1 1.1-1 1.8v.3H9v-.3c0-.7-.4-1.3-1-1.8a5.9 5.9 0 01-.6-.5z"
-      />
-    </svg>
-  );
-}
-
-type GradeOutcome =
-  | { kind: "graded"; state: CardState }
-  | { kind: "noop" };
-
-export function Quiz({ source }: { source: string }) {
+/** The score, where to start, and the chapters behind the missed questions. */
+function QuizResult({
+  quiz,
+  missed,
+  locationOf,
+  heading,
+}: {
+  quiz: ParsedQuiz;
+  missed: ReadonlySet<string>;
+  locationOf: (q: QuizQuestion) => CardLocation;
+  heading?: string;
+}) {
   const { t } = useLocale();
-  const quiz = useMemo(() => parseQuiz(source), [source]);
-  const [openHints, setOpenHints] = useState<ReadonlySet<number>>(new Set());
-  const [openAnswers, setOpenAnswers] = useState<ReadonlySet<number>>(new Set());
-  // Per-question grade outcome, keyed by author id. Cleared never mid-session:
-  // a not-due re-rate just flips the same key to "noop".
-  const [outcomes, setOutcomes] = useState<ReadonlyMap<string, GradeOutcome>>(
-    () => new Map(),
+  const { questions, placement, task } = quiz;
+  const total = questions.length;
+  const right = total - missed.size;
+  const passed = placement !== undefined && right >= placement.pass;
+  const next = placement ? sectionShort(t, placement.next, placement.next) : "";
+  // Each chapter to read, once, in question order.
+  const chapters = new Map<string, CardLocation>();
+  for (const q of questions) {
+    if (missed.has(q.id) && !chapters.has(q.review)) chapters.set(q.review, locationOf(q));
+  }
+  return (
+    <div className={`rounded-control px-3.5 py-3 ${placement && !passed ? REVEAL_PANEL.warm : REVEAL_PANEL.accent}`}>
+      {heading && <p className="text-xs text-caption">{heading}</p>}
+      <p className="text-base font-medium tabular-nums text-(--text-primary)">
+        {t("quiz.score", { right, total })}
+      </p>
+      {placement && (
+        <p className="mt-1 text-sm text-(--text-body)">
+          {passed
+            ? t("quiz.placementPass", { lesson: next })
+            : t("quiz.placementFail", { pass: placement.pass, total, lesson: next })}
+        </p>
+      )}
+      {placement && passed && (
+        <p className="mt-2 text-sm">
+          <TransitionLink href={`/learn/${placement.next}`} data-placement-next className="text-action focus-ring rounded-xs">
+            {t("quiz.placementStart", { lesson: next })}
+          </TransitionLink>
+        </p>
+      )}
+      {chapters.size > 0 && (
+        <>
+          <p className="mt-3 text-sm text-(--text-body)">
+            {t(placement && !passed ? "quiz.readFirst" : "quiz.readAgain")}
+          </p>
+          <ul data-quiz-chapters className="mt-1 list-none space-y-1 p-0 text-sm">
+            {[...chapters].map(([ref, to]) => (
+              <li key={ref}>
+                <RereadLink to={to} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {task && <WorkedReply text={task.example} />}
+    </div>
   );
-  // The rating given to each question this visit, so its button reads as pressed.
-  const [ratings, setRatings] = useState<ReadonlyMap<string, Rating>>(() => new Map());
-  // What the learner wrote before revealing, by question. Held here and
-  // nowhere else (see AttemptField): not stored, not sent, gone on reload.
-  const [attempts, setAttempts] = useState<ReadonlyMap<number, string>>(() => new Map());
-  const baseId = useId();
+}
 
-  // Cache every question's prompt/answer so /review can re-mount from the
-  // schedule alone (the schedule is keyed by card id only). Same contract as
-  // ReviewCard — a graded card whose content was never cached is dropped from
-  // the roster.
+/** Where each question is taught, by question id, titled by the page that rendered the quiz. */
+export type QuizReviews = Record<string, CardLocation>;
+
+function QuizRow({
+  item,
+  n,
+  titleId,
+  lang,
+  review,
+  answerSeen,
+  onAnswer,
+}: {
+  item: QuizQuestion;
+  n: number;
+  titleId: string;
+  lang: Locale;
+  review: CardLocation;
+  answerSeen: boolean;
+  onAnswer: (cardId: string, right: boolean) => void;
+}) {
+  const question = useMemo(() => fromQuiz(item), [item]);
+  const { href, chapter } = review;
+  const locate = useCallback((): CardLocation => ({ href, ...(chapter ? { chapter } : {}) }), [href, chapter]);
+  return (
+    <li className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:gap-4 sm:px-5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-accent/10 font-mono text-sm font-medium tabular-nums text-accent-dark">
+        {String(n).padStart(2, "0")}
+      </span>
+      <MarkedQuestion
+        question={question}
+        lang={lang}
+        titleId={titleId}
+        locate={locate}
+        answerSeen={answerSeen}
+        onAnswer={onAnswer}
+      />
+    </li>
+  );
+}
+
+export function Quiz({
+  source,
+  locale,
+  reviews,
+}: {
+  source: string;
+  /** The language of the guide the quiz is in; the reader's language when not given. */
+  locale?: Locale;
+  reviews?: QuizReviews;
+}) {
+  const { t, locale: uiLocale } = useLocale();
+  const quiz = useMemo(() => parseQuiz(source), [source]);
+  // Whether the first answer to each question was right, by card id.
+  const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  // Each press of "Start again" mounts the questions afresh. A question whose
+  // answer was on screen before it counts as seen: a grade given then is assisted.
+  const [run, setRun] = useState(0);
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+  // The result of an earlier visit. The answers behind it are withheld once
+  // their review cards come due, usually the next day; the result is not.
+  const [last, setLast] = useState(() => (quiz.error ? null : loadKeptQuiz(quiz.questions.map((q) => q.id))));
+  const listRef = useRef<HTMLOListElement>(null);
+  const titleId = `${useId()}-title`;
+
+  const onAnswer = useCallback((cardId: string, right: boolean) => {
+    setAnswers((prev) => (prev.get(cardId) === right ? prev : new Map(prev).set(cardId, right)));
+  }, []);
+
+  // "Start again" leaves the page as it is pressed: focus goes to the first question.
   useEffect(() => {
-    if (quiz.error) return;
-    for (const item of quiz.questions) {
-      setCardContent(quizCardId(item.id), {
-        prompt: item.q,
-        answer: item.a,
-        // No lesson location: a quiz sits in the end-of-lesson question list,
-        // so "Re-read" would lead back to the same question and not to the
-        // chapter that teaches it.
-      });
-    }
-  }, [quiz]);
+    if (run > 0) listRef.current?.querySelector<HTMLElement>("fieldset button, fieldset input")?.focus();
+  }, [run]);
 
-  const toggle = (
-    setter: React.Dispatch<React.SetStateAction<ReadonlySet<number>>>,
-    i: number,
-  ) =>
-    setter((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+  const done = !quiz.error && answers.size === quiz.questions.length;
+  useEffect(() => {
+    if (!done) return;
+    const ids = quiz.questions.map((q) => q.id);
+    writeKeptQuiz(ids, { missed: ids.filter((id) => !answers.get(quizCardId(id))) });
+  }, [done, quiz, answers]);
 
   if (quiz.error) {
     return <ErrorCard label={t("quiz.parseError")} message={quiz.error} className="my-8" />;
   }
 
-  // The parser holds a task to a fence of its own.
-  const [only] = quiz.questions;
-  if (isAppliedTask(only)) return <AppliedTask item={only} />;
+  const { questions, placement } = quiz;
+  const total = questions.length;
+  const answered = answers.size;
+  const right = [...answers.values()].filter(Boolean).length;
+  const locationOf = (q: QuizQuestion): CardLocation => reviews?.[q.id] ?? { href: reviewHref(q.review) };
+  const next = placement ? sectionShort(t, placement.next, placement.next) : "";
+  const missed = new Set(questions.filter((q) => answers.get(quizCardId(q.id)) === false).map((q) => q.id));
+  const passed = placement !== undefined && right >= placement.pass;
 
-  const allOpen =
-    quiz.questions.length > 0 && openAnswers.size === quiz.questions.length;
-
-  const toggleAll = () =>
-    setOpenAnswers(
-      allOpen ? new Set() : new Set(quiz.questions.map((_, i) => i)),
-    );
-
-  // Due-gated like ReviewCard / graded Reps: re-rating a card that is no
-  // longer due must not advance the schedule.
-  const onGrade = (questionId: string, rating: Rating) => {
-    const next = gradeCardIfDue(quizCardId(questionId), rating);
-    setRatings((prev) => new Map(prev).set(questionId, rating));
-    setOutcomes((prev) => {
-      const map = new Map(prev);
-      map.set(
-        questionId,
-        next ? { kind: "graded", state: next } : { kind: "noop" },
-      );
-      return map;
-    });
+  const startAgain = () => {
+    for (const q of questions) clearKept("mark", quizCardId(q.id));
+    clearKept("quiz", questions[0].id);
+    setLast(null);
+    setSeen((prev) => new Set([...prev, ...answers.keys()]));
+    setAnswers(new Map());
+    setRun((n) => n + 1);
   };
 
   return (
-    // A group named by its heading, each question a group named by the
-    // heading and its question: an agent or a screen reader reaches "Show
-    // answer" and the ratings of one question by name.
-    <div role="group" aria-labelledby={`${baseId}-title`} className={`not-prose my-8 overflow-hidden ${cardShell}`}>
-      <div className="flex items-center justify-between gap-3 border-b border-(--bd) px-4 sm:px-5 py-3">
-        {/* Section-neutral: the same fence is a placement test in 00-prereqs
-            and an end-of-module retention check in the other four sections,
-            whose own headings say "check yourself" — a hardcoded "Placement
-            quiz" contradicted the heading directly above it in 4 of 5 sites. */}
-        <EyebrowLabel as="h3" id={`${baseId}-title`} strong>
-          {t("quiz.eyebrow")}
+    // A group named by its heading; each question is a group named by the
+    // heading and its own text, so its options are reached by name.
+    <div role="group" aria-labelledby={titleId} data-quiz className={`not-prose my-8 overflow-hidden ${cardShell}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-(--bd) px-4 py-3 sm:px-5">
+        <EyebrowLabel as="h3" id={titleId} strong>
+          {t(quiz.task ? "task.eyebrow" : "quiz.eyebrow")}
         </EyebrowLabel>
-        {/* No aria-pressed: the label already flips, and "Hide all answers,
-            pressed" announces a state opposite to what the label names. The
-            per-question controls use aria-expanded for the same reason. */}
-        <button
-          type="button"
-          onClick={toggleAll}
-          className="inline-flex items-center gap-1.5 rounded-control px-2.5 py-1 text-xs font-medium text-caption hover:text-accent-dark hover:bg-accent/5 interactive focus-ring"
-        >
-          {allOpen ? t("quiz.hideAll") : t("quiz.showAll")}
-          <ChevronIcon open={allOpen} />
-        </button>
+        <span data-quiz-progress className="text-xs tabular-nums text-caption">
+          {t("quiz.progress", { answered, total, right })}
+        </span>
       </div>
 
-      {/* One note for every "Your answer" field below, said once. */}
-      <AttemptNote id={`${baseId}-attempt-note`} className="border-b border-(--bd) px-4 py-2 sm:px-5" />
+      {placement && !done && (
+        <p data-placement-rule className="border-b border-(--bd) px-4 py-3 text-sm text-(--text-body) sm:px-5">
+          {t("quiz.placementRule", { pass: placement.pass, total, lesson: next })}
+        </p>
+      )}
 
-      <ol className="list-none m-0 p-0 divide-y divide-(--bd)">
-        {quiz.questions.map((item, i) => {
-          const hintOpen = openHints.has(i);
-          const answerOpen = openAnswers.has(i);
-          const hintId = `${baseId}-hint-${i}`;
-          const answerId = `${baseId}-answer-${i}`;
-          const outcome = outcomes.get(item.id);
-          return (
-            <li key={item.id} className="flex gap-3 sm:gap-4 px-4 sm:px-5 py-4">
-              <span className="shrink-0 w-9 h-9 rounded-chip bg-accent/10 text-accent-dark font-medium text-sm flex items-center justify-center font-mono tabular-nums">
-                {String(i + 1).padStart(2, "0")}
-              </span>
+      {last && !done && (
+        <div data-quiz-last className="border-b border-(--bd) px-4 py-4 sm:px-5">
+          <QuizResult quiz={quiz} missed={new Set(last.missed)} locationOf={locationOf} heading={t("quiz.lastResult")} />
+        </div>
+      )}
 
-              <div role="group" aria-labelledby={`${baseId}-title ${baseId}-q-${i}`} className="flex-1 min-w-0">
-                <p id={`${baseId}-q-${i}`} className="text-[0.95rem] leading-relaxed text-(--ink)">
-                  {renderInline(item.q)}
-                </p>
-
-                {!answerOpen && (
-                  <AttemptField
-                    id={`${baseId}-attempt-${i}`}
-                    // Named by its question, so a field reached by Tab says
-                    // what it answers; described by where the writing goes.
-                    promptId={`${baseId}-q-${i}`}
-                    describedBy={`${baseId}-attempt-note`}
-                    value={attempts.get(i) ?? ""}
-                    onChange={(value) => setAttempts((prev) => new Map(prev).set(i, value))}
-                  />
-                )}
-
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  {item.hint && (
-                    <button
-                      type="button"
-                      onClick={() => toggle(setOpenHints, i)}
-                      aria-expanded={hintOpen}
-                      aria-controls={hintOpen ? hintId : undefined}
-                      className="inline-flex items-center gap-1.5 rounded-control border border-(--bd) px-2.5 py-1 text-xs font-medium text-(--text-primary) hover:border-(--bd-2) hover:bg-(--surface-accent-subtle) interactive focus-ring hover:bg-warm/10"
-                    >
-                      <HintIcon />
-                      {hintOpen ? t("quiz.hideHint") : t("quiz.hint")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => toggle(setOpenAnswers, i)}
-                    aria-expanded={answerOpen}
-                    aria-controls={answerOpen ? answerId : undefined}
-                    className="inline-flex items-center gap-1.5 rounded-control border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent-dark interactive focus-ring hover:bg-accent/10"
-                  >
-                    {answerOpen ? t("quiz.hideAnswer") : t("quiz.showAnswer")}
-                    <ChevronIcon open={answerOpen} />
-                  </button>
-                </div>
-
-                {/* role="group", not role="region": a named region IS a
-                    landmark, so "Show all answers" on the 10-question
-                    00-prereqs quiz would inject ten landmarks into the rotor at
-                    once. The role cannot simply be dropped — aria-label on a
-                    bare div is prohibited naming on role=generic — and group
-                    conveys the same containment without entering the rotor. */}
-                {item.hint && hintOpen && (
-                  <div
-                    id={hintId}
-                    role="group"
-                    aria-label={t("widgets.quiz.hintFor", { n: i + 1 })}
-                    className={`mt-3 rounded-control ${REVEAL_PANEL.warm} px-3.5 py-3`}
-                  >
-                    <EyebrowLabel strong tone="warm" className="block mb-1">
-                      {t("quiz.hintLabel")}
-                    </EyebrowLabel>
-                    <p className="text-sm leading-relaxed text-(--mut)">
-                      {renderInline(item.hint)}
-                    </p>
-                  </div>
-                )}
-
-                {answerOpen && (
-                  <div
-                    id={answerId}
-                    role="group"
-                    aria-label={t("widgets.quiz.answerTo", { n: i + 1 })}
-                    className="mt-3"
-                  >
-                    <AttemptCompare attempt={attempts.get(i) ?? ""}>
-                      <div className={`rounded-control ${REVEAL_PANEL.accent} px-3.5 py-3`}>
-                        <EyebrowLabel strong className="block mb-1">
-                          {t("quiz.answerLabel")}
-                        </EyebrowLabel>
-                        <p className="text-sm leading-relaxed text-(--mut)">
-                          {renderInline(item.a)}
-                        </p>
-                      </div>
-                    </AttemptCompare>
-
-                    <div className="mt-3 border-t border-(--bd) pt-3">
-                      <span className="block text-[11px] text-caption mb-1.5">
-                        {t("quiz.howWell")}
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {RATING_ORDER.map((rating) => (
-                          <button
-                            key={rating}
-                            type="button"
-                            onClick={() => onGrade(item.id, rating)}
-                            aria-pressed={ratings.get(item.id) === rating}
-                            className={`rounded-control border px-3 py-1.5 text-sm font-medium interactive focus-ring ${
-                              ratings.get(item.id) === rating ? RATING_CHOSEN : RATING_TONE
-                            }`}
-                          >
-                            {t(`quiz.${rating}`)}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="mt-1.5 text-[11px] text-caption">{t("attempt.rateNote")}</p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Present before anything is rated, so the schedule line is announced
-                    when it appears: a live region inserted with its text often is not. */}
-                <p role="status" className={outcome ? "mt-3 text-sm text-caption" : "sr-only"}>
-                  {outcome &&
-                    (outcome.kind === "noop"
-                      ? t("quiz.outcomeNoop")
-                      : t("quiz.outcomeScheduled", {
-                          phrase: reviewDayPhrase(nextIntervalDays(outcome.state), t),
-                        }))}
-                </p>
-              </div>
-            </li>
-          );
-        })}
+      <ol ref={listRef} className="m-0 list-none divide-y divide-(--bd) p-0">
+        {questions.map((item, i) => (
+          <QuizRow
+            key={`${item.id}:${run}`}
+            item={item}
+            n={i + 1}
+            titleId={titleId}
+            lang={locale ?? uiLocale}
+            review={locationOf(item)}
+            answerSeen={seen.has(quizCardId(item.id))}
+            onAnswer={onAnswer}
+          />
+        ))}
       </ol>
+
+      {/* Here from the start and empty until the last answer, so the result is announced. */}
+      <div role="status" data-quiz-result={done ? (placement ? (passed ? "pass" : "read-first") : "score") : undefined}>
+        {done && (
+          <div className="border-t border-(--bd) px-4 py-4 sm:px-5">
+            <QuizResult quiz={quiz} missed={missed} locationOf={locationOf} />
+          </div>
+        )}
+      </div>
+      {(answered > 0 || last) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--bd) px-4 py-3 sm:px-5">
+          <button type="button" onClick={startAgain} className={`min-h-11 ${secondaryActionClass}`}>
+            {t("quiz.startAgain")}
+          </button>
+          <span className="text-xs text-caption">{t("quiz.startAgainNote")}</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -30,7 +30,7 @@ A single repository that teaches quantum computing **from "I've never seen a com
 - **In-browser, zero-install notebooks**: 42 of the 50 notebooks run entirely in your browser via **JupyterLite + Pyodide**, with a custom NumPy simulator (`qcsim`) that drop-in replaces the Braket SDK.
 - **A shared Python toolkit** (`lib/`) of circuits, device abstractions, QML, and quantum-chemistry building blocks the notebooks import instead of reinventing.
 - **Production AWS infrastructure as code** (`infra/`) — least-privilege IAM, encrypted result storage with lifecycle cleanup, and a hard monthly budget alarm.
-- **Six serverless backends** (`lambda/`) — the streaming lesson tutor, per-user progress sync, the hard-capped real-QPU submission path, an opt-in review-email sender, the Stripe checkout/webhook, and product analytics — each an independently tested Node.js Lambda with its own SAM template.
+- **Seven serverless backends** (`lambda/`) — the streaming lesson tutor, per-user progress sync, the hard-capped real-QPU submission path, an opt-in review-email sender, the Stripe checkout/webhook, product analytics, and module feedback — each an independently tested Node.js Lambda with its own SAM template.
 - **A CI gate and an auto-deploy pipeline** so `main` is always green and the live site is always built from a passing commit.
 
 > **Philosophy:** prototype on the **free local simulator** first, validate, then spend. Real QPU/managed-simulator runs are always opt-in and cost-estimated before execution. (Hardware runs are not currently available on learn.quantumdev.io; in this repo, running against your own AWS account bills you.)
@@ -328,15 +328,16 @@ quantum-computing/
 │   └── public/lab/          #   generated JupyterLite + Pyodide distribution
 │
 ├── lambda/                  # Serverless backends — each is its own npm package + SAM template
-│   ├── tutor/               #   "Ask the margin" lesson tutor: streaming Bedrock Lambda (see its README)
+│   ├── tutor/               #   "Ask the margin" lesson tutor: streaming Lambda (see its README)
 │   ├── sync/                #   versioned per-user progress KV behind a Cognito-authorized API
 │   ├── qpu/                 #   hard-capped real-QPU submission path (see its README)
-│   └── review-email/        #   opt-in spaced-repetition reminder sender (see its README)
+│   ├── review-email/        #   opt-in spaced-repetition reminder sender (see its README)
+│   └── feedback/            #   end-of-module feedback and its weekly summary (see its README)
 │
 ├── infra/                   # AWS infrastructure as code
 │   ├── cloudformation/      #   main + s3 + iam + budget + (optional) notebook
 │   ├── scripts/             #   deploy / teardown / validate-setup / cost-report
-│   ├── workspace/           #   Cognito user pool for the Workspace login
+│   ├── workspace/           #   Cognito user pool of the earlier sign-in (retired: Learn uses QDEV accounts)
 │   ├── redirect/            #   redirect stacks for the earlier domains (retired)
 │   └── ci-standby/          #   CodeBuild warm-standby CI mirror + failover script
 │
@@ -451,10 +452,11 @@ Notebooks that import `braket.aws` **must not** be marked browser-runnable — t
 
 **Content pipeline.** [`web/src/lib/sections.ts`](web/src/lib/sections.ts) is the 8-entry section manifest; [`content.ts`](web/src/lib/content.ts) reads each sibling `GUIDE.md` at build time and lists its notebooks (detecting the `<!-- browser-runnable -->` marker). `learn/[section]/page.tsx` is statically materialized via `generateStaticParams()`.
 
-**Two interactive Markdown extensions** (wired in [`markdown-renderer.tsx`](web/src/components/markdown-renderer.tsx) by overriding the `pre` renderer):
+**Interactive Markdown extensions** (wired in [`markdown-renderer.tsx`](web/src/components/markdown-renderer.tsx) by overriding the `pre` renderer):
 
 - ` ```qsim ` → **`CircuitLab`** — a live simulator from a tiny gate DSL (`H 0`, `CNOT 0 1`, `RY 0 theta`). Renders probability bars, the Dirac-notation state, a single-qubit Bloch dial, and a θ slider for slider-bound rotations.
-- ` ```quiz ` → **`Quiz`** — multi-question self-check from a JSON block (`{ questions: [{ id, q, hint?, a }] }`) with per-question hint/answer disclosures, a "show all" toggle, and Again/Hard/Good/Easy self-rating that feeds the FSRS review schedule (same mastery loop as `qcard`). A question with a `rubric` (list of strings) and an `example` is an **applied task**: alone in its fence, it opens the worked example only after the learner has written an answer of their own. Its optional `minutes` is the time the chapter heading shows.
+- ` ```quiz ` → **`Quiz`** — questions the site marks, from a JSON block: `{ placement?: { pass, next }, questions: [{ id, q, hint?, check, a, review }] }`. `check` is the right answer in one of three forms: `choice` (one option is right), `multi` (select every one that is true) or `number` (a value and tolerance for each box). Every wrong option says `why` it is wrong. `a` is the explanation shown after the answer, and `review` is the chapter that teaches it, `<lesson>#<heading>`. With `placement`, the quiz gives a result and says where to start. With `task: { minutes, example }`, it is an applied task: the questions are about a request described above it, `minutes` is the time the whole job takes, and `example` is one full reply, shown once every question has an answer. Each answer feeds the review schedule.
+- ` ```qcard ` → **`ReviewCard`** — one marked question on its own: `{ id, prompt, hint?, check, answer }`, with the same `check`. The rules are in [`answer-check.ts`](web/src/lib/answer-check.ts), and `npx jest checked-questions` checks every question in every guide.
 
 **Design system.** A token-driven system in `globals.css`: a cascading surface scale (`--surface-*`), two-step elevation shadows, a radius scale (`--radius-chip/-control/-card`), an OKLCH accent (cyan) + warm (amber) palette, fluid `clamp()` typography with `text-wrap: balance`, per-section hues, and comprehensive `prefers-reduced-motion` coverage. Accessibility is first-class (focus-visible rings everywhere, `aria-*` on every interactive control, reduced-motion, decorative SVG hidden from AT).
 
@@ -472,26 +474,27 @@ npm run build    # static export → web/out/
 
 ## The serverless backends (`lambda/`)
 
-The static site is backed by six small, independently deployed Node.js Lambdas — each a self-contained npm package with its own SAM `template.yaml`, tests that stub AWS, and (where noted) a README with deploy and ops details. CI matrixes over all six:
+The static site is backed by seven small, independently deployed Node.js Lambdas — each a self-contained npm package with its own SAM `template.yaml`, tests that stub AWS, and (where noted) a README with deploy and ops details. CI matrixes over all seven:
 
 | Backend | What it does | Docs |
 |---|---|---|
-| [`lambda/tutor/`](lambda/tutor/) | "Ask the margin" — a stateless, response-streaming lesson tutor grounded in the current lesson, calling Anthropic's first-party API | [`README`](lambda/tutor/README.md) |
+| [`lambda/tutor/`](lambda/tutor/) | "Ask the margin" — a response-streaming lesson tutor grounded in the current lesson, for signed-in members, paid with credits or free questions, calling Anthropic's first-party API | [`README`](lambda/tutor/README.md) |
 | [`lambda/sync/`](lambda/sync/) | Versioned per-user KV for progress snapshots with optimistic concurrency; identity from the API's Cognito JWT authorizer | header comment in [`index.mjs`](lambda/sync/index.mjs) |
 | [`lambda/qpu/`](lambda/qpu/) | The hard-capped, server-side path by which a learner runs a circuit on real QPU hardware | [`README`](lambda/qpu/README.md) |
 | [`lambda/review-email/`](lambda/review-email/) | Scheduled sender that emails only opted-in learners with spaced-repetition cards actually due, with tokenized unsubscribe | [`README`](lambda/review-email/README.md) |
 | [`lambda/stripe/`](lambda/stripe/) | Checkout + the signed webhook behind the credit wallet — exactly-once grants, refund/dispute clawback | header comment in [`index.mjs`](lambda/stripe/index.mjs) |
 | [`lambda/analytics/`](lambda/analytics/) | Aggregation endpoint for first-party product analytics | header comment in [`index.mjs`](lambda/analytics/index.mjs) |
+| [`lambda/feedback/`](lambda/feedback/) | Stores the anonymous feedback form at the foot of each lesson and emails a weekly summary | [`README`](lambda/feedback/README.md) |
 
 Local dev loop for any of them:
 
 ```bash
-cd lambda/<tutor|sync|qpu|review-email|stripe|analytics>
+cd lambda/<tutor|sync|qpu|review-email|stripe|analytics|feedback>
 npm ci
 npm test        # node --test, offline (AWS clients stubbed)
 ```
 
-The portal treats these as optional: front-end features gate on their configuration (e.g. the tutor affordance stays hidden until `NEXT_PUBLIC_TUTOR_URL` is set), so the static export builds and deploys cleanly without any of them.
+The portal treats these as optional: front-end features gate on their configuration (e.g. the tutor affordance stays hidden until `NEXT_PUBLIC_TUTOR_URL` and `NEXT_PUBLIC_TUTOR_METERED=1` are set), so the static export builds and deploys cleanly without any of them.
 
 ---
 
@@ -512,7 +515,8 @@ The portal treats these as optional: front-end features gate on their configurat
 | `make fleet` | Ask **Braket itself** whether the fleet this repo teaches still exists (read-only, 5 regions). `0` current · `1` divergent · `2` could not check; prints SKIPPED with no credentials |
 | `make cost` | Current month's Braket spend via Cost Explorer (`infra/scripts/cost-report.py`) |
 | `make drift` | Is what is **running** what is in git — plus deployed rate-card parity, value-blind. Defaults to the `ql-prod` profile (never the shell's `AWS_PROFILE`) and names it before it reads; override with `QL_AWS_PROFILE=… make drift` |
-| `make stripe-parity` | Does the Stripe **Dashboard** match the code (webhook event set + catalog/copy)? Read-only; needs `ACCOUNT=live\|sandbox` and a key |
+| `make stripe-catalog` | Create the products, prices and billing portal configuration in Stripe. Needs `ACCOUNT=live\|sandbox` and a key in `STRIPE_API_KEY`. A dry run unless given `APPLY=1` (sandbox) or `CONFIRM_LIVE=1` (live) |
+| `make stripe-parity` | Does the Stripe **Dashboard** match the code (webhook event set + catalog/copy)? Read-only; needs `ACCOUNT=live\|sandbox`, `ENDPOINT=<the billing stack's WebhookUrl output>` (an empty `ENDPOINT=` skips the address check) and a key in `STRIPE_API_KEY` |
 | `make design-sync` | Design-sync preflight (which of the two identically-named projects is targeted) then restage. A red preflight **stops** the run |
 | `make deploy-infra` | Interactive CloudFormation deploy (budget, email, optional notebook). Needs `QL_AWS_PROFILE` naming your profile, and refuses without it. Add `QL_EXPECT_ACCOUNT` to refuse any other account; without it the account reached is printed, unverified |
 | `make teardown-infra` | Delete the stack (guarded: the same variables, then type `delete` to confirm) |

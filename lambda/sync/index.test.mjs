@@ -105,9 +105,10 @@ test("PUT validates body shape, namespace, and size", async () => {
 
 test("size cap counts UTF-8 BYTES, not UTF-16 code units", async () => {
   const core = createHandlerCore({ ddb: stubDdb(), tableName: TABLE });
-  // 3-byte math glyphs: ~100k code units but ~300KB of UTF-8 — the old
-  // .length check admitted this past DynamoDB's 400KB item limit.
-  const glyphs = "⟩".repeat(100_000);
+  // 3-byte math glyphs: a third of the cap in code units, over it in UTF-8 —
+  // the old .length check admitted this past DynamoDB's 400KB item limit.
+  const glyphs = "⟩".repeat(Math.ceil(MAX_SNAPSHOT_BYTES / 3));
+  assert.ok(glyphs.length < MAX_SNAPSHOT_BYTES);
   const res = await core(
     makeEvent({ method: "PUT", body: { baseVersion: 0, data: { "qc:x": glyphs } } })
   );

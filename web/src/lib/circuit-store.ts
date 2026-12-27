@@ -7,7 +7,7 @@
 // lives in progress-merge.ts.
 //
 // Caps are enforced at SAVE time with an honest error, not at sync time: the
-// whole-snapshot PUT is all-or-nothing against a 256KB server cap, so an
+// whole-snapshot PUT is all-or-nothing against a 350KB server cap, so an
 // unbounded circuit collection would wedge the learner's ENTIRE sync — 20
 // circuits x 2,000 chars keeps the family's worst case near 40KB.
 //

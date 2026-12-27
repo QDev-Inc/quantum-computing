@@ -105,6 +105,14 @@ export function diffEvents(subscribed, required) {
 export const RETIRED_CLAIMS = [/\bno markup\b/i, /\bat cost\b/i, /\badd(?:s|ing)? nothing on top\b/i];
 
 /**
+ * Things a credit cannot buy today. Checkout copy that promises one breaks
+ * CLAUDE.md rule 13, and it did: every description used to say credits pay for
+ * "real quantum hardware runs", which are not available. Remove a pattern here
+ * only when the deployed system can do the thing.
+ */
+export const UNAVAILABLE_CLAIMS = [/\bhardware\b/i, /\bQPUs?\b/i, /\bquantum computers?\b/i, /\bGarnet\b/i, /\bsimulators?\b/i];
+
+/**
  * A Stripe product description, audited against what the handler actually
  * grants. Customer-facing copy at Checkout, so it is a rule 13 surface sitting
  * outside every rule 13 guard.
@@ -120,6 +128,26 @@ export function auditDescription(description, credits) {
     const hit = desc.match(re);
     if (hit) issues.push(`product description still makes the retired claim "${hit[0]}" (rules 5/9)`);
   }
+  for (const re of UNAVAILABLE_CLAIMS) {
+    const hit = desc.match(re);
+    if (hit) issues.push(`product description promises "${hit[0]}", which credits cannot buy (rule 13)`);
+  }
+  return issues;
+}
+
+/**
+ * A Stripe product against the one copy of its name and description
+ * (lib/products.mjs). Equality, because auditDescription can only catch the
+ * wrong claims somebody thought to list.
+ */
+export function productIssues(product, want) {
+  if (!product || !want) return ["the product is not one this repo defines"];
+  const issues = [];
+  if (product.name !== want.name) issues.push(`product name is "${product.name}", expected "${want.name}"`);
+  if (product.description !== want.description) {
+    issues.push(`product description is "${product.description ?? ""}", expected "${want.description}"`);
+  }
+  if (product.active === false) issues.push("the product is archived");
   return issues;
 }
 
@@ -130,9 +158,13 @@ export function auditDescription(description, credits) {
  */
 export function priceNeedsReplacing(current, want) {
   if (!current) return true;
-  return (
+  return Boolean(
     current.unit_amount !== want.amount ||
     Boolean(current.recurring) !== want.recurring ||
+    // A yearly price at the monthly amount, or the right number in the wrong
+    // currency, is not the price we publish.
+    (current.recurring && (current.recurring.interval !== "month" || (current.recurring.interval_count ?? 1) !== 1)) ||
+    (current.currency ?? "usd") !== "usd" ||
     current.product !== want.product
   );
 }

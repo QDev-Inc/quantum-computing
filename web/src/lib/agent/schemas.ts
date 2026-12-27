@@ -40,7 +40,13 @@ const grading = {
     params: {
       type: "object",
       additionalProperties: {
-        anyOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }, strings],
+        anyOf: [
+          { type: "string" },
+          { type: "number" },
+          { type: "boolean" },
+          strings,
+          { type: "array", items: { type: "number" } },
+        ],
       },
     },
   },
@@ -137,13 +143,13 @@ export function curriculumSchema(): Schema {
                   title: str,
                   prompt: str,
                   facts: strings,
-                  rubric: {
-                    ...strings,
-                    description:
-                      "An applied task only: what a good answer does. Use it to judge the learner's own answer; no line states a result.",
-                  },
                   code: { type: "array", items: code },
-                  options: strings,
+                  options: { ...strings, description: "The choices, in the order the page shows them." },
+                  fields: {
+                    ...strings,
+                    description: "The label of each number to give, in order. `grading.params.tolerances` follows the same order.",
+                  },
+                  review: { ...url, description: "The chapter that teaches a quiz question. It can be in another lesson." },
                   hints: { ...strings, description: "Hints the page offers before an attempt, in order." },
                   hintsAfterMiss: {
                     ...strings,
@@ -207,12 +213,12 @@ export function answersSchema(): Schema {
             reference: {
               anyOf: [str, { type: "object" }],
               description:
-                "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit.",
+                "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit. A quiz question or recall card carries `options` (the text of every right option) or `numbers` (one per field, with its tolerance), and `wrong`: known wrong answers and why each is wrong.",
             },
             example: {
               ...str,
               description:
-                "An applied task's full worked example, in light markdown. One good answer, not the only one: the page shows it only after the learner has written their own.",
+                "On the last question of an applied task: one full reply to the whole job, in light markdown. It answers the other questions too, so keep it until the learner has answered them all.",
             },
             explanation: { ...str, description: "What the page shows once the learner commits: it explains the answer." },
           },
@@ -314,7 +320,7 @@ export function progressBackupSchema(): Schema {
     $id: id("progressBackup"),
     title: "Quantum Learner progress backup",
     description:
-      "What the Runbook's backup holds: this browser's progress, review schedule, saved circuits and the learner's own answers to applied tasks. Every value is a string as the browser stores it. `summary` is a read-only digest for a person or an assistant; restoring ignores it.",
+      "What the Runbook's backup holds: this browser's progress, review schedule and saved circuits. Every value is a string as the browser stores it. `summary` is a read-only digest for a person or an assistant; restoring ignores it.",
     type: "object",
     required: ["format", "version", "exportedAt", "progress", "browser"],
     additionalProperties: false,
