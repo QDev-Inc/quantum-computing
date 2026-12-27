@@ -339,7 +339,7 @@ reveals and long ambient loops are decorative and reduced-motion-gated.
 
 - **Is Spanish a parity commitment or UI chrome?** Today chrome, glossary and
   pricing are bilingual with CI-enforced parity, but lesson prose, Rep prompts,
-  all 49 notebooks and the tutor's answers are English-only. The tutor locale
+  all 50 notebooks and the tutor's answers are English-only. The tutor locale
   pass is described in its spec as a one-line change with significant learner
   impact and has never shipped. Undecided.
 - **Should a Spanish-language browser auto-default via `navigator.language`, or

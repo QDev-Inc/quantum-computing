@@ -68,6 +68,7 @@ WORKED_EXAMPLES += [
     estimate_cost("IQM", shots=18_000),  # $26.40 — a setting if the quantity is a 10-bit parity
     9 * estimate_cost("IQM", shots=18_000),  # $237.60 — the same nine tasks
     _JOB_TASK,  # $1.75 — one Garnet task of 1,000 shots
+    9 * _JOB_TASK,  # $15.75 — one training step, 1 + 2 x 4 tasks
     61 * 9 * _JOB_TASK,  # $960.75 — 61 steps of 1 + 2 x 4 tasks
     200 * 9 * _JOB_TASK,  # $3,150 — the 200 steps it was set to run
     46 * 9 * _JOB_TASK,  # $724.50 — the steps after the curve went flat

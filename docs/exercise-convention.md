@@ -81,15 +81,15 @@ Rules:
 
 ## Applied exercises
 
-A lesson's "Put it to work" chapter ends in one exercise here: the last one of
-the notebook it names, with the same three cells. What differs is what the
-check judges.
+Each lesson's "Put it to work" chapter has one notebook exercise: the last one
+in the notebook the chapter names, with the same three cells. It differs in
+these ways.
 
 - The prompt links to the lesson's chapter, where the brief is and where the
   marked questions are, and lists only what the check needs.
 - The check runs the learner's own function, circuit or script: on the broken
-  version, on cases that are not in the brief, and by measuring what an answer
-  does and not how it was reached.
+  version, on cases that are not in the brief, and it measures what the answer
+  does.
 - `tests/test_applied_tasks.py` runs the check on other valid answers, which
   must pass, and on the mistakes the task is built around, each of which must
   fail with guidance that names it. It also recomputes the figures of the
@@ -97,6 +97,7 @@ check judges.
 - `lib.jobs.task_meter` counts the tasks a script submits and can cut it off
   partway, for a check that has to see a job die. `lib.jobs.rehearse_on_hardware`
   shows which AWS device a script would open, and sends nothing.
+- A question in the chapter's quiz never states the answer to another one.
 
 ## Section header
 

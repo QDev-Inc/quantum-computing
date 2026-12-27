@@ -8,8 +8,8 @@ import { useLocale } from "@/i18n";
 
 /**
  * One full reply to an applied task, folded away under the result. The quiz
- * renders it only once every question has an answer, so it cannot hand one
- * over. Its text is the fence's `task.example` (lib/quiz-schema.ts).
+ * renders it once every question has an answer, and on later visits beside the
+ * last result; `onOpen` lets it note that the answers were on screen. Its text is the fence's `task.example` (lib/quiz-schema.ts).
  */
 
 function Scrolls({ label, children }: { label: string; children: React.ReactNode }) {
@@ -70,11 +70,17 @@ function Block({ block }: { block: ExampleBlock }) {
   }
 }
 
-export function WorkedReply({ text }: { text: string }) {
+export function WorkedReply({ text, onOpen }: { text: string; onOpen: () => void }) {
   const { t } = useLocale();
   const blocks = useMemo(() => exampleBlocks(text), [text]);
   return (
-    <details data-worked-reply className="mt-4">
+    <details
+      data-worked-reply
+      className="border-t border-(--bd) px-4 py-4 sm:px-5"
+      onToggle={(e) => {
+        if (e.currentTarget.open) onOpen();
+      }}
+    >
       <summary className="w-fit cursor-pointer rounded-control text-sm font-medium text-(--text-primary) focus-ring">
         {t("task.example")}
       </summary>

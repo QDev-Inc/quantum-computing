@@ -458,7 +458,7 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
       const anchor = ft.anchor!;
       const common = { kind: KIND_NAME[f.lang], anchor, url: `${url}#${anchor}`, title: ft.title };
       if (f.lang === "quiz") {
-        const questions = parseQuiz(f.body).questions;
+        const { questions, task } = parseQuiz(f.body);
         (ft.questions ?? []).forEach((q, i) => {
           checks.push({
             id: q.id,
@@ -466,7 +466,8 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
             grading: gradingForCheck(questions[i].check, locale),
             chapter: chapterOf(q.id),
             prompt: q.q,
-            facts: q.facts,
+            // An applied task says what its questions are about, for a reader of this file alone.
+            facts: [...(task ? (ft.facts ?? []) : []), ...q.facts],
             ...(q.options ? { options: q.options } : {}),
             ...(q.fields ? { fields: q.fields } : {}),
             review: abs(reviewHref(questions[i].review)),

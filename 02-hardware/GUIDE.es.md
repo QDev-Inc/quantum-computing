@@ -756,7 +756,7 @@ que siguen al encargo. El sitio califica cada una. Reserva casi una hora. Nada d
 > **De:** Ravi, grupo de materiales\
 > **Asunto:** ¿Qué máquina y cuántos disparos?
 >
-> Necesito el promedio de una cantidad de más o menos 1 de un circuito de 10 cúbits, en 8
+> Necesito el promedio de una cantidad que en cada disparo vale +1 o −1, en un circuito de 10 cúbits, en 8
 > configuraciones de medición, cada una con un error estándar de 0.02 después de corregir. Una tarea
 > por configuración, y cada vez se leen los 10 cúbits. Mi límite es de \$300 en total. El circuito tiene
 > 40 compuertas de dos cúbits tal como está dibujado.
@@ -776,14 +776,14 @@ que siguen al encargo. El sitio califica cada una. Reserva casi una hora. Nada d
 > medido entre F para corregirlo. No nos fiamos de una corrección cuando queda menos de un tercio de
 > la señal, así que F tiene que ser al menos 1/3.
 >
-> El becario dice que B, porque es la más precisa. Finanzas dice que C, porque sus disparos son los
-> más baratos. ¿Cuál envío, con cuántos disparos por configuración, y cuánto costará? ¿Y qué
+> El pasante dice que B, porque es la más precisa. Finanzas dice que C, porque sus disparos son los
+> más baratos. ¿Cuál uso, con cuántos disparos por configuración, y cuánto costará? ¿Y qué
 > deberíamos ejecutar primero, gratis?
 
 Los precios son las tarifas publicadas de tres máquinas de Braket. Las fidelidades y el número de SWAP
 están inventados para este encargo.
 
-**Qué necesita de vuelta**
+**Qué espera recibir**
 
 - una tabla con una fila o columna por dispositivo: compuertas ejecutadas, F, disparos por
   configuración, costo total y si respeta los límites
@@ -794,50 +794,27 @@ están inventados para este encargo.
 dispositivos y pide la función que hay detrás de la tabla. Su comprobación genera miles de promedios
 con tu número de disparos, los corrige con tu F y mira cuánto se dispersan.
 
+El cuaderno comprueba las cifras de la tabla. Las preguntas cubren la elección, el riesgo y qué ejecutar
+primero. No hace falta que redactes la recomendación.
+
 ```quiz
 {
   "task": {
     "minutes": 50,
-    "example": "### La tabla\nUna SWAP son tres compuertas de dos cúbits, así que A y C ejecutan 40 + 3 × 14 = 82.\n\n| | A | B | C |\n| --- | --- | --- | --- |\n| Compuertas de dos cúbits | 82 | 40 | 82 |\n| F | 0.459 | 0.748 | 0.292 |\n| Disparos por configuración | 11,851 | 4,473 | 29,400 |\n| Costo por configuración | $17.48 | $358.14 | $12.79 |\n| Costo, 8 configuraciones | $139.87 | $2,865.12 | $102.36 |\n| Los disparos caben en una tarea | sí | sí | sí |\n| Dentro de $300 | sí | no | sí |\n| F de al menos 1/3 | sí | sí | no |\n\nLos disparos salen de la barra de error. Un promedio de lecturas de ±1 tiene un error estándar de como mucho 1/√N, así que 0.02 pide 2,500 disparos en una máquina perfecta. Dividir entre F divide también esa barra de error, de modo que el promedio sin corregir debe tener un error de 0.02 × F, y eso pide 2,500/F².\n\nSáltate ese paso y los totales son $31.40, $1,602.40 y $10.90. C parece entonces una ganga, y sus respuestas corregidas tendrían una barra de error de 0.069, más del triple de lo que pidió Ravi.\n\n### La recomendación\nEnvía A con 12,000 disparos por configuración y añade una novena tarea cuya respuesta ya conozcas. Son 9 × $17.70 = $159.30.\n\n- B tiene la mejor señal, no necesita SWAP y pide menos disparos que ninguna. Cuesta más de nueve veces el presupuesto. Lo que compran $300 allí son 465 disparos por configuración, con una barra de error de unos 0.062.\n- C cuesta $37.51 menos que A y cabe en el presupuesto. Solo queda el 29% de la señal, por debajo del tercio que pide Ravi. Cada promedio medido se multiplicaría por 3.4 para corregirlo, frente a 2.2 en A, y cualquier fallo que el modelo no incluya, como una lectura que favorezca el 0, se multiplica por ese mismo número.\n\n### El riesgo principal\nEl riesgo principal es la propia F. Es un modelo aproximado alimentado con promedios publicados, y puede fallar de dos maneras.\n\nEl modelo puede no corresponder a la cantidad. 0.98^10 es la probabilidad de no leer mal ningún bit. Si la cantidad ±1 de Ravi es la paridad de los 10 bits, un bit mal leído le cambia el signo, y cada cúbit conserva 2 × 0.98 − 1 = 0.96 de la señal. La F de A es entonces 0.374 y no 0.459, así que dividir entre 0.459 deja cada respuesta un 19% más baja: un 0.50 verdadero se lee como 0.41. También cambia la comparación. A necesitaría 17,900 disparos por configuración, y puede tomarlos. C necesitaría unos 68,900, más que sus 50,000 por tarea, y queda fuera.\n\nLos datos pueden estar equivocados. Supón que la fidelidad de dos cúbits de A es 99.4% y no 99.3%. Tras 82 compuertas, F es 0.499 y no 0.459, y cada respuesta corregida sale un 8.6% más alta: un 0.50 verdadero se lee como 0.54.\n\nEn 0.50 los dos errores superan la barra de error que pidió Ravi, y ningún número de disparos los reduce. Para eso está la novena tarea, así que ejecútala primero. Su promedio medido, dividido entre el exacto, es una F medida, y 12,000 disparos la dan con un error de alrededor del 2% si el promedio exacto está cerca de 1. Corrige con esa F y calcula con ella los disparos de las otras 8. Si sale cerca de 0.37, 18,000 disparos por configuración siguen cabiendo en el presupuesto: 9 × $26.40 = $237.60.\n\n### Qué ejecutar primero, gratis\n- Pregunta a Ravi cuántos de los 10 bits multiplica la cantidad. La respuesta decide qué F se aplica.\n- Pregunta para qué es la ejecución. Diez cúbits caben en un portátil, así que el simulador local da los 8 promedios exactos sin costo. Si Ravi solo quiere los números, ya terminó y no debería enviar nada. Pagar por hardware tiene sentido si el objetivo es probar el método antes de un circuito demasiado grande para simularlo.\n- Guarda esos promedios exactos. Son las respuestas conocidas con las que comparar el hardware, y la configuración con el mayor de ellos sirve bien como novena tarea.\n- Prueba el plan en un dispositivo ruidoso simulado: toma 12,000 lecturas de un promedio encogido por 0.459, divide entre 0.459, repítelo unos miles de veces y comprueba que las respuestas se dispersan 0.02.\n- Enruta el circuito para la cuadrícula de A y cuenta las SWAP. Toda la tabla depende de ese 14.\n\n### Dónde fallan las respuestas\nLo más habitual es usar los mismos disparos en todos los dispositivos. Lo otro es contar una SWAP como una sola compuerta, lo que deja a A con F = 0.56 y 7,997 disparos, y una barra de error un quinto más ancha de lo pedido."
+    "example": "### La tabla\nUna SWAP son tres compuertas de dos cúbits, así que A y C ejecutan 40 + 3 × 14 = 82.\n\n| | A | B | C |\n| --- | --- | --- | --- |\n| Compuertas de dos cúbits | 82 | 40 | 82 |\n| F | 0.459 | 0.748 | 0.292 |\n| Disparos por configuración | 11,851 | 4,473 | 29,400 |\n| Costo por configuración | $17.48 | $358.14 | $12.79 |\n| Costo, 8 configuraciones | $139.87 | $2,865.12 | $102.36 |\n| Los disparos caben en una tarea | sí | sí | sí |\n| Dentro de $300 | sí | no | sí |\n| F de al menos 1/3 | sí | sí | no |\n\nLos disparos salen de la barra de error. Un promedio de lecturas de ±1 tiene un error estándar de como mucho 1/√N, así que 0.02 pide 2,500 disparos en una máquina perfecta. Dividir entre F divide también esa barra de error, de modo que el promedio sin corregir debe tener un error de 0.02 × F, y eso pide 2,500/F².\n\nSáltate ese paso y los totales son $31.40, $1,602.40 y $10.90. C parece entonces una ganga, y sus respuestas corregidas tendrían una barra de error de 0.069, más del triple de lo que pidió Ravi.\n\n### La recomendación\nUsa A con 12,000 disparos por configuración y añade una novena tarea cuya respuesta ya conozcas. Son 9 × $17.70 = $159.30.\n\n- B tiene la mejor señal, no necesita SWAP y pide menos disparos que ninguna. Cuesta más de nueve veces el presupuesto. Lo que compran $300 allí son 465 disparos por configuración, con una barra de error de unos 0.062.\n- C cuesta $37.51 menos que A y cabe en el presupuesto. Solo queda el 29% de la señal, por debajo del tercio que pide Ravi. Cada promedio medido se multiplicaría por 3.4 para corregirlo, frente a 2.2 en A, y cualquier fallo que el modelo no incluya, como una lectura que favorezca el 0, se multiplica por ese mismo número.\n\n### El riesgo principal\nEl riesgo principal es la propia F. Es un modelo aproximado alimentado con promedios publicados, y puede fallar de dos maneras.\n\nEl modelo puede no corresponder a la cantidad. 0.98^10 es la probabilidad de no leer mal ningún bit. Si la cantidad ±1 de Ravi es la paridad de los 10 bits, un bit mal leído le cambia el signo, y cada cúbit conserva 2 × 0.98 − 1 = 0.96 de la señal. La F de A es entonces 0.374 y no 0.459, así que dividir entre 0.459 deja cada respuesta un 19% más baja: un 0.50 verdadero se lee como 0.41. La elección es la misma. A conserva 0.374, todavía más de un tercio, y necesita 17,900 disparos por configuración. C baja más, hasta 0.19, y necesitaría unos 68,900 disparos, más que sus 50,000 por tarea.\n\nLos datos pueden estar equivocados. Supón que la fidelidad de dos cúbits de A es 99.4% y no 99.3%. Tras 82 compuertas, F es 0.499 y no 0.459, y cada respuesta corregida sale un 8.6% más alta: un 0.50 verdadero se lee como 0.54.\n\nEn 0.50 los dos errores superan la barra de error que pidió Ravi, y ningún número de disparos los reduce. Para eso está la novena tarea, así que ejecútala primero. Su promedio medido, dividido entre el exacto, es una F medida, y 12,000 disparos la dan con un error de alrededor del 2% si el promedio exacto está cerca de 1. Corrige con esa F y calcula con ella los disparos de las otras 8. Si sale cerca de 0.37, 18,000 disparos por configuración siguen cabiendo en el presupuesto: 9 × $26.40 = $237.60.\n\n### Qué ejecutar primero, gratis\n- Pregunta a Ravi cuántos de los 10 bits multiplica la cantidad. La respuesta decide qué F se aplica.\n- Pregunta para qué es la ejecución. Diez cúbits caben en una laptop, así que el simulador local da los 8 promedios exactos sin costo. Si Ravi solo quiere los números, ya terminó y no debería enviar nada. Pagar por hardware tiene sentido si el objetivo es probar el método antes de un circuito demasiado grande para simularlo.\n- Guarda esos promedios exactos. Son las respuestas conocidas con las que comparar el hardware, y la configuración con el mayor de ellos sirve bien como novena tarea.\n- Prueba el plan en un dispositivo ruidoso simulado: toma 12,000 lecturas de un promedio encogido por 0.459, divide entre 0.459, repítelo unos miles de veces y comprueba que las respuestas se dispersan 0.02.\n- Enruta el circuito para la cuadrícula de A y cuenta las SWAP. Toda la tabla depende de ese 14.\n\n### Dónde fallan las respuestas\nLo más habitual es usar los mismos disparos en todos los dispositivos. Lo otro es contar una SWAP como una sola compuerta, lo que deja a A con F = 0.56 y 7,997 disparos, y una barra de error un quinto más ancha de lo pedido."
   },
   "questions": [
     {
-      "id": "apply-hw-gates",
-      "q": "Un circuito tiene 40 compuertas de dos cúbits tal como está dibujado, y el enrutador añade 14 SWAP para que quepa en la cuadrícula de un dispositivo. ¿Cuántas compuertas de dos cúbits ejecuta el dispositivo?",
-      "hint": "Una SWAP se construye con las compuertas de dos cúbits del propio dispositivo.",
-      "check": {
-        "type": "number",
-        "fields": [
-          {
-            "label": "Compuertas de dos cúbits",
-            "answer": 82
-          }
-        ],
-        "misses": [
-          {
-            "values": [
-              54
-            ],
-            "why": "Eso cuenta cada SWAP como una compuerta. Una SWAP necesita tres."
-          },
-          {
-            "values": [
-              40
-            ],
-            "why": "Esas son las compuertas dibujadas. Las SWAP también se ejecutan en el dispositivo."
-          }
-        ]
-      },
-      "a": "Una SWAP son tres compuertas de dos cúbits, así que 40 + 3 × 14 = 82. El enrutamiento ha hecho crecer el circuito a más del doble.",
-      "review": "02-hardware#conectividad-la-restriccin-de-cableado"
-    },
-    {
       "id": "apply-hw-signal",
-      "q": "Un dispositivo ejecuta 82 compuertas de dos cúbits con una fidelidad del 99.3% cada una y luego lee 10 cúbits al 98% cada uno. Según el modelo aproximado F = (fidelidad de compuerta)^(compuertas) × (fidelidad de lectura)^(cúbits leídos), ¿qué fracción de la señal sobrevive?",
-      "hint": "Calcula las dos potencias y multiplícalas.",
+      "q": "Un circuito tiene 40 compuertas de dos cúbits tal como está dibujado, y el enrutador añade 14 SWAP para que quepa en la cuadrícula de un dispositivo. La fidelidad de dos cúbits es 99.3%, y se leen 10 cúbits al 98% cada uno. ¿Cuántas compuertas de dos cúbits ejecuta el dispositivo, y qué fracción de la señal sobrevive, según el modelo aproximado F = (fidelidad de compuerta)^(compuertas ejecutadas) × (fidelidad de lectura)^(cúbits leídos)?",
+      "hint": "Una SWAP se construye con las compuertas de dos cúbits del propio dispositivo. Calcula las dos potencias y multiplícalas.",
       "check": {
         "type": "number",
         "fields": [
+          {
+            "label": "Compuertas de dos cúbits que ejecuta",
+            "answer": 82
+          },
           {
             "label": "F",
             "answer": 0.459,
@@ -847,32 +824,48 @@ con tu número de disparos, los corrige con tu F y mira cuánto se dispersan.
         "misses": [
           {
             "values": [
-              0.562
+              54,
+              0.559
             ],
-            "why": "Eso son solo las compuertas. Se leen los 10 cúbits, y cada lectura puede fallar."
+            "why": "Eso cuenta cada SWAP como una compuerta. Una SWAP necesita tres."
           },
           {
             "values": [
+              40,
+              0.617
+            ],
+            "why": "Esas son las compuertas dibujadas. Las SWAP también se ejecutan en el dispositivo."
+          },
+          {
+            "values": [
+              82,
+              0.562
+            ],
+            "why": "Las compuertas están bien. Esa F deja fuera la lectura: se leen los 10 cúbits, y cada lectura puede fallar."
+          },
+          {
+            "values": [
+              82,
               0.551
             ],
-            "why": "Eso cuenta una sola lectura. Hay 10."
+            "why": "Las compuertas están bien. Esa F cuenta una sola lectura, y hay 10."
           }
         ]
       },
-      "a": "0.993^82 es 0.562 y 0.98^10 es 0.817. Juntas dejan 0.459 de la señal, algo menos de la mitad.",
-      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
+      "a": "Una SWAP son tres compuertas de dos cúbits, así que 40 + 3 × 14 = 82. 0.993^82 es 0.562 y 0.98^10 es 0.817. Juntas dejan 0.459 de la señal, algo menos de la mitad.",
+      "review": "02-hardware#elegir-un-dispositivo"
     },
     {
       "id": "apply-hw-shots",
-      "q": "El ruido encoge un promedio de lecturas de más o menos 1 hasta 0.459 de su tamaño, y divides entre 0.459 para corregirlo. ¿Cuántos disparos le dan al promedio corregido un error estándar de 0.02? Toma 1/√disparos como error de un promedio sin corregir.",
-      "hint": "Empieza por el final. ¿Qué precisión necesita el promedio sin corregir, si al dividir entre 0.459 tiene que quedar 0.02?",
+      "q": "El ruido encoge un promedio de lecturas de ±1 hasta 0.748 de su tamaño, y divides entre 0.748 para corregirlo. ¿Cuántos disparos le dan al promedio corregido un error estándar de 0.02? Toma 1/√disparos como error de un promedio sin corregir.",
+      "hint": "Empieza por el final. ¿Qué precisión necesita el promedio sin corregir, si al dividir entre 0.748 tiene que quedar 0.02?",
       "check": {
         "type": "number",
         "fields": [
           {
             "label": "Disparos",
-            "answer": 11866,
-            "tolerance": 120
+            "answer": 4468,
+            "tolerance": 60
           }
         ],
         "misses": [
@@ -880,18 +873,18 @@ con tu número de disparos, los corrige con tu F y mira cuánto se dispersan.
             "values": [
               2500
             ],
-            "why": "Eso basta en una máquina perfecta. Dividir entre 0.459 también estira la barra de error, hasta 0.044."
+            "why": "Eso basta en una máquina perfecta. Dividir entre 0.748 también estira la barra de error, hasta 0.027."
           },
           {
             "values": [
-              5447
+              3342
             ],
             "why": "Eso divide entre F una sola vez. El error va como uno entre la raíz cuadrada de los disparos, así que F entra al cuadrado."
           }
         ]
       },
-      "a": "El promedio sin corregir debe tener un error de 0.02 × 0.459, así que los disparos son 1/(0.02 × 0.459)², unos 11,900. Una máquina perfecta necesitaría 2,500.",
-      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
+      "a": "El promedio sin corregir debe tener un error de 0.02 × 0.748, así que los disparos son 1/(0.02 × 0.748)², unos 4,470. Una máquina perfecta necesitaría 2,500.",
+      "review": "02-hardware#elegir-un-dispositivo"
     },
     {
       "id": "apply-hw-cost",
@@ -926,14 +919,14 @@ con tu número de disparos, los corrige con tu F y mira cuánto se dispersan.
     },
     {
       "id": "apply-hw-choice",
-      "q": "Necesitas 8 promedios por un máximo de $300, en un dispositivo que conserve al menos un tercio de la señal. A cuesta $139.87 y conserva el 46%. B cuesta $2,865.12 y conserva el 75%. C cuesta $102.36 y conserva el 29%. ¿Cuál envías?",
+      "q": "Necesitas 8 promedios por un máximo de $300, en un dispositivo que conserve al menos un tercio de la señal. A cuesta $139.87 y conserva casi la mitad. B cuesta $2,865.12 y conserva tres cuartas partes. C cuesta $102.36 y conserva el 29%. ¿Cuál eliges?",
       "hint": "Compara cada dispositivo con los dos límites antes de comparar precios.",
       "check": {
         "type": "choice",
         "options": [
           {
             "text": "B, porque es el que más señal conserva",
-            "why": "B cuesta más de nueve veces el presupuesto. Con $300 daría unos 465 disparos por configuración, y una barra de error el triple de ancha."
+            "why": "B cuesta más de nueve veces el presupuesto."
           },
           {
             "text": "A, el único que respeta los dos límites",
@@ -977,8 +970,8 @@ con tu número de disparos, los corrige con tu F y mira cuánto se dispersan.
           }
         ]
       },
-      "a": "Si la fidelidad de dos cúbits es en realidad 99.4% y no 99.3%, la F de 82 compuertas es 0.499 y no 0.459, y cada respuesta sale un 8.6% más alta. Una tarea cuya respuesta exacta conoces mide F directamente.",
-      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
+      "a": "Supón que un dispositivo ejecuta 82 compuertas de dos cúbits y lee 10 cúbits al 98%. Si su fidelidad de dos cúbits es en realidad 99.4% y no 99.3%, F es 0.499 y no 0.459, y cada respuesta sale un 8.6% más alta. Una tarea cuya respuesta exacta conoces mide F directamente.",
+      "review": "02-hardware#elegir-un-dispositivo"
     },
     {
       "id": "apply-hw-free-first",
@@ -1009,7 +1002,7 @@ con tu número de disparos, los corrige con tu F y mira cuánto se dispersan.
           }
         ]
       },
-      "a": "Diez cúbits caben en un portátil, así que el simulador local da las respuestas exactas con las que comparar el hardware. Contar las SWAP comprueba el número del que depende toda la tabla, y las lecturas simuladas comprueban el número de disparos.",
+      "a": "Diez cúbits caben en una laptop, así que el simulador local da las respuestas exactas con las que comparar el hardware. Contar las SWAP comprueba el número de compuertas del que dependen F y el costo, y las lecturas simuladas comprueban que tus disparos dan la barra de error que quieres.",
       "review": "02-hardware#la-escalera-de-simuladores-tu-defensa"
     }
   ]

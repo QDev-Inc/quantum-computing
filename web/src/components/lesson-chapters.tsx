@@ -436,7 +436,8 @@ export function LessonRail({ total }: { total: number }) {
  * Under the lesson's title: about how long the lesson takes, which becomes how
  * long is left once a chapter has been read, and how many notebooks it has.
  * The minutes are the chapters' own estimates added up, so they cover the text
- * and its widgets and not the notebooks. A lesson marked complete has nothing
+ * and its widgets and not the notebooks, except that an applied task's own
+ * time covers its notebook exercise. A lesson marked complete has nothing
  * left to do, even where its chapters were never marked one by one.
  */
 export function LessonLength() {

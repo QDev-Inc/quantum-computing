@@ -75,6 +75,21 @@ describe.each(withTask.map((p) => [p.en.slug, p] as const))("%s: the task", (slu
     expect(tEs.task.example).not.toBe(t.task.example);
   });
 
+  it("never states one question's number in another question", () => {
+    for (const [{ questions }] of both) {
+      for (const q of questions) {
+        if (q.check.type !== "number") continue;
+        const others = questions.filter((o) => o !== q).map((o) =>
+          [o.q, o.hint, ...(o.check.type === "number" ? [] : o.check.options.map((x) => x.text))].join(" "),
+        );
+        const figures = others.flatMap((s) => s.match(/\d[\d,.]*\d/g) ?? []).map((n) => Number(n.replace(/,/g, "")));
+        for (const f of q.check.fields) {
+          if (Math.abs(f.answer) >= 10 || !Number.isInteger(f.answer)) expect([q.id, figures.includes(f.answer)]).toEqual([q.id, false]);
+        }
+      }
+    }
+  });
+
   it("gives its own time, for the chapter's heading to show", () => {
     expect(t.task.minutes).toBeGreaterThanOrEqual(30);
   });
@@ -110,6 +125,7 @@ describe.each(withTask.map((p) => [p.en.slug, p] as const))("%s: the task", (slu
       questions.forEach((q, i) => {
         const id = quizCardId(q.id);
         expect(checks.find((x) => x.id === id)).toMatchObject({ prompt: q.q, hints: [q.hint] });
+        expect((checks.find((x) => x.id === id)!.facts as string[])[0]).toContain(String(task.minutes));
         expect(answers[id]).toMatchObject({ kind: "quiz", explanation: q.a });
         expect(answers[id].example).toBe(i === questions.length - 1 ? task.example : undefined);
       });

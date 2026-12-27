@@ -20,7 +20,7 @@
  * Per-section grounding text is capped so the prompt stays bounded.
  *
  * Sized to clear the whole curriculum with headroom: the largest GUIDE
- * (02-hardware, with its applied task) reduces to ~24.4k chars, so 28k keeps
+ * (02-hardware, with its applied task) reduces to ~24.8k chars, so 28k keeps
  * every lesson whole and leaves room for an applied task in each of the others.
  * It was once 12k, which silently discarded 20% of the corpus — including 43%
  * of the chemistry lesson and 26 of its headings across all seven sections — and
@@ -127,7 +127,9 @@ function isInlineMath(body) {
  */
 export function stripGuideForTutor(markdown, cap = SECTION_CHAR_CAP) {
   let t = markdown;
-  t = t.replace(/```[\s\S]*?```/g, " "); // fenced blocks (widgets + code)
+  // Fenced blocks (widgets + code), by line: a quiz's JSON can hold ``` inside a
+  // string (an applied task's full reply), and that must not end the block.
+  t = t.replace(/^([ \t>]*)(`{3,})[^\n]*\n[\s\S]*?^[ \t>]*\2[ \t]*$/gm, " ");
   t = t.replace(/\$\$[\s\S]*?\$\$/g, " "); // block math
 
   // Park inline code FIRST. Its contents are API names — `n_qubits`,

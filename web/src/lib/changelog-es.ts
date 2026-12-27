@@ -19,7 +19,7 @@ export interface ChangeEntryEs {
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
   "2026-12-27-put-it-to-work": {
     title: "Tres lecciones terminan con un encargo, y el sitio lo califica",
-    body: "Fundamentos de computación, Hardware y Hybrid Jobs ganan un capítulo llamado Ponlo en práctica. Un colega te envía un encargo: un circuito cuya afirmación no se sostiene, tres máquinas y un presupuesto, un job que acumuló una factura. Reparas el circuito, planificas la ejecución o arreglas el script en un cuaderno que lo comprueba, y luego respondes preguntas sobre las cifras y la decisión. Cuando las has respondido todas, puedes abrir una respuesta completa.",
+    body: "Fundamentos de computación, Hardware y Hybrid Jobs ganan un capítulo llamado Ponlo en práctica. En cada una, un colega te envía un encargo. Uno trae un circuito que no hace lo que dice su README, otro tiene que elegir entre tres máquinas con un presupuesto, y otro tiene un job que acumuló una factura. Reparas el circuito, planificas la ejecución o arreglas el script en un cuaderno que lo comprueba, y luego respondes preguntas sobre las cifras y la decisión. Cuando las has respondido todas, puedes abrir una respuesta completa.",
   },
   "2026-12-27-questions-are-marked": {
     title: "Ahora se califica cada pregunta, y el cuestionario de ubicación te dice por dónde empezar",

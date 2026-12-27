@@ -86,7 +86,7 @@ def test_foundations_accepts_valid_answers(change):
 @pytest.mark.parametrize(
     ("change", "says"),
     [
-        ("fixed_pair = Circuit().h(0).cnot(0, 1).cnot(1, 2)", "still holds a record"),
+        ("fixed_pair = Circuit().h(0).cnot(0, 1).cnot(1, 2)", "look at every qubit in it"),
         ("fixed_pair = Circuit().h(0).h(1)", "measured directly"),
         (
             "def agreements(circuit):\n"
@@ -436,9 +436,8 @@ def test_hardware_example_follows_from_the_brief(spanish):
     assert f"${9 * estimate_cost('IQM', shots=12_000):.2f}" in example
     quiz = _task("02-hardware", spanish)[1]
     f = totals["A"]["F"]
-    assert _numbers(quiz, "apply-hw-gates") == [totals["A"]["gates"]]
-    assert _numbers(quiz, "apply-hw-signal") == [pytest.approx(f, abs=5e-4)]
-    assert _numbers(quiz, "apply-hw-shots") == [pytest.approx(totals["A"]["shots"], abs=20)]
+    assert _numbers(quiz, "apply-hw-signal") == [totals["A"]["gates"], pytest.approx(f, abs=5e-4)]
+    assert _numbers(quiz, "apply-hw-shots") == [pytest.approx(totals["B"]["shots"], abs=20)]
     assert _numbers(quiz, "apply-hw-cost") == [
         pytest.approx(8 * estimate_cost("IQM", shots=12_000))
     ]
@@ -513,9 +512,10 @@ def test_jobs_example_follows_from_the_script(spanish, tmp_path, monkeypatch):
     assert (tmp_path / "results.json").exists()
     tasks = 61 * count // 2
     example = quiz["task"]["example"]
-    assert _numbers(quiz, "apply-jobs-task-count") == [count // 2, tasks]
-    assert _numbers(quiz, "apply-jobs-bill") == [pytest.approx(tasks * 1.75)]
-    assert _numbers(quiz, "apply-jobs-flat-curve") == [pytest.approx(46 * 9 * 1.75)]
+    assert _numbers(quiz, "apply-jobs-task-count") == [count // 2, tasks, tasks * 1.75]
+    assert _numbers(quiz, "apply-jobs-flat-curve") == [46, pytest.approx(46 / 61, abs=5e-4)]
+    # Cut off after 43 tasks of 5 a step: 8 whole steps are in the checkpoint.
+    assert _numbers(quiz, "apply-jobs-resumed-count") == [43 + 110, 43 // 5 * 5 + 110]
     for figure in (
         f"{tasks} ",
         f"${tasks * 1.75:,.2f}",
@@ -543,7 +543,6 @@ def test_jobs_example_follows_from_the_script(spanish, tmp_path, monkeypatch):
     assert (second.state(), more, second.metrics()["iteration_number"][0]) == ("COMPLETED", 216, 6)
     result = second.result()
     assert result["tasks"] == 270 and result["energy"] < -0.98
-    assert _numbers(quiz, "apply-jobs-resumed-count") == [ran + more, result["tasks"]]
     for figure in ("60 + 216 = 276", "270", "steps 0 to 5", "steps 6 to 29"):
         assert figure in example
 

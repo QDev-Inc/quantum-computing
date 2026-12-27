@@ -138,7 +138,7 @@ export const en: TranslationDict = {
   },
   task: {
     eyebrow: "Applied task",
-    example: "One full reply to compare yours with",
+    example: "One full reply",
     codeRegion: "Code in the reply",
     tableRegion: "Table in the reply",
   },

@@ -721,7 +721,7 @@ Completa estos notebooks en orden:
 ## Ponlo en práctica
 
 Hasta ahora los ejercicios te daban un circuito y pedían una sola cosa. El trabajo llega de otra
-manera: una persona tiene una afirmación, algo de código y una fecha límite. Este es un encargo de
+manera: alguien llega con una afirmación, algo de código y una fecha límite. Este es un encargo de
 ese tipo. Léelo, haz el trabajo en el cuaderno y responde a las preguntas que siguen al encargo. El
 sitio califica cada una. Reserva casi una hora.
 
@@ -745,7 +745,7 @@ sitio califica cada una. Reserva casi una hora.
 > ¿Tiene razón el README? ¿Qué está pasando y qué cambio? El cliente trabaja en Braket y solo acepta
 > circuitos como archivos OpenQASM 3, así que también necesito el par correcto en un archivo.
 
-**Qué necesita de vuelta**
+**Qué espera recibir**
 
 - un diagnóstico que Aisha pueda seguir, con los conteos de ambas pruebas antes y después de tu cambio
 - una frase que sustituya a la del README y no afirme más de lo que muestran las pruebas
@@ -755,17 +755,20 @@ sitio califica cada una. Reserva casi una hora.
 reparar el circuito y escribir la prueba que habría detectado el fallo, y luego ejecuta tu prueba con
 circuitos que no has visto. El [playground](https://learn.quantumdev.io/playground) escribe el archivo.
 
+El cuaderno comprueba tu reparación y tu prueba. Las preguntas cubren el diagnóstico, la frase del README
+y el archivo. No hace falta que redactes la respuesta.
+
 ```quiz
 {
   "task": {
     "minutes": 50,
-    "example": "### Qué decirle a Aisha\nLa evidencia del README no respalda su afirmación. Lanza una moneda, escribe el resultado en dos papeles, y los papeles también dan solo `00` y `11`.\n\nLa segunda prueba es la que puede distinguir los dos casos. Con una `H` en ambos cúbits antes de medir, un par de Bell sigue coincidiendo en cada shot. El tuyo coincidió en 253 + 242 = 495 de 1,000, que es lo que harían dos monedas sin relación. Por sí solos, los cúbits 0 y 1 son una moneda copiada y no un par entrelazado.\n\n### Por qué\nTras `h(0).cnot(0, 1)` el estado es (|00⟩ + |11⟩)/√2, un par de Bell. La puerta del registro lo convierte en (|000⟩ + |111⟩)/√2. Ahora los tres cúbits están entrelazados juntos, y dos cualesquiera de ellos por sí solos no lo están.\n\nSigue la segunda prueba a mano. `H` en ambos cúbits convierte |00⟩ en (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 y |11⟩ en (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Súmalos y `01` y `10` se cancelan, así que el par siempre coincide. Con el tercer cúbit presente, el primer grupo lleva un 0 en el cúbit 2 y el segundo un 1. Ya no son los mismos resultados, así que nada se cancela, y cada uno de los cuatro conserva una probabilidad de 1/4. Para que ocurra, nadie tiene que leer el cúbit 2.\n\nDos cosas que no son la causa. No es ruido: el simulador no tiene. Tampoco es mala suerte: con más shots, cada resultado se acerca más a un cuarto.\n\nEl comentario, por tanto, es falso. Copiar una variable deja la variable como estaba. Un `cnot` sobre un cúbit nuevo no hace una copia aparte; incorpora el cúbit nuevo al estado.\n\n### Qué cambiar\nBorra `cnot(1, 2)`. Conteos con 1,000 shots, solo los cúbits 0 y 1:\n\n| Circuito | Directa: 00, 01, 10, 11 | `H` en ambos: 00, 01, 10, 11 |\n| --- | --- | --- |\n| Tal como se entregó | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Sin la última puerta | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Con la última puerta dos veces | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nLa tercera fila es otra reparación válida: un segundo `cnot(1, 2)` deshace el primero antes de medir. Pasa las dos pruebas, pero entonces el cúbit 2 siempre da 0 y no registra nada, así que es más sencillo borrar la puerta. Si la demo necesita un registro, guarda los bits medidos. Son datos corrientes y se pueden copiar sin límite.\n\n### La frase del README\n\"En un simulador sin ruido, los cúbits 0 y 1 coincidieron en 1,000 de 1,000 shots con medición directa, y en 1,000 de 1,000 con una H en ambos antes de medir. Un par sin entrelazar no puede superar el 75% de promedio entre esas dos pruebas.\"\n\nNombra las pruebas, los shots y la máquina. Se apoya en que las puertas y las mediciones hacen lo que dicen, algo razonable en un simulador. No es una prueba de Bell (CHSH) y no pretende serlo.\n\n### El archivo\nEscribe `H 0` y `CNOT 0 1` en el playground y descarga:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nEl simulador local de Braket acepta este archivo y devolvió 480 `00` y 520 `11`. El cliente trabaja en Braket, así que `cnot` es el nombre correcto. Si fuera una herramienta ajena a Braket, avísalo: puede pedir la línea `stdgates.inc` y el nombre `cx`.\n\n### Dónde fallan las respuestas\nEl descuido habitual es borrar la puerta e informar solo de la primera prueba. Esa prueba ya pasaba antes del cambio, así que no demuestra nada sobre él."
+    "example": "### Qué decirle a Aisha\nLa evidencia del README no respalda su afirmación. Lanza una moneda, escribe el resultado en dos papeles, y los papeles también dan solo `00` y `11`.\n\nLa segunda prueba es la que puede distinguir los dos casos. Con una `H` en ambos cúbits antes de medir, un par de Bell sigue coincidiendo en cada shot. El tuyo coincidió en 253 + 242 = 495 de 1,000, que es lo que harían dos monedas sin relación. Por sí solos, los cúbits 0 y 1 son una moneda copiada y no un par entrelazado.\n\n### Por qué\nTras `h(0).cnot(0, 1)` el estado es (|00⟩ + |11⟩)/√2, un par de Bell. La puerta del registro lo convierte en (|000⟩ + |111⟩)/√2. Ahora los tres cúbits están entrelazados juntos, y dos cualesquiera de ellos por sí solos no lo están.\n\nSigue la segunda prueba a mano. `H` en ambos cúbits convierte |00⟩ en (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 y |11⟩ en (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Súmalos y `01` y `10` se cancelan, así que el par siempre coincide. Con el tercer cúbit presente, el primer grupo lleva un 0 en el cúbit 2 y el segundo un 1. Ya no son los mismos resultados, así que nada se cancela, y cada uno de los cuatro conserva una probabilidad de 1/4. Para que ocurra, nadie tiene que leer el cúbit 2.\n\nEl simulador no tiene ruido, así que el ruido no lo explica. Con más shots, cada resultado solo se acercaría más a un cuarto.\n\nEl comentario, por tanto, es falso. Copiar una variable deja la variable como estaba. Un `cnot` sobre un cúbit nuevo no hace una copia aparte; incorpora el cúbit nuevo al estado.\n\n### Qué cambiar\nBorra `cnot(1, 2)`. Conteos con 1,000 shots, solo los cúbits 0 y 1:\n\n| Circuito | Directa: 00, 01, 10, 11 | `H` en ambos: 00, 01, 10, 11 |\n| --- | --- | --- |\n| Tal como se entregó | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Sin la última puerta | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Con la última puerta dos veces | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nLa tercera fila es otra reparación válida: un segundo `cnot(1, 2)` deshace el primero antes de medir. Pasa las dos pruebas (tu reparto entre `00` y `11` será distinto; lo que cuenta es que `01` y `10` sigan en 0), pero entonces el cúbit 2 siempre da 0 y no registra nada, así que es más sencillo borrar la puerta. Si la demo necesita un registro, guarda los bits medidos. Son datos corrientes y se pueden copiar sin límite.\n\n### La frase del README\n\"En un simulador sin ruido, los cúbits 0 y 1 coincidieron en 1,000 de 1,000 shots con medición directa, y en 1,000 de 1,000 con una H en ambos antes de medir. Un par sin entrelazar no puede superar el 75% de promedio entre esas dos pruebas.\"\n\nNombra las pruebas, los shots y la máquina. Se apoya en que las puertas y las mediciones hacen lo que dicen, algo razonable en un simulador. No es una prueba de Bell (CHSH) y no pretende serlo.\n\n### El archivo\nEscribe `H 0` y `CNOT 0 1` en el playground y descarga:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nEl simulador local de Braket acepta este archivo y devolvió 480 `00` y 520 `11`. El cliente trabaja en Braket, así que `cnot` es el nombre correcto. Si fuera una herramienta ajena a Braket, avísalo: puede pedir la línea `stdgates.inc` y el nombre `cx`.\n\n### Dónde fallan las respuestas\nEl descuido habitual es borrar la puerta e informar solo de la primera prueba. Esa prueba ya pasaba antes del cambio, así que no demuestra nada sobre él."
   },
   "questions": [
     {
       "id": "apply-found-direct-evidence",
-      "q": "Un README dice: \"Solo vemos `00` y `11`, así que los dos cúbits están entrelazados.\" ¿Qué muestran esos conteos por sí solos?",
-      "hint": "Piensa en algo corriente, sin nada cuántico, que daría los mismos conteos.",
+      "q": "Un README dice: \"En 1,000 shots solo vimos `00` y `11`, así que los dos cúbits están entrelazados.\" ¿Qué muestran esos conteos por sí solos?",
+      "hint": "¿Podrían dar estos conteos dos cúbits que no están entrelazados?",
       "check": {
         "type": "choice",
         "options": [
@@ -830,7 +833,7 @@ circuitos que no has visto. El [playground](https://learn.quantumdev.io/playgrou
     },
     {
       "id": "apply-found-which-gate",
-      "q": "Un circuito es `h(0)`, `cnot(0, 1)`, `cnot(1, 2)`. Nadie lee nunca el cúbit 2 y, aun así, los cúbits 0 y 1 fallan la prueba con una `H` en ambos. ¿Por qué?",
+      "q": "En un simulador sin ruido, `h(0)`, `cnot(0, 1)`, `cnot(1, 2)` deja los cúbits 0 y 1 coincidiendo en cada shot con medición directa, pero solo en la mitad con una `H` en ambos antes. Nadie lee nunca el cúbit 2. ¿Por qué falla la segunda prueba?",
       "hint": "Escribe el estado después de cada puerta y pregúntate qué contiene el cúbit 2 al final.",
       "check": {
         "type": "choice",
@@ -840,7 +843,7 @@ circuitos que no has visto. El [playground](https://learn.quantumdev.io/playgrou
             "why": "El cúbit 1 es el control de esa puerta, así que su valor no cambia. Con medición directa, el par sigue coincidiendo en cada shot."
           },
           {
-            "text": "La puerta adicional añade ruido, y la primera prueba no es tan fina como para verlo",
+            "text": "La puerta adicional añade ruido, y la prueba directa no es tan fina como para verlo",
             "why": "El simulador no tiene ruido, y el resultado es el mismo con puertas perfectas."
           },
           {
@@ -859,7 +862,7 @@ circuitos que no has visto. El [playground](https://learn.quantumdev.io/playgrou
     {
       "id": "apply-found-repairs",
       "q": "¿Cuáles de estos circuitos dejan los cúbits 0 y 1 coincidiendo en cada shot en las dos pruebas, con medición directa y con una `H` en ambos antes de medir?",
-      "hint": "Un par pasa cuando, al final, nada fuera de él conserva un registro de su valor.",
+      "hint": "Un par pasa cuando, al final, ningún otro cúbit está atado a él. Una puerta aplicada solo a ese otro cúbit no lo desata.",
       "check": {
         "type": "multi",
         "options": [
@@ -889,23 +892,23 @@ circuitos que no has visto. El [playground](https://learn.quantumdev.io/playgrou
           }
         ]
       },
-      "a": "Borrar la puerta adicional repara el par, y aplicarla dos veces también, porque la segunda deshace la primera. A un par de Bell le da igual cuál de los dos cúbits sea el control.",
+      "a": "`cnot(1, 2)` ata el cúbit 2 al par. Si la quitas, el par queda intacto, y si la aplicas dos veces también, porque la segunda deshace la primera. A un par de Bell le da igual cuál de los dos cúbits sea el control.",
       "review": "01-foundations#entrelazamiento"
     },
     {
       "id": "apply-found-readme",
-      "q": "Reparaste el par en un simulador sin ruido y ahora coincide en 1,000 de 1,000 shots en las dos pruebas. ¿Qué frase va en el README?",
+      "q": "Un par de cúbits coincidía en cada shot con medición directa, pero solo en la mitad con una `H` en ambos antes. Reparaste el circuito. En un simulador sin ruido, el par ahora coincide en 1,000 de 1,000 shots en las dos pruebas. ¿Qué frase va en el README?",
       "hint": "Busca las pruebas, el número de shots y la máquina, y una afirmación que no vaya más allá de lo que eso respalda.",
       "check": {
         "type": "choice",
         "options": [
           {
-            "text": "\"Simulado sin ruido, el par coincidió en 1,000 de 1,000 shots, con medición directa y con una `H` en ambos antes. Sin entrelazar, el promedio no pasa del 75%.\"",
+            "text": "\"Simulado sin ruido, el par coincidió en 1,000 de 1,000 shots, con medición directa y con una `H` en ambos antes. Un par sin entrelazar promedia como mucho el 75% entre las dos.\"",
             "correct": true
           },
           {
             "text": "\"Tras la reparación, el par coincidió en 1,000 de 1,000 shots con medición directa en un simulador sin ruido, lo que confirma que la reparación funciona y que los cúbits están entrelazados.\"",
-            "why": "El circuito averiado también pasaba la prueba directa, así que esa prueba no dice nada sobre la reparación."
+            "why": "El par ya pasaba la prueba directa antes de la reparación, así que esa prueba no dice nada sobre ella."
           },
           {
             "text": "\"El par pasó una prueba de Bell en un simulador sin ruido en 1,000 de 1,000 shots, lo que descarta cualquier explicación clásica de la forma en que coinciden los dos cúbits.\"",
@@ -922,7 +925,7 @@ circuitos que no has visto. El [playground](https://learn.quantumdev.io/playgrou
     },
     {
       "id": "apply-found-file",
-      "q": "Un cliente necesita el par corregido, con su medición, en un archivo OpenQASM 3. El archivo empieza con `OPENQASM 3.0;` y `qubit[2] q;`. ¿Qué líneas van después?",
+      "q": "Un cliente necesita el par de Bell (|00⟩ + |11⟩)/√2, con su medición, en un archivo OpenQASM 3. El archivo empieza con `OPENQASM 3.0;` y `qubit[2] q;`. ¿Qué líneas van después?",
       "hint": "Las puertas se ejecutan de arriba abajo, y el control se escribe primero.",
       "check": {
         "type": "choice",
@@ -937,7 +940,7 @@ circuitos que no has visto. El [playground](https://learn.quantumdev.io/playgrou
           },
           {
             "text": "`h q[0]; cnot q[0], q[1]; cnot q[1], q[2]; bit[2] c; c = measure q;`",
-            "why": "Esto conserva la puerta del registro, y el archivo no declara un tercer cúbit sobre el que pueda actuar."
+            "why": "Esto añade una puerta sobre `q[2]`, y el archivo declara solo dos cúbits."
           },
           {
             "text": "`h q[0]; cnot q[0], q[1]; bit[2] c; c = measure q;`",

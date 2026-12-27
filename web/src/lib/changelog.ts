@@ -56,7 +56,7 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     shipped: "2026-12-27",
     kind: "new",
     title: "Three lessons end with a job to do, and the site marks it",
-    body: "Computing Foundations, Hardware and Hybrid Jobs each gain a chapter called Put it to work. A colleague sends a request: a circuit whose claim does not hold, three machines and a budget, a job that ran up a bill. You repair the circuit, plan the run or fix the script in a notebook that checks it, then answer questions about the figures and the decision. Once you have answered them all, you can open one full reply.",
+    body: "Computing Foundations, Hardware and Hybrid Jobs each gain a chapter called Put it to work. In each one a colleague sends a request. One has a circuit that does not do what its README says, one has to choose between three machines on a budget, and one has a job that ran up a bill. You repair the circuit, plan the run or fix the script in a notebook that checks it, then answer questions about the figures and the decision. Once you have answered them all, you can open one full reply.",
     href: "/learn/01-foundations#put-it-to-work",
   },
   {

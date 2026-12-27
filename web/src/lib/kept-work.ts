@@ -24,7 +24,9 @@
  *     answered somewhere else since (on /review), so it is no longer the
  *     learner's last answer.
  * A quiz result has no such gate: it says which questions were missed and
- * never what their answers are, so it stays after the cards come due.
+ * never what their answers are, so it stays after the cards come due. An
+ * applied task's result also offers the full reply, which does hold answers,
+ * so opening that marks every unanswered question as seen (quiz.tsx).
  * A withheld record is still returned, marked "due", so the widget can offer
  * it on request; the widget marks the card as peeked when it does.
  *

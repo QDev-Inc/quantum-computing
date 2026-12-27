@@ -718,10 +718,8 @@ Complete these notebooks in order:
 
 ## Put it to work
 
-The exercises so far handed you a circuit and asked for one thing. Work arrives differently: a
-person has a claim, some code and a deadline. Here is one request of that kind. Read it and
-do the work in the notebook, then answer the questions below the request. The site marks each one.
-Allow most of an hour.
+This is a request as it might reach you at work. Read it and do the work in the notebook, then answer
+the questions below the request. The site marks each one. Allow most of an hour.
 
 > **From:** Aisha, developer relations\
 > **Subject:** Is this pair entangled?
@@ -753,17 +751,20 @@ Allow most of an hour.
 and write the test that would have caught the fault, then runs your test on circuits you have not
 seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
 
+The notebook checks your repair and your test. The questions cover the diagnosis, the README sentence and
+the file. You do not have to write the reply out.
+
 ```quiz
 {
   "task": {
     "minutes": 50,
-    "example": "### What to tell Aisha\nThe README's evidence does not support its claim. Flip one coin, write the result on two slips of paper, and the slips also give only `00` and `11`.\n\nThe second test is the one that can tell the difference. With an `H` on both qubits first, a Bell pair still agrees in every shot. Yours agreed in 253 + 242 = 495 of 1,000, which is what two unrelated coins would do. Taken on their own, qubits 0 and 1 are a copied coin and not an entangled pair.\n\n### Why\nAfter `h(0).cnot(0, 1)` the state is (|00⟩ + |11⟩)/√2, a Bell pair. The logging gate makes it (|000⟩ + |111⟩)/√2. All three qubits are now entangled together, and any two of them on their own are not.\n\nFollow the second test by hand. `H` on both qubits turns |00⟩ into (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 and |11⟩ into (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Add them and `01` and `10` cancel, so the pair always agrees. With the third qubit in place, the first group carries a 0 on qubit 2 and the second a 1. They are no longer the same outcomes, so nothing cancels, and each of the four results keeps a probability of 1/4. Nobody has to read qubit 2 for this to happen.\n\nTwo things it is not. It is not noise: the simulator has none. It is not bad luck either: more shots settle closer to a quarter each.\n\nThe comment is therefore wrong. Copying a variable leaves the variable alone. A `cnot` onto a fresh qubit does not make a separate copy; it ties the new qubit into the state.\n\n### What to change\nDelete `cnot(1, 2)`. Counts over 1,000 shots, qubits 0 and 1 only:\n\n| Circuit | Direct: 00, 01, 10, 11 | `H` on both: 00, 01, 10, 11 |\n| --- | --- | --- |\n| As shipped | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Last gate deleted | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Last gate applied twice | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nThe third row is another valid repair: a second `cnot(1, 2)` undoes the first before the measurement. It passes both tests, but qubit 2 then always reads 0 and logs nothing, so deleting the gate is simpler. If the demo needs a log, record the measured bits. They are ordinary data and can be copied freely.\n\n### The README sentence\n\"On a noiseless simulator, qubits 0 and 1 agreed in 1,000 of 1,000 shots measured directly, and in 1,000 of 1,000 with an H on both first. A pair that is not entangled cannot average above 75% over those two tests.\"\n\nIt names the tests, the shots and the machine. It leans on the gates and measurements doing what they say, which is fair on a simulator. It is not a Bell (CHSH) test and does not claim to be.\n\n### The file\nType `H 0` and `CNOT 0 1` in the playground and download:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nBraket's local simulator accepts this file and returned 480 `00` and 520 `11`. The customer is on Braket, so `cnot` is the right name. For a tool outside Braket, say so: it may want the `stdgates.inc` line and `cx`.\n\n### Where answers go wrong\nThe common slip is to delete the gate and report only the first test. That test passed before the change too, so it proves nothing about the change."
+    "example": "### What to tell Aisha\nThe README's evidence does not support its claim. Flip one coin, write the result on two slips of paper, and the slips also give only `00` and `11`.\n\nThe second test is the one that can tell the difference. With an `H` on both qubits first, a Bell pair still agrees in every shot. Yours agreed in 253 + 242 = 495 of 1,000, which is what two unrelated coins would do. Taken on their own, qubits 0 and 1 are a copied coin and not an entangled pair.\n\n### Why\nAfter `h(0).cnot(0, 1)` the state is (|00⟩ + |11⟩)/√2, a Bell pair. The logging gate makes it (|000⟩ + |111⟩)/√2. All three qubits are now entangled together, and any two of them on their own are not.\n\nFollow the second test by hand. `H` on both qubits turns |00⟩ into (|00⟩ + |01⟩ + |10⟩ + |11⟩)/2 and |11⟩ into (|00⟩ − |01⟩ − |10⟩ + |11⟩)/2. Add them and `01` and `10` cancel, so the pair always agrees. With the third qubit in place, the first group carries a 0 on qubit 2 and the second a 1. They are no longer the same outcomes, so nothing cancels, and each of the four results keeps a probability of 1/4. Nobody has to read qubit 2 for this to happen.\n\nThe simulator has no noise, so noise cannot explain this. More shots would only bring each result closer to a quarter.\n\nThe comment is therefore wrong. Copying a variable leaves the variable alone. A `cnot` onto a fresh qubit does not make a separate copy; it ties the new qubit into the state.\n\n### What to change\nDelete `cnot(1, 2)`. Counts over 1,000 shots, qubits 0 and 1 only:\n\n| Circuit | Direct: 00, 01, 10, 11 | `H` on both: 00, 01, 10, 11 |\n| --- | --- | --- |\n| As shipped | 501, 0, 0, 499 | 253, 231, 274, 242 |\n| Last gate deleted | 512, 0, 0, 488 | 497, 0, 0, 503 |\n| Last gate applied twice | 478, 0, 0, 522 | 544, 0, 0, 456 |\n\nThe third row is another valid repair: a second `cnot(1, 2)` undoes the first before the measurement. It passes both tests (your split between `00` and `11` will differ; what counts is that `01` and `10` stay at 0), but qubit 2 then always reads 0 and logs nothing, so deleting the gate is simpler. If the demo needs a log, record the measured bits. They are ordinary data and can be copied freely.\n\n### The README sentence\n\"On a noiseless simulator, qubits 0 and 1 agreed in 1,000 of 1,000 shots measured directly, and in 1,000 of 1,000 with an H on both first. A pair that is not entangled cannot average above 75% over those two tests.\"\n\nIt names the tests, the shots and the machine. It leans on the gates and measurements doing what they say, which is fair on a simulator. It is not a Bell (CHSH) test and does not claim to be.\n\n### The file\nType `H 0` and `CNOT 0 1` in the playground and download:\n\n```\nOPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncnot q[0], q[1];\nbit[2] c;\nc = measure q;\n```\n\nBraket's local simulator accepts this file and returned 480 `00` and 520 `11`. The customer is on Braket, so `cnot` is the right name. For a tool outside Braket, say so: it may want the `stdgates.inc` line and `cx`.\n\n### Where answers go wrong\nThe common slip is to delete the gate and report only the first test. That test passed before the change too, so it proves nothing about the change."
   },
   "questions": [
     {
       "id": "apply-found-direct-evidence",
-      "q": "A README says: \"We only ever see `00` and `11`, so the two qubits are entangled.\" What do those counts show on their own?",
-      "hint": "Think of something ordinary, with no quantum part, that would give the same counts.",
+      "q": "A README says: \"In 1,000 shots we only ever saw `00` and `11`, so the two qubits are entangled.\" What do those counts show on their own?",
+      "hint": "Could two qubits that are not entangled give these counts?",
       "check": {
         "type": "choice",
         "options": [
@@ -828,7 +829,7 @@ seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
     },
     {
       "id": "apply-found-which-gate",
-      "q": "A circuit is `h(0)`, `cnot(0, 1)`, `cnot(1, 2)`. Nobody ever reads qubit 2, yet qubits 0 and 1 fail the test with an `H` on both. Why?",
+      "q": "On a noiseless simulator, `h(0)`, `cnot(0, 1)`, `cnot(1, 2)` leaves qubits 0 and 1 agreeing in every shot measured directly, but in only half of them with an `H` on both first. Nobody ever reads qubit 2. Why does the second test fail?",
       "hint": "Write down the state after each gate, and ask what qubit 2 holds at the end.",
       "check": {
         "type": "choice",
@@ -838,7 +839,7 @@ seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
             "why": "Qubit 1 is the control of that gate, so its value stays. Measured directly, the pair still agrees in every shot."
           },
           {
-            "text": "The extra gate adds noise that the first test is too coarse to see",
+            "text": "The extra gate adds noise that the direct test is too coarse to see",
             "why": "The simulator has no noise, and the result is the same with perfect gates."
           },
           {
@@ -857,7 +858,7 @@ seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
     {
       "id": "apply-found-repairs",
       "q": "Which of these circuits leave qubits 0 and 1 agreeing in every shot in both tests, measured directly and with an `H` on both first?",
-      "hint": "A pair passes when nothing outside it still holds a record of its value at the end.",
+      "hint": "A pair passes when no other qubit is tied to it at the end. A gate on that other qubit alone does not untie it.",
       "check": {
         "type": "multi",
         "options": [
@@ -887,12 +888,12 @@ seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
           }
         ]
       },
-      "a": "Deleting the extra gate repairs the pair, and so does applying it twice, because the second one undoes the first. Which qubit is the control makes no difference to a Bell pair.",
+      "a": "`cnot(1, 2)` ties qubit 2 to the pair. Leaving it out keeps the pair intact, and so does applying it twice, because the second one undoes the first. Which qubit is the control makes no difference to a Bell pair.",
       "review": "01-foundations#entanglement"
     },
     {
       "id": "apply-found-readme",
-      "q": "You repaired the pair on a noiseless simulator, and it now agrees in 1,000 of 1,000 shots in both tests. Which sentence belongs in the README?",
+      "q": "A pair of qubits agreed in every shot measured directly, but in only half of them with an `H` on both first. You repaired the circuit. On a noiseless simulator the pair now agrees in 1,000 of 1,000 shots in both tests. Which sentence belongs in the README?",
       "hint": "Look for the tests, the number of shots and the machine, and for a claim no larger than those support.",
       "check": {
         "type": "choice",
@@ -903,7 +904,7 @@ seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
           },
           {
             "text": "\"After the repair, the pair agreed in 1,000 of 1,000 shots measured directly on a noiseless simulator, which confirms that the repair works and the qubits are entangled.\"",
-            "why": "The broken circuit passed the direct test too, so that test says nothing about the repair."
+            "why": "The pair passed the direct test before the repair too, so that test says nothing about the repair."
           },
           {
             "text": "\"The pair passed a Bell test on a noiseless simulator in 1,000 of 1,000 shots, which rules out every classical explanation of the way the two qubits agree with each other.\"",
@@ -920,7 +921,7 @@ seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
     },
     {
       "id": "apply-found-file",
-      "q": "A customer needs the corrected pair, and its measurement, as an OpenQASM 3 file. The file starts `OPENQASM 3.0;` and `qubit[2] q;`. Which lines come next?",
+      "q": "A customer needs the Bell pair (|00⟩ + |11⟩)/√2, and its measurement, as an OpenQASM 3 file. The file starts `OPENQASM 3.0;` and `qubit[2] q;`. Which lines come next?",
       "hint": "The gates run from top to bottom, and the control is written first.",
       "check": {
         "type": "choice",
@@ -935,7 +936,7 @@ seen. The [playground](https://learn.quantumdev.io/playground) writes the file.
           },
           {
             "text": "`h q[0]; cnot q[0], q[1]; cnot q[1], q[2]; bit[2] c; c = measure q;`",
-            "why": "This keeps the logging gate, and the file declares no third qubit for it to act on."
+            "why": "This adds a gate on `q[2]`, and the file declares only two qubits."
           },
           {
             "text": "`h q[0]; cnot q[0], q[1]; bit[2] c; c = measure q;`",

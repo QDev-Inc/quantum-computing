@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Quiz, type QuizReviews } from "@/components/quantum/quiz";
 import { quizCardId } from "@/lib/quiz-schema";
 import { epochDay } from "@/lib/review-schedule";
+import { wasPeeked } from "@/lib/review-peek";
 import { getCardContent, getCardState } from "@/lib/review-store";
 import { LocaleProvider, LOCALE_STORAGE_KEY } from "@/i18n";
 import { dontKnow, pick, quizQuestion } from "../../_support/marked";
@@ -271,7 +272,7 @@ describe("a result from an earlier visit", () => {
       pick(row("q1"), "Right one");
       const reply = document.querySelector<HTMLDetailsElement>("[data-worked-reply]")!;
       expect(reply.open).toBe(false);
-      expect(within(reply).getByText("One full reply to compare yours with")).toBeInTheDocument();
+      expect(within(reply).getByText("One full reply")).toBeInTheDocument();
       expect(within(reply).getByRole("heading", { level: 4, name: "The reply", hidden: true })).toBeInTheDocument();
       expect(within(reply).getByRole("cell", { name: "1,000", hidden: true })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Start again" }));
@@ -284,6 +285,27 @@ describe("a result from an earlier visit", () => {
       first.unmount();
       render(<Quiz source={withTask} />);
       expect(document.querySelectorAll("[data-worked-reply]")).toHaveLength(1);
+    });
+
+    it("counts an answer given after opening the reply as assisted", () => {
+      const first = render(<Quiz source={withTask} />);
+      answerAll(2, 2);
+      first.unmount();
+      // Months later both cards are due, and the answers are withheld.
+      jest.useFakeTimers({ now: Date.now() + 90 * 86_400_000 });
+      try {
+        render(<Quiz source={withTask} />);
+        const reply = document.querySelector<HTMLDetailsElement>("[data-worked-reply]")!;
+        expect(reply.closest('[role="status"]')).toBeNull();
+        act(() => {
+          reply.open = true;
+          fireEvent(reply, new Event("toggle"));
+        });
+        expect(wasPeeked(quizCardId("q0"))).toBe(true);
+        expect(wasPeeked(quizCardId("q1"))).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 });
