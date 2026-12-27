@@ -31,7 +31,7 @@ Classical chemistry survives by approximating. Density functional theory and cou
 A quantum computer offers a different bargain. A register of $n$ qubits *is* a $2^n$-dimensional state — the exponential space is not something it has to store, it is something it natively is. Encode a wavefunction of $n$ spin-orbitals into $n$ qubits and the representation cost stops being the problem. What remains is a much narrower question: how do we write a molecule down as something a quantum computer can hold, and how do we coax it toward its ground state?
 
 ```qcard
-{"id":"chem-qubit-native-space","prompt":"Why is representing a molecular wavefunction cheaper on a quantum computer than on a classical one?","answer":"A register of `n` qubits *is* a `2^n`-dimensional state, so the exponentially large space is something the device natively is rather than something it has to store. Encoding `n` spin-orbitals into `n` qubits removes the representation-cost problem."}
+{"id":"chem-qubit-native-space","prompt":"You add 10 spin-orbitals to a molecular model. How many more qubits does the register need, and how many times longer does the vector get that a classical computer needs for the full wavefunction? Give the exact factor.","check":{"type":"number","fields":[{"label":"Extra qubits","answer":10,"tolerance":0},{"label":"Times longer","answer":1024,"tolerance":0}],"misses":[{"values":[10,10],"why":"Each extra spin-orbital doubles the vector. Ten doublings multiply it by 2^10, where adding 10 entries or a factor of 10 would be far too small."},{"values":[10,20],"why":"That is 2 × 10. Each extra spin-orbital doubles the vector again, so the factor is 2 multiplied by itself ten times."},{"values":[10,100],"why":"That is 10². The vector has `2^n` entries, so the number of orbitals sits in the exponent and the base is 2."},{"values":[1024,1024],"why":"The register grows one qubit at a time. Only the classical vector doubles with each spin-orbital."}]},"answer":"One qubit holds one spin-orbital, so 10 more orbitals need 10 more qubits. The full wavefunction has `2^n` amplitudes, so the classical vector grows by 2^10 = 1,024. A register of `n` qubits is a `2^n`-dimensional state, so it holds that space without storing it number by number."}
 ```
 
 ## From Electrons to Operators
@@ -39,7 +39,7 @@ A quantum computer offers a different bargain. A register of $n$ qubits *is* a $
 Tracking electrons by position is hopeless and, worse, redundant — electrons are identical, so labelling "electron 1 here, electron 2 there" double-counts reality. Second quantization throws the labels away and tracks *occupation* instead: for each spin-orbital, is there an electron in it or not?
 
 ```qcard
-{"id":"chem-second-quantization-occupation","prompt":"What does second quantization track instead of electron positions, and why?","answer":"It tracks *occupation* — for each spin-orbital, whether an electron is in it or not. Positions are abandoned because electrons are identical, so labelling them double-counts reality."}
+{"id":"chem-second-quantization-occupation","prompt":"Two electrons sit in four spin-orbitals, at most one in each. How many different configurations does second quantization count?","check":{"type":"number","fields":[{"label":"Configurations","answer":6,"tolerance":0}],"misses":[{"values":[12],"why":"That counts \"electron 1 in A, electron 2 in B\" and the swapped version as two. Electrons are identical, so both are the same configuration."},{"values":[16],"why":"That is every pattern of four filled-or-empty answers, 2^4. It includes patterns with zero, one, three or four electrons, and here there are two."},{"values":[4],"why":"That is the number of places for one electron. With two electrons, count the pairs of filled spin-orbitals."}]},"answer":"Second quantization asks one thing of each spin-orbital: is there an electron in it or not? Two filled out of four gives 6 patterns: 1100, 1010, 1001, 0110, 0101 and 0011. Naming the electrons would give 12 and count each configuration twice, because electrons are identical."}
 ```
 
 The bookkeeping is done by two operators per orbital $p$ — a creation operator $a_p^\dagger$ that drops an electron into orbital $p$, and an annihilation operator $a_p$ that removes one:
@@ -69,7 +69,7 @@ $$
 That chain of $Z$ operators is the antisymmetry made concrete: it reads the parity of every orbital below $p$ and stamps the right sign on the operation. Toggle the occupation below and watch the string light up:
 
 ```qcard
-{"id":"chem-jw-z-string","prompt":"In the Jordan-Wigner transformation, what is the role of the trailing Z-string on a creation operator?","answer":"The chain of `Z` operators is fermionic antisymmetry made concrete: it reads the parity of every orbital below `p` and stamps the correct sign on the operation. Its cost is that an operator now touches every qubit beneath it, so Pauli weight grows with the system."}
+{"id":"chem-jw-z-string","prompt":"A Jordan–Wigner creation operator acts on orbital 5, counting from 0. Orbitals 0, 2 and 3 are occupied, and 1, 4 and 5 are empty. How many `Z` operators does it carry, and what sign do they give together? Enter the sign as 1 or -1.","check":{"type":"number","fields":[{"label":"Z operators","answer":5,"tolerance":0},{"label":"Sign","answer":-1,"tolerance":0}],"misses":[{"values":[5,1],"why":"Each occupied orbital below 5 contributes a −1. There are three of them, and three factors of −1 multiply to −1."},{"values":[3,-1],"why":"The sign is right. The string covers every orbital below 5, and an empty one still carries its `Z`, which reads +1."},{"values":[6,-1],"why":"The sign is right. Qubit 5 itself carries the raising part of the operator, so the `Z`s sit only on the qubits below it."},{"values":[4,-1],"why":"The sign is right. Orbitals are counted from 0, so the ones below 5 are 0, 1, 2, 3 and 4."}]},"answer":"The string puts a `Z` on every orbital below 5, which is 0 to 4, so five of them. A `Z` reads +1 on an empty orbital and −1 on an occupied one, and three occupied orbitals give (−1)³ = −1. That sign is the electrons' antisymmetry. The price is that the operator touches every qubit beneath it, so its Pauli weight grows with the system."}
 ```
 
 ```qjw
@@ -156,7 +156,7 @@ $$
 The expected energy of any state you can prepare is an upper bound on the true ground energy. The true expectation value never falls below the floor — an optimizer can only get closer to it. (A finite-shot estimate can land below by sampling error.) So VQE turns ground-state finding into optimization: prepare a parameterized state on the quantum computer, measure $\expval{H}$, hand the number to a classical optimizer, adjust $\theta$, repeat. The quantum device does the part it is good at (holding and measuring an exponential state); the classical optimizer does the part it is good at (nudging a few knobs downhill).
 
 ```qcard
-{"id":"chem-vqe-variational-bound","prompt":"What variational-principle fact lets VQE turn ground-state finding into a minimization problem?","answer":"For any trial state, the expected energy `<psi|H|psi>` is an upper bound on the true ground energy `E_ground`. The true expected energy never falls below that floor; an estimate from a finite number of shots can, by scatter. So VQE prepares a parameterized state, measures `<H>`, and lets a classical optimizer push that bound down."}
+{"id":"chem-vqe-variational-bound","prompt":"The exact ground energy of a small molecule is −1.137 Hartree. A VQE run that spends 500 shots on each Pauli string reports −1.149. The code is correct and the device is working well. What does that reading tell you?","check":{"type":"choice","options":[{"text":"Shot noise pulled it low, and the trial state's true energy is −1.137 or higher","correct":true},{"text":"The trial state beats the ground state, so −1.149 is the better value for the energy","why":"The ground energy is the lowest expected energy any state can have. No trial state goes below it, however good the ansatz is."},{"text":"The optimizer has converged, so the loop can stop here","why":"One reading below the floor says nothing about convergence. A different angle can read this low by chance too."},{"text":"The bound does not cover this state, because it holds only for the exact ground state","why":"The bound holds for every trial state. It limits the true expected energy, and an average over 500 shots only estimates that."}]},"answer":"For any trial state, the expected energy `⟨ψ|H|ψ⟩` is at or above the ground energy. That is what lets VQE hunt for the ground state by pushing the energy down. The bound is on the true expected value, so an estimate from a finite number of shots can scatter below it."}
 ```
 
 "Measure $\expval{H}$" hides a bill. A Hamiltonian is a sum of Pauli strings; the identity string is a classical constant that costs nothing, and the naive protocol measures each of the other 14 as its own hardware task (grouping commuting strings can shrink that to about five settings — but price the naive run first):
@@ -306,34 +306,174 @@ The throughline of this entire module is the one move we made with hydrogen: a m
 
 ## Mixed practice
 
-Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Pick or type an answer. The site marks it, tells you why, and brings the question back for review, sooner if you missed it.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-chem-why-vqe-not-qpe",
-      "q": "Phase estimation, from the algorithms section, can read a molecule's ground-state energy directly. Why does this section use VQE instead?",
-      "hint": "Compare what each asks of the device: one long coherent circuit, or many short ones with a classical program in between.",
-      "a": "Phase estimation needs a long coherent circuit: controlled time evolution followed by an inverse QFT, far deeper than a noisy device can run. VQE uses short circuits and moves the search into a classical optimizer. The price is many more measurements."
+      "q": "Phase estimation, from the algorithms section, can read a molecule's ground-state energy directly. Your device is noisy, and its errors build up as a circuit gets deeper. Why does VQE suit it better?",
+      "hint": "Compare what each one asks of a single run of the device.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "VQE runs many short circuits and gives the search to a classical optimizer",
+            "correct": true
+          },
+          {
+            "text": "VQE needs fewer circuit runs in total, so it finishes before the errors build up",
+            "why": "VQE needs many more measurements than phase estimation. Errors build up inside one circuit, so the depth of each run is what matters."
+          },
+          {
+            "text": "VQE energies are upper bounds, so device noise cannot change the value it reports",
+            "why": "Noise does change the value, and it usually pushes the energy further up. The bound says only that the true expected energy is not below the ground energy."
+          },
+          {
+            "text": "Phase estimation works only for molecules of two or three atoms",
+            "why": "The method has no size limit of its own. It needs a device that can run a long circuit without errors taking over, and large molecules are what it is for."
+          }
+        ]
+      },
+      "a": "Phase estimation needs one long coherent circuit: controlled time evolution followed by an inverse QFT, far deeper than a noisy device can run. VQE uses short circuits and moves the search into a classical optimizer. The price is many more measurements.",
+      "review": "05-quantum-chemistry#minimizing-the-energy"
     },
     {
       "id": "mix-chem-measuring-xx",
-      "q": "A molecular Hamiltonian is a sum of Pauli strings such as `ZI` and `XX`. A device measures only in the computational basis. What do you add to the circuit to measure an `XX` term? Why can one measurement setting not give you both `ZI` and `XX`?",
-      "hint": "Foundations: which gate maps the X basis onto the Z basis? Then ask whether one qubit can be read in two different bases in the same shot.",
-      "a": "Add an `H` to each qubit just before measurement, which rotates the X basis onto the computational basis. A qubit is read in one basis per shot. `ZI` needs the first qubit read in Z and `XX` needs it read in X, and those two do not commute, so they need separate runs. Strings that commute can be grouped and measured in one setting."
+      "q": "A two-qubit Hamiltonian is a sum of the strings `II`, `ZI`, `IZ`, `ZZ` and `XX`. The device reads only in the computational basis, and you read each qubit on its own at the end of the circuit. What is the smallest number of different measurement circuits that gives you every term? How many `H` gates do you add just before the measurement in the circuit for `XX`?",
+      "hint": "Ask which strings can be worked out from the same table of shots. Then recall the gate that turns the X basis into the Z basis.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Measurement circuits",
+            "answer": 2,
+            "tolerance": 0
+          },
+          {
+            "label": "H gates for XX",
+            "answer": 2,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              5,
+              2
+            ],
+            "why": "The `H` count is right. `II` is a constant that needs no circuit, and `ZI`, `IZ` and `ZZ` all come from the same shots with both qubits read in Z."
+          },
+          {
+            "values": [
+              4,
+              2
+            ],
+            "why": "The `H` count is right. One run with both qubits read in Z gives `ZI`, `IZ` and `ZZ` together, so those three share a circuit."
+          },
+          {
+            "values": [
+              1,
+              2
+            ],
+            "why": "The `H` count is right. A qubit is read in one basis per shot, and the first qubit is needed in Z for `ZI` and in X for `XX`."
+          },
+          {
+            "values": [
+              2,
+              1
+            ],
+            "why": "The circuit count is right. `XX` reads both qubits in the X basis, so each of them needs its own `H`."
+          }
+        ]
+      },
+      "a": "One circuit reads both qubits in Z and gives `ZI`, `IZ` and `ZZ` from the same shots, while `II` is a constant. The other adds an `H` to each qubit, which rotates the X basis onto the computational basis, and gives `XX`. One circuit cannot do both jobs: `ZI` and `XX` need the first qubit in two different bases, and those strings do not commute.",
+      "review": "01-foundations#entanglement"
     },
     {
       "id": "mix-chem-ansatz-two-risks",
-      "q": "UCCSD is built from chemistry but is deep. A hardware-efficient ansatz is shallow but generic. Using the hardware and machine-learning sections, state the main risk of each.",
-      "hint": "One risk is about what the device does to a long circuit. The other is about what a generic circuit can represent, and how it trains as it grows.",
-      "a": "UCCSD: its depth lets device noise add an error larger than the chemical accuracy you are after. Hardware-efficient: nothing guarantees the ground state is reachable with it, and as it grows deeper and wider it runs into barren plateaus, where gradients vanish."
+      "q": "You are choosing an ansatz for a six-electron molecule on a noisy QPU. Select every statement that is true.",
+      "hint": "Ask three things of each ansatz: what the device does to a long circuit, which states it can reach, and how it trains as it grows.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "UCCSD's long strings of `CNOT`s can let noise add more error than chemistry can tolerate",
+            "correct": true
+          },
+          {
+            "text": "Hardware-efficient layers can mix states that hold different numbers of electrons",
+            "correct": true
+          },
+          {
+            "text": "Stacking many hardware-efficient layers can flatten the gradients the optimizer follows",
+            "correct": true
+          },
+          {
+            "text": "UCCSD contains the exact ground state here, so a converged optimizer will find it",
+            "why": "UCCSD is exact for two electrons, as in H2. With six it leaves out triple and higher excitations, so it is a good approximation."
+          },
+          {
+            "text": "A shallow hardware-efficient circuit is sure to reach the ground state, since it avoids noise",
+            "why": "A shallow circuit collects less noise. That says nothing about which states it can prepare, and the ground state may not be one of them."
+          }
+        ]
+      },
+      "a": "UCCSD searches where the physics is, but its depth lets device noise add an error larger than the chemical accuracy you want, and beyond two electrons it is an approximation. A hardware-efficient ansatz is shallow, but nothing in it fixes the electron count or guarantees the ground state is reachable. As it grows deeper and wider it runs into barren plateaus, where gradients vanish.",
+      "review": "05-quantum-chemistry#designing-the-ansatz"
     },
     {
       "id": "mix-chem-jordan-wigner-connectivity",
-      "q": "Jordan–Wigner turns a fermionic operator into Pauli strings that carry long chains of `Z`. Why does that hurt more on a square-lattice device than on a trapped-ion one?",
-      "hint": "A long Pauli string touches many qubits at once. Recall what it costs to entangle two qubits that are not neighbours.",
-      "a": "A long string needs entangling gates that span many qubits. On a lattice, qubits that are not neighbours must first be brought together with `SWAP`s, each worth about three two-qubit gates, so depth and error grow. A trapped-ion device connects every pair directly and pays no routing cost."
+      "q": "Under Jordan–Wigner, orbital `p` lives on qubit `p`. A hopping term moves an electron between orbitals 0 and 5. How many qubits does each of its Pauli strings act on? To entangle them on a square-lattice chip, the compiler inserts 3 `SWAP`s; a trapped-ion device inserts none. How many extra two-qubit gates do those `SWAP`s cost?",
+      "hint": "Look at what the string carries on the orbitals between the two ends. Then recall from the hardware section what one `SWAP` is built from.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Qubits in the string",
+            "answer": 6,
+            "tolerance": 0
+          },
+          {
+            "label": "Extra two-qubit gates",
+            "answer": 9,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              2,
+              9
+            ],
+            "why": "The gate count is right. The two ends carry `X` or `Y`, and every orbital between them carries a `Z`, so those qubits are in the string too."
+          },
+          {
+            "values": [
+              6,
+              3
+            ],
+            "why": "The string is right. Each `SWAP` is three two-qubit gates, so three of them cost more than three."
+          },
+          {
+            "values": [
+              5,
+              9
+            ],
+            "why": "The gate count is right. Orbitals 0 to 5 make six qubits, counting both ends."
+          },
+          {
+            "values": [
+              4,
+              9
+            ],
+            "why": "The gate count is right. Four is the number of `Z`s between the ends. The two ends belong to the string as well."
+          }
+        ]
+      },
+      "a": "The string is an `X` or a `Y` on qubits 0 and 5 with a `Z` on each of the four between them, so it acts on 6 qubits. Each `SWAP` is three two-qubit gates, so 3 of them add 9, and every one adds error. A trapped-ion device connects every pair directly and pays no routing cost. On a lattice, the more qubits a string has that are not neighbors, the more it pays.",
+      "review": "02-hardware#connectivity-the-wiring-constraint"
     }
   ]
 }

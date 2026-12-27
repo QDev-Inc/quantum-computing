@@ -25,7 +25,7 @@ After completing this section, you will be able to:
 The decision is not "hybrid jobs are better." A single circuit you are debugging interactively has no business inside a job — the container startup alone is pure overhead. The break-even is about *iteration*. A standalone task is fire-and-forget: you submit it and it joins the back of the device's general queue, behind everyone else on Earth. For one circuit, fine. For a five-hundred-iteration optimization where each step depends on the last, that queue wait is paid *five hundred times over*, and your classical optimizer sits idle between every one.
 
 ```qcard
-{"id":"hybrid-break-even-iteration","prompt":"What is the key factor that determines whether a Braket Hybrid Job beats a standalone task on wall-clock time?","answer":"Iteration. In a standalone task each iteration rejoins the back of the device's general queue, so a high-iteration loop pays that queue wait once per step; a Hybrid Job gives priority access so iterations run back-to-back. High queue wait plus many iterations favors the job; a few quick iterations favors standalone."}
+{"id":"hybrid-break-even-iteration","prompt":"A standalone loop waits 2 minutes in the device queue on every iteration. A Hybrid Job takes 6 minutes to start, and after that its iterations run with no queue wait. The circuits themselves take the same time either way. After how many iterations are the two level, and how many minutes does the job save over 60 iterations?","check":{"type":"number","fields":[{"label":"Iterations to break even","answer":3,"tolerance":0},{"label":"Minutes saved over 60","answer":114,"tolerance":0}],"misses":[{"values":[3,120],"why":"The break-even is right. 120 minutes is the queue wait of the standalone loop. The job still spends 6 minutes starting, so take those off."},{"values":[3,126],"why":"The break-even is right. The 6 minutes of startup are a cost of the job, so they come off the saving."},{"values":[12,114],"why":"The saving is right. For the break-even, ask how many waits of 2 minutes add up to 6 minutes."}]},"answer":"The standalone loop pays 2 minutes per iteration and the job pays 6 minutes once, so they are level after 3 iterations. Over 60 iterations the loop waits 120 minutes, and the job saves 120 − 6 = 114. Iteration decides it: a long loop on a busy device favors the job, and a few quick runs favor standalone tasks."}
 ```
 
 A Hybrid Job changes the economics. Braket spins up a managed classical instance, runs your script there, and — crucially — the quantum tasks it submits get **priority access**: they jump to the front of the device queue and run back-to-back. You trade a per-hour instance charge for the elimination of all that repeated queueing. Move the sliders below to feel the trade — where the queue wait is real and the iteration count is high, the job wins on wall-clock by a landslide; for a handful of quick iterations, the standalone path is cheaper and simpler.
@@ -65,7 +65,7 @@ When you call `AwsQuantumJob.create(...)`, Braket assembles a self-contained exe
 You provide an algorithm script (the entry point), optional hyperparameters, and input data. Braket provides the container, the SDK, priority QPU access, and the metrics pipeline. While your script runs, the quantum tasks it submits carry a job token that marks them as priority work — without it, each iteration might wait minutes or hours in the general queue; with it, iterations complete one after another. When the script finishes, results land in S3, metrics and logs in CloudWatch, and the container is torn down so you stop paying for it.
 
 ```qcard
-{"id":"hybrid-priority-job-token","prompt":"Inside a Hybrid Job, what gives the quantum tasks priority access to the device instead of waiting in the general queue?","answer":"A job token. While your script runs, every quantum task it submits carries a job token that marks it as priority work, so iterations jump to the front of the device queue and complete one after another."}
+{"id":"hybrid-priority-job-token","prompt":"Two identical tasks are waiting for the same QPU. A colleague sent one from a laptop an hour ago. Your Hybrid Job sent the other a minute ago, and it runs first. What put it ahead?","check":{"type":"choice","options":[{"text":"The job token carried by every task the script submits","correct":true},{"text":"The larger instance type you chose for the container","why":"The instance runs your classical code. A bigger one can speed up the optimizer step, but it does not move a task in the device queue."},{"text":"The higher per-shot rate charged for tasks from a job","why":"Tasks from a job are billed at the same per-task and per-shot rates as standalone ones. Priority carries no surcharge."},{"text":"The compiled copy of the circuit kept from an earlier run","why":"Reusing a compiled circuit saves compile time once the task is running. It does not change the order of the queue."}]},"answer":"While your script runs, every quantum task it submits carries a job token that marks it as priority work. Those tasks go ahead of the general queue, so a job's iterations complete one after another."}
 ```
 
 Strip away the container and the token, though, and each priority task is still just a circuit and a shot count. Read one mid-training task the way the device's sampler does — it reports which basis states show up, never the signs on their amplitudes:
@@ -81,7 +81,7 @@ There is a second, subtler tax on variational algorithms. On hardware that must 
 **Parametric compilation** fixes this. You declare the angles as free parameters, and Braket compiles the circuit once, then reuses the compiled program across iterations, substituting new parameter values each run:
 
 ```qcard
-{"id":"hybrid-parametric-compilation","prompt":"How does parametric compilation accelerate a variational loop that submits the same circuit structure each iteration?","answer":"You declare the rotation angles as free parameters (`FreeParameter`), so Braket compiles the circuit once and then reuses the compiled program across iterations, substituting new parameter values each run. The compilation cost is paid once instead of per iteration."}
+{"id":"hybrid-parametric-compilation","prompt":"On a superconducting QPU, compiling a circuit takes 6 seconds and running it takes 1 second. A loop runs the same circuit structure 200 times with new angles. How many seconds of compiling and running does it need if it compiles every time, and if the angles are declared as free parameters and it compiles once?","check":{"type":"number","fields":[{"label":"Compiling every time (s)","answer":1400,"tolerance":0},{"label":"Compiling once (s)","answer":206,"tolerance":0}],"misses":[{"values":[1400,200],"why":"The first is right. The second leaves out the one compilation that still has to happen."},{"values":[1400,1400],"why":"Free parameters let the compiled circuit be reused with new values, so 199 of the 200 compilations disappear."},{"values":[1200,6],"why":"Those are the compile times alone. Each of the 200 runs also takes 1 second, both ways."}]},"answer":"Compiling every time costs 200 × (6 + 1) = 1,400 seconds. With the angles declared as free parameters (`FreeParameter`), Braket compiles once and binds new values on each run: 6 + 200 × 1 = 206 seconds. The compile cost is paid once and no longer grows with the number of iterations."}
 ```
 
 ```python
@@ -139,7 +139,7 @@ Every point on that curve is one number computed from one quantum state: an expe
 A job that runs for hours is a job that can fail for hours' worth of reasons: a spot instance reclaimed, a transient device error, a timeout. Without protection, a failure at iteration 480 of 500 throws away every completed step — you restart from zero. **Checkpointing** is the cure. Your script periodically calls `save_job_checkpoint()` to persist its optimizer state; on restart, `load_job_checkpoint()` resumes from the last saved point, and only the work since that checkpoint is redone. A failed job cannot itself be started again, so the restart is a new job: you create it with `copy_checkpoints_from_job` pointing at the old one, and its script passes the old job's name to `load_job_checkpoint()`. The trade-off is granularity: checkpoint too rarely and a failure still costs you a lot; checkpoint every step and you add I/O overhead. Move the failure point and the checkpoint interval to see how much compute each strategy salvages:
 
 ```qcard
-{"id":"hybrid-checkpointing","prompt":"How does checkpointing protect a long-running Hybrid Job from losing all progress when it fails mid-run?","answer":"The script periodically calls `save_job_checkpoint()` to persist its optimizer state; on restart, `load_job_checkpoint()` resumes from the last saved point, so only the work done since that checkpoint is redone rather than the entire run. The restart is a new job, created with `copy_checkpoints_from_job`, whose script passes the old job's name to `load_job_checkpoint()`."}
+{"id":"hybrid-checkpointing","prompt":"A job of 200 iterations saves a checkpoint after every 25. It fails just after finishing iteration 140, and a replacement job resumes from the last checkpoint. How many finished iterations does it redo, and how many iterations does it run in all to reach 200?","check":{"type":"number","fields":[{"label":"Iterations redone","answer":15,"tolerance":0},{"label":"Iterations the new job runs","answer":75,"tolerance":0}],"misses":[{"values":[140,200],"why":"That is a restart from zero, which is what happens with no checkpoint. This job has its state saved from iteration 125."},{"values":[15,60],"why":"The redone part is right. The new job starts from iteration 125, so its run is those 15 iterations plus the 60 that were left."},{"values":[0,60],"why":"The work after the last checkpoint was never saved. The last multiple of 25 before 140 is 125, so the new job starts from there."},{"values":[10,50],"why":"That counts from iteration 150. That checkpoint was never written, because the job failed at 140."}]},"answer":"The last checkpoint is at iteration 125, so iterations 126 to 140 are redone: 15 of them. The new job runs from 126 to 200, which is 75. The script writes its optimizer state with `save_job_checkpoint()`. The replacement job is created with `copy_checkpoints_from_job`, and its script passes the old job's name to `load_job_checkpoint()`."}
 ```
 
 ```qcheckpoint
@@ -233,34 +233,134 @@ For circuits beyond ~20 qubits on a simulator, **CUDA-Q** provides GPU-accelerat
 
 ## Mixed practice
 
-Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Pick or type an answer. The site marks it, tells you why, and brings the question back for review, sooner if you missed it.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-jobs-job-or-notebook",
-      "q": "You are running VQE on H2: 50 optimizer iterations, each submitting a handful of circuits. Give one reason to wrap it in a Hybrid Job when the target is a QPU, and one reason not to bother when the target is the Local simulator.",
+      "q": "You run the same VQE on H2 twice, 50 optimizer iterations each time: once on a busy QPU, and once on the local simulator of your laptop. Where does wrapping it in a Hybrid Job pay off, and why?",
       "hint": "Think about where each iteration waits. Then think about what a job adds that a laptop run does not need.",
-      "a": "On a QPU, each standalone task rejoins the device queue, so 50 iterations pay the wait 50 times; a job's tasks get priority and run back to back. On the Local simulator there is no queue and no bill, so a job only adds container startup time and an instance charge."
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "On the QPU, because its tasks go ahead of the general queue on every iteration",
+            "correct": true
+          },
+          {
+            "text": "On the QPU, because its tasks are billed at a lower rate than tasks sent one by one",
+            "why": "A job gives priority and no discount. Its tasks pay the same per-task and per-shot rates, and the instance is billed on top."
+          },
+          {
+            "text": "On the local simulator, because its circuits no longer wait behind other people's work",
+            "why": "The local simulator runs on your own machine and has no queue. A job would add container startup and an instance charge."
+          },
+          {
+            "text": "On both, because the managed instance makes the optimizer converge in fewer iterations",
+            "why": "The instance changes where the loop runs. The number of iterations depends on the optimizer, the ansatz and the noise."
+          }
+        ]
+      },
+      "a": "On a QPU, each standalone iteration goes back to the device queue, so 50 iterations pay the wait 50 times. A job's tasks get priority and run back to back. On the local simulator there is no queue and no bill, so a job only adds container startup time and an instance charge.",
+      "review": "06-hybrid-jobs#when-a-job-earns-its-keep"
     },
     {
       "id": "mix-jobs-which-algorithms-compile-once",
-      "q": "Compiling a parametric circuit once and re-binding its angles saves time on every iteration. Which algorithms from earlier sections gain from it, and which do not?",
-      "hint": "Sort the algorithms you know by one question: does the same circuit run again with different numbers in it?",
-      "a": "The variational ones gain: QAOA, VQE and the trained circuits of the machine-learning section all rerun one circuit structure with new angles. Grover, Deutsch–Jozsa and the QFT run a fixed circuit, so there is nothing to re-bind."
+      "q": "Select every workload that saves time by compiling one circuit and binding new angles to it on each run.",
+      "hint": "Ask two things of each one: does the circuit keep its structure from run to run, and do its angles change?",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "QAOA for MaxCut on a fixed graph, as the optimizer updates γ and β",
+            "correct": true
+          },
+          {
+            "text": "A variational quantum classifier with a fixed ansatz, as training updates its weights",
+            "correct": true
+          },
+          {
+            "text": "Grover's search for one marked state, sent as a single task of 1,000 shots",
+            "why": "The circuit is fixed and compiles once for the whole task anyway. There are no angles to update between runs."
+          },
+          {
+            "text": "An inverse QFT on 4 qubits, sent as a single task of 1,000 shots",
+            "why": "It does contain rotation angles, but the number of qubits fixes them. Nothing changes from run to run, so there is nothing to bind."
+          },
+          {
+            "text": "ADAPT-VQE from one round to the next, as each round adds an operator to the ansatz",
+            "why": "Each round changes the structure, so there is a new circuit to compile. Binding new angles helps only inside a round, while the ansatz stays the same."
+          }
+        ]
+      },
+      "a": "The saving needs one circuit structure that runs many times with new numbers in it. QAOA, VQE with a fixed ansatz and the trained circuits of the machine-learning section all work that way. Grover, Deutsch–Jozsa and the QFT run a fixed circuit, so there is nothing to bind.",
+      "review": "06-hybrid-jobs#compile-once-run-a-thousand-times"
     },
     {
       "id": "mix-jobs-what-a-checkpoint-holds",
-      "q": "A VQE job dies at iteration 30 of 50. What is the least you needed to have saved in order to resume? Why is the quantum state not on that list?",
+      "q": "A VQE job fails just after iteration 30 of 50. Its optimizer keeps a running average of past gradients. Select everything the checkpoint must hold for a new job to take the remaining 20 steps as the old one would have.",
       "hint": "Ask what the classical optimizer needs in order to take step 31. Then recall from Foundations what measurement does to a state.",
-      "a": "The current angles, the iteration number and the optimizer's own state; the energy history is useful too. The quantum state cannot be saved: it exists only while a circuit runs, and measurement destroys it. Each iteration prepares it again from the angles, so nothing quantum needs saving: the classical record above is the whole checkpoint."
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "The current angles of the ansatz",
+            "correct": true
+          },
+          {
+            "text": "The optimizer's running average of the gradients",
+            "correct": true
+          },
+          {
+            "text": "The number of the last finished iteration",
+            "correct": true
+          },
+          {
+            "text": "The amplitudes of the last state the QPU prepared",
+            "why": "The device never reports amplitudes, and measurement destroys the state. Each iteration prepares it again from the angles."
+          },
+          {
+            "text": "The shot counts from all 30 finished iterations",
+            "why": "They are useful as a record. The optimizer has already used them, and step 31 depends only on the angles and the optimizer's own state."
+          }
+        ]
+      },
+      "a": "The checkpoint is a classical record: the current angles, the optimizer's own state and the iteration number. The energy history is useful too. The quantum state cannot be saved, because it exists only while a circuit runs and measurement destroys it. It does not need saving either, since every iteration prepares it again from the angles.",
+      "review": "06-hybrid-jobs#surviving-failure"
     },
     {
       "id": "mix-jobs-plateau-runs-up-the-bill",
-      "q": "A job's cost has two streams. Name them. Then say which lesson from the machine-learning section warns that both can keep growing while the result stops improving, and what you set to cap each stream.",
-      "hint": "One stream is classical and billed by time. The other is quantum and billed by count. Now picture an optimizer taking steps that go nowhere.",
-      "a": "The classical instance, billed for as long as the container runs, and the quantum tasks, billed per task and per shot. On a barren plateau the gradients vanish, so the optimizer keeps iterating without progress while both streams keep billing. A convergence check in the script ends the loop early. A maximum runtime in the stopping condition caps the instance charge. A task counter in the script, or a Braket spending limit on the QPU, caps the quantum charge."
+      "q": "A training job on a QPU reaches a barren plateau. The gradients vanish, the result stops improving, and the loop keeps submitting tasks. Select every setting that stops the quantum charge at an amount you fixed in advance.",
+      "hint": "One part of the bill grows with time and the other with tasks and shots. For each setting, ask which part it stops, or whether it stops anything.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "A counter in the script that ends the loop at the number of tasks you priced",
+            "correct": true
+          },
+          {
+            "text": "A Braket spending limit set on that QPU",
+            "correct": true
+          },
+          {
+            "text": "`maxRuntimeInSeconds` in the job's stopping condition",
+            "why": "It caps the instance charge. A fast loop can submit many tasks before the time runs out, so the quantum charge has no fixed ceiling."
+          },
+          {
+            "text": "An AWS Budget alert on the account's monthly spend",
+            "why": "An alert tells you about spend after it has happened. The loop keeps submitting tasks while you read the email."
+          },
+          {
+            "text": "A checkpoint saved after every iteration",
+            "why": "A checkpoint limits the work you redo after a failure. This job has not failed, so it keeps running and keeps paying."
+          }
+        ]
+      },
+      "a": "A job pays two streams: the classical instance, billed for as long as the container runs, and the quantum tasks, billed per task and per shot. On a barren plateau both keep growing while nothing improves. A task counter or a Braket spending limit caps the quantum charge, and a maximum runtime caps the instance charge. A convergence check in the script ends the loop early, which stops both.",
+      "review": "06-hybrid-jobs#keeping-the-bill-in-check"
     }
   ]
 }

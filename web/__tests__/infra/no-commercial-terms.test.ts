@@ -191,6 +191,18 @@ const BANNED: Array<{ name: string; re: RegExp }> = [
   },
 ];
 
+/**
+ * One recall card asks after how many iterations a Hybrid Job and a loop of
+ * separate tasks are level in waiting time. It is counted in minutes of queue,
+ * not in money, and its id is a learner's storage key, so the breakeven
+ * pattern alone skips that one card.
+ */
+const isQueueQuestion = (rel: string, name: string, line: string): boolean =>
+  name === "a breakeven figure" &&
+  /^06-hybrid-jobs\/GUIDE(\.es)?\.md$/.test(rel) &&
+  line.startsWith('{"id":"hybrid-break-even-iteration"') &&
+  !/[$%]/.test(line);
+
 // The disclosure surface is exactly what git publishes, so enumerate via
 // git ls-files rather than a filesystem walk. A walker also sweeps local,
 // never-committed artifacts (downloaded editor bundles, design-tool vendor
@@ -233,7 +245,7 @@ describe("the public repo discloses no commercial terms", () => {
       const lines = text.split("\n");
       lines.forEach((line, i) => {
         for (const { name, re } of BANNED) {
-          if (re.test(line)) findings.push(`${rel}:${i + 1}  [${name}]  ${line.trim().slice(0, 120)}`);
+          if (re.test(line) && !isQueueQuestion(rel, name, line)) findings.push(`${rel}:${i + 1}  [${name}]  ${line.trim().slice(0, 120)}`);
         }
       });
     }

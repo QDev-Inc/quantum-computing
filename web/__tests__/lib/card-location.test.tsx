@@ -7,6 +7,7 @@ import { LessonChapter } from "@/components/lesson-chapters";
 import { ReviewCard } from "@/components/quantum/review-card";
 import { Challenge } from "@/components/quantum/challenge";
 import { Quiz } from "@/components/quantum/quiz";
+import { cardSource, quizQuestion } from "../_support/marked";
 import { getCardContent, lessonHref, setCardContent } from "@/lib/review-store";
 
 /**
@@ -14,7 +15,7 @@ import { getCardContent, lessonHref, setCardContent } from "@/lib/review-store";
  * is true: inside a chapter, on a lesson page, and never on /review.
  */
 
-const card = JSON.stringify({ id: "loc-1", prompt: "What is a qubit?", answer: "A two-level system." });
+const card = cardSource("loc-1", { prompt: "What is a qubit?" });
 const challenge = JSON.stringify({
   id: "loc-ch",
   prompt: "Prepare |+>.",
@@ -78,15 +79,17 @@ describe("where a card was met", () => {
     expect(getCardContent("challenge:loc-ch")!.href).toBeUndefined();
   });
 
-  it("is not recorded by a quiz item, which sits in the question list and not in its chapter", () => {
-    const quiz = JSON.stringify({
-      questions: [{ id: "loc-quiz", q: "What is a qubit?", a: "A two-level system." }],
+  it("is, for a quiz question, the chapter that teaches it and not the one the quiz sits in", () => {
+    const quiz = JSON.stringify({ questions: [quizQuestion("loc-quiz", { review: "00-prereqs#the-born-rule" })] });
+    render(
+      <Chapter slug="check-yourself" title="Check yourself">
+        <Quiz source={quiz} reviews={{ "loc-quiz": { href: "/learn/00-prereqs#the-born-rule", chapter: "The Born rule" } }} />
+      </Chapter>,
+    );
+    expect(getCardContent("quiz:loc-quiz")).toMatchObject({
+      href: "/learn/00-prereqs#the-born-rule",
+      chapter: "The Born rule",
     });
-    render(<Chapter slug="check-yourself" title="Check yourself"><Quiz source={quiz} /></Chapter>);
-    const stored = getCardContent("quiz:loc-quiz")!;
-    expect(stored.prompt).toBe("What is a qubit?");
-    expect(stored.href).toBeUndefined();
-    expect(stored.chapter).toBeUndefined();
   });
 
   it("follows the lesson when it is opened again in another language", () => {

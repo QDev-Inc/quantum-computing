@@ -44,7 +44,7 @@ no cambia nada que puedas medir. Solo la fase *relativa* entre las partes $\ket{
 es física. Guarda esa idea — es por eso que funciona la esfera de Bloch.
 
 ```qcard
-{"id":"found-global-phase-1","prompt":"¿Un estado y el mismo estado multiplicado por un factor de fase global producen alguna diferencia que se pueda medir?","answer":"No. Una fase global como `e^(iγ)` es físicamente invisible; solo la fase relativa entre las partes `|0>` y `|1>` es observable."}
+{"id":"found-global-phase-1","prompt":"¿Cuál de estos estados no se puede distinguir de `(|0⟩ + |1⟩)/√2` con ninguna medición?","check":{"type":"choice","options":[{"text":"`(−|0⟩ − |1⟩)/√2`","correct":true},{"text":"`(|0⟩ − |1⟩)/√2`","why":"El signo menos está solo en la parte `|1⟩`, así que es una fase relativa. Es otro estado, aunque los dos den 0 la mitad de las veces."},{"text":"`(|0⟩ + i|1⟩)/√2`","why":"La i está solo en la parte `|1⟩`, así que es una fase relativa, y la fase relativa se puede medir."},{"text":"`(i|0⟩ − i|1⟩)/√2`","why":"Saca el factor común i y queda `(|0⟩ − |1⟩)/√2`. Sus dos partes siguen difiriendo en un signo menos, que es una fase relativa."}]},"answer":"Multiplica `(|0⟩ + |1⟩)/√2` por −1 y obtienes `(−|0⟩ − |1⟩)/√2`. El factor está en las dos partes, así que es una fase global y no cambia nada que puedas medir. Un factor en una sola parte cambia la fase relativa entre `|0⟩` y `|1⟩`, y esa sí es física."}
 ```
 
 ## Medición — lo que cuesta «mirar»
@@ -63,7 +63,7 @@ a las probabilidades verdaderas de la regla de Born conforme crece el número de
 Esa convergencia es toda la razón por la que el hardware cuántico real se cobra por shot.
 
 ```qcard
-{"id":"found-shots-1","prompt":"¿Por qué el histograma empírico de medición de un estado nunca coincide exactamente con las probabilidades de la regla de Born para un número finito de shots?","answer":"Cada shot es una muestra aleatoria, así que el histograma solo se acerca a las probabilidades verdaderas conforme crece el número de shots y nunca llega del todo; solo las alcanzarías en el límite de infinitos shots."}
+{"id":"found-shots-1","prompt":"Un estado tiene P(0) = 0.5. Ejecutas 100 shots en un simulador perfecto, sin ruido, y cuentas 57 ceros. ¿Qué explica el 57?","check":{"type":"choice","options":[{"text":"Cada shot es un sorteo al azar, así que 100 pueden caer así de lejos de 50.","correct":true},{"text":"La P(0) verdadera debe estar cerca de 0.57, porque el simulador no tiene ruido.","why":"El estado fija P(0) en 0.5. Un simulador sin ruido también sortea cada shot, así que un solo conteo de 100 no revela la probabilidad exacta."},{"text":"El simulador tiene un fallo, porque una ejecución sin ruido da 50 ceros exactos.","why":"Sin ruido significa que las puertas y la lectura no cometen errores. El resultado de cada shot sigue siendo aleatorio, así que los conteos varían de una ejecución a otra."},{"text":"Los primeros shots colapsaron el estado, y los siguientes ya midieron `|0⟩`.","why":"Cada shot parte de un estado recién preparado. El colapso de un shot no pasa al siguiente."}]},"answer":"Medir es un sorteo con las probabilidades de la regla de Born, incluso en una máquina perfecta. Un histograma finito se dispersa alrededor de ellas, y la dispersión de la fracción se reduce al crecer el número de shots. Una ejecución finita puede coincidir exactamente con las probabilidades, pero solo por suerte."}
 ```
 
 Ejecútalo tú mismo. Esto es $\ket{+}$ de nuevo; dispara 1 shot, luego 10, 100, 1,000, 10,000 y observa
@@ -94,7 +94,7 @@ el ecuador y aterriza en el polo sur:
 ```
 
 ```qcard
-{"id":"found-gate-rotation-1","prompt":"¿Cuál es la imagen geométrica de cualquier puerta cuántica de un solo cúbit actuando sobre la esfera de Bloch?","answer":"Toda puerta de un solo cúbit es una rotación de la esfera de Bloch; simplemente gira la flecha (una unitaria preserva la longitud, así un vector unitario sigue siendo unitario)."}
+{"id":"found-gate-rotation-1","prompt":"Una puerta de un solo cúbit inclina la flecha de `|0⟩` desde el polo norte hasta un punto del ecuador. ¿A dónde manda esa misma puerta la flecha de `|1⟩`?","check":{"type":"choice","options":[{"text":"Al punto opuesto del ecuador","correct":true},{"text":"Al mismo punto del ecuador que `|0⟩`","why":"Dos flechas distintas se volverían una sola, y ninguna rotación hace eso. Una rotación conserva el ángulo entre dos flechas cualesquiera."},{"text":"Al polo norte, intercambiando su lugar con `|0⟩`","why":"Los polos se intercambian solo cuando la puerta lleva `|0⟩` hasta el polo sur. Aquí se detuvo en el ecuador."},{"text":"A ningún lado, se queda en el polo sur","why":"La puerta gira la esfera entera. Si el polo sur se quedara quieto, el polo norte también se habría quedado quieto."}]},"answer":"Una puerta rota la esfera de Bloch entera, como una bola rígida. `|0⟩` y `|1⟩` empiezan en los extremos opuestos de una línea que pasa por el centro, así que siguen siendo opuestos. Cuando uno cae en el ecuador, el otro cae en el ecuador, del lado contrario."}
 ```
 
 Construye un estado a mano y siéntelo. Arrastra $\theta$ (qué tan lejos del polo norte) y $\phi$ (qué tan
@@ -331,7 +331,7 @@ Mira con atención $\ket{\Phi^+}$: **no hay forma** de escribirlo como (algo par
 es la definición de **entrelazamiento**: una correlación sin análogo clásico.
 
 ```qcard
-{"id":"found-entanglement-1","prompt":"¿Qué hace que el estado de Bell `|Φ+⟩ = (|00⟩ + |11⟩)/√2` sea entrelazado en lugar de un producto de dos estados de un solo cúbit?","answer":"No hay forma de escribirlo como (algo para el cúbit 0) tensor (algo para el cúbit 1); los cúbits no tienen estados individuales, solo el par. Esa correlación sin análogo clásico es el entrelazamiento."}
+{"id":"found-entanglement-1","prompt":"¿Cuáles de estos estados de dos cúbits están entrelazados? Marca todos los que no se pueden escribir como (un estado del cúbit 0) ⊗ (un estado del cúbit 1).","check":{"type":"multi","options":[{"text":"`(|01⟩ + |10⟩)/√2`","correct":true},{"text":"`(|00⟩ + |01⟩)/√2`","why":"El cúbit 0 es `|0⟩` en los dos términos, así que se factoriza como `|0⟩ ⊗ (|0⟩ + |1⟩)/√2`."},{"text":"`(|00⟩ − |11⟩)/√2`","correct":true},{"text":"`(|00⟩ + |01⟩ + |10⟩ + |11⟩)/2`","why":"Es `(|0⟩ + |1⟩)/√2` en cada cúbit, ya multiplicado. Tener muchos términos no significa entrelazamiento."}]},"answer":"Un estado producto se factoriza en un estado para cada cúbit. En `(|01⟩ + |10⟩)/√2` y `(|00⟩ − |11⟩)/√2`, conocer el cúbit 0 fija el cúbit 1, y ningún par de estados separados da al multiplicarse solo esos dos términos. Solo el par tiene un estado, y eso es el entrelazamiento."}
 ```
 
 Aquí está la parte que parece espeluznante. Mide el cúbit 0 de un par de Bell y al instante sabes
@@ -478,40 +478,181 @@ circuito como lo harías en un notebook y asígnalo a `circuit`.
 
 ## Compruébate
 
-Cinco preguntas que unen el módulo. Intenta cada una antes de revelar la pista o la respuesta.
+Cinco preguntas que unen el módulo. Elige o escribe una respuesta. El sitio la califica, te dice por qué y
+trae la pregunta de vuelta para repaso, antes si la fallaste.
 
 ```quiz
 {
   "questions": [
     {
       "id": "found-plus-shot-stats",
-      "q": "Preparas `|+>` y tomas 1,000 shots. ¿Aproximadamente cuántos resultados `0` esperas, y por qué nunca son exactamente 500?",
-      "hint": "La regla de Born fija la probabilidad verdadera en 0.5; una muestra finita fluctúa alrededor de la media en una cantidad que crece como la raíz cuadrada del número de shots, no como el número mismo.",
-      "a": "Unos 500, con un margen de ~16 — el ruido de shots escala como `sqrt(N*p*q)`, y `sqrt(250)` es unos 16. Solo alcanzas el 50/50 exacto en el límite de infinitos shots."
+      "q": "Preparas `|+⟩` y tomas 400 shots. ¿Cuántos resultados `0` esperas? El conteo cambia de una ejecución a otra, con una dispersión típica de √(N × p × (1 − p)) para N shots y P(0) = p. ¿Cuánto vale aquí esa dispersión?",
+      "hint": "La regla de Born te da p para `|+⟩`. Pon N y p en la fórmula y saca la raíz cuadrada al final.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Ceros esperados",
+            "answer": 200,
+            "tolerance": 0
+          },
+          {
+            "label": "Dispersión típica",
+            "answer": 10,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              200,
+              20
+            ],
+            "why": "Eso es √400. El factor p × (1 − p) también va dentro de la raíz."
+          },
+          {
+            "values": [
+              200,
+              100
+            ],
+            "why": "Eso es 400 × 0.5 × 0.5. Saca su raíz cuadrada para obtener la dispersión."
+          }
+        ]
+      },
+      "a": "`|+⟩` tiene P(0) = 0.5, así que esperas 400 × 0.5 = 200 ceros, con una dispersión de √(400 × 0.5 × 0.5) = 10. Conteos como 193 o 208 son normales, y exactamente 200 sale solo en cerca del 4% de las ejecuciones. Cuatro veces más shots solo duplican la dispersión, así que la fracción de ceros se acerca a 0.5.",
+      "review": "01-foundations#medicin-lo-que-cuesta-mirar"
     },
     {
       "id": "found-ry-axis-and-state",
-      "q": "¿Alrededor de qué eje rota `RY(theta)` el vector de Bloch, y qué estado es `RY(pi)|0>`?",
-      "hint": "El nombre dice el eje. Una rotación de `pi` es un medio giro, que manda el polo norte al polo opuesto.",
-      "a": "Alrededor del eje Y. `RY(pi)|0> = |1>` (salvo fase global) — un medio giro del polo norte al polo sur."
+      "q": "Una flecha en la esfera de Bloch empieza en `|0⟩`. ¿Qué rotación la lleva a `|+⟩ = (|0⟩ + |1⟩)/√2`?",
+      "hint": "`|+⟩` está en el ecuador y apunta hacia +X. ¿Qué tan lejos queda del polo norte, y alrededor de qué eje gira la flecha para llegar?",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`RY(π/2)`",
+            "correct": true
+          },
+          {
+            "text": "`RY(π)`",
+            "why": "Eso es un medio giro. La flecha pasa el ecuador y termina en el polo sur, `|1⟩`."
+          },
+          {
+            "text": "`RX(π/2)`",
+            "why": "También baja la flecha al ecuador, pero gira alrededor del eje X, así que la flecha cae en el eje Y. El reparto 50/50 es correcto y la fase relativa no."
+          },
+          {
+            "text": "`RZ(π/2)`",
+            "why": "`RZ` gira alrededor del eje vertical. La flecha de `|0⟩` está sobre ese eje, así que no se mueve."
+          }
+        ]
+      },
+      "a": "`|+⟩` está a un cuarto de giro del polo norte, hacia +X. `RY` gira alrededor del eje Y, y `RY(π/2)` es ese cuarto de giro. Con el doble de ángulo, `RY(π)` lleva `|0⟩` a `|1⟩`.",
+      "review": "01-foundations#puertas-como-rotaciones"
     },
     {
       "id": "found-global-phase-stats",
-      "q": "¿Producen `|+>` y `e^(i*pi/4)|+>` estadísticas de medición distintas?",
-      "hint": "Uno de estos difiere del otro solo por una fase global (overall). ¿La magnitud al cuadrado de la regla de Born recuerda una fase global?",
-      "a": "No. Una fase global es físicamente invisible — `|e^(i*pi/4)|^2 = 1`, así que cada probabilidad de resultado es idéntica. Solo la fase relativa entre `|0>` y `|1>` es observable."
+      "q": "Alguien te da el estado `e^(iπ/4)|+⟩`. ¿Cuál es la probabilidad de leer 0 en la base Z? ¿Y cuál es la probabilidad de encontrar el cúbit en `|+⟩` cuando mides a lo largo de X?",
+      "hint": "¿El factor `e^(iπ/4)` multiplica las dos partes del estado o solo la parte `|1⟩`?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(0) en Z",
+            "answer": 0.5,
+            "tolerance": 0.005
+          },
+          {
+            "label": "P(+) en X",
+            "answer": 1,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.5,
+              0.5
+            ],
+            "why": "La base Z se reparte 50/50, pero a lo largo de X el estado es el propio `|+⟩`, salvo fase global, así que el resultado es seguro."
+          },
+          {
+            "values": [
+              0.5,
+              0.8536
+            ],
+            "why": "0.85 es lo que sale cuando la fase está solo en `|1⟩`, como después de una puerta `T`. Aquí el factor multiplica el estado entero."
+          }
+        ]
+      },
+      "a": "El factor multiplica el estado entero y `|e^(iπ/4)|² = 1`, así que cada probabilidad es la que da `|+⟩`: 0.5 de leer 0 en Z y 1 de encontrar `|+⟩` en X. Una fase global nunca aparece en una medición. La misma fase solo en la parte `|1⟩` sería una fase relativa, y bajaría el segundo número a cerca de 0.85.",
+      "review": "01-foundations#el-cbit-en-un-aliento"
     },
     {
       "id": "found-bell-from-h-cnot",
-      "q": "Partiendo de `|00>`, aplicas `H` al cúbit 0 y luego `CNOT(0,1)`. ¿Qué estado resulta, y está entrelazado?",
-      "hint": "H hace del cúbit 0 una superposición 50/50; CNOT luego voltea el cúbit 1 en la mitad de la superposición donde el cúbit 0 es 1. Intenta factorizar el resultado en un producto tensorial de un estado del cúbit 0 y uno del cúbit 1.",
-      "a": "`(|00> + |11>)/sqrt(2)`, el estado de Bell `|Phi+>`. Está entrelazado — no hay forma de escribirlo como producto de dos estados de un solo cúbit."
+      "q": "Partes de `|10⟩`, es decir, el cúbit 0 vale 1 y el cúbit 1 vale 0. Aplicas `H` al cúbit 0 y luego `CNOT(0,1)`. ¿Qué estado resulta, y está entrelazado?",
+      "hint": "Lee `H` sobre `|1⟩` en la segunda columna de su matriz. Luego aplica el `CNOT` a cada término e intenta factorizar lo que queda.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`(|00⟩ − |11⟩)/√2`, entrelazado",
+            "correct": true
+          },
+          {
+            "text": "`(|00⟩ + |11⟩)/√2`, entrelazado",
+            "why": "Ese es el resultado desde `|00⟩`. Aquí el cúbit 0 empieza en `|1⟩`, y `H|1⟩ = (|0⟩ − |1⟩)/√2` trae un signo menos."
+          },
+          {
+            "text": "`(|00⟩ − |10⟩)/√2`, sin entrelazar",
+            "why": "Ese es el estado después de la `H` sola. Falta que el `CNOT` voltee el cúbit 1 en el término donde el cúbit 0 vale 1."
+          },
+          {
+            "text": "`(|01⟩ + |10⟩)/√2`, entrelazado",
+            "why": "Los cúbits discreparían, y eso ocurre cuando el cúbit 1 empieza en 1. Aquí empieza en 0, así que el `CNOT` lo hace coincidir con el cúbit 0."
+          }
+        ]
+      },
+      "a": "`H` convierte el cúbit 0 en `(|0⟩ − |1⟩)/√2`, y queda `(|00⟩ − |10⟩)/√2`. El `CNOT` voltea el cúbit 1 solo en el segundo término, y queda `(|00⟩ − |11⟩)/√2`. Es el estado de Bell `|Φ−⟩`. Está entrelazado porque ningún estado del cúbit 0 por un estado del cúbit 1 lo produce.",
+      "review": "01-foundations#entrelazamiento"
     },
     {
       "id": "found-bell-measurement-no-signaling",
-      "q": "Compartes un par de Bell `|Phi+>` con un amigo al otro lado de la galaxia, mides tu cúbit y obtienes `1`. ¿Qué dará el cúbit de tu amigo?",
-      "hint": "`|Phi+>` tiene peso solo en `|00>` y `|11>`. Dado tu resultado, ¿qué resultados conjuntos siguen siendo posibles?",
-      "a": "`1`, con certeza. Los resultados están perfectamente correlacionados — aunque esto no transmite ningún mensaje usable más rápido que la luz, porque tu propio resultado fue aleatorio."
+      "q": "Tú y un amigo lejano tienen cada uno un cúbit de un par en `|Φ+⟩ = (|00⟩ + |11⟩)/√2`. Mides el tuyo y obtienes `1`. ¿Cuál es la probabilidad de que tu amigo también obtenga `1`? Después los dos miden 1,000 pares nuevos. ¿Cuántos resultados de tu amigo esperas que sean `1`?",
+      "hint": "Después de tu `1`, ¿cuál de los dos términos sigue siendo posible? Para el segundo número, piensa con qué frecuencia obtienes tú un `1`.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(tu amigo obtiene 1)",
+            "answer": 1,
+            "tolerance": 0.005
+          },
+          {
+            "label": "Resultados 1 de tu amigo",
+            "answer": 500,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              1,
+              1000
+            ],
+            "why": "Tu `1` decidió solo ese par. Cada par nuevo da `00` o `11` al azar, así que tu amigo obtiene un `1` cerca de la mitad de las veces."
+          },
+          {
+            "values": [
+              0.5,
+              500
+            ],
+            "why": "0.5 es correcto antes de mirar. Una vez que tienes un `1`, solo queda el término `|11⟩`, así que el resultado de tu amigo es seguro."
+          }
+        ]
+      },
+      "a": "El par tiene peso solo en `00` y `11`, así que tu `1` significa que tu amigo obtiene `1` con certeza. En muchos pares tus resultados son aleatorios, y los de tu amigo también, con unos 500 de cada uno. La lista de tu amigo parece una serie de monedas al aire hasta que los dos comparan notas, así que el par no lleva ningún mensaje más rápido que la luz.",
+      "review": "01-foundations#entrelazamiento"
     }
   ]
 }

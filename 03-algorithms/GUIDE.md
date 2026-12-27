@@ -18,7 +18,7 @@ each algorithm live in your browser.
 ## The shared trick: oracles and phase kickback
 
 ```qcard
-{"id":"algo-interference-core","prompt":"According to this module, what single mechanism explains every case where a quantum algorithm beats a classical one?","answer":"Interference: a quantum algorithm arranges amplitudes so the wrong answers cancel and the right ones add up, then measures what's left."}
+{"id":"algo-interference-core","prompt":"Two paths lead to a wrong answer, with amplitudes +1/2 and −1/2. Two paths lead to the right answer, with amplitudes +1/2 and +1/2. What is the probability of measuring each answer?","hint":"Which comes first: squaring the amplitudes, or combining the paths that end in the same answer?","check":{"type":"number","fields":[{"label":"P(wrong answer)","answer":0,"tolerance":0},{"label":"P(right answer)","answer":1,"tolerance":0}],"misses":[{"values":[0.5,0.5],"why":"That squares each path on its own and adds the results, the way classical chances combine. Amplitudes that end in the same answer add first, signs included. The sum is what you square."},{"values":[0,0.5],"why":"The wrong answer does cancel. For the right one, add 1/2 and 1/2 before you square: the amplitude is 1, so the probability is 1."}]},"answer":"The wrong answer's amplitudes cancel, 1/2 − 1/2 = 0, and the right answer's add up, 1/2 + 1/2 = 1, so every measurement gives the right answer. This is interference, and every speedup in this lesson comes from it: arrange the amplitudes so that wrong answers cancel and right ones add up, then measure what is left."}
 ```
 
 Most quantum algorithms query a black box — an **oracle** — that encodes the problem as a
@@ -36,7 +36,7 @@ pattern is the whole game. Start it yourself: put both qubits into the equal sup
 oracle algorithm opens with.
 
 ```qcard
-{"id":"algo-phase-kickback-pattern","prompt":"What is the three-step pattern shared by oracle algorithms, and what does the phase oracle do to an input?","answer":"Superpose over all inputs with Hadamards, query the oracle once, then interfere by running the Hadamards again. A phase oracle maps `|x>` to `(-1)^f(x)|x>`, flipping the sign where `f(x)=1`."}
+{"id":"algo-phase-kickback-pattern","prompt":"Two qubits start in the equal superposition, so each of the four basis states has amplitude 1/2. You query a phase oracle once, for a function with `f(x) = 1` only on the bitstring x = 10. Right after the query, what are the amplitude of |10⟩ and the probability of measuring 10?","check":{"type":"number","fields":[{"label":"Amplitude of |10⟩","answer":-0.5,"tolerance":0.005},{"label":"P(10)","answer":0.25,"tolerance":0.005}],"misses":[{"values":[0.5,0.25],"why":"The probability is right. The amplitude has changed: the oracle multiplies it by (−1)^f(x), and f(10) = 1."},{"values":[-0.5,-0.25],"why":"The amplitude is right. A probability is the amplitude squared, and a square is never negative."},{"values":[-0.5,0.5],"why":"The amplitude is right. The probability is its square: (−1/2)² = 1/4."},{"values":[-1,1],"why":"The oracle multiplies the amplitude that is already there by −1. It does not collect the other three into |10⟩."}]},"answer":"A phase oracle maps |x⟩ to (−1)^f(x)|x⟩, so |10⟩ goes from 1/2 to −1/2 and the other three states keep 1/2. The probability is still 1/4, because squaring removes the sign. That is why oracle algorithms have a third step: superpose over all inputs, query once, then run the Hadamards again so that the signs interfere."}
 ```
 
 ```qchallenge
@@ -182,7 +182,7 @@ iterations, and — crucially — if you keep going, it **over-rotates** and fal
 to stop is part of the algorithm.
 
 ```qcard
-{"id":"algo-grover-rotation","prompt":"Geometrically, what does one Grover iteration do, and what happens if you run too many iterations?","answer":"It composes two reflections (oracle then diffusion) into a small rotation of the state toward the marked item. Success probability peaks near `(pi/4)*sqrt(N)` iterations; past that it over-rotates and falls back, so knowing when to stop matters."}
+{"id":"algo-grover-rotation","prompt":"A Grover search over 64 items with one marked item peaks after 6 iterations. On a perfect simulator you run 12 instead. What happens to the probability of measuring the marked item?","check":{"type":"choice","options":[{"text":"It drops close to 0, because the state has rotated past the marked item.","correct":true},{"text":"It stays close to 1, because the state has reached the marked item and stops there.","why":"Nothing stops the rotation. Each iteration turns the state by the same angle, whether or not it has arrived."},{"text":"It gets even closer to 1, because each iteration adds amplitude to the marked item.","why":"That holds only up to the peak. After it, the same rotation takes amplitude away from the marked item."},{"text":"It drops to about 1/2, because the extra iterations undo half of the work.","why":"The state does rotate past the peak, but 6 extra iterations are about a quarter turn. That takes the probability almost all the way down."}]},"answer":"One iteration is two reflections, and together they rotate the state by a fixed angle toward the marked item. Here 6 iterations make about a quarter turn, which lands almost exactly on it. The next 6 make another quarter turn, and the probability falls below 0.001. The peak comes near (π/4)√N iterations, so knowing when to stop is part of the algorithm."}
 ```
 
 One subtlety before you drive it: the instant after the oracle fires, a computational-basis
@@ -280,7 +280,7 @@ angles $(\gamma,\beta)$ are what the classical optimizer searches. Drive them yo
 triangle and watch the expected cut move across the landscape toward the optimum:
 
 ```qcard
-{"id":"algo-qaoa-angles","prompt":"In one QAOA layer, what do the cost unitary and the mixer each do, and which part is classical?","answer":"The cost unitary `e^(-i*gamma*C)` imprints the problem as phases; the mixer `e^(-i*beta*sum X_q)` spreads amplitude so good assignments can grow. A classical optimizer searches over the angles `(gamma, beta)`."}
+{"id":"algo-qaoa-angles","prompt":"One-layer QAOA for MaxCut on a triangle (3 vertices, 3 edges) starts in the equal superposition over all 8 assignments. The angles are γ = 0.8 and β = 0, so the mixer does nothing. What is the expected cut, in edges?","hint":"What can the cost unitary change on its own: the probabilities, or only the phases?","check":{"type":"number","fields":[{"label":"Expected cut","answer":1.5,"tolerance":0.005}],"misses":[{"values":[2],"why":"That is the best cut of a triangle. With no mixer, the two assignments that cut nothing are as likely as the other six."},{"values":[3],"why":"That is the number of edges. No assignment of a triangle cuts all three, because two of the three vertices always share a side."},{"values":[0],"why":"With β = 0 the state is still spread over all 8 assignments, and six of them cut something."}]},"answer":"The cost unitary e^(−iγC) writes the problem into the phases and leaves all 8 assignments equally likely. Six of them cut 2 edges and two cut none, so the expected cut is 12/8 = 1.5, the same as guessing. The mixer e^(−iβΣX) is what turns those phases into higher probabilities for good cuts, and a classical optimizer searches for the angles (γ, β) that do it best."}
 ```
 
 ```qoptim
@@ -318,27 +318,150 @@ $\epsilon$). It's the basis of quantum approaches to option pricing and risk ana
   "questions": [
     {
       "id": "algo-dj-one-query",
-      "q": "Why does Deutsch–Jozsa need only ONE oracle query where a classical algorithm may need `2^(n-1) + 1` queries?",
-      "hint": "Think about what the oracle is queried on, and what the final layer of Hadamards does to the resulting signs.",
-      "a": "The oracle is queried once on a superposition of all `2^n` inputs at once. The final Hadamards make the phase-kicked amplitudes interfere: the all-zeros amplitude is `(1/N) * sum_x (-1)^f(x)`, which is `±1` for constant `f` and exactly `0` for balanced `f`. One query plus interference decides it."
+      "q": "In Deutsch–Jozsa on 3 qubits, someone hands you a function that breaks the promise: `f(x) = 1` on 2 of the 8 inputs and 0 on the other 6. You run the algorithm, with its single query. What is the probability of measuring 000?",
+      "hint": "The amplitude of 000 is an average of eight signs. Count how many are + and how many are −.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(000)",
+            "answer": 0.25,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.5
+            ],
+            "why": "That is the amplitude, (6 − 2)/8. The probability is its square."
+          },
+          {
+            "values": [
+              0
+            ],
+            "why": "The amplitude cancels completely only when half of the signs are −. Here six + meet two −, and something is left over."
+          },
+          {
+            "values": [
+              0.75
+            ],
+            "why": "That is the share of inputs where f(x) = 0. The algorithm averages the signs +1 and −1, then a measurement squares the result."
+          },
+          {
+            "values": [
+              1
+            ],
+            "why": "That is what a constant function gives, when all eight signs agree. Here two of them disagree."
+          }
+        ]
+      },
+      "a": "The single query acts on all 8 inputs at once, and the final Hadamards bring their signs together: the amplitude of 000 is (1/8) Σ (−1)^f(x) = (6 − 2)/8 = 1/2, so the probability is 1/4. A constant function makes that amplitude ±1 and a balanced one makes it exactly 0. The promise leaves only those two cases, so one query settles what a classical algorithm may need 2^(n−1) + 1 queries for.",
+      "review": "03-algorithms#deutschjozsa-one-query-is-enough"
     },
     {
       "id": "algo-grover-geometry",
-      "q": "What does a single Grover iteration do to the state, geometrically?",
-      "hint": "It is two reflections back to back. Two reflections compose into what kind of transformation?",
-      "a": "It rotates the state vector by a fixed angle toward the marked state: the oracle reflects about the marked state, then diffusion reflects about the uniform superposition, and two reflections make a rotation. The marked amplitude grows for about `(pi/4)*sqrt(N)` iterations, then over-rotates."
+      "q": "A Grover search has 16 items, one of them marked, and every amplitude starts at 1/4. You run one full iteration: the oracle, then the reflection of every amplitude about the mean. What is the probability of measuring the marked item?",
+      "hint": "The mean is taken after the oracle has changed one of the 16 amplitudes. Reflecting an amplitude a about a mean m gives 2m − a.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(marked item)",
+            "answer": 0.473,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.0625
+            ],
+            "why": "That is the probability before the reflection. The oracle only changes a sign, and the reflection then turns that sign into a larger amplitude."
+          },
+          {
+            "values": [
+              0.6875
+            ],
+            "why": "That is the amplitude, 11/16. The probability is its square."
+          },
+          {
+            "values": [
+              0.5625
+            ],
+            "why": "That uses a mean of 1/4, from before the oracle. After the oracle one amplitude is −1/4, so the mean is 7/32."
+          }
+        ]
+      },
+      "a": "After the oracle the mean is (15 − 1)/64 = 7/32. Reflecting −1/4 about it gives 7/16 + 1/4 = 11/16, and (11/16)² ≈ 0.473, up from 1/16. Geometrically, the oracle reflects the state about the unmarked items and the diffusion step reflects it about the uniform superposition. Two reflections make a rotation, by the same angle every time.",
+      "review": "03-algorithms#grovers-search-amplitude-amplification"
     },
     {
       "id": "algo-qft-period",
-      "q": "How does the QFT expose a hidden period `r` in a state?",
-      "hint": "A periodic input has amplitude only on a comb of indices. Where do those terms interfere constructively in the output?",
-      "a": "The QFT of a period-`r` comb interferes constructively only at output indices that are multiples of `N/r`, producing sharp spikes there and cancellation elsewhere. Reading the spike spacing recovers the period — the core of phase estimation and Shor's algorithm."
+      "q": "A 7-qubit register holds a state that repeats with an unknown period r. After the QFT, measurements give only the values 0, 16, 32 and so on up to 112, all equally often. What is r?",
+      "hint": "The spacing of the spikes depends on r and on the size of the register. How many basis states do 7 qubits have?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "r",
+            "answer": 8,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              16
+            ],
+            "why": "That is the spacing of the spikes, N/r. The period is N divided by that spacing, with N = 2⁷ = 128."
+          },
+          {
+            "values": [
+              7
+            ],
+            "why": "That is the number of spikes above 0, and also the number of qubits. The spike at 0 counts too, and there are r spikes in all."
+          }
+        ]
+      },
+      "a": "The QFT of a state with period r interferes constructively only at multiples of N/r and cancels everywhere else. Here N = 2⁷ = 128 and the spikes are 16 apart, so r = 128/16 = 8. Reading a period from the spacing of the spikes is the step at the heart of Shor's algorithm.",
+      "review": "03-algorithms#the-quantum-fourier-transform-interference-reads-periodicity"
     },
     {
       "id": "algo-qaoa-gamma-beta",
-      "q": "In QAOA, what do the two angles `gamma` and `beta` control?",
-      "hint": "One angle belongs to the cost unitary, the other to the mixer.",
-      "a": "`gamma` scales the cost unitary `e^(-i*gamma*C)`, which imprints the optimization problem as phases; `beta` scales the mixer `RX(2*beta)` on every qubit, which spreads amplitude between assignments. A classical optimizer tunes `(gamma, beta)` to maximize the expected cut."
+      "q": "You run one-layer QAOA for MaxCut, with angle γ on the cost unitary and angle β on the mixer. Which of these are true? Select every one.",
+      "hint": "Look at the two exponents. Which one contains the graph?",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Adding an edge to the graph changes the cost unitary and leaves the mixer as it was.",
+            "correct": true
+          },
+          {
+            "text": "With γ = 0, the final state carries no information about the graph.",
+            "correct": true
+          },
+          {
+            "text": "A classical optimizer picks the next angles from the expected cut measured so far.",
+            "correct": true
+          },
+          {
+            "text": "The larger γ is, the larger the expected cut, up to the best cut of the graph.",
+            "why": "The expected cut rises and falls as γ grows, because phases wrap around. That is why the angles have to be searched."
+          },
+          {
+            "text": "β sets how strongly each edge of the graph counts in the cost.",
+            "why": "That is the job of γ, which scales the cost unitary. β scales the mixer, the same rotation on every qubit."
+          },
+          {
+            "text": "A graph with ten edges needs ten values of γ in the layer, one for each edge.",
+            "why": "One layer has one γ and one β, however many edges there are. Adding layers is what adds angles."
+          }
+        ]
+      },
+      "a": "γ scales the cost unitary e^(−iγC), the only part built from the graph, which writes the problem in as phases. β scales the mixer e^(−iβΣX), the same rotation on every qubit, which moves amplitude between assignments. A classical optimizer searches (γ, β) for the largest expected cut.",
+      "review": "03-algorithms#variational-algorithms-and-qaoa"
     }
   ]
 }
@@ -348,34 +471,156 @@ $\epsilon$). It's the basis of quantum approaches to option pricing and risk ana
 
 ## Mixed practice
 
-Every exercise so far sat under the heading that named its tool. These four do not. Most need an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+Every exercise so far sat under the heading that named its tool. These four do not. Most need an idea from this section and one from an earlier section, and the first job is to work out which. Pick or type your answer. The site marks it, says why, and brings the question back for review, sooner if you missed it.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-algo-which-algorithm",
-      "q": "Three tasks: (a) find one marked item among N items with no structure, (b) find the period of a function, (c) decide whether a black-box function is constant or balanced. Name the algorithm for each, and the feature of the problem that tells you.",
-      "hint": "Do not start from the algorithms. Start from what each problem gives you: no structure at all, a repeating pattern, or a promise about the whole function.",
-      "a": "(a) Grover: no structure to exploit, so amplitude amplification gives a quadratic speedup. (b) The Quantum Fourier Transform, usually inside phase estimation: periodicity is what interference reads out. (c) Deutsch–Jozsa: a promise about a global property, settled in one query."
+      "q": "Which of these problems are matched with the right algorithm? Select every one.",
+      "hint": "Do not start from the algorithms. Start from what each problem gives you: no structure at all, a repeating pattern, a promise about the whole function, a number to estimate.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Find the one valid key among a million, with only a yes-or-no check for each: Grover.",
+            "correct": true
+          },
+          {
+            "text": "Find the period of a function that repeats: the Quantum Fourier Transform.",
+            "correct": true
+          },
+          {
+            "text": "Tell whether a function, promised to be constant or balanced, is constant: Deutsch–Jozsa.",
+            "correct": true
+          },
+          {
+            "text": "Read the eigenphase of a unitary as a binary number: Grover.",
+            "why": "That is phase estimation, which ends in an inverse QFT. Grover needs an oracle that marks items, and here there is nothing to mark."
+          },
+          {
+            "text": "Estimate the probability of a good outcome to within 0.001: Deutsch–Jozsa.",
+            "why": "That is amplitude estimation, which is built on Grover. Deutsch–Jozsa answers one yes-or-no question, for functions that keep its promise."
+          },
+          {
+            "text": "Split a graph to cut many edges, on a noisy device: Quantum Phase Estimation.",
+            "why": "Phase estimation needs a deep, exact circuit. QAOA is made for this job: a shallow circuit whose angles a classical optimizer tunes."
+          }
+        ]
+      },
+      "a": "With no structure and only a check, use amplitude amplification, for a quadratic speedup. With a pattern that repeats, use the QFT, because interference reads periodicity. With a promise about the whole function, Deutsch–Jozsa settles it in one query. An eigenphase calls for phase estimation, a probability for amplitude estimation, and an optimization problem on a noisy device for QAOA.",
+      "review": "03-algorithms#grovers-search-amplitude-amplification"
     },
     {
       "id": "mix-algo-grover-fewer-iterations",
-      "q": "On a simulator, Grover's success probability peaks at the optimal number of iterations. On a noisy QPU you can get a better answer by stopping earlier. Why?",
-      "hint": "Each iteration buys amplitude on the marked item. From the hardware section: what does each iteration also cost?",
-      "a": "Every iteration adds depth: the oracle and the diffusion step compile into many two-qubit gates, plus `SWAP`s on a device with limited connectivity. Noise builds up with depth, so past some point another iteration loses more fidelity than it gains in amplitude."
+      "q": "A Grover search over 64 items finds the marked item with these ideal probabilities: 0.34 after 2 iterations, 0.59 after 3, 0.82 after 4, 0.96 after 5 and 1.00 after 6. On your QPU, noise multiplies the probability by 0.8 for every iteration you run. Which of these five numbers of iterations gives the best chance?",
+      "hint": "Each iteration buys amplitude on the marked item and costs a factor of 0.8. Work out the product for each case.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Iterations",
+            "answer": 4,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              6
+            ],
+            "why": "That is the best on a perfect simulator. Here six factors of 0.8 leave 1.00 × 0.26 = 0.26."
+          },
+          {
+            "values": [
+              5
+            ],
+            "why": "Close: 0.96 × 0.8⁵ ≈ 0.31. The fifth iteration gains less amplitude than the noise takes away."
+          },
+          {
+            "values": [
+              2
+            ],
+            "why": "That keeps the noise lowest, but the marked item has little amplitude yet: 0.34 × 0.8² ≈ 0.22."
+          }
+        ]
+      },
+      "a": "Multiply each ideal probability by 0.8 once per iteration: 0.22, 0.30, 0.34, 0.31 and 0.26. The best is 4 iterations, two short of the ideal peak. Every iteration adds depth, because the oracle and the diffusion step compile into many two-qubit gates, plus SWAPs on a device with limited connectivity. Past some point, one more iteration loses more to noise than it gains.",
+      "review": "02-hardware#noise-the-defining-reality-of-nisq"
     },
     {
       "id": "mix-algo-phase-needs-interference",
-      "q": "Phase kickback writes the oracle's answer into a phase. From Foundations: why would measuring right away show nothing? What does each algorithm in this section do about it?",
-      "hint": "Measurement probabilities come from the size of each amplitude. A phase changes something else. What kind of gate turns a phase difference into a size difference?",
-      "a": "A measurement in the computational basis depends only on the magnitude of each amplitude, and a phase leaves the magnitudes alone. Interference converts phase into magnitude: the closing `H` gates in Deutsch–Jozsa, the diffusion step in Grover, and the inverse QFT in phase estimation."
+      "q": "On one qubit, the phase oracle for `f(x) = x` is a Z gate. Circuit A is H, Z, then a measurement. Circuit B is H, Z, H, then a measurement. What is the probability of reading 1 in each?",
+      "hint": "A measurement sees the size of each amplitude, and Z changes only a sign. Which circuit lets the two branches meet again?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(1) in circuit A",
+            "answer": 0.5,
+            "tolerance": 0.005
+          },
+          {
+            "label": "P(1) in circuit B",
+            "answer": 1,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.5,
+              0.5
+            ],
+            "why": "Circuit A is right. In circuit B the last H makes the two branches interfere, and it turns |−⟩ into |1⟩ exactly."
+          },
+          {
+            "values": [
+              0.5,
+              0
+            ],
+            "why": "Circuit A is right. Reading 0 every time is what H, H gives with no oracle between them. The sign from the Z sends the result to 1."
+          },
+          {
+            "values": [
+              1,
+              1
+            ],
+            "why": "Circuit B is right. In circuit A the sign is there, but both amplitudes still have size 1/√2, so the reading is 50/50."
+          }
+        ]
+      },
+      "a": "After H and Z the state is |−⟩ = (|0⟩ − |1⟩)/√2. Its two amplitudes have the same size, so circuit A reads 1 half of the time and the sign does not show. The last H turns |−⟩ into |1⟩, so circuit B reads 1 every time. Each algorithm in this section has a step like it: the closing Hadamards in Deutsch–Jozsa, the diffusion step in Grover, the inverse QFT in phase estimation.",
+      "review": "01-foundations#the-named-gates-and-what-phase-does"
     },
     {
       "id": "mix-algo-maxcut-qaoa-or-grover",
-      "q": "You have a 12-node MaxCut problem and a QPU with noticeable two-qubit error. Do you search all bitstrings with Grover or run QAOA? What from the hardware section decides it?",
-      "hint": "Estimate how many Grover iterations 12 qubits need, and how deep each one is. Remember that every cut has a mirror image with the same value. Then compare with a circuit whose depth you choose.",
-      "a": "QAOA. Its depth is set by the number of layers you pick, so it can stay inside what the device can run, and the classical optimizer absorbs some of the noise. Grover over 4,096 bitstrings needs dozens of iterations of a deep oracle (about 35 when two bitstrings are optimal, as a cut and its mirror image always are), far more depth than a noisy device survives."
+      "q": "You have a 12-node MaxCut problem and a QPU with noticeable two-qubit error. What do you run, and why?",
+      "hint": "Estimate how many Grover iterations 12 qubits need, and how deep each one is. Every cut has a mirror image with the same value, so at least two bitstrings are best.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "QAOA, because you choose the number of layers and can keep the circuit short.",
+            "correct": true
+          },
+          {
+            "text": "QAOA, because a single layer already puts all of the probability on the best cut.",
+            "why": "QAOA is approximate. A layer raises the chance of good cuts, and more layers can raise it further, but it does not single out the best one."
+          },
+          {
+            "text": "Grover, because its quadratic speedup lets it finish before noise can build up.",
+            "why": "Even with the speedup, 4,096 bitstrings take dozens of iterations, each with a deep oracle. Noise wins long before the end."
+          },
+          {
+            "text": "Grover, because 12 qubits are few enough for it to need only two or three iterations.",
+            "why": "Iterations grow with √N, and here N = 2¹² = 4,096. With two best bitstrings it takes about 35."
+          }
+        ]
+      },
+      "a": "QAOA's depth is set by the number of layers you pick, so it can stay inside what the device can run, and the classical optimizer absorbs some of the noise. Grover over 4,096 bitstrings needs dozens of iterations of a deep oracle, about 35 when the best cut and its mirror image are the only two winners. A noisy device does not survive that much depth.",
+      "review": "03-algorithms#variational-algorithms-and-qaoa"
     }
   ]
 }

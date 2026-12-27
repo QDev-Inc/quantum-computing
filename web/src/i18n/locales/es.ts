@@ -107,11 +107,34 @@ export const es: TranslationDict = {
     resetStarter: "Volver al código inicial",
     resetDone: "El editor volvió al código inicial.",
   },
-  attempt: {
-    label: "Tu respuesta (opcional)",
-    note: "Lo que escribes en Tu respuesta se queda en esta página. No se guarda ni se envía.",
-    yours: "Tu respuesta",
-    rateNote: "Califica solo lo que intentaste antes.",
+  marked: {
+    chooseOne: "Elige una",
+    chooseAll: "Marca todas las que sean verdaderas",
+    typeNumber: {
+      one: "Escribe el número",
+      other: "Escribe un número en cada casilla",
+    },
+    numberHelp: "Vale un decimal, una fracción o un porcentaje: 0.5, 1/2, 50%.",
+    check: "Comprobar respuesta",
+    dontKnow: "No lo sé",
+    pickFirst: "Elige antes una respuesta o pulsa No lo sé.",
+    fillFirst: "Escribe antes un número en cada casilla o pulsa No lo sé.",
+    unreadable:
+      "«{{entry}}» no se lee como un número, así que no se calificó nada. Escríbelo como 0.5, 1/2 o 50%.",
+    lastAnswer: "Tu última respuesta, guardada en este navegador.",
+    hereIsTheAnswer: "Esta es la respuesta.",
+    optionRight: "respuesta correcta",
+    optionPickedRight: "tu elección, correcta",
+    optionPickedWrong: "tu elección, incorrecta",
+    boxRight: "Correcto",
+    boxWrong: "No del todo.",
+    theNumber: "El número es {{answer}}.",
+    theNumberWithin: "El número es {{answer}}. Vale cualquiera a {{tolerance}} o menos de él.",
+    missedRight: {
+      one: "Te faltó {{count}} verdadera. Está marcada arriba.",
+      other: "Te faltaron {{count}} verdaderas. Están marcadas arriba.",
+    },
+    explanation: "Explicación",
   },
   python: {
     outputHeading: "Salida",
@@ -162,7 +185,7 @@ export const es: TranslationDict = {
     emptyNoCards: "Sin tarjetas aún",
     emptyUpToDate: "Nada pendiente — estás al día",
     emptyNoCardsHint:
-      "Trabaja una lección y califica sus tarjetas de recuerdo para empezar a armar un horario de repaso.",
+      "Trabaja una lección y responde sus preguntas para empezar a armar un horario de repaso.",
     nextDue: {
       one: "Próximo repaso: {{date}}, {{count}} tarjeta.",
       other: "Próximo repaso: {{date}}, {{count}} tarjetas.",
@@ -179,7 +202,8 @@ export const es: TranslationDict = {
     itemReviewedSuffix: ", repasado",
     itemRevisitSuffix: ", por repasar",
     revisitLabel: "Por repasar",
-    recallKind: "Recordar",
+    openLesson: "Respóndela en la lección",
+    cannotAsk: "Esta tarjeta no se puede calificar aquí por ahora.",
     stuckSummary: "¿Atascado? Muestra una respuesta correcta",
     kindLabels: {
       challenge: "Reto de circuito",
@@ -188,6 +212,7 @@ export const es: TranslationDict = {
       cost: "Estimación de costo",
       debug: "Corregir el circuito",
       expect: "Valor esperado",
+      recall: "Recordar",
       unknown: "Otro",
     },
   },
@@ -197,35 +222,23 @@ export const es: TranslationDict = {
       one: "{{count}} seguida",
       other: "{{count}} seguidas",
     },
-    showAnswer: "Mostrar respuesta",
-    answerLabel: "Respuesta",
-    howWell: "¿Qué tan bien lo recordaste?",
-    again: "De nuevo",
-    hard: "Difícil",
-    good: "Bien",
-    easy: "Fácil",
-    outcomeNoop:
-      "Horario sin cambios — esta tarjeta ya fue repasada y aún no está pendiente.",
-    outcomeScheduled: "Próximo repaso {{phrase}}.",
   },
   quiz: {
-    eyebrow: "Autoevaluación",
-    showAll: "Mostrar todas las respuestas",
-    hideAll: "Ocultar todas las respuestas",
+    eyebrow: "Cuestionario",
     hint: "Pista",
     hideHint: "Ocultar pista",
-    showAnswer: "Mostrar respuesta",
-    hideAnswer: "Ocultar respuesta",
-    answerLabel: "Respuesta",
     hintLabel: "Pista",
-    howWell: "¿Qué tan bien lo recordaste?",
-    again: "De nuevo",
-    hard: "Difícil",
-    good: "Bien",
-    easy: "Fácil",
-    outcomeNoop:
-      "Horario sin cambios — esta tarjeta ya fue repasada y aún no está pendiente.",
-    outcomeScheduled: "Próximo repaso {{phrase}}.",
+    progress: "{{answered}} de {{total}} respondidas, {{right}} correctas",
+    score: "{{right}} de {{total}} correctas",
+    placementRule:
+      "Con {{pass}} de las {{total}} correctas puedes empezar en {{lesson}}. Respóndelas todas para ver tu resultado.",
+    placementPass: "Puedes empezar en {{lesson}}.",
+    placementStart: "Empezar con {{lesson}}",
+    placementFail: "Para empezar en {{lesson}} hacen falta {{pass}} de {{total}}.",
+    readFirst: "Lee antes estos capítulos:",
+    readAgain: "Estos capítulos enseñan lo que fallaste:",
+    startAgain: "Empezar de nuevo",
+    startAgainNote: "Esto borra las respuestas de arriba. Tu calendario de repaso queda igual.",
     parseError: "error al analizar el cuestionario",
   },
   workspace: {
@@ -239,7 +252,7 @@ export const es: TranslationDict = {
       other: "{{count}} son habilidades retenidas",
     },
     valveRetainedWarning:
-      "— un \"De nuevo\" restablece {{them}} a un intervalo de 1 día.",
+      "— un fallo {{them}} devuelve a un intervalo de 1 día.",
     valveThemOne: "lo",
     valveThemOther: "los",
     ctaReview: {
@@ -249,7 +262,7 @@ export const es: TranslationDict = {
     ctaStart: "Ver por dónde empezar",
     ctaContinue: "Continuar con {{title}}",
     ctaLab: "Abrir el laboratorio",
-    headlineNoTracked: "Aún no has calificado un ejercicio.",
+    headlineNoTracked: "Aún no has respondido ninguna pregunta.",
     headlineNothingDue: "Nada está pendiente ahora mismo.",
     headlineNextDue: {
       one: "Nada pendiente. Próximo ejercicio en {{count}} día.",
@@ -283,7 +296,7 @@ export const es: TranslationDict = {
       "2": "Sé hacer las dos cosas.",
     },
     startWith: "Empieza por {{section}}",
-    startUnsure: "¿No lo tienes claro? El cuestionario de ubicación tiene diez preguntas. Si aciertas siete sin consultar nada, puedes empezar por Fundamentos.",
+    startUnsure: "¿No lo tienes claro? El cuestionario de ubicación tiene diez preguntas y califica tus respuestas. Con siete correctas puedes empezar por Fundamentos. Con menos, te dice qué capítulos leer antes.",
     startQuiz: "Hacer el cuestionario de ubicación",
     sceneFridgeAlt:
       "Un refrigerador de dilución, la etapa de enfriamiento de una computadora cuántica superconductora: cinco placas apiladas unidas por postes, con bobinas y cables entre ellas",
@@ -861,7 +874,7 @@ export const es: TranslationDict = {
     skillsRetention: "Habilidades en retención comprobada",
     emptyTitle: "Tu Runbook está vacío — por ahora.",
     emptyBody:
-      "Califica tu primer ejercicio en una lección y aparecerá aquí. Cada día que practicas marca el gráfico; cada habilidad que mantienes afilada sube el conteo de arriba.",
+      "Responde tu primera pregunta en una lección y aparecerá aquí. Cada día que practicas marca el gráfico; cada habilidad que mantienes afilada sube el conteo de arriba.",
     startLesson: "Empezar una lección",
     goToReview: "Ir a repasar",
     backupHeading: "Copia de seguridad",
@@ -1512,10 +1525,6 @@ export const es: TranslationDict = {
       hartree: "{{value}} hartree",
       angstrom: "{{value}} ángstrom",
       blochVector: "Vector de Bloch x {{x}}, y {{y}}, z {{z}}",
-    },
-    quiz: {
-      hintFor: "Pista para la pregunta {{n}}",
-      answerTo: "Respuesta a la pregunta {{n}}",
     },
     circuit: {
       ariaEmpty: {

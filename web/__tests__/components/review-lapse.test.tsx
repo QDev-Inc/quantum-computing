@@ -5,6 +5,7 @@ import "@testing-library/jest-dom";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { ReviewDashboard } from "@/components/review-dashboard";
 import { epochDay } from "@/lib/review-schedule";
+import { pick, recallContent } from "../_support/marked";
 import { getCardState } from "@/lib/review-store";
 
 /**
@@ -22,7 +23,11 @@ function seedDueCard(id: string, content: Record<string, unknown>) {
   localStorage.setItem(`qc:card-content:${id}`, JSON.stringify(content));
 }
 
-const recall = { prompt: "What does CNOT do?", answer: "Flips the target when the control is 1." };
+const recall = recallContent("c-1", {
+  prompt: "What does CNOT do?",
+  answer: "Flips the target when the control is 1.",
+});
+const qubit = recallContent("c-2", { prompt: "What is a qubit?", answer: "A two-level system." });
 const located = {
   ...recall,
   href: "/learn/01-foundations#entanglement",
@@ -45,11 +50,8 @@ const challenge = {
   chapter: "Superposition",
 };
 
-/** Reveal a recall card inside `scope` and rate it. */
-function rate(scope: HTMLElement, rating: string) {
-  fireEvent.click(within(scope).getByRole("button", { name: "Show answer" }));
-  fireEvent.click(within(scope).getByRole("button", { name: rating }));
-}
+/** Answer the marked question inside `scope`. */
+const answer = (scope: HTMLElement, right: boolean) => pick(scope, right ? "Right one" : "Wrong one");
 
 const firstItem = () => screen.getAllByRole("listitem")[0];
 const practice = (id: string) => document.querySelector<HTMLElement>(`[data-practice="${id}"]`);
@@ -63,15 +65,15 @@ beforeEach(() => {
 describe("a lapsed card on /review", () => {
   it("heads the banner with the count to revisit, on a dashed rule and with no check", async () => {
     seedDueCard("c-1", recall);
-    seedDueCard("c-2", { prompt: "What is a qubit?", answer: "A two-level system." });
+    seedDueCard("c-2", qubit);
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
     const [first, second] = screen.getAllByRole("listitem");
-    rate(first, "Again");
+    answer(first, false);
     // Still one due: the session is not done, so there is no banner yet.
     expect(document.querySelector("[data-session]")).toBeNull();
     expect(practice("c-1")).toBeNull();
-    rate(second, "Good");
+    answer(second, true);
 
     const banner = document.querySelector<HTMLElement>('[data-session="revisit"]')!;
     expect(banner).toHaveTextContent("Session done, 1 to revisit");
@@ -93,7 +95,7 @@ describe("a lapsed card on /review", () => {
     seedDueCard("c-1", recall);
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
-    rate(firstItem(), "Hard");
+    answer(firstItem(), true);
     const banner = document.querySelector<HTMLElement>('[data-session="complete"]')!;
     expect(banner).toHaveTextContent(/session complete/i);
     expect(banner.querySelector("svg")).not.toBeNull();
@@ -106,7 +108,7 @@ describe("a lapsed card on /review", () => {
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
     expect(document.querySelector("[data-reread]")).toBeNull(); // not before it lapses
-    rate(firstItem(), "Again");
+    answer(firstItem(), false);
     const link = screen.getByRole("link", { name: "Re-read: Entanglement" });
     expect(link).toHaveAttribute("href", "/learn/01-foundations#entanglement");
   });
@@ -117,8 +119,8 @@ describe("a lapsed card on /review", () => {
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
     const [first, second] = screen.getAllByRole("listitem");
-    rate(first, "Again");
-    rate(second, "Good");
+    answer(first, false);
+    answer(second, true);
     expect(document.querySelector("[data-reread]")).toBeNull();
   });
 
@@ -132,7 +134,7 @@ describe("a lapsed card on /review", () => {
     seedDueCard("c-1", { ...recall, href, chapter: "Entanglement" });
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
-    rate(firstItem(), "Again");
+    answer(firstItem(), false);
     expect(document.querySelector('[data-session="revisit"]')).not.toBeNull();
     // The only links are the page's own "what next" ones: nothing from the card.
     const fromCard = screen
@@ -146,18 +148,18 @@ describe("a lapsed card on /review", () => {
     seedDueCard("c-1", { ...recall, href: "/learn/01-foundations#entanglement" });
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
-    rate(firstItem(), "Again");
+    answer(firstItem(), false);
     expect(screen.getByRole("link", { name: "Re-read the lesson" })).toBeInTheDocument();
   });
 
   it("appends a practice copy at the end, marked by a hollow square", async () => {
     seedDueCard("c-1", recall);
-    seedDueCard("c-2", { prompt: "What is a qubit?", answer: "A two-level system." });
+    seedDueCard("c-2", qubit);
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
     const [first, second] = screen.getAllByRole("listitem");
-    rate(first, "Again");
-    rate(second, "Good");
+    answer(first, false);
+    answer(second, true);
 
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(3);
@@ -173,22 +175,22 @@ describe("a lapsed card on /review", () => {
 });
 
 describe("the practice copy cannot change the schedule", () => {
-  it("rating a recall copy, any way and any number of times, leaves the card as the lapse left it", async () => {
+  it.each([true, false])("answering a recall copy leaves the card as the lapse left it (right: %p)", async (right) => {
     seedDueCard("c-1", recall);
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
-    rate(firstItem(), "Again");
+    answer(firstItem(), false);
 
     const today = epochDay(Date.now());
     expect(getCardState("c-1")).toMatchObject({ reps: 0, lapses: 1, stability: 1, dueEpochDay: today + 1 });
     const afterLapse = raw("c-1");
 
     const copy = practice("c-1")!;
-    for (const rating of ["Easy", "Good", "Hard", "Again"]) {
-      rate(copy, rating);
-      expect(raw("c-1")).toBe(afterLapse);
-    }
-    expect(within(copy).getByText(/schedule unchanged/i)).toBeInTheDocument();
+    // The options are in another order than the attempt that missed.
+    answer(copy, right);
+    expect(copy.querySelector("[data-verdict]")).toHaveAttribute("data-verdict", right ? "right" : "wrong");
+    expect(raw("c-1")).toBe(afterLapse);
+    expect(within(copy).queryByText(/next review|comes back/i)).toBeNull();
     // The count and the banner stand: practice is not a second review.
     expect(document.querySelector('[data-session="revisit"]')).toHaveTextContent("1 to revisit");
   });
@@ -233,7 +235,7 @@ describe("the practice copy cannot change the schedule", () => {
     seedDueCard("c-1", located);
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
-    rate(firstItem(), "Again");
+    answer(firstItem(), false);
     expect(practice("c-1")).not.toBeNull();
     const stored = JSON.parse(localStorage.getItem("qc:card-content:c-1")!);
     expect(stored.href).toBe("/learn/01-foundations#entanglement");
@@ -247,15 +249,15 @@ describe("the answered original folds away when the practice copies mount", () =
 
   it("hides a lapsed card's answer, keeps its chip and link, and leaves a passed card open", async () => {
     seedDueCard("c-1", located);
-    seedDueCard("c-2", { prompt: "What is a qubit?", answer: "A two-level system." });
+    seedDueCard("c-2", qubit);
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
     const [first, second] = screen.getAllByRole("listitem");
-    rate(first, "Again");
+    answer(first, false);
     // Mid-session the card stays readable: nothing folds until the copies are there.
     expect(body(first)).not.toHaveAttribute("hidden");
     expect(toggle(first)).toBeNull();
-    rate(second, "Good");
+    answer(second, true);
 
     expect(body(first)).toHaveAttribute("hidden");
     expect(within(body(first)).getByText("What does CNOT do?")).not.toBeVisible();
@@ -264,7 +266,7 @@ describe("the answered original folds away when the practice copies mount", () =
     expect(body(second)).not.toHaveAttribute("hidden");
     expect(toggle(second)).toBeNull();
     // The copy below starts unanswered.
-    expect(within(practice("c-1")!).getByRole("button", { name: "Show answer" })).toBeInTheDocument();
+    expect(within(practice("c-1")!).getByRole("button", { name: "Check answer" })).toBeInTheDocument();
   });
 
   it("opens again on request, as it was left, and closes again", async () => {
@@ -272,7 +274,7 @@ describe("the answered original folds away when the practice copies mount", () =
     render(<ReviewDashboard />);
     await screen.findByText("What does CNOT do?");
     const first = firstItem();
-    rate(first, "Again");
+    answer(first, false);
     const button = toggle(first)!;
     expect(button).toHaveTextContent("Show the card as you left it");
     expect(button).toHaveAttribute("aria-expanded", "false");
@@ -282,8 +284,8 @@ describe("the answered original folds away when the practice copies mount", () =
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(button).toHaveTextContent("Hide the card as you left it");
     expect(body(first)).not.toHaveAttribute("hidden");
-    // The same mount: it still says what the rating did.
-    expect(within(body(first)).getByText("Next review tomorrow.")).toBeVisible();
+    // The same mount: it still says what the answer did.
+    expect(within(body(first)).getByText(/next review tomorrow/i)).toBeVisible();
 
     fireEvent.click(button);
     expect(body(first)).toHaveAttribute("hidden");

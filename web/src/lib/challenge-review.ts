@@ -4,7 +4,7 @@
 // (challenge.tsx) and the store (review-store.ts) supply the effects.
 
 import type { Grade, Rating } from "./review-schedule";
-import type { CardKind } from "./review-store";
+import type { RepKind } from "./review-store";
 import { translateEn } from "@/i18n/translate";
 import type { TFunction } from "@/i18n/types";
 
@@ -13,18 +13,18 @@ import type { TFunction } from "@/i18n/types";
  * with an authored ```qcard — or with another kind's Rep — sharing the same
  * `qc:card:` key space.
  *
- * Typed against `CardKind`, deliberately mirroring `solvedFlagKey(kind, id)` in
+ * Typed against `RepKind`, deliberately mirroring `solvedFlagKey(kind, id)` in
  * use-persistent-solved.ts (which builds the sibling `qc:<kind>:<id>` flag key
  * from the same vocabulary). The six one-line per-kind builders this replaces
  * took and returned bare `string`, so nothing tied the prefix vocabulary to the
- * union: a seventh kind could be added to CardKind, KIND_LABELS and LIVE_WIDGETS
+ * union: a seventh kind could be added to RepKind, KIND_LABELS and LIVE_WIDGETS
  * while its id builder silently used a prefix that matched nothing.
  *
  * Each widget passes the SAME literal it already passes to usePersistentSolved
  * on the adjacent line, so the two key spaces are provably built from one
  * typed vocabulary.
  */
-export function cardIdFor(kind: CardKind, id: string): string {
+export function cardIdFor(kind: RepKind, id: string): string {
   return `${kind}:${id}`;
 }
 
@@ -41,8 +41,8 @@ export function challengeCardId(challengeId: string): string {
  * Map an objective challenge solve to a spaced-repetition rating. The grader is
  * binary (solved/wrong), so difficulty is inferred from how many genuine wrong
  * attempts preceded the solve: a clean first solve is "good"; any struggle is
- * "hard". "easy" is reserved for the learner's explicit self-rating on the
- * /review page, where it means something the grader can't observe.
+ * "hard". Nothing on the site gives "easy": the scheduler still knows it, for
+ * cards rated by hand before every question was marked.
  *
  * `assisted`: the learner opened /review's "Stuck? Show a correct answer"
  * before solving. Copying a shown answer proves nothing about recall, so the
@@ -55,10 +55,9 @@ export function ratingForSolve(wrongAttempts: number, assisted = false): Rating 
 }
 
 /**
- * A human-readable recall answer derived from a challenge's target circuit, so
- * the /review page can render the challenge as a recall card. The multi-line DSL
- * is collapsed onto one inline-code line because ReviewCard renders `code` spans
- * but not fenced blocks, and a raw newline would collapse to a space in the <p>.
+ * A challenge's target circuit as one line of text: what /review shows behind
+ * "Stuck? Show a correct answer". The multi-line DSL is joined onto one line
+ * because a raw newline would collapse to a space in the <p>.
  */
 export function challengeReviewAnswer(program: string, t: TFunction = translateEn): string {
   const steps = program
@@ -71,7 +70,8 @@ export function challengeReviewAnswer(program: string, t: TFunction = translateE
 }
 
 /**
- * Map a predict-then-run commit to a rating. Unlike a challenge, a prediction is
+ * Map a predict-then-run commit, or a committed answer to a marked question, to
+ * a rating. "I don't know" is a miss. Unlike a challenge, a prediction is
  * one irreversible shot — once the outcome is revealed a retry is trivially
  * correct — so ratingForSolve's retry model does not apply: a correct prediction
  * is "good", and a genuine miss is exactly an FSRS lapse ("again"). So is a

@@ -18,7 +18,7 @@ cada algoritmo en vivo en tu navegador.
 ## El truco compartido: oráculos y retroceso de fase
 
 ```qcard
-{"id":"algo-interference-core","prompt":"Según este módulo, ¿qué único mecanismo explica cada caso en el que un algoritmo cuántico supera a uno clásico?","answer":"Interferencia: un algoritmo cuántico arregla las amplitudes para que las respuestas incorrectas se cancelen y las correctas se sumen, y luego mide lo que queda."}
+{"id":"algo-interference-core","prompt":"Dos caminos llevan a una respuesta incorrecta, con amplitudes +1/2 y −1/2. Dos caminos llevan a la respuesta correcta, con amplitudes +1/2 y +1/2. ¿Cuál es la probabilidad de medir cada respuesta?","hint":"¿Qué va primero: elevar al cuadrado las amplitudes o combinar los caminos que terminan en la misma respuesta?","check":{"type":"number","fields":[{"label":"P(respuesta incorrecta)","answer":0,"tolerance":0},{"label":"P(respuesta correcta)","answer":1,"tolerance":0}],"misses":[{"values":[0.5,0.5],"why":"Eso eleva al cuadrado cada camino por separado y suma los resultados, como se combinan las probabilidades clásicas. Las amplitudes que terminan en la misma respuesta se suman primero, con sus signos. Lo que elevas al cuadrado es la suma."},{"values":[0,0.5],"why":"La respuesta incorrecta sí se cancela. Para la correcta, suma 1/2 y 1/2 antes de elevar al cuadrado: la amplitud es 1, así que la probabilidad es 1."}]},"answer":"Las amplitudes de la respuesta incorrecta se cancelan, 1/2 − 1/2 = 0, y las de la correcta se suman, 1/2 + 1/2 = 1, así que cada medición da la respuesta correcta. Esto es la interferencia, y de ella sale cada aceleración de esta lección: arreglas las amplitudes para que las respuestas incorrectas se cancelen y las correctas se sumen, y luego mides lo que queda."}
 ```
 
 La mayoría de los algoritmos cuánticos consultan una caja negra — un **oráculo** — que codifica el problema como una
@@ -36,7 +36,7 @@ es todo el juego. Empiézalo tú mismo: pon ambos cúbits en la superposición e
 abre todo algoritmo con oráculo.
 
 ```qcard
-{"id":"algo-phase-kickback-pattern","prompt":"¿Cuál es el patrón de tres pasos compartido por los algoritmos con oráculo, y qué le hace el oráculo de fase a una entrada?","answer":"Superponer sobre todas las entradas con Hadamards, consultar el oráculo una vez y luego interferir aplicando de nuevo los Hadamards. Un oráculo de fase mapea `|x>` a `(-1)^f(x)|x>`, invirtiendo el signo donde `f(x)=1`."}
+{"id":"algo-phase-kickback-pattern","prompt":"Dos cúbits empiezan en la superposición equitativa, así que cada uno de los cuatro estados de la base tiene amplitud 1/2. Consultas una vez un oráculo de fase, para una función con `f(x) = 1` solo en la cadena de bits x = 10. Justo después de la consulta, ¿cuáles son la amplitud de |10⟩ y la probabilidad de medir 10?","check":{"type":"number","fields":[{"label":"Amplitud de |10⟩","answer":-0.5,"tolerance":0.005},{"label":"P(10)","answer":0.25,"tolerance":0.005}],"misses":[{"values":[0.5,0.25],"why":"La probabilidad es correcta. La amplitud sí cambió: el oráculo la multiplica por (−1)^f(x), y f(10) = 1."},{"values":[-0.5,-0.25],"why":"La amplitud es correcta. Una probabilidad es la amplitud al cuadrado, y un cuadrado nunca es negativo."},{"values":[-0.5,0.5],"why":"La amplitud es correcta. La probabilidad es su cuadrado: (−1/2)² = 1/4."},{"values":[-1,1],"why":"El oráculo multiplica por −1 la amplitud que ya estaba ahí. No junta las otras tres en |10⟩."}]},"answer":"Un oráculo de fase mapea |x⟩ a (−1)^f(x)|x⟩, así que |10⟩ pasa de 1/2 a −1/2 y los otros tres estados conservan 1/2. La probabilidad sigue siendo 1/4, porque el cuadrado borra el signo. Por eso los algoritmos con oráculo tienen un tercer paso: superponer sobre todas las entradas, consultar una vez y volver a aplicar los Hadamards para que los signos interfieran."}
 ```
 
 ```qchallenge
@@ -182,7 +182,7 @@ iteraciones y — crucialmente — si sigues, **sobre-rota** y cae de nuevo. Sab
 detenerse es parte del algoritmo.
 
 ```qcard
-{"id":"algo-grover-rotation","prompt":"Geométricamente, ¿qué hace una iteración de Grover y qué ocurre si ejecutas demasiadas iteraciones?","answer":"Compone dos reflexiones (oráculo y luego difusión) en una pequeña rotación del estado hacia el elemento marcado. La probabilidad de éxito alcanza un máximo cerca de `(pi/4)*sqrt(N)` iteraciones; más allá sobre-rota y cae, así que saber cuándo detenerse importa."}
+{"id":"algo-grover-rotation","prompt":"Una búsqueda de Grover entre 64 elementos, con uno marcado, alcanza su máximo tras 6 iteraciones. En un simulador perfecto ejecutas 12. ¿Qué pasa con la probabilidad de medir el elemento marcado?","check":{"type":"choice","options":[{"text":"Cae casi a 0, porque el estado ha rotado más allá del elemento marcado.","correct":true},{"text":"Se queda cerca de 1, porque el estado ya llegó al elemento marcado y ahí se detiene.","why":"Nada detiene la rotación. Cada iteración gira el estado el mismo ángulo, haya llegado o no."},{"text":"Se acerca aún más a 1, porque cada iteración añade amplitud al elemento marcado.","why":"Eso vale solo hasta el máximo. Después, la misma rotación le quita amplitud al elemento marcado."},{"text":"Cae a cerca de 1/2, porque las iteraciones de más deshacen la mitad del trabajo.","why":"El estado sí rota más allá del máximo, pero 6 iteraciones de más son cerca de un cuarto de vuelta. Eso baja la probabilidad casi por completo."}]},"answer":"Una iteración son dos reflexiones, y juntas rotan el estado un ángulo fijo hacia el elemento marcado. Aquí 6 iteraciones hacen cerca de un cuarto de vuelta, que cae casi exactamente sobre él. Las 6 siguientes hacen otro cuarto de vuelta, y la probabilidad baja de 0.001. El máximo llega cerca de (π/4)√N iteraciones, así que saber cuándo detenerse es parte del algoritmo."}
 ```
 
 Un matiz antes de manejarlo: el instante después de que el oráculo dispara, una medición en la base
@@ -280,7 +280,7 @@ capa alterna una unitaria de **costo** $e^{-i\gamma C}$ — que imprime el probl
 triángulo y observa cómo el corte esperado se desplaza por el paisaje hacia el óptimo:
 
 ```qcard
-{"id":"algo-qaoa-angles","prompt":"En una capa de QAOA, ¿qué hacen la unitaria de costo y el mezclador cada uno, y qué parte es clásica?","answer":"La unitaria de costo `e^(-i*gamma*C)` imprime el problema como fases; el mezclador `e^(-i*beta*sum X_q)` reparte amplitud para que las buenas asignaciones puedan crecer. Un optimizador clásico busca sobre los ángulos `(gamma, beta)`."}
+{"id":"algo-qaoa-angles","prompt":"Una capa de QAOA para MaxCut en un triángulo (3 vértices, 3 aristas) empieza en la superposición equitativa sobre las 8 asignaciones. Los ángulos son γ = 0.8 y β = 0, así que el mezclador no hace nada. ¿Cuál es el corte esperado, en aristas?","hint":"¿Qué puede cambiar por sí sola la unitaria de costo: las probabilidades o solo las fases?","check":{"type":"number","fields":[{"label":"Corte esperado","answer":1.5,"tolerance":0.005}],"misses":[{"values":[2],"why":"Ese es el mejor corte de un triángulo. Sin mezclador, las dos asignaciones que no cortan nada son tan probables como las otras seis."},{"values":[3],"why":"Ese es el número de aristas. Ninguna asignación de un triángulo corta las tres, porque dos de los tres vértices siempre quedan del mismo lado."},{"values":[0],"why":"Con β = 0 el estado sigue repartido sobre las 8 asignaciones, y seis de ellas cortan algo."}]},"answer":"La unitaria de costo e^(−iγC) escribe el problema en las fases y deja las 8 asignaciones igual de probables. Seis de ellas cortan 2 aristas y dos no cortan ninguna, así que el corte esperado es 12/8 = 1.5, lo mismo que adivinar. El mezclador e^(−iβΣX) es lo que convierte esas fases en probabilidades más altas para los buenos cortes, y un optimizador clásico busca los ángulos (γ, β) que mejor lo logran."}
 ```
 
 ```qoptim
@@ -318,27 +318,150 @@ $\epsilon$). Es la base de enfoques cuánticos a la valuación de opciones y el 
   "questions": [
     {
       "id": "algo-dj-one-query",
-      "q": "¿Por qué Deutsch–Jozsa necesita solo UNA consulta al oráculo donde un algoritmo clásico puede necesitar `2^(n-1) + 1` consultas?",
-      "hint": "Piensa en sobre qué se consulta el oráculo y qué hace la capa final de Hadamards a los signos resultantes.",
-      "a": "El oráculo se consulta una vez sobre una superposición de las `2^n` entradas a la vez. Los Hadamards finales hacen que las amplitudes con retroceso de fase interfieran: la amplitud de todo ceros es `(1/N) * sum_x (-1)^f(x)`, que es `±1` para `f` constante y exactamente `0` para `f` balanceada. Una consulta más interferencia lo decide."
+      "q": "En Deutsch–Jozsa con 3 cúbits, alguien te entrega una función que rompe la promesa: `f(x) = 1` en 2 de las 8 entradas y 0 en las otras 6. Ejecutas el algoritmo, con su única consulta. ¿Cuál es la probabilidad de medir 000?",
+      "hint": "La amplitud de 000 es un promedio de ocho signos. Cuenta cuántos son + y cuántos son −.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(000)",
+            "answer": 0.25,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.5
+            ],
+            "why": "Esa es la amplitud, (6 − 2)/8. La probabilidad es su cuadrado."
+          },
+          {
+            "values": [
+              0
+            ],
+            "why": "La amplitud se cancela por completo solo cuando la mitad de los signos son −. Aquí seis + se encuentran con dos −, y algo queda."
+          },
+          {
+            "values": [
+              0.75
+            ],
+            "why": "Esa es la proporción de entradas donde f(x) = 0. El algoritmo promedia los signos +1 y −1, y la medición eleva el resultado al cuadrado."
+          },
+          {
+            "values": [
+              1
+            ],
+            "why": "Eso es lo que da una función constante, cuando los ocho signos coinciden. Aquí dos de ellos discrepan."
+          }
+        ]
+      },
+      "a": "La única consulta actúa sobre las 8 entradas a la vez, y los Hadamards finales juntan sus signos: la amplitud de 000 es (1/8) Σ (−1)^f(x) = (6 − 2)/8 = 1/2, así que la probabilidad es 1/4. Una función constante hace que esa amplitud sea ±1 y una balanceada la hace exactamente 0. La promesa deja solo esos dos casos, así que una consulta resuelve lo que a un algoritmo clásico puede costarle 2^(n−1) + 1 consultas.",
+      "review": "03-algorithms#deutschjozsa-una-consulta-basta"
     },
     {
       "id": "algo-grover-geometry",
-      "q": "¿Qué le hace una sola iteración de Grover al estado, geométricamente?",
-      "hint": "Son dos reflexiones seguidas. Dos reflexiones se componen en qué tipo de transformación?",
-      "a": "Rota el vector de estado un ángulo fijo hacia el estado marcado: el oráculo refleja respecto del estado marcado, luego la difusión refleja respecto de la superposición uniforme, y dos reflexiones forman una rotación. La amplitud marcada crece durante unas `(pi/4)*sqrt(N)` iteraciones y luego sobre-rota."
+      "q": "Una búsqueda de Grover tiene 16 elementos, uno de ellos marcado, y todas las amplitudes empiezan en 1/4. Ejecutas una iteración completa: el oráculo y luego la reflexión de cada amplitud respecto de la media. ¿Cuál es la probabilidad de medir el elemento marcado?",
+      "hint": "La media se toma después de que el oráculo cambió una de las 16 amplitudes. Reflejar una amplitud a respecto de una media m da 2m − a.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(elemento marcado)",
+            "answer": 0.473,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.0625
+            ],
+            "why": "Esa es la probabilidad antes de la reflexión. El oráculo solo cambia un signo, y la reflexión convierte ese signo en una amplitud mayor."
+          },
+          {
+            "values": [
+              0.6875
+            ],
+            "why": "Esa es la amplitud, 11/16. La probabilidad es su cuadrado."
+          },
+          {
+            "values": [
+              0.5625
+            ],
+            "why": "Eso usa una media de 1/4, la de antes del oráculo. Después del oráculo una amplitud es −1/4, así que la media es 7/32."
+          }
+        ]
+      },
+      "a": "Después del oráculo la media es (15 − 1)/64 = 7/32. Reflejar −1/4 respecto de ella da 7/16 + 1/4 = 11/16, y (11/16)² ≈ 0.473, cuando antes era 1/16. Geométricamente, el oráculo refleja el estado respecto de los elementos no marcados y la difusión lo refleja respecto de la superposición uniforme. Dos reflexiones forman una rotación, siempre del mismo ángulo.",
+      "review": "03-algorithms#bsqueda-de-grover-amplificacin-de-amplitud"
     },
     {
       "id": "algo-qft-period",
-      "q": "¿Cómo expone la QFT un periodo oculto `r` en un estado?",
-      "hint": "Una entrada periódica solo tiene amplitud en un peine de índices. ¿Dónde interfieren constructivamente esos términos en la salida?",
-      "a": "La QFT de un peine de periodo `r` interfiere constructivamente solo en los índices de salida que son múltiplos de `N/r`, produciendo picos agudos ahí y cancelación en el resto. Leer el espaciado de los picos recupera el periodo — el núcleo de la estimación de fase y del algoritmo de Shor."
+      "q": "Un registro de 7 cúbits guarda un estado que se repite con un periodo r desconocido. Después de la QFT, las mediciones dan solo los valores 0, 16, 32 y así hasta 112, todos con la misma frecuencia. ¿Cuánto vale r?",
+      "hint": "El espaciado de los picos depende de r y del tamaño del registro. ¿Cuántos estados de la base tienen 7 cúbits?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "r",
+            "answer": 8,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              16
+            ],
+            "why": "Ese es el espaciado de los picos, N/r. El periodo es N dividido entre ese espaciado, con N = 2⁷ = 128."
+          },
+          {
+            "values": [
+              7
+            ],
+            "why": "Ese es el número de picos por encima de 0, y también el número de cúbits. El pico en 0 también cuenta, y en total hay r picos."
+          }
+        ]
+      },
+      "a": "La QFT de un estado con periodo r interfiere constructivamente solo en los múltiplos de N/r y se cancela en el resto. Aquí N = 2⁷ = 128 y los picos están a 16 de distancia, así que r = 128/16 = 8. Leer un periodo a partir del espaciado de los picos es el paso central del algoritmo de Shor.",
+      "review": "03-algorithms#la-transformada-cuntica-de-fourier-la-interferencia-lee-periodicidad"
     },
     {
       "id": "algo-qaoa-gamma-beta",
-      "q": "En QAOA, ¿qué controlan los dos ángulos `gamma` y `beta`?",
-      "hint": "Un ángulo pertenece a la unitaria de costo; el otro, al mezclador.",
-      "a": "`gamma` escala la unitaria de costo `e^(-i*gamma*C)`, que imprime el problema de optimización como fases; `beta` escala el mezclador `RX(2*beta)` en cada cúbit, que reparte amplitud entre asignaciones. Un optimizador clásico ajusta `(gamma, beta)` para maximizar el corte esperado."
+      "q": "Ejecutas una capa de QAOA para MaxCut, con el ángulo γ en la unitaria de costo y el ángulo β en el mezclador. ¿Cuáles de estas afirmaciones son verdaderas? Selecciona todas.",
+      "hint": "Mira los dos exponentes. ¿Cuál contiene el grafo?",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Añadir una arista al grafo cambia la unitaria de costo y deja el mezclador como estaba.",
+            "correct": true
+          },
+          {
+            "text": "Con γ = 0, el estado final no lleva información sobre el grafo.",
+            "correct": true
+          },
+          {
+            "text": "Un optimizador clásico elige los siguientes ángulos a partir del corte esperado medido hasta ahora.",
+            "correct": true
+          },
+          {
+            "text": "Cuanto mayor es γ, mayor es el corte esperado, hasta llegar al mejor corte del grafo.",
+            "why": "El corte esperado sube y baja al crecer γ, porque las fases dan la vuelta. Por eso hay que buscar los ángulos."
+          },
+          {
+            "text": "β fija cuánto pesa cada arista del grafo en el costo.",
+            "why": "Ese es el trabajo de γ, que escala la unitaria de costo. β escala el mezclador, la misma rotación en cada cúbit."
+          },
+          {
+            "text": "Un grafo con diez aristas necesita diez valores de γ en la capa, uno por arista.",
+            "why": "Una capa tiene un γ y un β, sin importar cuántas aristas haya. Lo que añade ángulos es añadir capas."
+          }
+        ]
+      },
+      "a": "γ escala la unitaria de costo e^(−iγC), la única parte construida a partir del grafo, que escribe el problema como fases. β escala el mezclador e^(−iβΣX), la misma rotación en cada cúbit, que mueve amplitud entre asignaciones. Un optimizador clásico busca el par (γ, β) con el mayor corte esperado.",
+      "review": "03-algorithms#algoritmos-variacionales-y-qaoa"
     }
   ]
 }
@@ -348,34 +471,156 @@ $\epsilon$). Es la base de enfoques cuánticos a la valuación de opciones y el 
 
 ## Práctica mixta
 
-Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. La mayoría necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. La mayoría necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Elige o escribe tu respuesta. El sitio la corrige, te dice por qué y trae la pregunta de vuelta al repaso, antes si fallaste.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-algo-which-algorithm",
-      "q": "Tres tareas: (a) encontrar un elemento marcado entre N elementos sin estructura, (b) encontrar el periodo de una función, (c) decidir si una función de caja negra es constante o balanceada. Nombra el algoritmo para cada una y el rasgo del problema que te lo indica.",
-      "hint": "No empieces por los algoritmos. Empieza por lo que te da cada problema: ninguna estructura, un patrón que se repite, o una promesa sobre toda la función.",
-      "a": "(a) Grover: no hay estructura que aprovechar, así que la amplificación de amplitud da una aceleración cuadrática. (b) La Transformada Cuántica de Fourier, normalmente dentro de la estimación de fase: la periodicidad es lo que lee la interferencia. (c) Deutsch–Jozsa: una promesa sobre una propiedad global, resuelta con una sola consulta."
+      "q": "¿Cuáles de estos problemas están emparejados con el algoritmo correcto? Selecciona todos.",
+      "hint": "No empieces por los algoritmos. Empieza por lo que te da cada problema: ninguna estructura, un patrón que se repite, una promesa sobre toda la función, un número por estimar.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Encontrar la única clave válida entre un millón, con solo una comprobación de sí o no para cada una: Grover.",
+            "correct": true
+          },
+          {
+            "text": "Encontrar el periodo de una función que se repite: la transformada cuántica de Fourier.",
+            "correct": true
+          },
+          {
+            "text": "Decidir si una función, con la promesa de ser constante o balanceada, es constante: Deutsch–Jozsa.",
+            "correct": true
+          },
+          {
+            "text": "Leer la fase propia de una unitaria como número binario: Grover.",
+            "why": "Eso es la estimación de fase, que termina en una QFT inversa. Grover necesita un oráculo que marque elementos, y aquí no hay nada que marcar."
+          },
+          {
+            "text": "Estimar la probabilidad de un resultado bueno con error menor que 0.001: Deutsch–Jozsa.",
+            "why": "Eso es la estimación de amplitud, que se construye sobre Grover. Deutsch–Jozsa responde una sola pregunta de sí o no, para funciones que cumplen su promesa."
+          },
+          {
+            "text": "Partir un grafo para cortar muchas aristas, en un dispositivo ruidoso: la estimación de fase cuántica.",
+            "why": "La estimación de fase necesita un circuito profundo y exacto. QAOA está hecho para esto: un circuito superficial cuyos ángulos ajusta un optimizador clásico."
+          }
+        ]
+      },
+      "a": "Si no hay estructura y solo tienes una comprobación, usa amplificación de amplitud, con una aceleración cuadrática. Si hay un patrón que se repite, usa la QFT, porque la interferencia lee periodicidad. Si hay una promesa sobre toda la función, Deutsch–Jozsa lo resuelve con una consulta. Una fase propia pide estimación de fase; una probabilidad, estimación de amplitud; y un problema de optimización en un dispositivo ruidoso, QAOA.",
+      "review": "03-algorithms#bsqueda-de-grover-amplificacin-de-amplitud"
     },
     {
       "id": "mix-algo-grover-fewer-iterations",
-      "q": "En un simulador, la probabilidad de éxito de Grover alcanza su máximo en el número óptimo de iteraciones. En una QPU ruidosa puedes obtener una mejor respuesta deteniéndote antes. ¿Por qué?",
-      "hint": "Cada iteración compra amplitud en el elemento marcado. De la sección de hardware: ¿qué más cuesta cada iteración?",
-      "a": "Cada iteración añade profundidad: el oráculo y el paso de difusión se compilan en muchas puertas de dos cúbits, más `SWAP` en un dispositivo con conectividad limitada. El ruido se acumula con la profundidad, así que a partir de cierto punto otra iteración pierde más fidelidad de la que gana en amplitud."
+      "q": "Una búsqueda de Grover entre 64 elementos encuentra el elemento marcado con estas probabilidades ideales: 0.34 tras 2 iteraciones, 0.59 tras 3, 0.82 tras 4, 0.96 tras 5 y 1.00 tras 6. En tu QPU, el ruido multiplica la probabilidad por 0.8 por cada iteración que ejecutas. ¿Cuál de estos cinco números de iteraciones da la mejor probabilidad?",
+      "hint": "Cada iteración compra amplitud en el elemento marcado y cuesta un factor de 0.8. Calcula el producto en cada caso.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Iteraciones",
+            "answer": 4,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              6
+            ],
+            "why": "Ese es el mejor en un simulador perfecto. Aquí seis factores de 0.8 dejan 1.00 × 0.26 = 0.26."
+          },
+          {
+            "values": [
+              5
+            ],
+            "why": "Cerca: 0.96 × 0.8⁵ ≈ 0.31. La quinta iteración gana menos amplitud de la que quita el ruido."
+          },
+          {
+            "values": [
+              2
+            ],
+            "why": "Eso mantiene el ruido al mínimo, pero el elemento marcado aún tiene poca amplitud: 0.34 × 0.8² ≈ 0.22."
+          }
+        ]
+      },
+      "a": "Multiplica cada probabilidad ideal por 0.8 una vez por iteración: 0.22, 0.30, 0.34, 0.31 y 0.26. Lo mejor son 4 iteraciones, dos menos que el máximo ideal. Cada iteración añade profundidad, porque el oráculo y la difusión se compilan en muchas puertas de dos cúbits, más SWAP en un dispositivo con conectividad limitada. A partir de cierto punto, una iteración más pierde por el ruido más de lo que gana.",
+      "review": "02-hardware#ruido-la-realidad-definitoria-de-nisq"
     },
     {
       "id": "mix-algo-phase-needs-interference",
-      "q": "El retroceso de fase escribe la respuesta del oráculo en una fase. De Fundamentos: ¿por qué medir de inmediato no mostraría nada? ¿Qué hace al respecto cada algoritmo de esta sección?",
-      "hint": "Las probabilidades de medición vienen del tamaño de cada amplitud. Una fase cambia otra cosa. ¿Qué tipo de puerta convierte una diferencia de fase en una diferencia de tamaño?",
-      "a": "Una medición en la base computacional depende solo de la magnitud de cada amplitud, y una fase no toca las magnitudes. La interferencia convierte fase en magnitud: las puertas `H` finales en Deutsch–Jozsa, el paso de difusión en Grover y la QFT inversa en la estimación de fase."
+      "q": "En un cúbit, el oráculo de fase de `f(x) = x` es una puerta Z. El circuito A es H, Z y luego una medición. El circuito B es H, Z, H y luego una medición. ¿Cuál es la probabilidad de leer 1 en cada uno?",
+      "hint": "Una medición ve el tamaño de cada amplitud, y Z solo cambia un signo. ¿Qué circuito deja que las dos ramas se encuentren de nuevo?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(1) en el circuito A",
+            "answer": 0.5,
+            "tolerance": 0.005
+          },
+          {
+            "label": "P(1) en el circuito B",
+            "answer": 1,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.5,
+              0.5
+            ],
+            "why": "El circuito A es correcto. En el circuito B el último H hace que las dos ramas interfieran, y convierte |−⟩ exactamente en |1⟩."
+          },
+          {
+            "values": [
+              0.5,
+              0
+            ],
+            "why": "El circuito A es correcto. Leer siempre 0 es lo que da H, H sin oráculo en medio. El signo de la Z manda el resultado a 1."
+          },
+          {
+            "values": [
+              1,
+              1
+            ],
+            "why": "El circuito B es correcto. En el circuito A el signo está ahí, pero ambas amplitudes siguen teniendo tamaño 1/√2, así que la lectura es 50/50."
+          }
+        ]
+      },
+      "a": "Después de H y Z el estado es |−⟩ = (|0⟩ − |1⟩)/√2. Sus dos amplitudes tienen el mismo tamaño, así que el circuito A lee 1 la mitad de las veces y el signo no se ve. El último H convierte |−⟩ en |1⟩, así que el circuito B lee 1 siempre. Cada algoritmo de esta sección tiene un paso así: los Hadamards finales en Deutsch–Jozsa, la difusión en Grover y la QFT inversa en la estimación de fase.",
+      "review": "01-foundations#las-puertas-con-nombre-y-lo-que-hace-la-fase"
     },
     {
       "id": "mix-algo-maxcut-qaoa-or-grover",
-      "q": "Tienes un problema MaxCut de 12 nodos y una QPU con error notable en las puertas de dos cúbits. ¿Buscas entre todas las cadenas de bits con Grover o ejecutas QAOA? ¿Qué de la sección de hardware lo decide?",
-      "hint": "Estima cuántas iteraciones de Grover necesitan 12 cúbits y qué tan profunda es cada una. Recuerda que cada corte tiene una imagen especular con el mismo valor. Luego compáralo con un circuito cuya profundidad eliges tú.",
-      "a": "QAOA. Su profundidad la fija el número de capas que eliges, así que puede mantenerse dentro de lo que el dispositivo puede ejecutar, y el optimizador clásico absorbe parte del ruido. Grover sobre 4,096 cadenas de bits necesita decenas de iteraciones de un oráculo profundo (unas 35 cuando hay dos cadenas óptimas, como siempre ocurre con un corte y su imagen especular), mucha más profundidad de la que sobrevive un dispositivo ruidoso."
+      "q": "Tienes un problema MaxCut de 12 nodos y una QPU con error notable en las puertas de dos cúbits. ¿Qué ejecutas y por qué?",
+      "hint": "Estima cuántas iteraciones de Grover necesitan 12 cúbits y qué tan profunda es cada una. Cada corte tiene una imagen especular con el mismo valor, así que al menos dos cadenas de bits son óptimas.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "QAOA, porque tú eliges el número de capas y puedes mantener corto el circuito.",
+            "correct": true
+          },
+          {
+            "text": "QAOA, porque una sola capa ya pone toda la probabilidad en el mejor corte.",
+            "why": "QAOA es aproximado. Una capa sube la probabilidad de los buenos cortes, y más capas pueden subirla más, pero no aísla el mejor."
+          },
+          {
+            "text": "Grover, porque su aceleración cuadrática le permite terminar antes de que el ruido se acumule.",
+            "why": "Aun con la aceleración, 4,096 cadenas de bits exigen decenas de iteraciones, cada una con un oráculo profundo. El ruido gana mucho antes del final."
+          },
+          {
+            "text": "Grover, porque 12 cúbits son tan pocos que le bastan dos o tres iteraciones.",
+            "why": "Las iteraciones crecen con √N, y aquí N = 2¹² = 4,096. Con dos cadenas óptimas hacen falta unas 35."
+          }
+        ]
+      },
+      "a": "La profundidad de QAOA la fija el número de capas que eliges, así que puede mantenerse dentro de lo que el dispositivo puede ejecutar, y el optimizador clásico absorbe parte del ruido. Grover sobre 4,096 cadenas de bits necesita decenas de iteraciones de un oráculo profundo, unas 35 cuando el mejor corte y su imagen especular son las únicas dos óptimas. Un dispositivo ruidoso no sobrevive a tanta profundidad.",
+      "review": "03-algorithms#algoritmos-variacionales-y-qaoa"
     }
   ]
 }

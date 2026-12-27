@@ -16,6 +16,7 @@ import {
   getCardState,
   getCardContent,
   KIND_LABELS,
+  cardKind,
   kindLabel,
   type CardKind,
 } from "./review-store";
@@ -252,13 +253,9 @@ export function readWorkspace(
   const due = dueIds.length;
   const kindCounts = {} as Record<CardKind | "unknown", number>;
   for (const c of dueCards) {
-    // Own-property membership, mirroring review-store's kindBucket: `kind` is an
-    // unchecked cast out of storage, so an unrecognized string (or a prototype
-    // key) must collapse into "unknown" or it vanishes from the fixed row list
-    // below while still counting toward `due`.
-    const raw = c.content?.kind;
-    const k: CardKind | "unknown" =
-      raw && Object.hasOwn(KIND_LABELS, raw) ? (raw as CardKind) : "unknown";
+    // cardKind never returns a kind outside the fixed row list below, so every
+    // due card lands in a row and the rows always add up to `due`.
+    const k = cardKind(c.id, c.content?.kind);
     kindCounts[k] = (kindCounts[k] ?? 0) + 1;
   }
   const t: TFunction = (key, values, count) => translate(locale, key, values, count);
@@ -314,10 +311,10 @@ export function readWorkspace(
   // The sparse fallback: honest intervals when the histogram would look broken.
   const sparse =
     spectrum.tracked < SPARSE_THRESHOLD
-      ? cards.map(({ state, content }) => ({
+      ? cards.map(({ id, state, content }) => ({
           label:
-            (content?.kind ? `${kindLabel(content.kind, t)} · ` : "") +
-            (content?.prompt ?? t("review.recallKind")),
+            (content?.kind ? `${kindLabel(cardKind(id, content.kind), t)} · ` : "") +
+            (content?.prompt ?? kindLabel(cardKind(id, content?.kind), t)),
           days: state.stability,
         }))
       : null;

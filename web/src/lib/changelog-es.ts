@@ -17,6 +17,10 @@ export interface ChangeEntryEs {
 }
 
 export const CHANGELOG_ES: Record<string, ChangeEntryEs> = {
+  "2026-12-27-questions-are-marked": {
+    title: "Ahora se califica cada pregunta, y el cuestionario de ubicación te dice por dónde empezar",
+    body: "En los cuestionarios y las tarjetas de recuerdo eliges una respuesta o escribes un número, y el sitio te dice si es correcta, por qué y qué capítulo releer. El cuestionario de ubicación da un resultado sobre diez y te envía a Fundamentos o te dice qué capítulos leer antes. Ya no hay respuestas escritas ni calificaciones propias, y tu calendario de repaso se conserva.",
+  },
   "2026-12-26-lesson-length-and-practice": {
     title: "Las lecciones dicen cuánto duran, qué sigue y dónde practicar",
     body: "Cada lección muestra cerca de cuántos minutos toma y, a medida que marcas capítulos como leídos, cerca de cuántos quedan; el botón al final de un capítulo nombra el siguiente. Un capítulo enlaza los cuadernos que lo practican, con su número de ejercicios y un tiempo aproximado. La primera mención de un término de otra lección enlaza a su página del glosario.",

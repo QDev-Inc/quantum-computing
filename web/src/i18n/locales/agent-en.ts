@@ -23,7 +23,7 @@ export const agentEn: TranslationDict = {
     qcostestimate: { summary: "Estimate what a run on a quantum computer costs from the provider's task fee and per-shot rate." },
     qdebug: { summary: "Find and fix the mistake in a circuit so it prepares the state the prompt describes." },
     qexpect: { summary: "Work out the expectation value of an observable for the state a circuit prepares." },
-    quiz: { summary: "Answer each question to yourself, then reveal the worked answer and rate how well you recalled it." },
+    quiz: { summary: "Answer each question; the site marks it, explains the answer and schedules its review." },
     runnable: { summary: "Edit and run real Braket-style Python in the browser, on a simulator that needs no account." },
     qbloch: { summary: "Set the polar and azimuthal angles of one qubit and see its state on the Bloch sphere." },
     qshots: { summary: "Sample a circuit's measurement many times and watch the counts approach the exact probabilities." },
@@ -48,7 +48,7 @@ export const agentEn: TranslationDict = {
     qparam: { summary: "Compare recompiling a circuit on every iteration with compiling a parametric circuit once and reusing it." },
     qcheckpoint: { summary: "See how checkpointing lets a failed job resume from its last save instead of starting over." },
     qmetrics: { summary: "Watch a job's energy metric converge as it runs, and whether it reaches the target." },
-    qcard: { summary: "Recall the answer to yourself, then reveal it and rate how well you remembered." },
+    qcard: { summary: "Answer from memory; the site marks it, explains the answer and schedules its review." },
     qscrolly: { summary: "Follow a qubit's state through a sequence of rotations, one caption at a time." },
   },
   fence: {
@@ -83,10 +83,10 @@ export const agentEn: TranslationDict = {
     step1:
       "Send the learner to the check on the site first (its `url`; no account, nothing to install) and have them commit an answer there, with Sure or Guessing when it asks. The site records that first attempt and schedules the check's spaced review from it.",
     step2:
-      "If they are stuck before answering, give the `hints` one at a time. After a wrong answer the page shows the `hintsAfterMiss` itself; help them reason through those rather than past them.",
+      "If they are stuck before answering, give the `hints` one at a time. If they cannot answer a quiz question or recall card, \"I don't know\" is an answer: the page shows the right one and brings the check back soon. After a wrong answer to a circuit the page shows the `hintsAfterMiss` itself; help them reason through those rather than past them.",
     step3:
-      "Then grade or discuss their answer with the method in `grading`. qcsim runs the same state-vector math (import it first; the playground-to-qcsim mapping is on the For AI agents page). A circuit can be right without matching the reference.",
-    step4: "Show the reference answer last, after their own attempt, and say it is one correct answer among many.",
+      "Then grade or discuss their answer with the method in `grading`. Every check has one: a circuit is run, an option is right or wrong, a number is right within its tolerance. qcsim runs the same state-vector math (import it first; the playground-to-qcsim mapping is on the For AI agents page). A circuit can be right without matching the reference.",
+    step4: "Show the reference answer last, after their own attempt. For a circuit, say it is one correct answer among many.",
     step5:
       "If you show an answer before they have answered on the site, tell them to leave that check until it comes back in review: an answer copied from you would be scheduled as if they had recalled it, and spaced review is where retention comes from.",
   },
@@ -100,7 +100,10 @@ export const agentEn: TranslationDict = {
     bloch: "great-circle angle on the Bloch sphere at most toleranceDeg",
     costFormula: "tasks × perTask + tasks × shots × perShot, each part rounded to the cent",
     costRates: "the provider's public list rates in US dollars",
-    recall: "the learner compares their recall with the answer and rates it",
+    choice: "one option, and it is the right one",
+    multi: "every true option and no false one",
+    number: "each number within its tolerance of the exact value, in the order of `fields`",
+    numberForms: "a decimal, a fraction or a percentage: 0.5, 1/2 and 50% are the same answer",
   },
   simulatorNote:
     "Import qcsim before anything else: it registers the braket.* module names, so code written `from braket.circuits import Circuit`, like every Python check's starter, runs against it.",
@@ -203,7 +206,7 @@ export const agentEn: TranslationDict = {
     playground:
       "The circuit playground: write a circuit one instruction per line and see its state, probabilities and diagram. A circuit can be shared as a link; the format is on the For AI agents page.",
     review:
-      "The review queue: the checks you have answered come back on a spaced schedule. Each due item is the same named check group as on its lesson, answered the same way through the accessibility tree. When nothing is due the page gives the date of the next cards, the lesson to go on with, and a calendar file (.ics) for that date whose whole text is in the link's address. Its schedule stays in this browser and moves with the Runbook backup.",
+      "The review queue: the checks you have answered come back on a spaced schedule. Each due item is the same named check group as on its lesson, answered the same way through the accessibility tree, and marked by the site. When nothing is due the page gives the date of the next cards, the lesson to go on with, and a calendar file (.ics) for that date whose whole text is in the link's address. Its schedule stays in this browser and moves with the Runbook backup.",
     runbook:
       "The Runbook: what you have carried into long-term retention, your weekly streak and the days you practised, with a backup of your progress you can download, copy as text or paste back. It keeps its state in this browser.",
     workspace:

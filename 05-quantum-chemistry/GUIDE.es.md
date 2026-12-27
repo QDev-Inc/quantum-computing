@@ -31,7 +31,7 @@ La química clásica sobrevive aproximando. La teoría del funcional de la densi
 Una computadora cuántica ofrece un trato distinto. Un registro de $n$ qubits *es* un estado de dimensión $2^n$ — el espacio exponencial no es algo que tenga que almacenar, es algo que es de forma nativa. Codifica una función de onda de $n$ espín-orbitales en $n$ qubits y el costo de representación deja de ser el problema. Lo que queda es una pregunta mucho más acotada: ¿cómo escribimos una molécula como algo que una computadora cuántica pueda sostener, y cómo la guiamos hacia su estado fundamental?
 
 ```qcard
-{"id":"chem-qubit-native-space","prompt":"¿Por qué representar una función de onda molecular es más barato en una computadora cuántica que en una clásica?","answer":"Un registro de `n` qubits *es* un estado de dimensión `2^n`, de modo que el espacio exponencialmente grande es algo que el dispositivo es de forma nativa, no algo que tenga que almacenar. Codificar `n` espín-orbitales en `n` qubits elimina el problema del costo de representación."}
+{"id":"chem-qubit-native-space","prompt":"Añades 10 espín-orbitales al modelo de una molécula. ¿Cuántos qubits más necesita el registro, y cuántas veces más largo se hace el vector que una computadora clásica necesita para la función de onda completa? Da el factor exacto.","check":{"type":"number","fields":[{"label":"Qubits de más","answer":10,"tolerance":0},{"label":"Veces más largo","answer":1024,"tolerance":0}],"misses":[{"values":[10,10],"why":"Cada espín-orbital de más duplica el vector. Diez duplicaciones lo multiplican por 2^10; sumar 10 entradas o multiplicar por 10 se queda muy corto."},{"values":[10,20],"why":"Eso es 2 × 10. Cada espín-orbital de más vuelve a duplicar el vector, así que el factor es 2 multiplicado por sí mismo diez veces."},{"values":[10,100],"why":"Eso es 10². El vector tiene `2^n` entradas, así que el número de orbitales va en el exponente y la base es 2."},{"values":[1024,1024],"why":"El registro crece de qubit en qubit. Solo el vector clásico se duplica con cada espín-orbital."}]},"answer":"Un qubit guarda un espín-orbital, así que 10 orbitales más piden 10 qubits más. La función de onda completa tiene `2^n` amplitudes, así que el vector clásico crece 2^10 = 1,024 veces. Un registro de `n` qubits es un estado de dimensión `2^n`, así que contiene ese espacio sin almacenarlo número por número."}
 ```
 
 ## De electrones a operadores
@@ -39,7 +39,7 @@ Una computadora cuántica ofrece un trato distinto. Un registro de $n$ qubits *e
 Seguir electrones por posición es imposible y, peor aún, redundante: los electrones son idénticos, así que etiquetar «electrón 1 aquí, electrón 2 allá» cuenta dos veces la realidad. La segunda cuantización descarta las etiquetas y en su lugar sigue la *ocupación*: para cada espín-orbital, ¿hay un electrón o no?
 
 ```qcard
-{"id":"chem-second-quantization-occupation","prompt":"¿Qué rastrea la segunda cuantización en lugar de las posiciones de los electrones, y por qué?","answer":"Rastrea la *ocupación* — para cada espín-orbital, si hay un electrón o no. Se abandonan las posiciones porque los electrones son idénticos, así que etiquetarlos cuenta dos veces la realidad."}
+{"id":"chem-second-quantization-occupation","prompt":"Dos electrones ocupan cuatro espín-orbitales, como máximo uno en cada uno. ¿Cuántas configuraciones distintas cuenta la segunda cuantización?","check":{"type":"number","fields":[{"label":"Configuraciones","answer":6,"tolerance":0}],"misses":[{"values":[12],"why":"Eso cuenta «electrón 1 en A, electrón 2 en B» y la versión intercambiada como dos. Los electrones son idénticos, así que ambas son la misma configuración."},{"values":[16],"why":"Eso son todos los patrones de cuatro respuestas lleno o vacío, 2^4. Incluye patrones con cero, uno, tres o cuatro electrones, y aquí hay dos."},{"values":[4],"why":"Ese es el número de lugares para un electrón. Con dos electrones, cuenta los pares de espín-orbitales llenos."}]},"answer":"La segunda cuantización le pregunta una sola cosa a cada espín-orbital: ¿hay un electrón o no? Dos llenos de cuatro dan 6 patrones: 1100, 1010, 1001, 0110, 0101 y 0011. Poner nombre a los electrones daría 12 y contaría cada configuración dos veces, porque los electrones son idénticos."}
 ```
 
 La contabilidad la hacen dos operadores por orbital $p$: un operador de creación $a_p^\dagger$ que deposita un electrón en el orbital $p$, y un operador de aniquilación $a_p$ que quita uno:
@@ -69,7 +69,7 @@ $$
 Esa cadena de operadores $Z$ es la antisimetría hecha concreta: lee la paridad de cada orbital por debajo de $p$ y estampa el signo correcto en la operación. Alterna la ocupación de abajo y observa cómo se enciende la cadena:
 
 ```qcard
-{"id":"chem-jw-z-string","prompt":"En la transformación de Jordan-Wigner, ¿cuál es el papel de la cadena de Z que sigue a un operador de creación?","answer":"La cadena de operadores `Z` es la antisimetría fermiónica hecha concreta: lee la paridad de cada orbital por debajo de `p` y estampa el signo correcto en la operación. Su costo es que un operador ahora toca cada qubit debajo de él, de modo que el peso de Pauli crece con el sistema."}
+{"id":"chem-jw-z-string","prompt":"Un operador de creación de Jordan-Wigner actúa sobre el orbital 5, contando desde 0. Los orbitales 0, 2 y 3 están ocupados, y 1, 4 y 5 están vacíos. ¿Cuántos operadores `Z` lleva, y qué signo dan juntos? Escribe el signo como 1 o -1.","check":{"type":"number","fields":[{"label":"Operadores Z","answer":5,"tolerance":0},{"label":"Signo","answer":-1,"tolerance":0}],"misses":[{"values":[5,1],"why":"Cada orbital ocupado por debajo de 5 aporta un −1. Hay tres, y tres factores de −1 multiplicados dan −1."},{"values":[3,-1],"why":"El signo es correcto. La cadena cubre todos los orbitales por debajo de 5, y uno vacío también lleva su `Z`, que lee +1."},{"values":[6,-1],"why":"El signo es correcto. El propio qubit 5 lleva la parte del operador que crea el electrón, así que las `Z` están solo en los qubits de debajo."},{"values":[4,-1],"why":"El signo es correcto. Los orbitales se cuentan desde 0, así que los que están por debajo de 5 son 0, 1, 2, 3 y 4."}]},"answer":"La cadena pone una `Z` en cada orbital por debajo de 5, es decir, del 0 al 4: son cinco. Una `Z` lee +1 en un orbital vacío y −1 en uno ocupado, y tres orbitales ocupados dan (−1)³ = −1. Ese signo es la antisimetría de los electrones. El precio es que el operador toca cada qubit debajo de él, así que su peso de Pauli crece con el sistema."}
 ```
 
 ```qjw
@@ -156,7 +156,7 @@ $$
 La energía esperada de cualquier estado que puedas preparar es una cota superior de la verdadera energía del estado fundamental. El valor esperado verdadero nunca cae por debajo del piso: un optimizador solo puede acercarse a él. (Una estimación con un número finito de shots sí puede quedar por debajo, por error de muestreo.) Así que VQE convierte la búsqueda del estado fundamental en optimización: prepara un estado parametrizado en la computadora cuántica, mide $\expval{H}$, entrega el número a un optimizador clásico, ajusta $\theta$, repite. El dispositivo cuántico hace la parte en la que es bueno (sostener y medir un estado exponencial); el optimizador clásico hace la parte en la que es bueno (empujar unos pocos botones cuesta abajo).
 
 ```qcard
-{"id":"chem-vqe-variational-bound","prompt":"¿Qué hecho del principio variacional permite a VQE convertir la búsqueda del estado fundamental en un problema de minimización?","answer":"Para cualquier estado de prueba, la energía esperada `<psi|H|psi>` es una cota superior de la verdadera energía del estado fundamental `E_ground`. La energía esperada verdadera nunca cae por debajo de ese piso; una estimación con un número finito de shots sí puede, por dispersión. Así que VQE prepara un estado parametrizado, mide `<H>` y deja que un optimizador clásico baje esa cota."}
+{"id":"chem-vqe-variational-bound","prompt":"La energía exacta del estado fundamental de una molécula pequeña es −1.137 Hartree. Una corrida de VQE que gasta 500 shots en cada cadena de Pauli informa −1.149. El código es correcto y el dispositivo funciona bien. ¿Qué te dice esa lectura?","check":{"type":"choice","options":[{"text":"El ruido de muestreo la bajó, y la energía verdadera del estado es −1.137 o más","correct":true},{"text":"El estado de prueba supera al fundamental, así que −1.149 es el mejor valor de la energía","why":"La energía del estado fundamental es la energía esperada más baja que puede tener un estado. Ningún estado de prueba baja de ahí, por bueno que sea el ansatz."},{"text":"El optimizador ya convergió, así que el bucle puede parar aquí","why":"Una lectura por debajo del piso no dice nada sobre la convergencia. Otro ángulo también puede leer así de bajo por azar."},{"text":"La cota no cubre este estado, porque solo vale para el estado fundamental exacto","why":"La cota vale para todo estado de prueba. Limita la energía esperada verdadera, y un promedio de 500 shots solo la estima."}]},"answer":"Para cualquier estado de prueba, la energía esperada `⟨ψ|H|ψ⟩` es igual o mayor que la del estado fundamental. Eso permite a VQE buscar el estado fundamental empujando la energía hacia abajo. La cota es sobre el valor esperado verdadero, así que una estimación con un número finito de shots puede quedar por debajo."}
 ```
 
 «Medir $\expval{H}$» esconde una factura. Un Hamiltonian es una suma de cadenas de Pauli; la cadena identidad es una constante clásica que no cuesta nada, y el protocolo ingenuo mide cada una de las otras 14 como su propia tarea de hardware (agrupar cadenas que conmutan puede reducir eso a unas cinco configuraciones — pero primero calcula el precio de la corrida ingenua):
@@ -306,34 +306,174 @@ El hilo conductor de todo este módulo es el único movimiento que hicimos con e
 
 ## Práctica mixta
 
-Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Elige o escribe una respuesta. El sitio la corrige, te dice por qué y trae la pregunta de vuelta para repasar, antes si fallaste.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-chem-why-vqe-not-qpe",
-      "q": "La estimación de fase, de la sección de algoritmos, puede leer directamente la energía del estado fundamental de una molécula. ¿Por qué esta sección usa VQE?",
-      "hint": "Compara lo que cada una le pide al dispositivo: un circuito coherente largo, o muchos cortos con un programa clásico entre ellos.",
-      "a": "La estimación de fase necesita un circuito coherente largo: evolución temporal controlada seguida de una QFT inversa, mucho más profundo de lo que puede ejecutar un dispositivo ruidoso. VQE usa circuitos cortos y traslada la búsqueda a un optimizador clásico. El precio son muchas más mediciones."
+      "q": "La estimación de fase, de la sección de algoritmos, puede leer directamente la energía del estado fundamental de una molécula. Tu dispositivo es ruidoso, y sus errores se acumulan cuanto más profundo es el circuito. ¿Por qué le conviene más VQE?",
+      "hint": "Compara lo que cada una le pide a una sola ejecución del dispositivo.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "VQE ejecuta muchos circuitos cortos y deja la búsqueda a un optimizador clásico",
+            "correct": true
+          },
+          {
+            "text": "VQE necesita menos ejecuciones en total, así que termina antes de que se acumulen errores",
+            "why": "VQE necesita muchas más mediciones que la estimación de fase. Los errores se acumulan dentro de un circuito, así que importa la profundidad de cada ejecución."
+          },
+          {
+            "text": "Las energías de VQE son cotas superiores, así que el ruido no puede cambiar el valor que da",
+            "why": "El ruido sí cambia el valor, y suele empujar la energía más arriba. La cota solo dice que la energía esperada verdadera no baja de la del estado fundamental."
+          },
+          {
+            "text": "La estimación de fase solo sirve para moléculas de dos o tres átomos",
+            "why": "El método no tiene un límite de tamaño propio. Necesita un dispositivo que ejecute un circuito largo sin que dominen los errores, y las moléculas grandes son justo su objetivo."
+          }
+        ]
+      },
+      "a": "La estimación de fase necesita un circuito coherente largo: evolución temporal controlada seguida de una QFT inversa, mucho más profundo de lo que puede ejecutar un dispositivo ruidoso. VQE usa circuitos cortos y traslada la búsqueda a un optimizador clásico. El precio son muchas más mediciones.",
+      "review": "05-quantum-chemistry#minimizando-la-energa"
     },
     {
       "id": "mix-chem-measuring-xx",
-      "q": "Un hamiltoniano molecular es una suma de cadenas de Pauli como `ZI` y `XX`. Un dispositivo solo mide en la base computacional. ¿Qué añades al circuito para medir un término `XX`? ¿Por qué una sola configuración de medición no puede darte a la vez `ZI` y `XX`?",
-      "hint": "Fundamentos: ¿qué puerta lleva la base X a la base Z? Luego pregúntate si un cúbit puede leerse en dos bases distintas en el mismo shot.",
-      "a": "Añade una `H` a cada cúbit justo antes de la medición, lo que rota la base X hacia la base computacional. Un cúbit se lee en una sola base por shot. `ZI` necesita leer el primer cúbit en Z y `XX` necesita leerlo en X, y esas dos no conmutan, así que requieren ejecuciones separadas. Las cadenas que conmutan pueden agruparse y medirse en una sola configuración."
+      "q": "Un Hamiltonian de dos qubits es una suma de las cadenas `II`, `ZI`, `IZ`, `ZZ` y `XX`. El dispositivo solo lee en la base computacional, y lees cada qubit por separado al final del circuito. ¿Cuál es el menor número de circuitos de medición distintos que te da todos los términos? ¿Cuántas compuertas `H` añades justo antes de la medición en el circuito para `XX`?",
+      "hint": "Pregúntate qué cadenas se pueden calcular con la misma tabla de shots. Luego recuerda la compuerta que convierte la base X en la base Z.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Circuitos de medición",
+            "answer": 2,
+            "tolerance": 0
+          },
+          {
+            "label": "Compuertas H para XX",
+            "answer": 2,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              5,
+              2
+            ],
+            "why": "El número de `H` es correcto. `II` es una constante que no necesita circuito, y `ZI`, `IZ` y `ZZ` salen de los mismos shots con ambos qubits leídos en Z."
+          },
+          {
+            "values": [
+              4,
+              2
+            ],
+            "why": "El número de `H` es correcto. Una corrida con ambos qubits leídos en Z da `ZI`, `IZ` y `ZZ` a la vez, así que esas tres comparten circuito."
+          },
+          {
+            "values": [
+              1,
+              2
+            ],
+            "why": "El número de `H` es correcto. Un qubit se lee en una sola base por shot, y el primer qubit hace falta en Z para `ZI` y en X para `XX`."
+          },
+          {
+            "values": [
+              2,
+              1
+            ],
+            "why": "El número de circuitos es correcto. `XX` lee ambos qubits en la base X, así que cada uno necesita su propia `H`."
+          }
+        ]
+      },
+      "a": "Un circuito lee ambos qubits en Z y da `ZI`, `IZ` y `ZZ` con los mismos shots, y `II` es una constante. El otro añade una `H` a cada qubit, que rota la base X hacia la base computacional, y da `XX`. Un solo circuito no puede hacer las dos cosas: `ZI` y `XX` necesitan el primer qubit en dos bases distintas, y esas cadenas no conmutan.",
+      "review": "01-foundations#entrelazamiento"
     },
     {
       "id": "mix-chem-ansatz-two-risks",
-      "q": "UCCSD se construye a partir de la química pero es profundo. Un ansatz eficiente en hardware es poco profundo pero genérico. Usando las secciones de hardware y de aprendizaje automático, enuncia el riesgo principal de cada uno.",
-      "hint": "Un riesgo trata de lo que el dispositivo le hace a un circuito largo. El otro trata de lo que un circuito genérico puede representar y de cómo se entrena al crecer.",
-      "a": "UCCSD: su profundidad permite que el ruido del dispositivo añada un error mayor que la precisión química que buscas. Eficiente en hardware: nada garantiza que el estado fundamental sea alcanzable con él, y al hacerse más profundo y ancho cae en mesetas estériles, donde los gradientes se desvanecen."
+      "q": "Eliges un ansatz para una molécula de seis electrones en una QPU ruidosa. Selecciona todas las afirmaciones verdaderas.",
+      "hint": "Pregúntale tres cosas a cada ansatz: qué le hace el dispositivo a un circuito largo, qué estados puede alcanzar y cómo se entrena al crecer.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Las largas cadenas de `CNOT` de UCCSD pueden dejar que el ruido añada más error del que la química tolera",
+            "correct": true
+          },
+          {
+            "text": "Las capas hardware-efficient pueden mezclar estados con distinto número de electrones",
+            "correct": true
+          },
+          {
+            "text": "Apilar muchas capas hardware-efficient puede aplanar los gradientes que sigue el optimizador",
+            "correct": true
+          },
+          {
+            "text": "UCCSD contiene aquí el estado fundamental exacto, así que un optimizador que converge lo encuentra",
+            "why": "UCCSD es exacto para dos electrones, como en H2. Con seis deja fuera las excitaciones triples y superiores, así que es una buena aproximación."
+          },
+          {
+            "text": "Un circuito hardware-efficient poco profundo alcanza seguro el estado fundamental, porque evita el ruido",
+            "why": "Un circuito poco profundo acumula menos ruido. Eso no dice qué estados puede preparar, y el estado fundamental puede no ser uno de ellos."
+          }
+        ]
+      },
+      "a": "UCCSD busca donde está la física, pero su profundidad permite que el ruido del dispositivo añada un error mayor que la precisión química que buscas, y con más de dos electrones es una aproximación. Un ansatz hardware-efficient es poco profundo, pero nada en él fija el número de electrones ni garantiza que el estado fundamental sea alcanzable. Al hacerse más profundo y ancho cae en barren plateaus, donde los gradientes se desvanecen.",
+      "review": "05-quantum-chemistry#diseando-el-ansatz"
     },
     {
       "id": "mix-chem-jordan-wigner-connectivity",
-      "q": "Jordan–Wigner convierte un operador fermiónico en cadenas de Pauli que llevan largas cadenas de `Z`. ¿Por qué eso perjudica más en un dispositivo de red cuadrada que en uno de iones atrapados?",
-      "hint": "Una cadena de Pauli larga toca muchos cúbits a la vez. Recuerda lo que cuesta entrelazar dos cúbits que no son vecinos.",
-      "a": "Una cadena larga necesita puertas de entrelazamiento que abarcan muchos cúbits. En una red, los cúbits que no son vecinos deben acercarse primero con `SWAP`, cada uno equivalente a unas tres puertas de dos cúbits, así que crecen la profundidad y el error. Un dispositivo de iones atrapados conecta cada par directamente y no paga costo de enrutamiento."
+      "q": "Con Jordan-Wigner, el orbital `p` vive en el qubit `p`. Un término de hopping mueve un electrón entre los orbitales 0 y 5. ¿Sobre cuántos qubits actúa cada una de sus cadenas de Pauli? Para entrelazarlos en un chip de red cuadrada, el compilador inserta 3 `SWAP`; un dispositivo de iones atrapados no inserta ninguno. ¿Cuántas compuertas de dos qubits de más cuestan esos `SWAP`?",
+      "hint": "Fíjate en lo que lleva la cadena en los orbitales que hay entre los dos extremos. Luego recuerda de la sección de hardware con qué se construye un `SWAP`.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Qubits en la cadena",
+            "answer": 6,
+            "tolerance": 0
+          },
+          {
+            "label": "Compuertas de dos qubits de más",
+            "answer": 9,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              2,
+              9
+            ],
+            "why": "El número de compuertas es correcto. Los dos extremos llevan `X` o `Y`, y cada orbital entre ellos lleva una `Z`, así que esos qubits también están en la cadena."
+          },
+          {
+            "values": [
+              6,
+              3
+            ],
+            "why": "La cadena es correcta. Cada `SWAP` son tres compuertas de dos qubits, así que tres de ellos cuestan más de tres."
+          },
+          {
+            "values": [
+              5,
+              9
+            ],
+            "why": "El número de compuertas es correcto. Los orbitales del 0 al 5 son seis qubits, contando ambos extremos."
+          },
+          {
+            "values": [
+              4,
+              9
+            ],
+            "why": "El número de compuertas es correcto. Cuatro es el número de `Z` entre los extremos. Los dos extremos también son parte de la cadena."
+          }
+        ]
+      },
+      "a": "La cadena es una `X` o una `Y` en los qubits 0 y 5 con una `Z` en cada uno de los cuatro que hay entre ellos, así que actúa sobre 6 qubits. Cada `SWAP` son tres compuertas de dos qubits, así que 3 añaden 9, y cada una añade error. Un dispositivo de iones atrapados conecta cada par directamente y no paga costo de enrutamiento. En una red, cuantos más qubits de una cadena no son vecinos, más paga.",
+      "review": "02-hardware#conectividad-la-restriccin-de-cableado"
     }
   ]
 }

@@ -3,8 +3,8 @@
  *
  * curriculum.json (and es/curriculum.json) carries every lesson, chapter,
  * notebook and glossary term, and every check as its question layer: prompt,
- * facts, starter or broken program, deterministic options, hints in tier
- * order, where to answer it, and how the site grades it. No answer is in it:
+ * facts, starter or broken program, options in the order the page shows them,
+ * the label of each number to give, hints in tier order, where to answer it, and how the site grades it. No answer is in it:
  * curriculum.test.ts fails on any key named target, a, answer, back or
  * reference.
  *
@@ -36,7 +36,9 @@ import { parsePredict } from "@/lib/predict-schema";
 import { parseExpectation } from "@/lib/expectation-schema";
 import { parseBlochTarget } from "@/lib/bloch-target-schema";
 import { parseCostEstimate } from "@/lib/cost-estimate-schema";
-import { parseQuiz } from "@/lib/quiz-schema";
+import type { AnswerCheck } from "@/lib/answer-check";
+import { reviewHref } from "@/lib/marked-question";
+import { parseQuiz, quizCardId } from "@/lib/quiz-schema";
 import { parseCard } from "@/lib/card-schema";
 import { resolveTarget } from "@/lib/challenge-grade";
 import { debugTruth } from "@/lib/debug-circuit-grade";
@@ -93,11 +95,19 @@ export const GRADING_METHODS = [
   "expectation-value",
   "bloch-angle",
   "cost-formula",
-  "self-assessed-recall",
+  "option-choice",
+  "numeric-answer",
 ] as const;
 export type GradingMethod = (typeof GRADING_METHODS)[number];
 
-/** Check kind -> grading method. Every check kind must be here (widget-coverage.test.ts). */
+const checkMethod = (check: AnswerCheck | undefined): GradingMethod =>
+  check?.type === "number" ? "numeric-answer" : "option-choice";
+
+/**
+ * Check kind -> grading method. Every check kind must be here
+ * (widget-coverage.test.ts). A quiz holds several questions, each with a
+ * method of its own: this is its first one's.
+ */
 export const METHOD_BY_KIND: Record<string, GradingMethod | ((source: string) => GradingMethod)> = {
   qchallenge: (source) => (parseChallenge(source).spec?.tier === "py" ? "python-statevector" : "statevector-fidelity"),
   qdebug: "statevector-fidelity",
@@ -105,8 +115,8 @@ export const METHOD_BY_KIND: Record<string, GradingMethod | ((source: string) =>
   qexpect: "expectation-value",
   qblochtarget: "bloch-angle",
   qcostestimate: "cost-formula",
-  quiz: "self-assessed-recall",
-  qcard: "self-assessed-recall",
+  quiz: (source) => checkMethod(parseQuiz(source).questions[0]?.check),
+  qcard: (source) => checkMethod(parseCard(source).spec?.check),
 };
 
 /** The kind name a check carries in the data: the fence token without its q. */
@@ -123,10 +133,20 @@ export const KIND_NAME: Record<string, string> = {
 
 export interface Grading {
   method: GradingMethod;
-  params: Record<string, string | number | boolean | string[]>;
+  params: Record<string, string | number | boolean | string[] | number[]>;
 }
 
-const RECALL_RATINGS = ["again", "hard", "good", "easy"];
+/** How a marked question is graded: how many options to pick, or how close each number has to be. */
+export function gradingForCheck(check: AnswerCheck, locale: Locale): Grading {
+  const g = (key: string) => agentT(locale, `agent.grading.${key}`);
+  return {
+    method: checkMethod(check),
+    params:
+      check.type === "number"
+        ? { tolerances: check.fields.map((f) => f.tolerance), rule: g("number"), accepts: g("numberForms") }
+        : { select: check.type === "multi" ? "all" : "one", rule: g(check.type === "multi" ? "multi" : "choice") },
+  };
+}
 
 /**
  * The grading method and its parameters for one check fence, read from the
@@ -211,9 +231,12 @@ export function gradingFor(lang: string, source: string, locale: Locale = "en"):
         },
       };
     }
-    default:
-      return { method, params: { ratings: RECALL_RATINGS, rule: g("recall") } };
+    case "quiz":
+      return gradingForCheck(parseQuiz(source).questions[0].check, locale);
+    case "qcard":
+      return gradingForCheck(parseCard(source).spec!.check, locale);
   }
+  throw new Error(`gradingFor: "${lang}" is not a check kind`);
 }
 
 export interface CurriculumCheck {
@@ -228,6 +251,10 @@ export interface CurriculumCheck {
   facts?: string[];
   code?: FenceCode[];
   options?: string[];
+  /** The label of each number to give, in order. */
+  fields?: string[];
+  /** The chapter that teaches a quiz question, which can be in another lesson. */
+  review?: string;
   hints: string[];
   /** Hints the page shows only after a wrong attempt, in tier order. */
   hintsAfterMiss?: string[];
@@ -255,6 +282,22 @@ function stateReference(program: string, state: Complex[], n: number) {
     amplitudes: amplitudes(state),
     oneOfMany: true,
   };
+}
+
+/**
+ * The key of a marked question: the right option, or every one, or the number
+ * for each field, with what the page says about each wrong answer it knows.
+ */
+function markedReference(check: AnswerCheck): Record<string, unknown> {
+  return check.type === "number"
+    ? {
+        numbers: check.fields.map((f) => ({ field: f.label, value: f.answer, tolerance: f.tolerance })),
+        ...(check.misses.length ? { wrong: check.misses.map((m) => ({ values: m.values, why: m.why })) } : {}),
+      }
+    : {
+        options: check.options.filter((o) => o.correct).map((o) => o.text),
+        wrong: check.options.filter((o) => !o.correct).map((o) => ({ option: o.text, why: o.why })),
+      };
 }
 
 /** The reference answer for each card a check fence makes. */
@@ -328,9 +371,16 @@ export function answersFor(lang: string, source: string): Record<string, Referen
       return { [id]: { kind, reference: { dollars: truth.correct, taskFee: truth.taskFee, shotFee: truth.shotFee } } };
     }
     case "quiz":
-      return Object.fromEntries(parseQuiz(source).questions.map((q) => [`quiz:${q.id}`, { kind, reference: q.a }]));
-    case "qcard":
-      return { [id]: { kind, reference: parseCard(source).spec!.answer } };
+      return Object.fromEntries(
+        parseQuiz(source).questions.map((q) => [
+          quizCardId(q.id),
+          { kind, reference: markedReference(q.check), explanation: q.a },
+        ]),
+      );
+    case "qcard": {
+      const spec = parseCard(source).spec!;
+      return { [id]: { kind, reference: markedReference(spec.check), explanation: spec.answer } };
+    }
   }
   throw new Error(`answersFor: "${lang}" is not a check kind`);
 }
@@ -395,24 +445,38 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
     for (const f of guideFences(guide)) {
       if (!isCheckFence(f.lang)) continue;
       const ft = fenceText(f.lang, f.body, locale);
-      const grading = gradingFor(f.lang, f.body, locale);
       const anchor = ft.anchor!;
-      const common = { kind: KIND_NAME[f.lang], anchor, url: `${url}#${anchor}`, title: ft.title, grading };
+      const common = { kind: KIND_NAME[f.lang], anchor, url: `${url}#${anchor}`, title: ft.title };
       if (f.lang === "quiz") {
-        for (const q of ft.questions ?? []) {
-          checks.push({ id: q.id, ...common, chapter: chapterOf(q.id), prompt: q.q, hints: q.hints });
-        }
+        const questions = parseQuiz(f.body).questions;
+        (ft.questions ?? []).forEach((q, i) => {
+          checks.push({
+            id: q.id,
+            ...common,
+            grading: gradingForCheck(questions[i].check, locale),
+            chapter: chapterOf(q.id),
+            prompt: q.q,
+            facts: q.facts,
+            ...(q.options ? { options: q.options } : {}),
+            ...(q.fields ? { fields: q.fields } : {}),
+            review: abs(reviewHref(questions[i].review)),
+            hints: q.hints,
+          });
+        });
         continue;
       }
+      const grading = gradingFor(f.lang, f.body, locale);
       const id = ft.cardIds[0];
       checks.push({
         id,
         ...common,
+        grading,
         chapter: chapterOf(id),
         ...(ft.prompt ? { prompt: ft.prompt } : {}),
         ...(ft.facts?.length ? { facts: ft.facts } : {}),
         ...(ft.code?.length ? { code: ft.code } : {}),
         ...(ft.options?.length ? { options: ft.options } : {}),
+        ...(ft.fields?.length ? { fields: ft.fields } : {}),
         hints: ft.hints,
         ...(ft.hintsAfterMiss?.length ? { hintsAfterMiss: ft.hintsAfterMiss } : {}),
       });

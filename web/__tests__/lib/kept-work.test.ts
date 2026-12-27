@@ -6,17 +6,22 @@ import {
   MAX_KEPT_ENTRIES,
   clearKept,
   keptKey,
+  loadKeptMark,
   loadKeptPick,
   loadKeptSource,
+  parseKeptMark,
   parseKeptPick,
   parseKeptSource,
   restoreGate,
   fitHash,
   sourceHash,
+  writeKeptMark,
   writeKeptPick,
   writeKeptSource,
 } from "@/lib/kept-work";
+import { parseCheck } from "@/lib/answer-check";
 import { gradeCard } from "@/lib/review-store";
+import { choice, multi, number } from "../_support/marked";
 
 const DAY = 86_400_000;
 const H = sourceHash("fence");
@@ -224,5 +229,42 @@ describe("kept-work", () => {
       loadKeptSource("challenge", "c1", H, "challenge:c1");
       expect(JSON.stringify(Object.entries(localStorage).sort())).toBe(before);
     });
+  });
+});
+
+describe("a marked question's kept answer", () => {
+  const checks = { choice: parseCheck(choice, "t"), multi: parseCheck(multi, "t"), number: parseCheck(number, "t") };
+  const raw = (over: object) => JSON.stringify({ v: 1, h: H, ...over });
+  beforeEach(() => localStorage.clear());
+
+  it.each([
+    ["choice", { attempt: { picks: [1] }, first: false }],
+    ["multi", { attempt: { picks: [0, 1] }, first: true }],
+    ["number", { attempt: { entries: ["1/2", "100"] }, first: true }],
+    ["choice", { attempt: null, first: false }],
+  ] as const)("round-trips a %s answer and how the first one went", (form, value) => {
+    const kept = JSON.parse(JSON.stringify(value));
+    gradeCard("quiz:q", "good");
+    writeKeptMark("quiz:q", H, kept, Date.now() + 1000);
+    expect(parseKeptMark(localStorage.getItem(keptKey("mark", "quiz:q")!), H, checks[form])).toEqual(value);
+    expect(loadKeptMark("quiz:q", H, checks[form])).toMatchObject({ value });
+  });
+
+  it("withholds an answer once its card is due", () => {
+    gradeCard("quiz:q", "good", Date.now() - DAY);
+    writeKeptMark("quiz:q", H, { attempt: { picks: [0] }, first: true }, Date.now() - DAY + 1000);
+    expect(loadKeptMark("quiz:q", H, checks.choice)).toMatchObject({ kind: "due" });
+  });
+
+  it.each([
+    ["not JSON", "{oops"],
+    ["no answer and no result", raw({})],
+    ["a result that is not a word it writes", raw({ pick: [0], first: "maybe" })],
+    ["an option the question does not have", raw({ pick: [9], first: true })],
+    ["a pick that is not a number", raw({ pick: ["0"], first: true })],
+    ["text for a question with options", raw({ entries: ["1"], first: true })],
+    ["another version of the question", JSON.stringify({ v: 1, h: "other", pick: [0], first: true })],
+  ])("reads %s as no answer", (_name, stored) => {
+    expect(parseKeptMark(stored, H, checks.choice)).toBeNull();
   });
 });

@@ -25,7 +25,7 @@ Al completar esta sección, podrás:
 La decisión no es «los hybrid jobs son mejores». Un solo circuito que depuras de forma interactiva no tiene por qué ir dentro de un job: el arranque del contenedor por sí solo es puro overhead. El punto de equilibrio gira en torno a la *iteración*. Una tarea independiente es fire-and-forget: la envías y se coloca al final de la cola general del dispositivo, detrás de todo el mundo. Para un circuito, está bien. Para una optimización de quinientas iteraciones donde cada paso depende del anterior, esa espera en cola se paga *quinientas veces*, y tu optimizador clásico se queda ocioso entre una y otra.
 
 ```qcard
-{"id":"hybrid-break-even-iteration","prompt":"¿Cuál es el factor clave que determina si un Braket Hybrid Job supera a una tarea independiente en tiempo de reloj de pared?","answer":"La iteración. En una tarea independiente cada iteración vuelve al final de la cola general del dispositivo, así que un bucle de muchas iteraciones paga esa espera una vez por paso; un Hybrid Job da acceso prioritario para que las iteraciones corran una tras otra. Mucha espera en cola más muchas iteraciones favorece el job; pocas iteraciones rápidas favorecen la vía independiente."}
+{"id":"hybrid-break-even-iteration","prompt":"Un bucle de tareas independientes espera 2 minutos en la cola del dispositivo en cada iteración. Un Hybrid Job tarda 6 minutos en arrancar, y después sus iteraciones corren sin espera en cola. Los circuitos tardan lo mismo de las dos formas. ¿Tras cuántas iteraciones empatan, y cuántos minutos ahorra el job en 60 iteraciones?","check":{"type":"number","fields":[{"label":"Iteraciones para empatar","answer":3,"tolerance":0},{"label":"Minutos ahorrados en 60","answer":114,"tolerance":0}],"misses":[{"values":[3,120],"why":"El empate es correcto. 120 minutos es la espera en cola del bucle independiente. El job sigue gastando 6 minutos en arrancar, así que réstalos."},{"values":[3,126],"why":"El empate es correcto. Los 6 minutos de arranque son un costo del job, así que se restan del ahorro."},{"values":[12,114],"why":"El ahorro es correcto. Para el empate, pregúntate cuántas esperas de 2 minutos suman 6 minutos."}]},"answer":"El bucle independiente paga 2 minutos por iteración y el job paga 6 minutos una sola vez, así que empatan tras 3 iteraciones. En 60 iteraciones el bucle espera 120 minutos, y el job ahorra 120 − 6 = 114. Lo decide la iteración: un bucle largo en un dispositivo con mucha cola favorece el job, y unas pocas corridas rápidas favorecen las tareas independientes."}
 ```
 
 Un Hybrid Job cambia la economía. Braket levanta una instancia clásica administrada, ejecuta tu script ahí y — lo crucial — las tareas cuánticas que envía obtienen **acceso prioritario**: saltan al frente de la cola del dispositivo y corren una tras otra. Cambias un cargo por hora de instancia a cambio de eliminar toda esa espera repetida en cola. Mueve los controles de abajo para sentir el equilibrio: donde la espera en cola es real y el conteo de iteraciones es alto, el job gana en tiempo de reloj de pared de forma contundente; para un puñado de iteraciones rápidas, la vía independiente es más barata y sencilla.
@@ -65,7 +65,7 @@ Cuando llamas a `AwsQuantumJob.create(...)`, Braket arma un entorno de ejecució
 Tú aportas un script de algoritmo (el punto de entrada), hiperparámetros opcionales y datos de entrada. Braket aporta el contenedor, el SDK, el acceso prioritario a la QPU y el pipeline de métricas. Mientras corre tu script, las tareas cuánticas que envía llevan un token de job que las marca como trabajo prioritario — sin él, cada iteración podría esperar minutos u horas en la cola general; con él, las iteraciones se completan una tras otra. Cuando el script termina, los resultados aterrizan en S3, las métricas y logs en CloudWatch, y el contenedor se desmonta para que dejes de pagar por él.
 
 ```qcard
-{"id":"hybrid-priority-job-token","prompt":"Dentro de un Hybrid Job, ¿qué otorga a las tareas cuánticas acceso prioritario al dispositivo en lugar de esperar en la cola general?","answer":"Un token de job. Mientras corre tu script, cada tarea cuántica que envía lleva un token de job que la marca como trabajo prioritario, de modo que las iteraciones saltan al frente de la cola del dispositivo y se completan una tras otra."}
+{"id":"hybrid-priority-job-token","prompt":"Dos tareas idénticas esperan la misma QPU. Un colega envió una desde su laptop hace una hora. Tu Hybrid Job envió la otra hace un minuto, y corre primero. ¿Qué la puso por delante?","check":{"type":"choice","options":[{"text":"El token de job que lleva cada tarea enviada por el script","correct":true},{"text":"El tipo de instancia más grande que elegiste para el contenedor","why":"La instancia ejecuta tu código clásico. Una más grande puede acelerar el paso del optimizador, pero no mueve una tarea en la cola del dispositivo."},{"text":"La tarifa por shot más alta que se cobra a las tareas de un job","why":"Las tareas de un job se cobran a las mismas tarifas por tarea y por shot que las independientes. La prioridad no tiene recargo."},{"text":"La copia compilada del circuito que quedó de una corrida anterior","why":"Reutilizar un circuito compilado ahorra tiempo de compilación cuando la tarea ya corre. No cambia el orden de la cola."}]},"answer":"Mientras corre tu script, cada tarea cuántica que envía lleva un token de job que la marca como trabajo prioritario. Esas tareas pasan por delante de la cola general, así que las iteraciones de un job se completan una tras otra."}
 ```
 
 Si quitas el contenedor y el token, cada tarea prioritaria sigue siendo solo un circuito y un conteo de shots. Lee una tarea a mitad del entrenamiento como lo hace el sampler del dispositivo: reporta qué estados de la base aparecen, nunca los signos de sus amplitudes:
@@ -81,7 +81,7 @@ Hay un segundo impuesto, más sutil, sobre los algoritmos variacionales. En hard
 La **compilación paramétrica** lo resuelve. Declaras los ángulos como parámetros libres, y Braket compila el circuito una vez y luego reutiliza el programa compilado entre iteraciones, sustituyendo los nuevos valores de los parámetros en cada ejecución:
 
 ```qcard
-{"id":"hybrid-parametric-compilation","prompt":"¿Cómo acelera la compilación paramétrica un bucle variacional que envía la misma estructura de circuito en cada iteración?","answer":"Declaras los ángulos de rotación como parámetros libres (`FreeParameter`), de modo que Braket compila el circuito una vez y luego reutiliza el programa compilado entre iteraciones, sustituyendo los nuevos valores de los parámetros en cada ejecución. El costo de compilación se paga una sola vez en lugar de por iteración."}
+{"id":"hybrid-parametric-compilation","prompt":"En una QPU superconductora, compilar un circuito tarda 6 segundos y ejecutarlo tarda 1 segundo. Un bucle ejecuta la misma estructura de circuito 200 veces con ángulos nuevos. ¿Cuántos segundos de compilación y ejecución necesita si compila cada vez, y si los ángulos se declaran como parámetros libres y compila una sola vez?","check":{"type":"number","fields":[{"label":"Compilando cada vez (s)","answer":1400,"tolerance":0},{"label":"Compilando una vez (s)","answer":206,"tolerance":0}],"misses":[{"values":[1400,200],"why":"El primero es correcto. Al segundo le falta la única compilación que todavía hay que hacer."},{"values":[1400,1400],"why":"Los parámetros libres permiten reutilizar el circuito compilado con valores nuevos, así que desaparecen 199 de las 200 compilaciones."},{"values":[1200,6],"why":"Esos son solo los tiempos de compilación. Cada una de las 200 ejecuciones tarda además 1 segundo, de las dos formas."}]},"answer":"Compilar cada vez cuesta 200 × (6 + 1) = 1,400 segundos. Con los ángulos declarados como parámetros libres (`FreeParameter`), Braket compila una vez y pone valores nuevos en cada ejecución: 6 + 200 × 1 = 206 segundos. El costo de compilar se paga una vez y deja de crecer con el número de iteraciones."}
 ```
 
 ```python
@@ -139,7 +139,7 @@ Cada punto de esa curva es un número calculado a partir de un estado cuántico:
 Un job que corre durante horas es un job que puede fallar por razones equivalentes a horas de trabajo: una instancia spot reclamada, un error transitorio del dispositivo, un timeout. Sin protección, un fallo en la iteración 480 de 500 tira a la basura cada paso completado — reinicias desde cero. El **checkpointing** es la cura. Tu script llama periódicamente a `save_job_checkpoint()` para persistir el estado de su optimizador; al reiniciar, `load_job_checkpoint()` reanuda desde el último punto guardado, y solo se rehace el trabajo desde ese checkpoint. Un job que falló no puede volver a arrancarse, así que el reinicio es un job nuevo: lo creas con `copy_checkpoints_from_job` apuntando al anterior, y su script le pasa a `load_job_checkpoint()` el nombre del job anterior. El trade-off es la granularidad: si haces checkpoint con demasiada poca frecuencia, un fallo aún te cuesta mucho; si haces checkpoint en cada paso, agregas overhead de I/O. Mueve el punto de fallo y el intervalo de checkpoint para ver cuánto cómputo salva cada estrategia:
 
 ```qcard
-{"id":"hybrid-checkpointing","prompt":"¿Cómo protege el checkpointing a un Hybrid Job de larga duración de perder todo el progreso cuando falla a mitad de la ejecución?","answer":"El script llama periódicamente a `save_job_checkpoint()` para persistir el estado de su optimizador; al reiniciar, `load_job_checkpoint()` reanuda desde el último punto guardado, de modo que solo se rehace el trabajo hecho desde ese checkpoint y no toda la corrida. El reinicio es un job nuevo, creado con `copy_checkpoints_from_job`, cuyo script le pasa a `load_job_checkpoint()` el nombre del job anterior."}
+{"id":"hybrid-checkpointing","prompt":"Un job de 200 iteraciones guarda un checkpoint cada 25. Falla justo después de terminar la iteración 140, y un job de reemplazo reanuda desde el último checkpoint. ¿Cuántas iteraciones ya terminadas rehace, y cuántas iteraciones ejecuta en total para llegar a 200?","check":{"type":"number","fields":[{"label":"Iteraciones rehechas","answer":15,"tolerance":0},{"label":"Iteraciones del job nuevo","answer":75,"tolerance":0}],"misses":[{"values":[140,200],"why":"Eso es reiniciar desde cero, que es lo que pasa sin checkpoint. Este job tiene guardado su estado de la iteración 125."},{"values":[15,60],"why":"La parte rehecha es correcta. El job nuevo parte de la iteración 125, así que ejecuta esas 15 iteraciones más las 60 que faltaban."},{"values":[0,60],"why":"El trabajo posterior al último checkpoint nunca se guardó. El último múltiplo de 25 antes de 140 es 125, así que el job nuevo parte de ahí."},{"values":[10,50],"why":"Eso cuenta desde la iteración 150. Ese checkpoint nunca se escribió, porque el job falló en la 140."}]},"answer":"El último checkpoint es el de la iteración 125, así que se rehacen las iteraciones 126 a 140: son 15. El job nuevo ejecuta de la 126 a la 200, que son 75. El script escribe el estado de su optimizador con `save_job_checkpoint()`. El job de reemplazo se crea con `copy_checkpoints_from_job`, y su script le pasa a `load_job_checkpoint()` el nombre del job anterior."}
 ```
 
 ```qcheckpoint
@@ -233,34 +233,134 @@ Para circuitos de más de ~20 qubits en un simulador, **CUDA-Q** ofrece simulaci
 
 ## Práctica mixta
 
-Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Responde antes de revelar y califícate con honestidad: cada pregunta entra en tu cola de repaso.
+Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. Estos cuatro no. Cada uno necesita una idea de esta sección y otra de una sección anterior, y el primer trabajo es decidir cuáles. Elige o escribe una respuesta. El sitio la corrige, te dice por qué y trae la pregunta de vuelta para repasar, antes si fallaste.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-jobs-job-or-notebook",
-      "q": "Estás ejecutando VQE en H2: 50 iteraciones del optimizador, cada una enviando unos cuantos circuitos. Da una razón para envolverlo en un Hybrid Job cuando el destino es una QPU, y una razón para no molestarte cuando el destino es el simulador local.",
-      "hint": "Piensa dónde espera cada iteración. Luego piensa qué añade un job que una ejecución en tu portátil no necesita.",
-      "a": "En una QPU, cada tarea independiente vuelve a la cola del dispositivo, así que 50 iteraciones pagan la espera 50 veces; las tareas de un job tienen prioridad y corren una tras otra. En el simulador local no hay cola ni factura, así que un job solo añade el tiempo de arranque del contenedor y un cargo por instancia."
+      "q": "Ejecutas el mismo VQE de H2 dos veces, con 50 iteraciones del optimizador cada vez: una en una QPU con mucha cola y otra en el simulador local de tu laptop. ¿Dónde compensa envolverlo en un Hybrid Job, y por qué?",
+      "hint": "Piensa dónde espera cada iteración. Luego piensa qué añade un job que una ejecución en tu laptop no necesita.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "En la QPU, porque sus tareas pasan por delante de la cola general en cada iteración",
+            "correct": true
+          },
+          {
+            "text": "En la QPU, porque sus tareas se cobran a una tarifa más baja que las enviadas una por una",
+            "why": "Un job da prioridad y ningún descuento. Sus tareas pagan las mismas tarifas por tarea y por shot, y la instancia se cobra aparte."
+          },
+          {
+            "text": "En el simulador local, porque sus circuitos dejan de esperar detrás del trabajo de otras personas",
+            "why": "El simulador local corre en tu propia máquina y no tiene cola. Un job añadiría el arranque del contenedor y un cargo por instancia."
+          },
+          {
+            "text": "En ambos, porque la instancia administrada hace que el optimizador converja en menos iteraciones",
+            "why": "La instancia cambia dónde corre el bucle. El número de iteraciones depende del optimizador, del ansatz y del ruido."
+          }
+        ]
+      },
+      "a": "En una QPU, cada iteración independiente vuelve a la cola del dispositivo, así que 50 iteraciones pagan la espera 50 veces. Las tareas de un job tienen prioridad y corren una tras otra. En el simulador local no hay cola ni factura, así que un job solo añade el tiempo de arranque del contenedor y un cargo por instancia.",
+      "review": "06-hybrid-jobs#cundo-un-job-justifica-su-costo"
     },
     {
       "id": "mix-jobs-which-algorithms-compile-once",
-      "q": "Compilar un circuito paramétrico una vez y volver a enlazar sus ángulos ahorra tiempo en cada iteración. ¿Qué algoritmos de secciones anteriores se benefician y cuáles no?",
-      "hint": "Ordena los algoritmos que conoces con una pregunta: ¿se vuelve a ejecutar el mismo circuito con números distintos?",
-      "a": "Los variacionales se benefician: QAOA, VQE y los circuitos entrenados de la sección de aprendizaje automático vuelven a ejecutar una misma estructura de circuito con ángulos nuevos. Grover, Deutsch–Jozsa y la QFT ejecutan un circuito fijo, así que no hay nada que volver a enlazar."
+      "q": "Selecciona todas las cargas de trabajo que ahorran tiempo al compilar un circuito y ponerle ángulos nuevos en cada ejecución.",
+      "hint": "Pregúntale dos cosas a cada una: ¿el circuito conserva su estructura de una ejecución a otra?, ¿cambian sus ángulos?",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "QAOA para MaxCut en un grafo fijo, mientras el optimizador actualiza γ y β",
+            "correct": true
+          },
+          {
+            "text": "Un clasificador cuántico variacional de ansatz fijo, mientras el entrenamiento actualiza sus pesos",
+            "correct": true
+          },
+          {
+            "text": "La búsqueda de Grover de un estado marcado, enviada como una sola tarea de 1,000 shots",
+            "why": "El circuito es fijo y de todos modos se compila una vez para toda la tarea. No hay ángulos que actualizar entre ejecuciones."
+          },
+          {
+            "text": "Una QFT inversa de 4 qubits, enviada como una sola tarea de 1,000 shots",
+            "why": "Sí contiene ángulos de rotación, pero los fija el número de qubits. Nada cambia de una ejecución a otra, así que no hay valores nuevos que poner."
+          },
+          {
+            "text": "ADAPT-VQE de una ronda a la siguiente, cuando cada ronda añade un operador al ansatz",
+            "why": "Cada ronda cambia la estructura, así que hay un circuito nuevo que compilar. Poner ángulos nuevos solo ayuda dentro de una ronda, mientras el ansatz no cambia."
+          }
+        ]
+      },
+      "a": "El ahorro necesita una estructura de circuito que se ejecute muchas veces con números nuevos. QAOA, VQE con un ansatz fijo y los circuitos entrenados de la sección de aprendizaje automático funcionan así. Grover, Deutsch–Jozsa y la QFT ejecutan un circuito fijo, así que no hay valores nuevos que poner.",
+      "review": "06-hybrid-jobs#compila-una-vez-ejecuta-mil-veces"
     },
     {
       "id": "mix-jobs-what-a-checkpoint-holds",
-      "q": "Un job de VQE muere en la iteración 30 de 50. ¿Qué es lo mínimo que debías haber guardado para reanudar? ¿Por qué el estado cuántico no está en esa lista?",
+      "q": "Un job de VQE falla justo después de la iteración 30 de 50. Su optimizador guarda un promedio móvil de los gradientes anteriores. Selecciona todo lo que el checkpoint debe contener para que un job nuevo dé los 20 pasos que faltan como los habría dado el anterior.",
       "hint": "Pregúntate qué necesita el optimizador clásico para dar el paso 31. Luego recuerda de Fundamentos lo que la medición le hace a un estado.",
-      "a": "Los ángulos actuales, el número de iteración y el estado propio del optimizador; el historial de energías también es útil. El estado cuántico no se puede guardar: existe solo mientras corre un circuito, y la medición lo destruye. Cada iteración lo prepara de nuevo a partir de los ángulos, así que no hay nada cuántico que guardar: el registro clásico anterior es todo el checkpoint."
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Los ángulos actuales del ansatz",
+            "correct": true
+          },
+          {
+            "text": "El promedio móvil de los gradientes que lleva el optimizador",
+            "correct": true
+          },
+          {
+            "text": "El número de la última iteración terminada",
+            "correct": true
+          },
+          {
+            "text": "Las amplitudes del último estado que preparó la QPU",
+            "why": "El dispositivo nunca informa amplitudes, y la medición destruye el estado. Cada iteración lo prepara de nuevo a partir de los ángulos."
+          },
+          {
+            "text": "Los conteos de shots de las 30 iteraciones terminadas",
+            "why": "Sirven como registro. El optimizador ya los usó, y el paso 31 depende solo de los ángulos y del estado propio del optimizador."
+          }
+        ]
+      },
+      "a": "El checkpoint es un registro clásico: los ángulos actuales, el estado propio del optimizador y el número de iteración. El historial de energías también es útil. El estado cuántico no se puede guardar, porque existe solo mientras corre un circuito y la medición lo destruye. Tampoco hace falta, ya que cada iteración lo prepara de nuevo a partir de los ángulos.",
+      "review": "06-hybrid-jobs#sobrevivir-a-los-fallos"
     },
     {
       "id": "mix-jobs-plateau-runs-up-the-bill",
-      "q": "El costo de un job tiene dos flujos. Nómbralos. Luego di qué lección de la sección de aprendizaje automático advierte que ambos pueden seguir creciendo mientras el resultado deja de mejorar, y qué configuras para poner tope a cada flujo.",
-      "hint": "Un flujo es clásico y se cobra por tiempo. El otro es cuántico y se cobra por cantidad. Ahora imagina un optimizador dando pasos que no llevan a ninguna parte.",
-      "a": "La instancia clásica, que se cobra mientras el contenedor está en marcha, y las tareas cuánticas, que se cobran por tarea y por shot. En una meseta estéril los gradientes se desvanecen, así que el optimizador sigue iterando sin avanzar mientras ambos flujos siguen cobrando. Una comprobación de convergencia en el script termina el bucle antes. Un tiempo máximo de ejecución en la condición de parada pone tope al cargo de la instancia. Un contador de tareas en el script, o un límite de gasto de Braket en la QPU, pone tope al cargo cuántico."
+      "q": "Un job de entrenamiento en una QPU llega a una meseta estéril (barren plateau). Los gradientes se desvanecen, el resultado deja de mejorar y el bucle sigue enviando tareas. Selecciona todos los ajustes que detienen el cargo cuántico en una cantidad fijada de antemano.",
+      "hint": "Una parte de la factura crece con el tiempo y la otra con las tareas y los shots. Para cada ajuste, pregúntate qué parte detiene, o si detiene algo.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Un contador en el script que termina el bucle en el número de tareas que cotizaste",
+            "correct": true
+          },
+          {
+            "text": "Un límite de gasto de Braket fijado en esa QPU",
+            "correct": true
+          },
+          {
+            "text": "`maxRuntimeInSeconds` en la condición de parada del job",
+            "why": "Pone tope al cargo de la instancia. Un bucle rápido puede enviar muchas tareas antes de que se acabe el tiempo, así que el cargo cuántico no tiene un techo fijo."
+          },
+          {
+            "text": "Una alerta de AWS Budget sobre el gasto mensual de la cuenta",
+            "why": "Una alerta te avisa del gasto cuando ya ocurrió. El bucle sigue enviando tareas mientras lees el correo."
+          },
+          {
+            "text": "Un checkpoint guardado después de cada iteración",
+            "why": "Un checkpoint limita el trabajo que rehaces tras un fallo. Este job no ha fallado, así que sigue corriendo y sigue pagando."
+          }
+        ]
+      },
+      "a": "Un job paga dos flujos: la instancia clásica, que se cobra mientras el contenedor está en marcha, y las tareas cuánticas, que se cobran por tarea y por shot. En una meseta estéril ambos siguen creciendo sin que nada mejore. Un contador de tareas o un límite de gasto de Braket pone tope al cargo cuántico, y un tiempo máximo de ejecución pone tope al de la instancia. Una comprobación de convergencia en el script termina el bucle antes, y eso detiene los dos.",
+      "review": "06-hybrid-jobs#mantener-la-factura-bajo-control"
     }
   ]
 }
