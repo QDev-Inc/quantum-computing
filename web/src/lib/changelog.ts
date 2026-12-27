@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-27-links-to-chapters",
+    shipped: "2026-12-27",
+    kind: "fixed",
+    title: "Links to a chapter open it in either language",
+    body: "A link to a chapter now opens that chapter whether it was copied from the English or the Spanish lesson, and whichever language you read in. When you come back to a finished quiz, Resume takes you to your last result, and in a quiz you had not finished it takes you to the question you were on.",
+    href: "/learn/00-prereqs",
+  },
+  {
     id: "2026-12-27-questions-are-marked",
     shipped: "2026-12-27",
     kind: "improved",
