@@ -8,6 +8,7 @@ import { useLocale } from "@/i18n";
 import { translate } from "@/i18n/translate";
 import type { Locale } from "@/i18n/types";
 import type { FenceText } from "@/lib/agent/fence-text";
+import type { QuizReviews } from "./quiz";
 
 /**
  * Client boundary that lazily resolves a GUIDE fenced block (```q*) to its
@@ -81,6 +82,16 @@ function WidgetPlaceholder({
         <p className="mt-1 text-sm">{h}</p>
       </details>
     ));
+  // A marked question's options are sentences and its fields are labels, so
+  // they are a list; a predict or expect card's are short values, so chips.
+  const choices = (options: string[] | undefined, fields: string[] | undefined) =>
+    (options ?? fields) && (
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm [overflow-wrap:anywhere]">
+        {(options ?? fields ?? []).map((c, i) => (
+          <li key={i}>{c}</li>
+        ))}
+      </ul>
+    );
   return (
     <div
       role="group"
@@ -119,7 +130,8 @@ function WidgetPlaceholder({
           </pre>
         </div>
       ))}
-      {ft.options && ft.options.length > 0 && (
+      {ft.kind === "qcard" && choices(ft.options, ft.fields)}
+      {ft.kind !== "qcard" && ft.options && ft.options.length > 0 && (
         <>
           <p className="mono-label mt-3">{tr("agent.placeholder.options")}</p>
           <ul className="mt-1 flex flex-wrap gap-2 font-mono text-sm">
@@ -136,6 +148,8 @@ function WidgetPlaceholder({
           {ft.questions.map((q) => (
             <li key={q.id} className="mt-2">
               {q.q}
+              <p className="mt-1 text-sm text-(--text-secondary)">{q.facts.join(" ")}</p>
+              {choices(q.options, q.fields)}
               {hintTiers(q.hints)}
             </li>
           ))}
@@ -171,7 +185,14 @@ const vqe = "min-h-[520px]";
 const ACTIVITY_MY = "my-8";
 const DEFAULT_MY = "my-6";
 
-type SourceWidget = ComponentType<{ source: string }>;
+interface WidgetProps {
+  source: string;
+  /** The language of the lesson body the widget sits in. */
+  locale?: Locale;
+  /** For a quiz: where each question is taught (lib/review-chapters.ts). */
+  reviews?: QuizReviews;
+}
+type SourceWidget = ComponentType<WidgetProps>;
 
 interface WidgetEntry {
   Widget: SourceWidget;
@@ -182,7 +203,7 @@ interface WidgetEntry {
 }
 
 function lazyWidget(
-  factory: () => Promise<{ default: ComponentType<{ source: string }> }>,
+  factory: () => Promise<{ default: SourceWidget }>,
   minH: string,
   my: string = DEFAULT_MY,
 ): WidgetEntry {
@@ -201,7 +222,7 @@ const WIDGETS: Record<string, WidgetEntry> = {
   quiz: lazyWidget(() => import("./quiz").then((m) => ({ default: m.Quiz })), tall, ACTIVITY_MY),
   runnable: lazyWidget(() => import("./runnable-editor").then((m) => ({ default: m.RunnableEditor })), medium, ACTIVITY_MY),
   // No-source widgets: a props-less function component is assignable to
-  // ComponentType<{ source: string }>, so the adapter lives inside the dynamic
+  // SourceWidget, so the adapter lives inside the dynamic
   // factory and the entry keeps the uniform lazyWidget shape.
   qbloch: lazyWidget(() => import("./bloch-builder-widget").then((m) => ({ default: function QBloch() { return <m.BlochBuilder />; } })), tall),
   qshots: lazyWidget(() => import("./shots-sampler").then((m) => ({ default: m.ShotsSampler })), tall),
@@ -288,6 +309,7 @@ export function WidgetFence({
   source,
   text,
   locale = "en",
+  reviews,
 }: {
   language: string;
   source: string;
@@ -295,6 +317,7 @@ export function WidgetFence({
   text?: FenceText;
   /** The language of the lesson body this widget sits in. */
   locale?: Locale;
+  reviews?: QuizReviews;
 }) {
   const entry = WIDGETS[language] as WidgetEntry | undefined;
   const gateRef = useRef<HTMLDivElement>(null);
@@ -374,7 +397,7 @@ export function WidgetFence({
   }
   return (
     <WidgetErrorBoundary label={language}>
-      <entry.Widget source={source} />
+      <entry.Widget source={source} locale={locale} {...(reviews ? { reviews } : {})} />
     </WidgetErrorBoundary>
   );
 }

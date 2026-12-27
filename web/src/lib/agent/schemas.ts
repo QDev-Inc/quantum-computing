@@ -40,7 +40,13 @@ const grading = {
     params: {
       type: "object",
       additionalProperties: {
-        anyOf: [{ type: "string" }, { type: "number" }, { type: "boolean" }, strings],
+        anyOf: [
+          { type: "string" },
+          { type: "number" },
+          { type: "boolean" },
+          strings,
+          { type: "array", items: { type: "number" } },
+        ],
       },
     },
   },
@@ -138,7 +144,12 @@ export function curriculumSchema(): Schema {
                   prompt: str,
                   facts: strings,
                   code: { type: "array", items: code },
-                  options: strings,
+                  options: { ...strings, description: "The choices, in the order the page shows them." },
+                  fields: {
+                    ...strings,
+                    description: "The label of each number to give, in order. `grading.params.tolerances` follows the same order.",
+                  },
+                  review: { ...url, description: "The chapter that teaches a quiz question. It can be in another lesson." },
                   hints: { ...strings, description: "Hints the page offers before an attempt, in order." },
                   hintsAfterMiss: {
                     ...strings,
@@ -202,7 +213,7 @@ export function answersSchema(): Schema {
             reference: {
               anyOf: [str, { type: "object" }],
               description:
-                "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit.",
+                "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit. A quiz question or recall card carries `options` (the text of every right option) or `numbers` (one per field, with its tolerance), and `wrong`: known wrong answers and why each is wrong.",
             },
             explanation: { ...str, description: "What the page shows once the learner commits: it explains the answer." },
           },

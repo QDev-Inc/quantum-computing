@@ -20,7 +20,7 @@ import {
 
 // A learner's full snapshot measures well under 100KB today (~110 keys); this
 // bounds abuse, not legitimate use.
-export const MAX_SNAPSHOT_BYTES = 262_144;
+export const MAX_SNAPSHOT_BYTES = 358_400;
 
 const json = (statusCode, body) => ({
   statusCode,

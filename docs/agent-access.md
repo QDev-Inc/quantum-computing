@@ -70,8 +70,9 @@ suite, not a review.
 | `/site.json` | postbuild | Every public page with its full markdown (schema `site.v1`) |
 | `/<page>/index.md`, `/index.md` | postbuild, `scripts/agent/html-to-markdown.mjs` | A markdown copy of each public HTML page, beside its `.html` |
 | `/learn/<slug>/index.md`, `/es/learn/<slug>/index.md` | `src/app/(es/)learn/[section]/index.md/route.ts` → `lib/agent/lesson-markdown.ts` | Each lesson from its source, every widget written as a check block with its hints, no answers. The Spanish copy's header says the lesson page shows English until Español is chosen in its Language menu |
-| `/curriculum.json`, `/es/curriculum.json` | `lib/agent/curriculum.ts` | Lessons, chapters with minutes, notebooks with download and source URLs, exercise count, estimated minutes and the chapter each one practises, glossary, every check as a question with its hints and its grading method (every sentence in the file's language, the bit order stated), `simulator` (wheel, install line, a usage snippet and the note that `import qcsim` comes first), and `site.pageLanguage` |
-| `/curriculum-answers.json`, `/es/…` | `lib/agent/curriculum.ts` (`curriculumAnswers`) | Reference answers, keyed by check id, for after an attempt. A challenge or debug reference carries the playground program, the same circuit as runnable qcsim Python, its exact amplitudes and the qubit count; a predict or expect card carries its `explanation` |
+| `/curriculum.json`, `/es/curriculum.json` | `lib/agent/curriculum.ts` | Lessons, chapters with minutes, notebooks with download and source URLs, exercise count, estimated minutes and the chapter each one practises, glossary, every check as a question with its options or fields, its hints and its grading method (`option-choice` with `select` one or all, `numeric-answer` with a tolerance per field, or one of the circuit methods; every sentence in the file's language, the bit order stated), `simulator` (wheel, install line, a usage snippet and the note that `import qcsim` comes first), and `site.pageLanguage` |
+| `/curriculum-answers.json`, `/es/…` | `lib/agent/curriculum.ts` (`curriculumAnswers`) | Reference answers, keyed by check id, for after an attempt. A challenge or debug reference carries the playground program, the same circuit as runnable qcsim Python, its exact amplitudes and the qubit count; a predict or expect card carries its `explanation`; a quiz question or recall card carries the right `options` or `numbers`, the known wrong answers with why each is wrong, and its `explanation` |
+| `/review-questions.json`, `/es/review-questions.json` | `lib/review-chapters.ts` | The site's own file, not one for agents: every quiz question and recall card with its check, by review-card id. `/review` fetches it only when a due card kept no question it can ask. It holds the key, so `llms.txt` does not list it |
 | `/schemas/*.v1.schema.json` | `lib/agent/schemas.ts`, committed | JSON Schemas for the four data files, the progress backup and the playground share link; `UPDATE_AGENT_SCHEMAS=1 npx jest schemas-committed` rewrites them. `robots.txt` names each file: `/schemas/` itself has no index page |
 | `/agents`, `/es/agents` | `components/agents/agents-page-content.tsx` | The human-readable page for agents and for people who work with them |
 | `/lab/files/<section>/notebooks/<file>.ipynb` | the lab build | Each notebook, linked as "Download .ipynb" on every notebook card |
@@ -80,11 +81,13 @@ In the pages themselves:
 
 - **Every widget renders as text until it loads** (`lib/agent/fence-text.ts`,
   `WidgetPlaceholder` in `widget-fence.tsx`): title, summary, prompt, facts,
-  starter or broken code, deterministic options, and the hints the page shows
+  starter or broken code, the options in the order the page shows them or the
+  label of each number to give, and the hints the page shows
   before an attempt, behind one `<details>` per tier. A link to `#check-<id>`
   mounts that check on arrival.
 - **Hints by when the page shows them.** `hints` are offered before an
-  attempt (a quiz hint, a cost-estimate hint with its prices filled in).
+  attempt (a quiz question's or recall card's hint, a cost-estimate hint with
+  its prices filled in).
   `hintsAfterMiss` appear only after a wrong answer (a challenge's or debug's
   nudge then recipe, a Bloch target's hint); the lesson markdown labels them
   so, and the placeholder never shows them. A predict or expect card's `hint`
@@ -96,9 +99,13 @@ In the pages themselves:
   DefinedTermSet on the glossary index, a DefinedTerm on each term page. None
   of it names an offer, a price or an account.
 - **Operable through the accessibility tree**: every widget card is a group
-  named by its heading (an activity by heading and prompt); recall cards, the
-  self-check quiz and each quiz question are named groups, and the chosen
-  rating is `aria-pressed`; Monaco exposes its buffer; each runnable cell has
+  named by its heading (an activity by heading and prompt); a recall card and
+  each quiz question is a group named by its question (`data-question` holds
+  the check id), its options are `aria-pressed` buttons or checkboxes, its
+  number boxes are named by label and question, "Check answer" and "I don't
+  know" commit, and the verdict, the right answer and the reason are in a
+  status; a quiz's score and where to start are in a status of their own;
+  Monaco exposes its buffer; each runnable cell has
   a Plain text switch (`ql-editor-plain`, a browser preference that does not
   sync); Bloch angles take a typed value in degrees; a walkthrough marks its
   current caption `aria-current="step"` and, once stepped with its buttons,
@@ -182,12 +189,15 @@ The teaching order, published in both data files, on `/agents` and in
    there first, with Sure or Guessing. The site's lock-in records the real
    attempt, which is what schedules its review.
 2. If they are stuck, give the hints in `hints`, in order, before they answer.
-   The `hintsAfterMiss` tiers appear on the page after a wrong answer.
+   "I don't know" is an answer too: the page shows the right one and brings
+   the check back soon. The `hintsAfterMiss` tiers appear on the page after a
+   wrong answer.
 3. Grade their answer with the method in `grading`. qcsim runs the same
    state-vector math as the site's simulator (import it first; the playground
    mapping is on `/agents`). A circuit can be right without matching the
    reference.
-4. Show the reference last, and say it is one correct answer among many.
+4. Show the reference last. For a circuit, say it is one correct answer among
+   many.
 5. If you show an answer before the learner has answered on the site, tell
    them to leave that check until it comes back in review: a first solve made
    after seeing the answer is graded as if it were their own.

@@ -122,8 +122,8 @@ export function Challenge({
   const [bestGates, setBestGates] = useState<number | null>(null);
 
   // Cache the challenge's content — including the raw fence source — so /review
-  // can re-mount this exact challenge as a LIVE re-attempt (falling back to a
-  // recall card for content cached before `kind`/`source` existed).
+  // can re-mount this exact challenge as a LIVE re-attempt (a card
+  // cached before `kind`/`source` existed shows its prompt and its lesson).
   useEffect(() => {
     if (spec && persist) {
       setCardContent(cardId, {

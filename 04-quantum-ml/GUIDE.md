@@ -21,7 +21,7 @@ A quantum computer can only learn from data you've loaded into a quantum state, 
 it fixes the feature space the model ever gets to see.** The main strategies:
 
 ```qcard
-{"id":"qml-encoding-determines-feature-space-1","prompt":"In QML, what does the choice of data encoding fix before any training happens?","answer":"It fixes the feature space (the quantum feature map / geometry) the model ever gets to see, so a model can only separate what the encoding makes separable. Encoding is a modeling choice, not a formality."}
+{"id":"qml-encoding-determines-feature-space-1","prompt":"Each data point has two features, x₁ and x₂. The circuit applies RY(x₁) to qubit 0, then trainable layers that entangle qubits 0 and 1, and measures ⟨Z₀⟩. The two classes differ only in x₂, and after long training the model still gets half of the points wrong. What fixes it?","check":{"type":"choice","options":[{"text":"Add an RY(x₂) on qubit 1, before the trainable layers.","correct":true},{"text":"Add more trainable layers, so that the circuit can learn x₂.","why":"Trainable gates act on the state that the encoding made. Two points that load the same state come out the same, whatever the gates are."},{"text":"Train for more steps, so that the optimizer has time to separate x₂.","why":"There is no boundary to find. Both classes reach the trainable part as the same states."},{"text":"Measure qubit 1 as well, so that the output reports x₂.","why":"x₂ never entered the circuit, so no measurement can report it."}]},"answer":"The encoding fixes the feature space, set by the quantum feature map, before any training happens. Two points that load the same state stay the same through every later gate and give the same measurement statistics, so a model can only separate what the encoding makes separable. Choosing the encoding is a modeling decision."}
 ```
 
 - **Basis encoding** — map an integer to `|x⟩`. Simple, but one qubit per bit and no continuous
@@ -105,7 +105,7 @@ analogy to a neural net is exact —
 - measurement (e.g. $\langle Z_0\rangle$) ↔ output.
 
 ```qcard
-{"id":"qml-pqc-is-neural-net-1","prompt":"In the PQC-as-neural-network analogy, what plays the role of the hidden layers?","answer":"The parameterized (trainable) unitary layers `U(theta)`. Data encoding maps to the input layer and the measurement (e.g. expectation of `Z_0`) maps to the output."}
+{"id":"qml-pqc-is-neural-net-1","prompt":"A model angle-encodes 4 features on 4 qubits, one RY(x) each. Then come 3 trainable layers, each with one RY(θ) on every qubit and a chain of 3 CNOTs. It ends by measuring ⟨Z₀⟩. How many trainable parameters does the model have?","hint":"Training adjusts the hidden layers of the network. Which gates are they, and which of those have an angle?","check":{"type":"number","fields":[{"label":"Parameters","answer":12,"tolerance":0}],"misses":[{"values":[16],"why":"That counts the 4 encoding rotations too. Their angles are the data, which training does not change."},{"values":[21],"why":"That counts the 9 CNOTs too. A CNOT has no angle, so there is nothing in it to train."},{"values":[3],"why":"That is the number of trainable layers. Each layer has an angle of its own on every qubit."}]},"answer":"3 layers × 4 rotations = 12. In the neural-network picture, the trainable layers U(θ) are the hidden layers. The encoding is the input layer, with angles that come from the data, and the measurement of ⟨Z₀⟩ is the output layer."}
 ```
 
 The first two layers of that network are something you can already build by hand — an input
@@ -132,12 +132,12 @@ $$
 an exact derivative from two circuit evaluations — no finite differences.
 
 ```qcard
-{"id":"qml-parameter-shift-rule-1","prompt":"How many circuit evaluations does the parameter-shift rule need to get the exact gradient of a gate angle?","answer":"Two: it evaluates `f(theta + pi/2)` and `f(theta - pi/2)`, takes half their difference, and gets an exact derivative with no finite-difference error."}
+{"id":"qml-parameter-shift-rule-1","prompt":"You want ∂f/∂θ for one gate angle. Two runs of the circuit give f(θ + π/2) = −0.2 and f(θ − π/2) = 0.6. What is the derivative?","check":{"type":"number","fields":[{"label":"∂f/∂θ","answer":-0.4,"tolerance":0.005}],"misses":[{"values":[-0.8],"why":"That is the full difference. The rule takes half of it."},{"values":[0.4],"why":"The size is right and the sign is reversed. The rule takes the value at θ + π/2 minus the value at θ − π/2."},{"values":[0.2],"why":"That is the average of the two values. The rule takes half of their difference."},{"values":[-0.2546],"why":"That divides the difference by the distance between the two angles, π, as a finite difference does. The parameter-shift rule multiplies it by ½."}]},"answer":"Half of the difference: ½ × (−0.2 − 0.6) = −0.4. The parameter-shift rule needs only these two evaluations for each angle, and the formula is exact, with no finite-difference error."}
 ```
 
 The output layer of this "network" is nothing more than an expectation value — so read one
-yourself. The model below has encoded an input as a concrete rotation; commit to what its
-$\langle Z_0\rangle$ output reads before the reveal:
+yourself. The model below has encoded an input as a concrete rotation. Work out what its
+$\langle Z_0\rangle$ output reads:
 
 ```qexpect
 {
@@ -171,7 +171,9 @@ point with a feature map and compute the fidelity kernel
 $$
 K(x_i, x_j) = |\langle \phi(x_i)|\phi(x_j)\rangle|^2,
 $$
-then hand the kernel matrix to a classical SVM. The quantum feature map can carve a boundary in a
+then hand the kernel matrix to a classical SVM. The matrix has one entry for each pair
+of training points, so the number of circuit evaluations grows as the square of the dataset. Fitting
+the SVM is a convex problem: it has no poor local minimum. The quantum feature map can carve a boundary in a
 space that's hard to reach classically — turning a linearly-inseparable dataset separable. Try it:
 switch the feature map and push the scale slider to watch over-encoding *hurt*.
 
@@ -203,8 +205,7 @@ readout flips negative — verify the $-1$ side by hand:
 ```
 
 That trainer reads its prediction from $\langle Z_0\rangle$ on an *entangled* two-qubit state —
-and entanglement does something counterintuitive to a single-qubit readout. Commit before you
-reveal:
+and entanglement does something counterintuitive to a single-qubit readout. Work out the value:
 
 ```qexpect
 {
@@ -273,7 +274,7 @@ not immunity, and Cerezo et al. show the local cost collapses as well once depth
 range this slider offers:
 
 ```qcard
-{"id":"qml-barren-plateau-1","prompt":"In a barren plateau, how does the variance of the cost gradient scale with qubit count, and what is the single most important mitigation?","answer":"For random, expressive PQCs the gradient variance vanishes exponentially, roughly as `2^-n`, leaving a flat landscape. The single most important mitigation is a local cost function: one built from terms that each measure one or a few qubits. It must have the same minimum as the real goal, for example the average over all qubits rather than one qubit alone."}
+{"id":"qml-barren-plateau-1","prompt":"For a random, expressive circuit with a global cost, the variance of the gradient is 0.064 at 4 qubits and falls as 2^(−n) with the number of qubits n. What is it at 10 qubits?","hint":"How many times does it halve on the way from 4 qubits to 10?","check":{"type":"number","fields":[{"label":"Variance","answer":0.001,"tolerance":5e-05}],"misses":[{"values":[0.0256],"why":"That scales it by 4/10, as if it fell in proportion to 1/n. It halves with every qubit you add."},{"values":[6.25e-05],"why":"That divides by 2¹⁰. The value 0.064 already belongs to 4 qubits, so only the 6 added ones count."},{"values":[0.032],"why":"That halves it once. It halves once for each of the 6 added qubits."}]},"answer":"Six more qubits halve it six times: 0.064 / 2⁶ = 0.001. This is a barren plateau. The landscape flattens exponentially as qubits are added, and the optimizer has no slope to follow. The most important mitigation is a local cost, built from terms that each measure one or a few qubits, with the same minimum as the real goal."}
 ```
 
 ```qbarren
@@ -350,27 +351,145 @@ yourself:
   "questions": [
     {
       "id": "qml-encoding-matters",
-      "q": "Why does the choice of data encoding matter so much in QML?",
-      "hint": "Think about what the encoding determines before any training happens.",
-      "a": "The encoding defines the quantum feature map — the geometry of the space the model operates in. A model can only separate what the encoding makes separable, so the encoding is a modeling decision, not a formality. (And over-scaling features aliases distinct inputs together, hurting accuracy.)"
+      "q": "You angle-encode one feature as RY(s·x) applied to |0⟩, where s is a scale you choose. What is the smallest s above 0 at which the points x = 1 and x = 3 load the same state, so that no training can separate them? Give it to two decimals.",
+      "hint": "RY(θ) turns the Bloch vector by θ. How far apart must two angles be for the vector to point the same way?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "s",
+            "answer": 3.1416,
+            "tolerance": 0.01
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              6.2832
+            ],
+            "why": "That works too, but a smaller one does as well. The points are 2 apart, so their angles differ by 2s, and a difference of 2π already points the Bloch vector the same way."
+          },
+          {
+            "values": [
+              1.5708
+            ],
+            "why": "At this scale the two angles differ by π, so the points load opposite states. That is the easiest case to separate."
+          },
+          {
+            "values": [
+              2.0944
+            ],
+            "why": "That sends x = 3 all the way around to |0⟩, the state of x = 0. What matters here is the distance from x = 1 to x = 3, which is 2."
+          }
+        ]
+      },
+      "a": "The two angles differ by 2s, and the states match when that difference is a full turn, 2π, so s = π ≈ 3.14. This is aliasing: features scaled too far wrap around the Bloch sphere and land on each other. The encoding sets the geometry the model works in, and a model can only separate what the encoding makes separable.",
+      "review": "04-quantum-ml#getting-data-in-encoding"
     },
     {
       "id": "qml-kernel-vs-vqc-tradeoff",
-      "q": "What is the trade-off between quantum kernels and variational training?",
-      "hint": "One uses a fixed feature map + a classical convex solver; the other trains the circuit itself.",
-      "a": "Quantum kernels compute a fixed feature-map similarity K and hand it to a classical SVM — convex, no barren plateaus, but `O(n^2)` kernel evaluations in the dataset size. Variational training tunes the circuit end-to-end — flexible and compact, but the optimization is non-convex and can hit barren plateaus."
+      "q": "You can build a classifier from a quantum kernel and a classical SVM, or by variational training. Which of these are true? Select every one.",
+      "hint": "One route keeps the circuit fixed and compares pairs of points. The other changes the circuit.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Going from 200 to 400 training points takes about four times as many kernel evaluations.",
+            "correct": true
+          },
+          {
+            "text": "Fitting the SVM to a kernel matrix is a convex problem, with no poor local minimum to get stuck in.",
+            "correct": true
+          },
+          {
+            "text": "Variational training changes the circuit itself, so it can run into a barren plateau.",
+            "correct": true
+          },
+          {
+            "text": "The kernel route runs no quantum circuits, because the SVM is a classical algorithm.",
+            "why": "The SVM is classical, but each entry of its matrix is the overlap of two encoded states, and a circuit measures it."
+          },
+          {
+            "text": "The kernel matrix has one row for each trainable angle in the circuit, so deeper circuits make it larger.",
+            "why": "It has one row and one column for each training point. The feature map is fixed and has no angles to train."
+          }
+        ]
+      },
+      "a": "A quantum kernel keeps the feature map fixed, measures the similarity of every pair of points and hands the matrix to a convex SVM. The price is a number of evaluations that grows as the square of the dataset. Variational training tunes the circuit end to end. It is flexible and compact, but its landscape is not convex and can go flat.",
+      "review": "04-quantum-ml#two-ways-to-learn"
     },
     {
       "id": "qml-barren-plateau",
-      "q": "What is a barren plateau, and name one mitigation?",
-      "hint": "It is about how the gradient behaves as you add qubits.",
-      "a": "For random/expressive PQCs the variance of the cost gradient vanishes exponentially in qubit count (about `2^-n`), so the landscape is flat and the optimizer can't progress. Mitigations: use a LOCAL cost with the same minimum as the real goal (such as an average over all qubits), keep the ansatz shallow/structured/problem-inspired, initialize near the identity, or train layer-by-layer."
+      "q": "Your goal is a circuit that leaves all 10 qubits in |0⟩. You minimize the chance that the full bitstring is not all zeros, with a shallow circuit, and the gradient is almost flat. Which cost trains better and still asks for the same state?",
+      "hint": "Check two things for each cost: how many qubits each term looks at, and which states bring it to its minimum.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "The average, over all 10 qubits, of the chance that each one reads 1.",
+            "correct": true
+          },
+          {
+            "text": "The chance that qubit 0 reads 1, estimated from one qubit on every shot.",
+            "why": "It has a good gradient, but it reaches its minimum while the other nine qubits hold anything."
+          },
+          {
+            "text": "The average, over all 10 qubits, of the chance that each one reads 0.",
+            "why": "Each term is local, but minimizing this drives every qubit to |1⟩."
+          },
+          {
+            "text": "The same chance as now, estimated from a hundred times as many shots per step.",
+            "why": "More shots measure the gradient more precisely. They do not make it any larger, and a global cost is what makes it small."
+          }
+        ]
+      },
+      "a": "With a global cost, the variance of the gradient falls exponentially with the number of qubits. Each term of the average looks at a single qubit, so its gradient survives at shallow depth, and the average is zero only when every qubit is in |0⟩. Other mitigations are a structured ansatz, parameters that start near the identity, and training layer by layer.",
+      "review": "04-quantum-ml#the-catch-barren-plateaus"
     },
     {
       "id": "qml-parameter-shift",
-      "q": "What does the parameter-shift rule compute, and how many circuit runs does it need?",
-      "hint": "It is an exact gradient, not an approximation.",
-      "a": "The exact gradient of an expectation value with respect to a gate angle: `df/dtheta = (1/2)[f(theta + pi/2) - f(theta - pi/2)]` — just two circuit evaluations, with no finite-difference error."
+      "q": "A model's output is f(θ) = cos θ. The parameter-shift rule gives its derivative as ½[f(θ + π/2) − f(θ − π/2)]. A colleague replaces π/2 with a small shift of 0.01 and keeps the ½. At θ = π/2, what does each version return? Angles are in radians.",
+      "hint": "Put the numbers in: the first version needs cos π and cos 0. For the second, use the same formula and find how far cos θ moves over such a small step on each side of π/2.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Shift of π/2",
+            "answer": -1,
+            "tolerance": 0.005
+          },
+          {
+            "label": "Shift of 0.01",
+            "answer": -0.01,
+            "tolerance": 0.0005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              -1,
+              -1
+            ],
+            "why": "The first is right. The ½ belongs to the shift of π/2 only. With a small shift you would have to divide by 2 × 0.01 to get near −1."
+          },
+          {
+            "values": [
+              1,
+              0.01
+            ],
+            "why": "The sizes are right and the signs are reversed. Near π/2 the cosine is going down, so the value at the larger angle is the smaller one."
+          },
+          {
+            "values": [
+              -2,
+              -0.02
+            ],
+            "why": "Those are the differences before the ½."
+          }
+        ]
+      },
+      "a": "The true derivative is −sin(π/2) = −1. The rule finds it exactly from two circuit runs: ½(cos π − cos 0) = −1. With a shift of 0.01 the same formula gives about −0.01. Parameter shift is an exact formula tied to a large, fixed shift. Small steps belong to finite differences, which divide by the step and stay approximate.",
+      "review": "04-quantum-ml#the-model-a-pqc-is-a-neural-network"
     }
   ]
 }
@@ -380,34 +499,168 @@ yourself:
 
 ## Mixed practice
 
-Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Answer before you reveal, then rate yourself honestly: each question joins your review queue.
+Every exercise so far sat under the heading that named its tool. These four do not. Each one needs an idea from this section and one from an earlier section, and the first job is to work out which. Pick or type your answer. The site marks it, says why, and brings the question back for review, sooner if you missed it.
 
 ```quiz
 {
   "questions": [
     {
       "id": "mix-qml-amplitude-encoding-depth",
-      "q": "Angle encoding spends one qubit and one rotation per feature. Amplitude encoding packs N features into about log2(N) qubits. On a noisy device, why is amplitude encoding not the obvious winner?",
-      "hint": "Qubit count is one cost. The hardware section named another, which grows with the number of gates.",
-      "a": "Preparing an arbitrary set of amplitudes takes a deep circuit, in general one that grows with the number of features rather than the number of qubits. Depth is where noise accumulates, so the qubits you save are paid for in fidelity. Angle encoding is one shallow layer."
+      "q": "You load 256 features with amplitude encoding. Its gate count grows as O(N), so take it as 256 two-qubit gates, each with a 99% chance of running without an error, independently of the others. How many qubits does it use, and what is the chance that the whole circuit runs without an error?",
+      "hint": "Every added qubit doubles the number of amplitudes. For independent gates, the chances multiply.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Qubits",
+            "answer": 8,
+            "tolerance": 0
+          },
+          {
+            "label": "P(no error)",
+            "answer": 0.076,
+            "tolerance": 0.004
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              256,
+              0.076
+            ],
+            "why": "The chance is right. One qubit per feature is what angle encoding uses. Amplitude encoding stores the features in 2ⁿ amplitudes."
+          },
+          {
+            "values": [
+              8,
+              0.923
+            ],
+            "why": "The qubits are right. That chance counts one gate per qubit, 0.99⁸. The gates grow with the 256 features."
+          },
+          {
+            "values": [
+              8,
+              0.99
+            ],
+            "why": "The qubits are right. That is the chance for a single gate, and all 256 have to work."
+          }
+        ]
+      },
+      "a": "log₂ 256 = 8 qubits, and 0.99²⁵⁶ ≈ 0.076. Amplitude encoding saves qubits, but the circuit that prepares arbitrary amplitudes grows with the number of features, and noise builds up along it. Angle encoding would spend 256 qubits on a single layer of one-qubit rotations.",
+      "review": "04-quantum-ml#getting-data-in-encoding"
     },
     {
       "id": "mix-qml-same-loop-as-qaoa",
-      "q": "QAOA in the algorithms section and the variational classifier in this one run the same loop. Describe the loop, then say what differs between them.",
-      "hint": "Both have a circuit with adjustable angles and a classical program that adjusts them. Look at what number each one is trying to push down.",
-      "a": "The loop: run a parameterised circuit, estimate an expectation value from shots, let a classical optimizer update the angles, repeat. The difference is the objective and where the circuit comes from. QAOA minimises the energy of a problem Hamiltonian with layers built from that problem; the classifier minimises a loss over data, with an encoding layer followed by trainable layers."
+      "q": "QAOA for MaxCut and a variational classifier run the same kind of loop. Which of these are true of both? Select every one.",
+      "hint": "Both have a circuit with adjustable angles and a classical program that adjusts them. Look at where each circuit comes from and what number it tries to improve.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "A classical optimizer picks the next set of angles for the circuit.",
+            "correct": true
+          },
+          {
+            "text": "On a QPU, the cost comes from expectation values estimated over many shots.",
+            "correct": true
+          },
+          {
+            "text": "The entangling gates of the circuit follow the edges of the graph being solved.",
+            "why": "Only in QAOA, whose cost unitary comes from the problem. The classifier has an encoding layer and then trainable layers."
+          },
+          {
+            "text": "The cost compares the output of the circuit with the labels of a training set.",
+            "why": "Only the classifier has data and labels. QAOA's cost is the expected cut of one graph."
+          },
+          {
+            "text": "Every new set of angles means running the circuit again to get its cost.",
+            "correct": true
+          }
+        ]
+      },
+      "a": "The loop is shared: run a parameterized circuit, estimate expectation values from shots, let a classical optimizer update the angles, repeat. The objective and the circuit differ. QAOA improves the expected cut of one problem, with layers built from that problem. The classifier lowers a loss over labeled data, with an encoding layer followed by trainable layers.",
+      "review": "03-algorithms#variational-algorithms-and-qaoa"
     },
     {
       "id": "mix-qml-gradient-shot-budget",
-      "q": "A model has 40 trainable angles. You estimate each expectation value from 1,000 shots and use the parameter-shift rule. How many circuit runs and how many shots does one gradient step take? Which earlier lesson makes that number matter?",
-      "hint": "The parameter-shift rule needs a fixed number of evaluations per angle. Multiply through, then remember how hardware bills.",
-      "a": "Two evaluations per angle: 80 circuit runs and 80,000 shots for a single gradient step. Hardware bills a fee per task plus a rate per shot, so training on a QPU multiplies both by the number of steps. That is why you develop and train on a simulator first."
+      "q": "A model has 40 trainable angles. You want the full gradient of its output for one data point, with the parameter-shift rule and 1,000 shots for each expectation value. The device bills $0.30 per task and $0.00145 per shot, and each circuit run is its own task. What does the gradient take?",
+      "hint": "The rule needs a fixed number of evaluations per angle. The bill has two parts: one counts tasks, the other counts every shot.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Circuit runs",
+            "answer": 80,
+            "tolerance": 0
+          },
+          {
+            "label": "Shots in total",
+            "answer": 80000,
+            "tolerance": 0
+          },
+          {
+            "label": "Cost in dollars",
+            "answer": 140,
+            "tolerance": 0.5
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              40,
+              40000,
+              70
+            ],
+            "why": "That runs the circuit once per angle. The rule needs two evaluations for each angle, one on each side."
+          },
+          {
+            "values": [
+              80,
+              80000,
+              116.3
+            ],
+            "why": "The runs and the shots are right. The bill charges the task fee once. Each of the 80 runs is its own task."
+          },
+          {
+            "values": [
+              80,
+              1000,
+              25.45
+            ],
+            "why": "The runs are right. The 1,000 shots are for each expectation value, and each run measures one."
+          }
+        ]
+      },
+      "a": "Two evaluations per angle make 80 circuit runs and 80,000 shots. The bill is 80 × 0.30 + 80,000 × 0.00145 = 24 + 116 = 140 dollars, for one gradient of one data point. Training repeats that for every step, so develop and train on a simulator first.",
+      "review": "04-quantum-ml#the-tooling-pennylane-braket"
     },
     {
       "id": "mix-qml-stalled-training-cause",
-      "q": "Training has stalled: the loss barely moves. Name two different causes, one from this section and one from the hardware section. What single experiment tells them apart?",
-      "hint": "One cause is a property of the circuit itself and would show up even on a perfect machine. The other comes from how the numbers are measured.",
-      "a": "A barren plateau: the gradient itself is vanishingly small for a deep, unstructured ansatz. Or noise: shot noise and device error are larger than a healthy gradient and hide it. Compute the gradient on a noiseless simulator with exact expectation values. If it is still tiny, it is a plateau; if it is clearly non-zero there, the problem is noise or too few shots."
+      "q": "Training on a QPU has stalled. Each gradient, estimated with 100 shots per circuit run, lands anywhere between −0.1 and 0.1 and changes sign when you repeat it. On a noiseless simulator with exact expectation values, the same gradients are about 0.04. What is the most likely cause?",
+      "hint": "One kind of cause belongs to the circuit and would show up on a perfect machine too. Another comes from how the numbers are measured.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Shot noise and device error hide a slope that is really there.",
+            "correct": true
+          },
+          {
+            "text": "The circuit is on a barren plateau, so its gradient has vanished.",
+            "why": "A plateau belongs to the circuit, so the exact gradient on the simulator would be close to zero too. It is 0.04."
+          },
+          {
+            "text": "The shift of π/2 is too large, so the derivative is only approximate.",
+            "why": "The parameter-shift rule is exact with that shift. The two values disagree because one of them is measured from few shots."
+          },
+          {
+            "text": "The optimizer has reached a minimum, where every gradient is zero.",
+            "why": "At a minimum the exact gradients would be zero. The simulator still finds a slope of 0.04."
+          }
+        ]
+      },
+      "a": "The test is the same gradient on a noiseless simulator with exact expectation values. If it is tiny there too, the circuit has a barren plateau and needs another ansatz or a local cost. If it is clearly non-zero there, noise or too few shots are hiding it. With 100 shots per run, shot noise alone can blur a gradient by about 0.07, and with 10,000 shots by about 0.007.",
+      "review": "04-quantum-ml#the-catch-barren-plateaus"
     }
   ]
 }

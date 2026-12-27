@@ -4,19 +4,22 @@ import { useCallback, useRef, useState } from "react";
 import { markPeeked } from "@/lib/review-peek";
 import {
   clearKept,
+  loadKeptMark,
   loadKeptPick,
   loadKeptSource,
+  writeKeptMark,
   writeKeptPick,
   writeKeptSource,
   type KeptKind,
   type KeptPick,
 } from "@/lib/kept-work";
+import type { AnswerCheck, Attempt } from "@/lib/answer-check";
 
 /**
  * The widget side of kept-work: what to show when a lesson widget mounts, and
  * what to keep as the learner works.
  *
- * Both hooks read storage ONCE, in a state initializer. Every caller mounts
+ * The hooks read storage ONCE, in a state initializer. Every caller mounts
  * client-side (widget-fence loads them with `ssr: false`), and a page that
  * renders one on the server passes `enabled: false`. Reading once also means a
  * restored answer cannot change under a learner who leaves the page open.
@@ -90,6 +93,64 @@ export function useKeptPick({
     retries,
     retry,
     keep,
+  };
+}
+
+export interface KeptMarkState {
+  /** The answer to show as the learner's last, until they try again. */
+  restored: { attempt: Attempt | null } | null;
+  due: boolean;
+  showKept: () => void;
+  /** As for a prediction: a commit made now is graded as assisted. */
+  answerSeen: boolean;
+  retries: number;
+  retry: () => void;
+  /** Keep a committed answer. */
+  keep: (attempt: Attempt | null, correct: boolean) => void;
+  /** Whether the first answer of this run was right; null before there is one. */
+  first: boolean | null;
+}
+
+/** useKeptPick for a marked question (marked-question.tsx), filed under its review card. */
+export function useKeptMark({
+  cardId,
+  fit: hash,
+  check,
+  enabled,
+}: {
+  cardId: string;
+  fit: string;
+  check: AnswerCheck;
+  enabled: boolean;
+}): KeptMarkState {
+  const [initial] = useState(() => (enabled ? loadKeptMark(cardId, hash, check) : null));
+  const [retries, setRetries] = useState(0);
+  const [asked, setAsked] = useState(false);
+  const [answered, setAnswered] = useState<boolean | null>(null);
+  const shown = initial !== null && (initial.kind === "restored" || asked);
+  const first = shown ? initial.value.first : answered;
+  const retry = useCallback(() => setRetries((n) => n + 1), []);
+  const showKept = useCallback(() => {
+    markPeeked(cardId);
+    setAsked(true);
+  }, [cardId]);
+  const keep = useCallback(
+    (attempt: Attempt | null, correct: boolean) => {
+      const run = first ?? correct;
+      setAnswered(run);
+      if (enabled) writeKeptMark(cardId, hash, { attempt, first: run });
+    },
+    [cardId, hash, enabled, first],
+  );
+  return {
+    restored: retries === 0 && shown ? { attempt: initial.value.attempt } : null,
+    due: initial?.kind === "due" && !asked,
+    showKept,
+    answerSeen: retries > 0,
+    retries,
+    retry,
+    keep,
+    first,
   };
 }
 

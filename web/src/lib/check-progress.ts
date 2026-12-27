@@ -5,10 +5,10 @@
  * else; "tried" by that record or a graded miss:
  *
  * TRIED: an answer was graded. That is a schedule record, which is written
- * when a prediction is committed (right or wrong), a circuit is solved or a
- * recall card is rated; or, for a circuit check answered wrong and never
+ * when a prediction or a marked question is committed (right, wrong or "I
+ * don't know") or a circuit is solved; or, for a circuit check answered wrong and never
  * solved, the browser's own mark of a graded miss (check-attempts). Opening a
- * hint, revealing an answer or reading the chapter writes neither, so none
+ * hint, looking at an answer or reading the chapter writes neither, so none
  * of them can make a check count as tried.
  *
  * RETAINED: the card is in proven retention, the meaning the Runbook and

@@ -6,7 +6,9 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ReviewDashboard } from "@/components/review-dashboard";
 import { Challenge } from "@/components/quantum/challenge";
 import { epochDay } from "@/lib/review-schedule";
-import { getCardState } from "@/lib/review-store";
+import { getCardContent, getCardState } from "@/lib/review-store";
+import { resetFetchedQuestions, storedQuestion } from "@/lib/marked-question";
+import { choice, pick, recallContent } from "../_support/marked";
 import { LocaleProvider, LOCALE_STORAGE_KEY } from "@/i18n";
 
 // The bloch widget (and its display-caps hooks) probe matchMedia on mount.
@@ -54,11 +56,14 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
     mockMatchMedia();
   });
 
-  it("renders a plain qcard as the text recall ReviewCard", async () => {
-    seedDueCard("basic-1", { prompt: "What is a qubit?", answer: "A two-level system." });
+  it.each(["basic-1", "quiz:basic-1"])("asks %s again as the marked question it was", async (id) => {
+    seedDueCard(id, recallContent(id));
     render(<ReviewDashboard />);
-    expect(await screen.findByText("What is a qubit?")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /show answer/i })).toBeInTheDocument();
+    expect(await screen.findByText(`Prompt ${id}?`)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check answer" })).toBeInTheDocument();
+    pick(screen.getByRole("listitem"), "Right one");
+    expect(getCardState(id)!.reps).toBe(2);
+    expect(screen.getByText(/reviewed — next review/i)).toBeInTheDocument();
   });
 
   it("re-mounts a challenge card as the LIVE Challenge widget", async () => {
@@ -72,7 +77,7 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
     // The live widget has an editor + Check — a recall card has neither.
     expect(await screen.findByRole("textbox")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /check/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /show answer/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check answer" })).not.toBeInTheDocument();
   });
 
   it("solving the live widget advances the due card's schedule and keeps it mounted", async () => {
@@ -185,18 +190,17 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
     expect(localStorage.getItem(keptKey)).toBe(kept);
   });
 
-  it("falls back to the recall card for Rep content cached before kind/source existed", async () => {
+  it("shows the prompt and a link to the lesson, and no marking, for a Rep cached before kind/source existed", async () => {
     seedDueCard("challenge:old-style", {
       prompt: "Old challenge prompt.",
       answer: "One correct circuit: `H 0`",
     });
     render(<ReviewDashboard />);
     expect(await screen.findByText("Old challenge prompt.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /show answer/i })).toBeInTheDocument();
-    // No live editor. (The recall card has its own optional "Your answer"
-    // box, so "no textbox at all" no longer tells the two apart.)
-    expect(screen.queryByRole("textbox", { name: "Your circuit" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Check" })).not.toBeInTheDocument();
+    expect(document.querySelector("[data-unasked]")).not.toBeNull();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText(/one correct circuit/i)).not.toBeInTheDocument();
   });
 
   // "not-a-kind" is an own-property MISS, the one class of corrupt value that
@@ -205,7 +209,7 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
   // and threw "Objects are not valid as a React child", taking out the whole
   // route (src/app carries no error.tsx).
   it.each(["not-a-kind", "constructor", "__proto__", "toString"])(
-    "falls back to the recall card for the corrupt stored kind %p",
+    "shows the prompt alone for the corrupt stored kind %p",
     async (kind) => {
       seedDueCard("challenge:corrupt", {
         prompt: "Corrupt kind prompt.",
@@ -215,7 +219,7 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
       });
       render(<ReviewDashboard />);
       expect(await screen.findByText("Corrupt kind prompt.")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /show answer/i })).toBeInTheDocument();
+      expect(document.querySelector("[data-unasked]")).not.toBeNull();
       // The sr-only roster line must not leak engine text either.
       expect(screen.queryByText(/native code/i)).not.toBeInTheDocument();
     }
@@ -232,10 +236,10 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
         dueEpochDay: today - 1, lastEpochDay: today - 2,
       })
     );
-    seedDueCard("basic-1", { prompt: "P?", answer: "A." });
+    seedDueCard("basic-1", recallContent("basic-1"));
     render(<ReviewDashboard />);
 
-    await screen.findByText("P?");
+    await screen.findByText("Prompt basic-1?");
     // One renderable item, and the counter says so — it used to read "1 / 2"
     // (or skip a number entirely) by counting the undrawable card.
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
@@ -258,7 +262,7 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
   });
 
   it("renders the roster with list semantics and per-item status chips", async () => {
-    seedDueCard("basic-1", { prompt: "P?", answer: "A." });
+    seedDueCard("basic-1", recallContent("basic-1"));
     seedDueCard("challenge:d1-live", {
       prompt: "Prepare |+> on one qubit.",
       answer: "One correct circuit: `H 0`",
@@ -266,8 +270,6 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
       source: challengeSource,
     });
     render(<ReviewDashboard />);
-    // The live challenge's editor; the recall card beside it has its own
-    // optional "Your answer" box.
     await screen.findByRole("textbox", { name: "Your circuit" });
     expect(screen.getByRole("list")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
@@ -349,24 +351,21 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
       ),
     );
     fireEvent.click(screen.getByText("¿Atascado? Muestra una respuesta correcta"));
-    expect(await screen.findByText("Un circuito correcto: `H 0`")).toBeInTheDocument();
+    // Backticks are inline code in the panel, as they are in a question.
+    expect((await screen.findByText("Un circuito correcto:")).closest("p")).toHaveTextContent("Un circuito correcto: H 0");
     expect(screen.queryByText(/one correct circuit/i)).not.toBeInTheDocument();
   });
 
-  it("the recall-card fallback cannot re-grade the same due window (interval inflation guard)", async () => {
-    seedDueCard("basic-1", { prompt: "P?", answer: "A." });
+  it("an answered recall card stays on the page with nothing left to press", async () => {
+    seedDueCard("basic-1", recallContent("basic-1"));
     render(<ReviewDashboard />);
-    fireEvent.click(await screen.findByRole("button", { name: /show answer/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Good" }));
-    const afterFirst = getCardState("basic-1")!;
-    expect(afterFirst.reps).toBe(2);
-
-    // The sticky roster keeps the card mounted — re-grading must be a no-op.
-    fireEvent.click(screen.getByRole("button", { name: /show answer/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Good" }));
-    expect(getCardState("basic-1")!.reps).toBe(2); // unchanged
-    expect(getCardState("basic-1")!.dueEpochDay).toBe(afterFirst.dueEpochDay);
-    expect(screen.getByText(/schedule unchanged/i)).toBeInTheDocument();
+    await screen.findByText("Prompt basic-1?");
+    pick(screen.getByRole("listitem"), "Right one");
+    expect(screen.getByText("Why basic-1.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /check answer|don't know|try again/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/stuck\?/i)).not.toBeInTheDocument();
+    // Nothing is kept from /review for the lesson to show.
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("ql-keep:"))).toEqual([]);
   });
 
   it("remounts a rostered card fresh when it comes due again (tab open past midnight)", async () => {
@@ -396,6 +395,109 @@ describe("ReviewDashboard live re-attempt dispatch", () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+});
+
+/**
+ * A quiz question or recall card cached before questions were marked holds a
+ * prompt and an answer, and no check. Its question comes from the published
+ * file, and where that fails the card is shown and not marked.
+ */
+describe("ReviewDashboard: a card that kept no question", () => {
+  const old = { prompt: "Old prompt?", answer: "Old answer." };
+  const published = {
+    version: 1,
+    questions: {
+      "quiz:old": {
+        prompt: "New prompt?",
+        check: choice,
+        explanation: "New answer.",
+        href: "/learn/00-prereqs#the-born-rule",
+        chapter: "The Born rule",
+      },
+    },
+  };
+  const respond = (body: unknown, ok = true) => {
+    const fetchMock = jest.fn(async () => ({ ok, status: ok ? 200 : 500, json: async () => body }));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    return fetchMock;
+  };
+  const realFetch = global.fetch;
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    resetFetchedQuestions();
+  });
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it("asks the published question, once fetched, and moves the schedule it already had", async () => {
+    const fetchMock = respond(published);
+    seedDueCard("quiz:old", old);
+    const { container } = render(<ReviewDashboard />);
+    // While it loads there is nothing to press and no answer on show.
+    expect(container.querySelector("[aria-hidden]")).not.toBeNull();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(await screen.findByText("New prompt?")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("/review-questions.json");
+    pick(screen.getByRole("listitem"), "Wrong one");
+    expect(getCardState("quiz:old")).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByRole("link", { name: "Re-read: The Born rule" })).toHaveAttribute(
+      "href",
+      "/learn/00-prereqs#the-born-rule",
+    );
+    // The card keeps the question now, so the next review needs no fetch.
+    expect(storedQuestion("quiz:old", getCardContent("quiz:old"))!.question.prompt).toBe("New prompt?");
+  });
+
+  it("does not fetch for a card that has its question", async () => {
+    const fetchMock = respond(published);
+    seedDueCard("basic-1", recallContent("basic-1"));
+    render(<ReviewDashboard />);
+    await screen.findByText("Prompt basic-1?");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the file cannot be read", () => respond({}, false)],
+    ["the file is not what it should be", () => respond([])],
+    ["the network fails", () => { global.fetch = jest.fn(async () => { throw new Error("offline"); }) as unknown as typeof fetch; }],
+    ["the question is not in the file", () => respond({ questions: {} })],
+    ["the question in the file cannot be marked", () => respond({ questions: { "quiz:old": { prompt: "x" } } })],
+  ])("shows the prompt and the lesson, and no marking, when %s", async (_name, arrange) => {
+    arrange();
+    seedDueCard("quiz:old", { ...old, href: "/learn/01-foundations#the-qubit" });
+    const before = localStorage.getItem("qc:card:quiz:old");
+    render(<ReviewDashboard />);
+    expect(await screen.findByText("Old prompt?")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Answer it in the lesson" })).toHaveAttribute(
+      "href",
+      "/learn/01-foundations#the-qubit",
+    );
+    expect(screen.queryByText("Old answer.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(localStorage.getItem("qc:card:quiz:old")).toBe(before);
+  });
+
+  it("asks in the reader's language when the card was cached in the other one", async () => {
+    const fetchMock = respond({ questions: { "basic-1": { ...published.questions["quiz:old"], prompt: "¿Nueva?" } } });
+    localStorage.setItem(LOCALE_STORAGE_KEY, "es");
+    seedDueCard("basic-1", recallContent("basic-1"));
+    render(<LocaleProvider><ReviewDashboard /></LocaleProvider>);
+    expect(await screen.findByText("¿Nueva?")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("/es/review-questions.json");
+    expect(screen.getByText(/1 \/ 1 · Recordar/)).toBeInTheDocument();
+  });
+
+  it("falls back to the question it kept, in the other language, when the file cannot be read", async () => {
+    respond({}, false);
+    localStorage.setItem(LOCALE_STORAGE_KEY, "es");
+    seedDueCard("basic-1", recallContent("basic-1"));
+    render(<LocaleProvider><ReviewDashboard /></LocaleProvider>);
+    expect(await screen.findByText("Prompt basic-1?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Comprobar respuesta" })).toBeInTheDocument();
   });
 });
 
@@ -509,6 +611,17 @@ describe("ReviewDashboard: a solve after peeking at the answer", () => {
     fireEvent.click(screen.getByRole("button", { name: "0.00" }));
     fireEvent.click(screen.getByRole("button", { name: /lock in prediction/i }));
     expect(getCardState("expect:d1-expect")).toMatchObject({ reps: 0, lapses: 1 });
+    expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
+  });
+
+  it("a recall card answered right after peeking lapses, and the panel gives the right option and why", async () => {
+    seedMatureDueCard("basic-1", recallContent("basic-1"));
+    render(<ReviewDashboard />);
+    await peek();
+    const panel = screen.getByText(/stuck\?/i).closest("details")!;
+    expect(panel).toHaveTextContent(/Right one.*Why basic-1\./);
+    pick(document.querySelector<HTMLElement>("[data-question]")!, "Right one");
+    expect(getCardState("basic-1")).toMatchObject({ reps: 0, lapses: 1, stability: 1 });
     expect(screen.getByText(/you looked at the answer first/i)).toBeInTheDocument();
   });
 

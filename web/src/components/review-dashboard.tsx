@@ -15,18 +15,31 @@ import {
   getAllCardIds,
   getCardContent,
   getCardState,
+  cardKind,
+  isRecallCard,
   lessonHref,
   subscribe,
   kindLabel as labelForKind,
-  type CardKind,
+  type CardContent,
+  type CardLocation,
+  type RepKind,
 } from "@/lib/review-store";
+import {
+  fetchQuestion,
+  rightAnswers,
+  storedQuestion,
+  type FetchedQuestion,
+  type MarkedQuestion,
+} from "@/lib/marked-question";
+import { sectionOfCard } from "@/lib/check-map";
 import { markPeeked } from "@/lib/review-peek";
 import { dueQueue } from "@/lib/review-queue";
 import { PAGE_SIZE, estimateMinutes, nextPage } from "@/lib/review-order";
-import { ReviewCard } from "@/components/quantum/review-card";
 // The lean primitives module, not ./widget-ui — this route's own chunk has no
 // use for the math kernel, the Dirac readout or CopyButton.
-import { CheckIcon, REVEAL_PANEL, VerdictBadge } from "@/components/quantum/error-card";
+import { CheckIcon, REVEAL_PANEL, VerdictBadge, cardShell } from "@/components/quantum/error-card";
+import { RecallCard } from "@/components/quantum/review-card";
+import { renderInline } from "@/components/quantum/inline-code";
 import { NextLessonLink } from "@/components/next-lesson-link";
 import { useNextDue } from "@/hooks/use-next-step";
 import { reviewReminderFilename, reviewReminderHref } from "@/lib/review-reminder";
@@ -43,10 +56,11 @@ import { localeCode, useLocale } from "@/i18n";
  * fence `source` are re-mounted as their LIVE widgets — a due review is a
  * genuine re-attempt, objectively graded through each widget's own
  * gradeCardIfDue (the card is due by construction, so the solve advances the
- * schedule). Everything else — authored qcards, and Rep content cached before
- * kind/source existed — falls back to the text recall ReviewCard, which is
- * itself due-gated so a lingering card can't be re-graded into interval
- * inflation.
+ * schedule). A quiz question or a recall card is asked again as the same
+ * marked question, from the check its card kept. One cached before questions
+ * were marked kept none: its question is fetched from review-questions.json
+ * (RecallReview). Where a card cannot be asked at all, it shows its prompt and
+ * a link to the lesson. Nothing here asks a learner to mark their own answer.
  *
  * The session ROSTER is sticky: grading a card removes it from the due list
  * but keeps it mounted (marked "Reviewed") instead of vanishing mid-read —
@@ -56,8 +70,8 @@ import { localeCode, useLocale } from "@/i18n";
  * generation bumps and the changed key remounts the widget fresh, so the new
  * due window gets a genuine re-attempt instead of a spent, locked widget.
  *
- * A card that LAPSED in this session (graded "again": a recall rated Again, a
- * missed prediction, a solve after looking at the answer) is counted apart.
+ * A card that LAPSED in this session (graded "again": a missed question or
+ * prediction, "I don't know", a solve after looking at the answer) is counted apart.
  * The banner then says how many are left to revisit, on a dashed rule and
  * without a check; the card links back to the chapter it came from where one
  * was recorded; and a practice copy of it is appended to the end of the
@@ -107,7 +121,7 @@ function liveWidget(
 // Each live widget is mounted surface="review": the challenge suppresses its
 // persistent solved-once-ever badge (this surface asks for a fresh attempt)
 // and the schedule notes read "Reviewed — next review in N days".
-const LIVE_WIDGETS: Record<CardKind, SourceWidget> = {
+const LIVE_WIDGETS: Record<RepKind, SourceWidget> = {
   challenge: liveWidget(() => import("@/components/quantum/challenge").then((m) => ({ default: m.Challenge }))),
   predict: liveWidget(() => import("@/components/quantum/predict-widget").then((m) => ({ default: m.PredictWidget }))),
   bloch: liveWidget(() => import("@/components/quantum/bloch-target-widget").then((m) => ({ default: m.BlochTargetWidget }))),
@@ -123,10 +137,97 @@ const LIVE_WIDGETS: Record<CardKind, SourceWidget> = {
  * prototype chain to `Object` — a truthy "component" React then invokes,
  * throwing "Objects are not valid as a React child" and taking out the whole
  * /review route (src/app carries no error boundary). The documented
- * "corrupt kind falls back to the recall card" guarantee lives here.
+ * "a corrupt kind shows the prompt and a link" guarantee lives here.
  */
 function liveWidgetFor(kind: string | undefined): SourceWidget | undefined {
-  return kind && Object.hasOwn(LIVE_WIDGETS, kind) ? LIVE_WIDGETS[kind as CardKind] : undefined;
+  return kind && Object.hasOwn(LIVE_WIDGETS, kind) ? LIVE_WIDGETS[kind as RepKind] : undefined;
+}
+
+/** A card /review cannot ask: its prompt and the way to its lesson, and no marking. */
+function UnaskedCard({ id, content }: { id: string; content: CardContent }) {
+  const { t } = useLocale();
+  const section = sectionOfCard(id);
+  const href = lessonHref(content.href) ?? (section ? `/learn/${section}` : null);
+  return (
+    <div data-unasked className={`not-prose my-8 px-4 py-4 sm:px-5 ${cardShell}`}>
+      <p className="text-[0.95rem] leading-relaxed text-(--ink) [overflow-wrap:anywhere]">{renderInline(content.prompt)}</p>
+      <p className="mt-3 text-sm text-caption">{t("review.cannotAsk")}</p>
+      {href && (
+        <p className="mt-2 text-sm">
+          <Link href={href} className="text-action focus-ring">
+            {t("review.openLesson")}
+          </Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A due quiz question or recall card. The question comes from the card when it
+ * kept one in the reader's language, and from review-questions.json when it did
+ * not. Once answered it stays the question that was answered, whatever the
+ * language does. `turn` is read once: grading moves the count it comes from.
+ */
+function RecallReview({ id, content, practice }: { id: string; content: CardContent; practice: boolean }) {
+  const { locale } = useLocale();
+  const [turn] = useState(() => {
+    const state = getCardState(id);
+    return state ? 1 + state.reps + 1000 * state.lapses : 1;
+  });
+  const [stored] = useState(() => storedQuestion(id, content));
+  const [fetched, setFetched] = useState<{ locale: string; found: FetchedQuestion | null } | null>(null);
+  const [asked, setAsked] = useState<{ question: MarkedQuestion; lang: typeof locale; where: CardLocation } | null>(null);
+
+  const own = stored?.lang === locale;
+  const known = own || asked !== null || fetched?.locale === locale;
+  useEffect(() => {
+    if (known) return;
+    let live = true;
+    void fetchQuestion(id, locale).then((found) => {
+      if (live) setFetched({ locale, found });
+    });
+    return () => {
+      live = false;
+    };
+  }, [known, id, locale]);
+
+  const current = useMemo(() => {
+    const found = fetched?.locale === locale ? fetched.found : null;
+    if (!own && found) {
+      return { question: found.question, lang: locale, where: { href: found.href, chapter: found.chapter } };
+    }
+    return stored && (own || fetched?.locale === locale)
+      ? { question: stored.question, lang: stored.lang, where: {} }
+      : null;
+  }, [own, stored, fetched, locale]);
+  const shown = asked ?? current;
+  // The chapter that came with a fetched question is kept with the card.
+  const where = shown?.where;
+  const locate = useMemo(() => () => where ?? {}, [where]);
+  const onAnswer = useMemo(() => () => setAsked((prev) => prev ?? current), [current]);
+
+  if (!shown) return known ? <UnaskedCard id={id} content={content} /> : liveSkeleton();
+  return (
+    <>
+      <RecallCard
+        key={shown.lang}
+        question={shown.question}
+        lang={shown.lang}
+        surface="review"
+        turn={turn}
+        locate={locate}
+        onAnswer={onAnswer}
+      />
+      {!practice && !asked && <StuckAnswer id={id} stored={content} />}
+    </>
+  );
+}
+
+/** What "Stuck? Show a correct answer" shows: for a marked question, each right answer and then why. */
+function shownAnswer(id: string, content: CardContent): string[] {
+  const marked = storedQuestion(id, content);
+  return marked ? [...rightAnswers(marked.question.check), content.answer] : [content.answer];
 }
 
 interface RosterEntry {
@@ -197,14 +298,14 @@ function parseSnapshot(key: string): { dueIds: string[]; total: number } {
  * here, after a reload or on the lesson page, is graded "again", since the
  * answer was on screen. Closing the panel does not un-see it.
  */
-function StuckAnswer({ id, stored }: { id: string; stored: string }) {
+function StuckAnswer({ id, stored }: { id: string; stored: CardContent }) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   // Read while open, so a language switch with the panel open re-reads too.
-  const answer = open ? (getCardContent(id)?.answer ?? stored) : null;
+  const answer = open ? shownAnswer(id, getCardContent(id) ?? stored) : null;
   return (
     <details
-      className="mt-2 text-xs"
+      className="pt-2 text-xs"
       onToggle={(e) => {
         const next = e.currentTarget.open;
         if (next) markPeeked(id);
@@ -216,7 +317,11 @@ function StuckAnswer({ id, stored }: { id: string; stored: string }) {
       <summary className="inline-flex cursor-pointer rounded-control px-1 py-1 text-caption focus-ring">
         {t("review.stuckSummary")}
       </summary>
-      {answer !== null && <p className="mt-1 px-1 font-mono text-sm text-caption">{answer}</p>}
+      {answer?.map((line, i) => (
+        <p key={i} className={`mt-1 px-1 text-sm text-caption ${isRecallCard(id) ? "" : "font-mono"}`}>
+          {renderInline(line)}
+        </p>
+      ))}
     </details>
   );
 }
@@ -384,15 +489,16 @@ export function ReviewDashboard() {
     );
   };
 
-  /** The card as /review mounts it: its live widget, or the recall card. */
-  const renderCard = (id: string, content: (typeof items)[number]["content"]) => {
-    // A corrupt/unknown stored kind falls back to the recall card — see
-    // liveWidgetFor for why the membership test is own-property only.
+  /** The card as /review mounts it, for a fresh marked attempt. */
+  const renderCard = (id: string, content: (typeof items)[number]["content"], practice = false) => {
+    if (isRecallCard(id)) return <RecallReview id={id} content={content} practice={practice} />;
+    // A corrupt or unknown stored kind has no widget: see liveWidgetFor for
+    // why the membership test is own-property only.
     const Live = content.source ? liveWidgetFor(content.kind) : undefined;
     return Live ? (
       <Live source={content.source!} surface="review" />
     ) : (
-      <ReviewCard source={JSON.stringify({ id, prompt: content.prompt, answer: content.answer })} />
+      <UnaskedCard id={id} content={content} />
     );
   };
 
@@ -488,10 +594,8 @@ export function ReviewDashboard() {
       ) : (
         <ul role="list" className="m-0 list-none p-0">
           {items.map(({ id, gen, content, lapsed }, i) => {
-            const Live = content.source ? liveWidgetFor(content.kind) : undefined;
-            const kindName = Live
-              ? labelForKind(content.kind as CardKind, t)
-              : t("review.recallKind");
+            const Live = content.source && !isRecallCard(id) ? liveWidgetFor(content.kind) : undefined;
+            const kindName = labelForKind(isRecallCard(id) ? "recall" : cardKind(id, content.kind), t);
             const done = !dueSet.has(id);
             const entryKey = `${id}:${gen}`;
             // Once the practice copies are on the page, a forgotten card's
@@ -578,8 +682,9 @@ export function ReviewDashboard() {
                     Opening it marks the card for this due window (review-peek):
                     a later solve, here, after a reload or on the lesson page, is
                     graded "again", since the answer was on screen. Closing the
-                    panel does not un-see it. */}
-                {Live && !done && <StuckAnswer id={id} stored={content.answer} />}
+                    panel does not un-see it. A marked question carries its
+                    own (RecallReview), once it has a question to show. */}
+                {Live && !done && <StuckAnswer id={id} stored={content} />}
               </li>
             );
           })}
@@ -593,7 +698,7 @@ export function ReviewDashboard() {
                   <HollowSquare />
                   <span className="text-caption">{t("review.tryAgain")}</span>
                 </p>
-                <div className="[&>*]:my-0">{renderCard(id, content)}</div>
+                <div className="[&>*]:my-0">{renderCard(id, content, true)}</div>
                 {/* The original of a card forgotten on an earlier page is not
                     on this one, so its way back to the chapter goes here. */}
                 {!onPage && rereadLink(content)}

@@ -1,7 +1,9 @@
 /**
  * What a learner last did in a lesson's widgets, kept in this browser so a
- * reload does not wipe it: the last pick and its verdict on a prediction, and
- * the last text in a challenge, debug or runnable editor.
+ * reload does not wipe it: the last pick and its verdict on a prediction, the
+ * last answer to a marked question (a quiz question or a recall card), the
+ * result of a finished quiz, and the last text in a challenge, debug or
+ * runnable editor.
  *
  * Kept OUTSIDE `qc:*`, under `ql-keep:`. Everything under `qc:*` syncs and
  * counts as progress; this is a scratch copy for one browser. It is read by
@@ -12,30 +14,36 @@
  * it cannot stand in for recall. The decision is made from the review card and
  * the time the record was written, never from what the record says about
  * itself:
- *   - a prediction is restored while its card is not due, and withheld once
- *     the card is due, when the lesson's own widget is a graded attempt again;
+ *   - a prediction or a marked question is restored while its card is not due,
+ *     and withheld once the card is due, when the lesson's own widget is a
+ *     graded attempt again;
  *   - an editor's text is withheld when its card is due and the text was
  *     written before the card's due day. Text written on or after the due day
  *     is this review's own work and comes back;
  *   - a pick older than the card's last grade is dropped: the card was
  *     answered somewhere else since (on /review), so it is no longer the
  *     learner's last answer.
+ * A quiz result has no such gate: it says which questions were missed and
+ * never what their answers are, so it stays after the cards come due.
  * A withheld record is still returned, marked "due", so the widget can offer
  * it on request; the widget marks the card as peeked when it does.
  *
  * Every record carries a hash of the parts of its fence that decide whether
  * it still fits (the program and options, the starter and target), and not
  * the prompt or hints: those are translated, and a record made in one
- * language fits the same widget in the other. A fence that has changed since
- * no longer matches, and the record is ignored. Anything that does not parse
- * as exactly one record is ignored.
+ * language fits the same widget in the other. A marked question is the
+ * exception: its options and its prompt are its content, so its hash covers
+ * them, and an answer given in one language is not shown in the other. A fence
+ * that has changed since no longer matches, and the record is ignored.
+ * Anything that does not parse as exactly one record is ignored.
  */
 
 import { currentOwner } from "./progress-owner";
 import { getCardState } from "./review-store";
 import { epochDay, isDue } from "./review-schedule";
+import { canMark, type AnswerCheck, type Attempt } from "./answer-check";
 
-export type KeptKind = "predict" | "expect" | "cost" | "challenge" | "debug" | "run";
+export type KeptKind = "predict" | "expect" | "cost" | "challenge" | "debug" | "run" | "mark" | "quiz";
 
 const KEY_PREFIX = "ql-keep:";
 /** Longest source kept. A longer edit is not stored at all. */
@@ -55,6 +63,22 @@ export interface KeptPick {
   /** Option indices the learner locked in. */
   pick: number[];
   correct: boolean;
+}
+
+/** A finished quiz: which questions were missed, by id. No text, so it reads the same in both languages. */
+export interface KeptQuiz {
+  missed: string[];
+}
+
+/** The last answer to a marked question. Its verdict is marked again on reading. */
+export interface KeptMark {
+  /** What was committed; null for "I don't know". */
+  attempt: Attempt | null;
+  /**
+   * Whether the FIRST answer of this run was right. A quiz counts this one, so
+   * trying a question again after its answer was shown does not raise a score.
+   */
+  first: boolean;
 }
 
 export interface KeptSource {
@@ -118,6 +142,19 @@ export function parseKeptPick(
   if (!p.pick.every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < limit)) return null;
   const pick = [...new Set(p.pick as number[])].sort((a, b) => a - b);
   return { pick, correct: p.correct };
+}
+
+/** A stored answer to a marked question, or null when it does not fit the check. */
+export function parseKeptMark(raw: string | null | undefined, hash: string, check: AnswerCheck): KeptMark | null {
+  const p = parseRecord(raw, hash);
+  if (!p || typeof p.first !== "boolean") return null;
+  if (p.skip === true) return { attempt: null, first: p.first };
+  const attempt: Attempt | null = Array.isArray(p.pick)
+    ? { picks: [...new Set(p.pick as number[])] }
+    : Array.isArray(p.entries) && p.entries.every((e) => typeof e === "string")
+      ? { entries: p.entries as string[] }
+      : null;
+  return attempt && canMark(check, attempt) ? { attempt, first: p.first } : null;
 }
 
 /** A stored source, or null. */
@@ -220,6 +257,31 @@ export function writeKeptPick(
   write(key, { h: hash, pick, correct: value.correct }, nowMs);
 }
 
+/** Keep a marked question's last answer. `cardId` is the question's review card. */
+export function writeKeptMark(cardId: string, hash: string, value: KeptMark, nowMs: number = Date.now()): void {
+  const key = keptKey("mark", cardId);
+  if (!key) return;
+  const { attempt, first } = value;
+  const answer = attempt === null ? { skip: true } : "picks" in attempt ? { pick: attempt.picks } : { entries: attempt.entries };
+  write(key, { h: hash, ...answer, first }, nowMs);
+}
+
+const quizFit = (ids: readonly string[]) => fitHash("quiz", ids);
+
+/** Keep the result of a finished quiz, filed under its first question. */
+export function writeKeptQuiz(ids: readonly string[], value: KeptQuiz, nowMs: number = Date.now()): void {
+  const key = keptKey("quiz", ids[0]);
+  if (key) write(key, { h: quizFit(ids), missed: value.missed }, nowMs);
+}
+
+/** The last finished result of the quiz with these questions, or null. */
+export function loadKeptQuiz(ids: readonly string[]): KeptQuiz | null {
+  const key = keptKey("quiz", ids[0]);
+  const p = key ? parseRecord(readRaw(key), quizFit(ids)) : null;
+  if (!p || !Array.isArray(p.missed) || !p.missed.every((id) => ids.includes(id as string))) return null;
+  return { missed: [...new Set(p.missed as string[])] };
+}
+
 /**
  * Keep an editor's text. Text past the cap is not stored, and the record it
  * would have replaced is removed: an older version must not come back as if
@@ -278,10 +340,29 @@ export function loadKeptPick(
   cardId: string,
   nowMs: number = Date.now(),
 ): Restored<KeptPick> {
-  const key = keptKey(kind, id);
+  return gateAnswer(keptKey(kind, id), hash, (raw) => parseKeptPick(raw, hash, optionCount), cardId, nowMs);
+}
+
+/** The same rule for a marked question, whose record is filed under its card. */
+export function loadKeptMark(
+  cardId: string,
+  hash: string,
+  check: AnswerCheck,
+  nowMs: number = Date.now(),
+): Restored<KeptMark> {
+  return gateAnswer(keptKey("mark", cardId), hash, (raw) => parseKeptMark(raw, hash, check), cardId, nowMs);
+}
+
+function gateAnswer<T>(
+  key: string | null,
+  hash: string,
+  parse: (raw: string | null) => T | null,
+  cardId: string,
+  nowMs: number,
+): Restored<T> {
   if (!key) return null;
   const raw = readRaw(key);
-  const value = parseKeptPick(raw, hash, optionCount);
+  const value = parse(raw);
   if (!value) return null;
   const card = getCardState(cardId);
   if (card === null) return null;

@@ -452,10 +452,11 @@ Notebooks that import `braket.aws` **must not** be marked browser-runnable — t
 
 **Content pipeline.** [`web/src/lib/sections.ts`](web/src/lib/sections.ts) is the 8-entry section manifest; [`content.ts`](web/src/lib/content.ts) reads each sibling `GUIDE.md` at build time and lists its notebooks (detecting the `<!-- browser-runnable -->` marker). `learn/[section]/page.tsx` is statically materialized via `generateStaticParams()`.
 
-**Two interactive Markdown extensions** (wired in [`markdown-renderer.tsx`](web/src/components/markdown-renderer.tsx) by overriding the `pre` renderer):
+**Interactive Markdown extensions** (wired in [`markdown-renderer.tsx`](web/src/components/markdown-renderer.tsx) by overriding the `pre` renderer):
 
 - ` ```qsim ` → **`CircuitLab`** — a live simulator from a tiny gate DSL (`H 0`, `CNOT 0 1`, `RY 0 theta`). Renders probability bars, the Dirac-notation state, a single-qubit Bloch dial, and a θ slider for slider-bound rotations.
-- ` ```quiz ` → **`Quiz`** — multi-question self-check from a JSON block (`{ questions: [{ id, q, hint?, a }] }`) with per-question hint/answer disclosures, a "show all" toggle, and Again/Hard/Good/Easy self-rating that feeds the FSRS review schedule (same mastery loop as `qcard`).
+- ` ```quiz ` → **`Quiz`** — questions the site marks, from a JSON block: `{ placement?: { pass, next }, questions: [{ id, q, hint?, check, a, review }] }`. `check` is the right answer in one of three forms: `choice` (one option is right), `multi` (select every one that is true) or `number` (a value and tolerance for each box). Every wrong option says `why` it is wrong. `a` is the explanation shown after the answer, and `review` is the chapter that teaches it, `<lesson>#<heading>`. With `placement`, the quiz gives a result and says where to start. Each answer feeds the review schedule.
+- ` ```qcard ` → **`ReviewCard`** — one marked question on its own: `{ id, prompt, hint?, check, answer }`, with the same `check`. The rules are in [`answer-check.ts`](web/src/lib/answer-check.ts), and `npx jest checked-questions` checks every question in every guide.
 
 **Design system.** A token-driven system in `globals.css`: a cascading surface scale (`--surface-*`), two-step elevation shadows, a radius scale (`--radius-chip/-control/-card`), an OKLCH accent (cyan) + warm (amber) palette, fluid `clamp()` typography with `text-wrap: balance`, per-section hues, and comprehensive `prefers-reduced-motion` coverage. Accessibility is first-class (focus-visible rings everywhere, `aria-*` on every interactive control, reduced-motion, decorative SVG hidden from AT).
 

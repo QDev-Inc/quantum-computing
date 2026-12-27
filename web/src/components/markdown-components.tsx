@@ -13,6 +13,7 @@ import { MathDisplay } from "./math-display";
 import { MATH_DISPLAY_TAG } from "@/lib/rehype-math-display";
 import { checkAnchorId, fenceCardIds, parseChapterChecks } from "@/lib/lesson-checks";
 import { fenceText } from "@/lib/agent/fence-text";
+import { quizReviews } from "@/lib/review-chapters";
 import type { Locale } from "@/i18n/types";
 
 /**
@@ -207,7 +208,12 @@ export function makeComponents(lineSlugs: Map<number, string>, locale: Locale = 
         // The widget as text, in this guide's language, for the static page
         // (computed here, on the server, so no kernel ships for it).
         const text = fenceText(language, raw, locale);
-        const fence = <WidgetFence language={language} source={raw} text={text} locale={locale} />;
+        // A quiz question names the chapter that teaches it, in any lesson. Its
+        // title is read from that lesson's guide here, on the server.
+        const reviews = language === "quiz" ? quizReviews(raw, locale) : undefined;
+        const fence = (
+          <WidgetFence language={language} source={raw} text={text} locale={locale} reviews={reviews} />
+        );
         if (firstCard) {
           return (
             <div

@@ -44,7 +44,7 @@ changes nothing you can measure. Only the *relative* phase between the $\ket{0}$
 parts is physical. Hold that thought — it is why the Bloch sphere works.
 
 ```qcard
-{"id":"found-global-phase-1","prompt":"Do a state and the same state multiplied by an overall phase factor (a global phase) produce any difference you can measure?","answer":"No. A global phase like `e^(iγ)` is physically invisible; only the relative phase between the `|0>` and `|1>` parts is observable."}
+{"id":"found-global-phase-1","prompt":"Which of these states can no measurement tell apart from `(|0⟩ + |1⟩)/√2`?","check":{"type":"choice","options":[{"text":"`(−|0⟩ − |1⟩)/√2`","correct":true},{"text":"`(|0⟩ − |1⟩)/√2`","why":"The minus sign is on the `|1⟩` part alone, so it is a relative phase. The state is a different one, even though both give 0 half the time."},{"text":"`(|0⟩ + i|1⟩)/√2`","why":"The i is on the `|1⟩` part alone, so it is a relative phase, and relative phase can be measured."},{"text":"`(i|0⟩ − i|1⟩)/√2`","why":"Take out the common factor i and `(|0⟩ − |1⟩)/√2` is left. Its two parts still differ by a minus sign, which is a relative phase."}]},"answer":"Multiply `(|0⟩ + |1⟩)/√2` by −1 and you get `(−|0⟩ − |1⟩)/√2`. The factor is on both parts, so it is a global phase and changes nothing you can measure. A factor on only one part changes the relative phase between `|0⟩` and `|1⟩`, and that is physical."}
 ```
 
 ## Measurement — what "looking" costs
@@ -59,11 +59,11 @@ irreversible**:
 
 So a single measurement tells you almost nothing. To see the *distribution* a state encodes,
 you prepare it, measure, and repeat — each run is a **shot**. The empirical histogram creeps
-toward the true Born-rule probabilities as the shot count grows, and never quite arrives.
+toward the true Born-rule probabilities as the shot count grows, and any one run can still miss them.
 That convergence is the entire reason real quantum hardware is billed per shot.
 
 ```qcard
-{"id":"found-shots-1","prompt":"Why does the empirical measurement histogram of a state never exactly match the Born-rule probabilities for any finite number of shots?","answer":"Each shot is a random sample, so the histogram only creeps toward the true probabilities as the shot count grows and never quite arrives; you'd reach them only in the limit of infinitely many shots."}
+{"id":"found-shots-1","prompt":"A state has P(0) = 0.5. You run 100 shots on a perfect, noiseless simulator and count 57 zeros. What explains the 57?","check":{"type":"choice","options":[{"text":"Each shot is a random draw, so 100 of them can land this far from 50.","correct":true},{"text":"The true P(0) must be close to 0.57, because the simulator has no noise.","why":"P(0) is fixed by the state at 0.5. A noiseless simulator still draws each shot at random, so one count of 100 does not reveal the exact probability."},{"text":"The simulator has a bug, because a noiseless run gives exactly 50 zeros.","why":"Noiseless means the gates and the readout make no errors. The outcome of each shot is still random, so counts vary from run to run."},{"text":"The first shots collapsed the state, so the later ones measured `|0⟩`.","why":"Every shot starts from a freshly prepared state. A collapse in one shot does not carry over to the next."}]},"answer":"Measurement is a random draw from the Born-rule probabilities, even on a perfect machine. A finite histogram scatters around them, and the scatter in the fraction shrinks as the shot count grows. A finite run can match the probabilities exactly, but only by luck."}
 ```
 
 Run it yourself. This is $\ket{+}$ again; fire 1 shot, then 10, 100, 1,000, 10,000 and watch
@@ -94,7 +94,7 @@ through the equator, and lands on the south pole:
 ```
 
 ```qcard
-{"id":"found-gate-rotation-1","prompt":"What is the geometric picture for any single-qubit quantum gate acting on the Bloch sphere?","answer":"Every single-qubit gate is a rotation of the Bloch sphere; it just turns the arrow (a unitary preserves length, so a unit vector stays a unit vector)."}
+{"id":"found-gate-rotation-1","prompt":"A single-qubit gate tips the arrow for `|0⟩` from the north pole down to a point on the equator. Where does the same gate send the arrow for `|1⟩`?","check":{"type":"choice","options":[{"text":"To the opposite point on the equator","correct":true},{"text":"To the same point on the equator as `|0⟩`","why":"Two different arrows would become one, and no rotation does that. A rotation keeps the angle between any two arrows."},{"text":"To the north pole, trading places with `|0⟩`","why":"The poles trade places only when the gate carries `|0⟩` all the way to the south pole. Here it stopped at the equator."},{"text":"Nowhere, it stays at the south pole","why":"The gate turns the whole sphere. If the south pole stayed still, the north pole would have stayed still too."}]},"answer":"A gate rotates the whole Bloch sphere as one rigid ball. `|0⟩` and `|1⟩` start at opposite ends of a line through the center, so they stay opposite. When one lands on the equator, the other lands on the equator's far side."}
 ```
 
 Build a state by hand and feel it. Drag $\theta$ (how far from the north pole) and $\phi$ (how
@@ -331,7 +331,7 @@ Look hard at $\ket{\Phi^+}$: there is **no way** to write it as (something for q
 is the definition of **entanglement**: a correlation with no classical analogue.
 
 ```qcard
-{"id":"found-entanglement-1","prompt":"What makes the Bell state `|Φ+⟩ = (|00⟩ + |11⟩)/√2` entangled rather than a product of two single-qubit states?","answer":"There is no way to write it as (something for qubit 0) tensor (something for qubit 1); the qubits have no individual states, only the pair does. That correlation with no classical analogue is entanglement."}
+{"id":"found-entanglement-1","prompt":"Which of these two-qubit states are entangled? Select every one that cannot be written as (a state for qubit 0) ⊗ (a state for qubit 1).","check":{"type":"multi","options":[{"text":"`(|01⟩ + |10⟩)/√2`","correct":true},{"text":"`(|00⟩ + |01⟩)/√2`","why":"Qubit 0 is `|0⟩` in both terms, so this factors as `|0⟩ ⊗ (|0⟩ + |1⟩)/√2`."},{"text":"`(|00⟩ − |11⟩)/√2`","correct":true},{"text":"`(|00⟩ + |01⟩ + |10⟩ + |11⟩)/2`","why":"This is `(|0⟩ + |1⟩)/√2` on each qubit, multiplied out. Many terms do not mean entanglement."}]},"answer":"A product state factors into one state for each qubit. In `(|01⟩ + |10⟩)/√2` and `(|00⟩ − |11⟩)/√2`, knowing qubit 0 fixes qubit 1, and no pair of separate states multiplies out to only those two terms. Only the pair has a state, and that is entanglement."}
 ```
 
 Here is the part that looks spooky. Measure qubit 0 of a Bell pair and you instantly know
@@ -477,40 +477,181 @@ circuit the way you would in a notebook and assign it to `circuit`.
 
 ## Check yourself
 
-Five questions that tie the module together. Try each before revealing the hint or answer.
+Five questions that tie the module together. Pick or type an answer. The site marks it, says why, and
+brings the question back for review, sooner if you missed it.
 
 ```quiz
 {
   "questions": [
     {
       "id": "found-plus-shot-stats",
-      "q": "You prepare `|+>` and take 1,000 shots. Roughly how many `0` outcomes do you expect, and why is it never exactly 500?",
-      "hint": "The Born rule fixes the true probability at 0.5; a finite sample fluctuates around the mean by an amount that grows like the square root of the shot count, not the count itself.",
-      "a": "About 500, give or take ~16 — shot noise scales like `sqrt(N*p*q)`, and `sqrt(250)` is about 16. You only hit the exact 50/50 in the limit of infinitely many shots."
+      "q": "You prepare `|+⟩` and take 400 shots. How many `0` outcomes do you expect? The count changes from run to run, with a typical spread of √(N × p × (1 − p)) for N shots and P(0) = p. What is that spread here?",
+      "hint": "The Born rule gives you p for `|+⟩`. Put N and p into the formula and take the square root last.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Expected zeros",
+            "answer": 200,
+            "tolerance": 0
+          },
+          {
+            "label": "Typical spread",
+            "answer": 10,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              200,
+              20
+            ],
+            "why": "That is √400. The factor p × (1 − p) belongs under the root too."
+          },
+          {
+            "values": [
+              200,
+              100
+            ],
+            "why": "That is 400 × 0.5 × 0.5. Take its square root to get the spread."
+          }
+        ]
+      },
+      "a": "`|+⟩` has P(0) = 0.5, so you expect 400 × 0.5 = 200 zeros, with a spread of √(400 × 0.5 × 0.5) = 10. Counts such as 193 or 208 are normal, and exactly 200 comes up in only about 4% of runs. Four times as many shots only double the spread, so the fraction of zeros closes in on 0.5.",
+      "review": "01-foundations#measurement-what-looking-costs"
     },
     {
       "id": "found-ry-axis-and-state",
-      "q": "Which axis does `RY(theta)` rotate the Bloch vector about, and what state is `RY(pi)|0>`?",
-      "hint": "The name says the axis. A `pi` rotation is a half-turn, which sends the north pole to the opposite pole.",
-      "a": "About the Y-axis. `RY(pi)|0> = |1>` (up to global phase) — a half-turn from north pole to south pole."
+      "q": "An arrow on the Bloch sphere starts at `|0⟩`. Which rotation brings it to `|+⟩ = (|0⟩ + |1⟩)/√2`?",
+      "hint": "`|+⟩` is on the equator, pointing along +X. How far is that from the north pole, and around which axis does the arrow swing to get there?",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`RY(π/2)`",
+            "correct": true
+          },
+          {
+            "text": "`RY(π)`",
+            "why": "That is a half-turn. The arrow passes the equator and ends at the south pole, `|1⟩`."
+          },
+          {
+            "text": "`RX(π/2)`",
+            "why": "This also tips the arrow down to the equator, but it turns around the X axis, so the arrow lands on the Y axis. The 50/50 split is right and the relative phase is wrong."
+          },
+          {
+            "text": "`RZ(π/2)`",
+            "why": "`RZ` turns around the vertical axis. The arrow for `|0⟩` lies on that axis, so it does not move."
+          }
+        ]
+      },
+      "a": "`|+⟩` is a quarter-turn from the north pole, along +X. `RY` turns around the Y axis, and `RY(π/2)` is that quarter-turn. Turn twice as far and `RY(π)` takes `|0⟩` to `|1⟩`.",
+      "review": "01-foundations#gates-as-rotations"
     },
     {
       "id": "found-global-phase-stats",
-      "q": "Do `|+>` and `e^(i*pi/4)|+>` produce different measurement statistics?",
-      "hint": "One of these differs from the other only by an overall (global) phase. Does the Born rule's squared magnitude remember a global phase?",
-      "a": "No. A global phase is physically invisible — `|e^(i*pi/4)|^2 = 1`, so every outcome probability is identical. Only relative phase between `|0>` and `|1>` is observable."
+      "q": "Someone hands you the state `e^(iπ/4)|+⟩`. What is the probability of reading 0 in the Z basis? And what is the probability of finding the qubit in `|+⟩` when you measure along X?",
+      "hint": "Does the factor `e^(iπ/4)` multiply both parts of the state or only the `|1⟩` part?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(0) along Z",
+            "answer": 0.5,
+            "tolerance": 0.005
+          },
+          {
+            "label": "P(+) along X",
+            "answer": 1,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.5,
+              0.5
+            ],
+            "why": "The Z basis splits 50/50, but along X the state is `|+⟩` itself, up to a global phase, so the outcome is certain."
+          },
+          {
+            "values": [
+              0.5,
+              0.8536
+            ],
+            "why": "0.85 is what you get when the phase sits on `|1⟩` alone, as after a `T` gate. Here the factor multiplies the whole state."
+          }
+        ]
+      },
+      "a": "The factor multiplies the whole state and `|e^(iπ/4)|² = 1`, so every probability is the one `|+⟩` gives: 0.5 for reading 0 along Z, and 1 for finding `|+⟩` along X. A global phase never shows in a measurement. The same phase on the `|1⟩` part alone would be a relative phase, and it would lower the second number to about 0.85.",
+      "review": "01-foundations#the-qubit-in-one-breath"
     },
     {
       "id": "found-bell-from-h-cnot",
-      "q": "Starting from `|00>`, you apply `H` to qubit 0 then `CNOT(0,1)`. What state results, and is it entangled?",
-      "hint": "H makes qubit 0 a 50/50 superposition; CNOT then flips qubit 1 in the half of the superposition where qubit 0 is 1. Try to factor the result into a tensor product of a qubit-0 state and a qubit-1 state.",
-      "a": "`(|00> + |11>)/sqrt(2)`, the Bell state `|Phi+>`. It is entangled — there is no way to write it as a product of two single-qubit states."
+      "q": "You start from `|10⟩`, so qubit 0 is 1 and qubit 1 is 0. You apply `H` to qubit 0 and then `CNOT(0,1)`. What state results, and is it entangled?",
+      "hint": "Read `H` on `|1⟩` from the second column of its matrix. Then apply the `CNOT` to each term and try to factor what you get.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`(|00⟩ − |11⟩)/√2`, entangled",
+            "correct": true
+          },
+          {
+            "text": "`(|00⟩ + |11⟩)/√2`, entangled",
+            "why": "That is the result from `|00⟩`. Here qubit 0 starts as `|1⟩`, and `H|1⟩ = (|0⟩ − |1⟩)/√2` brings a minus sign."
+          },
+          {
+            "text": "`(|00⟩ − |10⟩)/√2`, not entangled",
+            "why": "That is the state after the `H` alone. The `CNOT` still has to flip qubit 1 in the term where qubit 0 is 1."
+          },
+          {
+            "text": "`(|01⟩ + |10⟩)/√2`, entangled",
+            "why": "The qubits would disagree, which happens when qubit 1 starts as 1. Here it starts as 0, so the `CNOT` makes it agree with qubit 0."
+          }
+        ]
+      },
+      "a": "`H` turns qubit 0 into `(|0⟩ − |1⟩)/√2`, giving `(|00⟩ − |10⟩)/√2`. The `CNOT` flips qubit 1 only in the second term, giving `(|00⟩ − |11⟩)/√2`. This is the Bell state `|Φ−⟩`. It is entangled because no state for qubit 0 times a state for qubit 1 gives it.",
+      "review": "01-foundations#entanglement"
     },
     {
       "id": "found-bell-measurement-no-signaling",
-      "q": "You share a Bell pair `|Phi+>` with a friend across the galaxy, measure your qubit, and get `1`. What will your friend's qubit give?",
-      "hint": "`|Phi+>` has weight only on `|00>` and `|11>`. Given your outcome, which joint outcomes are still possible?",
-      "a": "`1`, with certainty. The outcomes are perfectly correlated — though note this transmits no usable message faster than light, since your own result was random."
+      "q": "You and a distant friend each hold one qubit of a pair in `|Φ+⟩ = (|00⟩ + |11⟩)/√2`. You measure yours and get `1`. What is the probability that your friend also gets `1`? Then you both measure 1,000 fresh pairs. How many of your friend's results do you expect to be `1`?",
+      "hint": "After your `1`, which of the two terms is still possible? For the second number, think about how often you get a `1` yourself.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(friend gets 1)",
+            "answer": 1,
+            "tolerance": 0.005
+          },
+          {
+            "label": "Friend's 1s in 1,000",
+            "answer": 500,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              1,
+              1000
+            ],
+            "why": "Your `1` settled that one pair. Each fresh pair gives `00` or `11` at random, so your friend gets a `1` about half the time."
+          },
+          {
+            "values": [
+              0.5,
+              500
+            ],
+            "why": "0.5 is right before you look. Once you have a `1`, only the `|11⟩` term is left, so your friend's result is certain."
+          }
+        ]
+      },
+      "a": "The pair has weight only on `00` and `11`, so your `1` means your friend gets `1` with certainty. Over many pairs your own results are random, so your friend's are too, with about 500 of each. Your friend's list looks like coin flips until the two of you compare notes, so the pair carries no message faster than light.",
+      "review": "01-foundations#entanglement"
     }
   ]
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { CardKind } from "@/lib/review-store";
+import type { RepKind } from "@/lib/review-store";
 import { PROGRESS_EVENT_NAME, subscribe } from "@/lib/progress-store";
 import { toLocalKey } from "@/lib/progress-owner";
 
@@ -9,7 +9,7 @@ import { toLocalKey } from "@/lib/progress-owner";
  * The ONE persistent solved-flag pattern shared by all six graded Rep widgets,
  * lifted verbatim from challenge.tsx (debug-circuit carried a copy). Each Rep's
  * solved-once-ever state is a set-once "1" flag under `qc:<kind>:<id>`, where
- * <kind> is the same vocabulary as CardKind — so a surface counting "solved"
+ * <kind> is the same vocabulary as RepKind — so a surface counting "solved"
  * (and the sync snapshot) sees one uniform shape across every Rep kind, and the
  * flags ride the additive union branch of progress-merge like qc:section:*.
  *
@@ -28,12 +28,12 @@ import { toLocalKey } from "@/lib/progress-owner";
  */
 
 /** localStorage key for a Rep's set-once solved flag: `qc:<kind>:<id>`. */
-export function solvedFlagKey(kind: CardKind, id: string): string {
+export function solvedFlagKey(kind: RepKind, id: string): string {
   return toLocalKey(`qc:${kind}:${id}`);
 }
 
 export function usePersistentSolved(
-  kind: CardKind,
+  kind: RepKind,
   id: string,
   persist = true,
 ): [boolean, () => void] {

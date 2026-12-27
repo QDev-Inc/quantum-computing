@@ -2,7 +2,7 @@
 
 Este es el módulo de entrada. Si **no tienes formación en computación cuántica**, empieza aquí. Al final de este módulo tendrás la matemática, el código y la intuición que necesitas para comenzar [01-foundations](../01-foundations/GUIDE.md) sin perderte en la notación.
 
-Si ya te sientes cómodo con números complejos, vectores, matrices, NumPy, probabilidad básica y la idea de un cúbit como un vector unitario en C^2, puedes saltar a [01-foundations](../01-foundations/GUIDE.md). El [cuestionario de ubicación](#cuestionario-de-ubicación) al final de esta lección te lo confirmará.
+Si ya te sientes cómodo con números complejos, vectores, matrices, NumPy, probabilidad básica y la idea de un cúbit como un vector unitario en C^2, puedes saltar a [01-foundations](../01-foundations/GUIDE.md). Compruébalo antes con el [cuestionario de ubicación](#cuestionario-de-ubicación) al final de esta lección. Tiene diez preguntas, y siete aciertos significan que estás listo.
 
 En sentido contrario: este módulo avanza rápido con las matrices y, para el cuaderno 02, da por hecho que ya sabes multiplicar dos a mano y explicar por qué `A @ B` y `B @ A` no coinciden. Si todavía no es así, dedica unas horas a [00-linear-algebra](../00-linear-algebra/GUIDE.md) primero. Empieza resolviendo dos ecuaciones en papel y termina justo donde empieza este módulo.
 
@@ -90,7 +90,7 @@ Necesitas memoria de trabajo de cinco cosas:
 - **Producto tensorial** `⊗` — cómo construyes estados de varios cúbits a partir de estados de un solo cúbit.
 
 ```qcard
-{"id":"prereq-unitary-1","prompt":"¿Qué condición debe satisfacer una matriz `U` para ser unitaria, y por qué cada puerta cuántica tiene que serlo?","answer":"Debe satisfacer `U† U = I` (la transpuesta conjugada por la matriz es igual a la identidad). Las matrices unitarias preservan la norma, y como los estados cuánticos siempre tienen norma 1, cada puerta debe ser unitaria para mantener eso verdadero."}
+{"id":"prereq-unitary-1","prompt":"¿Cuáles de estas matrices son unitarias y, por tanto, podrían ser una puerta de un cúbit? Marca todas las que lo sean.","check":{"type":"multi","options":[{"text":"`[[0, 1], [1, 0]]`","correct":true},{"text":"`[[1, 0], [0, 1j]]`","correct":true},{"text":"`[[1, 1], [1, -1]]`","why":"Aquí `U† U` es `2I`, así que todo vector sale √2 veces más largo. Dividir la matriz entre √2 la haría unitaria."},{"text":"`[[1, 1], [0, 1]]`","why":"Convierte `[0, 1]`, de longitud 1, en `[1, 1]`, de longitud √2. Una matriz unitaria nunca cambia una longitud."},{"text":"`[[2, 0], [0, 0.5]]`","why":"Duplica la primera amplitud y reduce a la mitad la segunda. `[1, 0]` sale con longitud 2."}]},"answer":"Una matriz es unitaria cuando `U† U = I`, su transpuesta conjugada por ella misma. Entonces conserva la norma de todo vector, y toda puerta debe hacerlo porque los estados cuánticos siempre tienen norma 1. Una entrada `1j` es válida, porque la transpuesta conjugada la convierte en `-1j` y `-1j * 1j` es 1."}
 ```
 
 NO necesitas valores propios, determinantes ni rango para este módulo. Aparecen más adelante en `03-algorithms` y los introduciremos ahí.
@@ -128,7 +128,7 @@ La mayoría de las introducciones saltan directo a `|psi> = alpha|0> + beta|1>` 
 4. La probabilidad de ver cara cuando detienes el giro es `|alpha|^2`.
 
 ```qcard
-{"id":"prereq-born-rule-1","prompt":"Para un estado de cúbit con amplitudes `(alpha, beta)`, ¿cuál es la probabilidad de medir cara (el resultado `|0>`)?","answer":"Es `|alpha|^2`, la magnitud al cuadrado de la primera amplitud."}
+{"id":"prereq-born-rule-1","prompt":"Un cúbit tiene amplitudes `(-0.6, 0.8)`. ¿Cuál es la probabilidad de medir cara, el resultado `|0>`?","check":{"type":"number","fields":[{"label":"P(0)","answer":0.36,"tolerance":0.005}],"misses":[{"values":[-0.6],"why":"Esa es la amplitud. Una probabilidad nunca es negativa, y se obtiene del cuadrado de la magnitud de la amplitud."},{"values":[0.6],"why":"Esa es la magnitud de la amplitud. Todavía hay que elevarla al cuadrado."},{"values":[0.64],"why":"Esa es la probabilidad de cruz, que sale de la segunda amplitud."},{"values":[-0.36],"why":"Elevar al cuadrado quita el signo menos, y una probabilidad nunca es negativa."}]},"answer":"La probabilidad de `|0>` es `|alpha|^2`, la magnitud al cuadrado de la primera amplitud. Aquí es 0.6² = 0.36, y el signo menos no cambia nada. El otro resultado tiene probabilidad 0.8² = 0.64, y las dos suman 1."}
 ```
 
 Eso es todo. El resto del módulo construye la maquinaria matemática para hacer esto preciso. La intuición se mantiene igual hasta el final del currículo.
@@ -195,7 +195,7 @@ La notación de Dirac es solo NumPy compacto. Construiremos una tabla de traducc
 | `U|psi>` | `U @ psi` | Aplicar una puerta |
 
 ```qcard
-{"id":"prereq-inner-product-1","prompt":"En la traducción de Dirac a NumPy, ¿cómo escribes el producto interno `<a|b>`, y qué tipo de objeto produce?","answer":"Escríbelo como `a.conj() @ b`, que produce un solo número complejo."}
+{"id":"prereq-inner-product-1","prompt":"`a = np.array([1, 2j])` y `b = np.array([3, 1])`. ¿Cuánto vale el producto interno `<a|b>`? Da la parte real y la parte imaginaria, el número que multiplica a `1j`.","check":{"type":"number","fields":[{"label":"Parte real","answer":3,"tolerance":0},{"label":"Parte imaginaria","answer":-2,"tolerance":0}],"misses":[{"values":[3,2],"why":"El vector del bra se conjuga, así que su `2j` se vuelve `-2j`. Ese vector es `a`, el de la izquierda."}]},"answer":"En NumPy, `<a|b>` es `a.conj() @ b`. El conjugado de `a` es `[1, -2j]`, así que el resultado es `1*3 + (-2j)*1 = 3 - 2j`. Un producto interno siempre es un solo número complejo."}
 ```
 
 Un sándwich construido a partir de esa tabla merece mención especial: `<psi|Z|psi>` — bra, matriz, ket — es cómo se escribe cada valor esperado en mecánica cuántica, y no es más que `psi.conj() @ Z @ psi`, con `Z = np.array([[1, 0], [0, -1]])`. Evalúalo para la moneda volteada:
@@ -236,7 +236,7 @@ Este notebook es donde se consolida la intuición. Si te vas creyendo que
 - las rotaciones en la esfera son exactamente lo que hacen las puertas
 
 ```qcard
-{"id":"prereq-bloch-poles-1","prompt":"En la esfera de Bloch, ¿qué estados de un solo cúbit se sitúan en el polo norte, el polo sur y el ecuador?","answer":"El polo norte es `|0>`, el polo sur es `|1>`, y el ecuador representa superposición máxima."}
+{"id":"prereq-bloch-poles-1","prompt":"¿Cuáles de estos estados se sitúan en el ecuador de la esfera de Bloch? Marca todos los que lo hagan.","check":{"type":"multi","options":[{"text":"`(|0> + |1>)/√2`","correct":true},{"text":"`(|0> - 1j|1>)/√2`","correct":true},{"text":"`0.6|0> + 0.8|1>`","why":"Es una superposición, pero el resultado 1 es más probable, 0.64 contra 0.36. La flecha apunta por debajo del ecuador."},{"text":"`|1>`","why":"Este es el polo sur. Su resultado es seguro, así que está lo más lejos posible de las probabilidades iguales."}]},"answer":"En el ecuador están los estados con probabilidades iguales, donde las dos amplitudes tienen magnitud 1/√2. La fase de la segunda amplitud, como un signo menos o un `1j`, solo decide hacia qué punto del ecuador apunta la flecha. El polo norte es `|0>` y el polo sur es `|1>`."}
 ```
 
 Demuéstrate el segundo de esos polos. En la esfera, la puerta de volteo `X` es un medio giro que lleva el polo norte al polo sur. Lleva el vector hasta allá y verifica tu colocación:
@@ -286,7 +286,7 @@ Las puertas no tienen que ir hasta un polo o el ecuador — cualquier inclinaci�
 
 Aquí está el traspaso. Todo en este módulo te enseñó a **describir** un cúbit: a escribir su estado, leer sus probabilidades y encontrarlo en la esfera. `01-foundations` te entrega los **verbos** — cómo *actuar* sobre ese estado con puertas, *combinar* dos cúbits en un todo inseparable y *leer* la respuesta de vuelta como una medición. La misma moneda girada que conociste aquí, ahora puesta en movimiento.
 
-Un cierre capstone antes de irte. El Cuestionario de ubicación de abajo pregunta por qué `|+>` y `|->` miden de forma idéntica; aquí construyes la mitad `|->` de ese par. El starter gira la moneda de la forma sencilla y aterriza en `|+>` — tu trabajo es incorporar el signo menos:
+Un cierre capstone antes de irte. El Cuestionario de ubicación de abajo te pide distinguir `|+>` de `|->`; aquí construyes la mitad `|->` de ese par. El starter gira la moneda de la forma sencilla y aterriza en `|+>` — tu trabajo es incorporar el signo menos:
 
 ```qchallenge
 {
@@ -344,12 +344,11 @@ Completa estos notebooks en orden. Cada uno toma 20-40 minutos.
 
 ## Autoevaluación
 
-Cuando termines, deberías poder responder las diez preguntas del
-**Cuestionario de ubicación** al final de esta GUIDE sin consultar nada. Si tres o
-más te dan problemas, repasa los notebooks correspondientes antes de empezar
-`01-foundations`.
+Cuando termines, haz el **Cuestionario de ubicación** al final de esta GUIDE sin consultar
+nada. Siete aciertos de diez significan que estás listo para `01-foundations`. Con menos,
+vuelve a los capítulos que enlazan las preguntas que fallaste y repasa primero sus notebooks.
 
-Una lista corta de cómo se ve "estar listo":
+A estas alturas ya puedes hacer esto, y el cuestionario pone a prueba varias de estas cosas:
 
 - Puedes escribir una matriz unitaria 2x2 en NumPy y verificar `U† U = I` en dos líneas
 - Puedes calcular de memoria la probabilidad de medir `|0>` a partir de un vector de estado
@@ -358,7 +357,7 @@ Una lista corta de cómo se ve "estar listo":
 - Puedes explicar en una oración por qué la medición es probabilística
 - Puedes dibujar `|+>` en una esfera de Bloch
 
-Si eso se siente rutinario, avanza a [01-foundations](../01-foundations/GUIDE.md).
+Cuando el cuestionario diga que puedes empezar en Fundamentos, avanza a [01-foundations](../01-foundations/GUIDE.md).
 
 ---
 
@@ -385,75 +384,393 @@ Si eso se siente rutinario, avanza a [01-foundations](../01-foundations/GUIDE.md
 
 ## Cuestionario de ubicación
 
-Diez preguntas cortas. Si puedes responder al menos siete sin consultar nada, estás
-listo para `01-foundations`. ¿Atascado en una? Revela una pista. ¿Quieres verificarte?
-Muestra la respuesta bajo cada pregunta — pero intenta primero. Después de revelar, califica
-qué tan bien la recordaste (Otra vez / Difícil / Bien / Fácil); esas calificaciones entran
-en tu programa de repetición espaciada para que la habilidad regrese cuando estés a punto de olvidarla.
+Diez preguntas que te dicen por dónde empezar. Siete aciertos significan que estás listo para
+`01-foundations`. Elige o escribe cada respuesta sin consultar nada. El sitio la corrige, te
+dice por qué, cuenta tus aciertos y te indica adónde ir, y cada pregunta que falles enlaza al
+capítulo que la enseña.
+
+Si no sabes una, di "No lo sé". Es una respuesta honesta y cuenta como fallo. Todas las
+preguntas vuelven más adelante para que las repases, y las que falles vuelven antes.
 
 ```quiz
 {
   "questions": [
     {
       "id": "prereq-numpy-matmul-vs-elementwise",
-      "q": "En NumPy, ¿cuál es la diferencia entre `M @ v` y `M * v`?",
-      "hint": "Piensa en las formas. Uno sigue la regla filas-por-columnas del álgebra lineal y lanza un error cuando las dimensiones no coinciden; el otro solo empareja entradas posición por posición y hace broadcast. ¿Cuál es cuál?",
-      "a": "`@` es multiplicación matricial; `*` es multiplicación elemento a elemento."
+      "q": "`M = np.array([[1, 2], [3, 4]])` y `v = np.array([10, 1])`. ¿Qué línea aplica la matriz `M` al vector `v`, y qué devuelve?",
+      "hint": "Un operador empareja entradas por posición y no suma nada. El otro recorre cada fila de `M` a lo largo de `v` y suma los productos. Calcula a mano ese segundo resultado.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`M @ v`, que devuelve `[12, 34]`",
+            "correct": true
+          },
+          {
+            "text": "`M * v`, que devuelve `[12, 34]`",
+            "why": "Los números son los de `M` aplicada a `v`, pero `*` multiplica entrada por entrada y nunca suma. Devuelve una cuadrícula de 2 por 2."
+          },
+          {
+            "text": "`M @ v`, que devuelve `[13, 24]`",
+            "why": "El operador es correcto. Esos números salen de recorrer las columnas de `M` contra `v`, y la regla usa sus filas."
+          },
+          {
+            "text": "`M * v`, que devuelve `[[10, 2], [30, 4]]`",
+            "why": "`*` sí devuelve esa cuadrícula, pero los productos nunca se sumaron. Una matriz aplicada a un vector da un vector."
+          }
+        ]
+      },
+      "a": "`@` es multiplicación matricial, así que las entradas son `1*10 + 2*1 = 12` y `3*10 + 4*1 = 34`. `*` multiplica elemento a elemento y devuelve la cuadrícula `[[10, 2], [30, 4]]`. No lanza ningún error, así que nada te avisa si escribes el operador equivocado.",
+      "review": "00-prereqs#1-calentamiento-de-python-y-numpy"
     },
     {
       "id": "prereq-conj-transpose",
-      "q": "Escribe la expresión de NumPy para la transpuesta conjugada de una matriz compleja `M`.",
-      "hint": "Son dos operaciones unidas. Un método invierte el signo de las partes imaginarias; un atributo intercambia filas y columnas. Encadénalos.",
-      "a": "`M.conj().T`."
+      "q": "`M = [[1, 2+1j], [3j, 4]]`. ¿Cuál es `M†`, su transpuesta conjugada?",
+      "hint": "Son dos operaciones, en cualquier orden. Una cambia solo las partes imaginarias y la otra cambia solo las posiciones.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`[[1, -3j], [2-1j, 4]]`",
+            "correct": true
+          },
+          {
+            "text": "`[[1, 3j], [2+1j, 4]]`",
+            "why": "Esta es `M.T`. Las filas se volvieron columnas, pero las partes imaginarias conservaron su signo."
+          },
+          {
+            "text": "`[[1, 2-1j], [-3j, 4]]`",
+            "why": "Esta es `M.conj()`. Los signos cambiaron, pero cada entrada se quedó en su lugar."
+          },
+          {
+            "text": "`[[1, -3j], [-2-1j, 4]]`",
+            "why": "El conjugado cambia solo el signo de la parte imaginaria. La parte real 2 sigue siendo positiva."
+          }
+        ]
+      },
+      "a": "En NumPy es `M.conj().T`. El conjugado convierte `2+1j` en `2-1j` y `3j` en `-3j`, y la transpuesta intercambia sus dos posiciones. En una matriz compleja, usar solo `.T` es un error común.",
+      "review": "00-prereqs#1-calentamiento-de-python-y-numpy"
     },
     {
       "id": "prereq-unitary-property",
-      "q": "¿Qué propiedad debe satisfacer una matriz `U` para llamarse unitaria?",
-      "hint": "Una puerta cuántica nunca debe cambiar la longitud de un vector de estado. Escribe la ecuación que dice exactamente eso, usando la transpuesta conjugada (la daga) y la matriz identidad.",
-      "a": "`U.conj().T @ U == I`, es decir `U†U = I`."
+      "q": "`c` es un número positivo y `U = c * [[3, 4], [4, -3]]` es unitaria. ¿Cuánto vale `c`?",
+      "hint": "Escribe la condición de una matriz unitaria, con su transpuesta conjugada y la identidad. Después mira qué longitud tiene cada columna de `[[3, 4], [4, -3]]`.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "c",
+            "answer": 0.2,
+            "tolerance": 0.005
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0.04
+            ],
+            "why": "`U† U` contiene `c` dos veces, una por cada factor. Así que `c²` es 1/25, y falta sacar la raíz cuadrada."
+          },
+          {
+            "values": [
+              0.142857
+            ],
+            "why": "Dividiste entre 3 + 4. La longitud de una columna es la raíz cuadrada de 3² + 4²."
+          },
+          {
+            "values": [
+              5
+            ],
+            "why": "5 es la longitud de cada columna. Tienes que dividir entre ella para que la longitud baje a 1."
+          }
+        ]
+      },
+      "a": "Una matriz es unitaria cuando `U† U = I`. Para `[[3, 4], [4, -3]]` ese producto es `25 I`, y el factor `c` entra dos veces, así que `c² * 25 = 1` y `c = 1/5`. Entonces cada columna tiene longitud 1 y la matriz conserva la norma de cualquier estado.",
+      "review": "00-prereqs#2-lgebra-lineal-para-quantum"
     },
     {
       "id": "prereq-born-rule-complex-amplitudes",
-      "q": "Dado `psi = [1/sqrt(2), 1j/sqrt(2)]`, ¿cuáles son `P(0)` y `P(1)`?",
-      "hint": "Regla de Born: una probabilidad es la magnitud al cuadrado de una amplitud. La magnitud de un número complejo no le importa si es real o imaginario — `|1j/sqrt(2)|` es simplemente `1/sqrt(2)`. Eleva al cuadrado la magnitud de cada amplitud.",
-      "a": "Ambas `0.5`. La unidad imaginaria en la segunda amplitud tiene magnitud 1, así que `|1j/sqrt(2)|^2 = 1/2`."
+      "q": "`psi = [(1 + 2j)/3, 2/3]`. ¿Cuánto valen `P(0)` y `P(1)`? Puedes dar una fracción o dos decimales.",
+      "hint": "Eleva al cuadrado la magnitud de cada amplitud. La magnitud de `a + bj` es la longitud de la flecha `(a, b)`. Las dos probabilidades deben sumar 1.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "P(0)",
+            "answer": 0.5556,
+            "tolerance": 0.006
+          },
+          {
+            "label": "P(1)",
+            "answer": 0.4444,
+            "tolerance": 0.006
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              1,
+              0.4444
+            ],
+            "why": "Sumaste 1 y 2 antes de elevar al cuadrado. La magnitud al cuadrado de `1 + 2j` es 1² + 2² = 5."
+          },
+          {
+            "values": [
+              0.1111,
+              0.4444
+            ],
+            "why": "La parte imaginaria también cuenta. La magnitud al cuadrado de `1 + 2j` es 1² + 2² = 5."
+          },
+          {
+            "values": [
+              0.7454,
+              0.6667
+            ],
+            "why": "Esas son las magnitudes de las amplitudes. Elévalas al cuadrado y sumarán 1."
+          },
+          {
+            "values": [
+              0.4444,
+              0.5556
+            ],
+            "why": "Están intercambiadas. La primera amplitud corresponde al resultado 0."
+          }
+        ]
+      },
+      "a": "Una probabilidad es la magnitud al cuadrado de una amplitud. Para `(1 + 2j)/3` es (1² + 2²)/9 = 5/9, y para `2/3` es 4/9. Suman 1, como debe ser.",
+      "review": "00-prereqs#4-qu-es-un-cbit-en-palabras"
     },
     {
       "id": "prereq-dirac-to-numpy-inner-product",
-      "q": "Traduce `<0|H|+>` a una expresión de NumPy de una línea.",
-      "hint": "Recorre los símbolos de izquierda a derecha y sustituye cada uno usando la tabla Dirac-a-NumPy de la sección 5: un bra se vuelve un vector fila conjugado, una puerta se queda como matriz en el medio, un ket es su vector columna, y la adyacencia se vuelve `@`. Recuerda que `|+>` es la superposición igual de `|0>` y `|1>`.",
-      "a": "`np.array([1,0]).conj() @ H @ ((np.array([1,0]) + np.array([0,1]))/np.sqrt(2))` — y es igual a `1`."
+      "q": "`a` y `b` son estados de un cúbit con amplitudes complejas, y `U` es una puerta. ¿Qué línea de NumPy calcula `<a|U|b>`?",
+      "hint": "Traduce los símbolos uno por uno con la tabla de la sección 5. Decide cuál de los dos vectores es el bra, y qué les hace un bra a sus amplitudes.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`a.conj() @ U @ b`",
+            "correct": true
+          },
+          {
+            "text": "`a @ U @ b`",
+            "why": "Un bra es el conjugado de su vector. Sin `.conj()` el resultado puede salir mal en cuanto `a` tenga parte imaginaria."
+          },
+          {
+            "text": "`b.conj() @ U @ a`",
+            "why": "Esto es `<b|U|a>`. El bra es el vector escrito a la izquierda, que es `a`."
+          },
+          {
+            "text": "`a.conj() * U * b`",
+            "why": "`*` multiplica elemento a elemento y devuelve una cuadrícula de 2 por 2. `<a|U|b>` es un solo número."
+          }
+        ]
+      },
+      "a": "El bra `<a|` se vuelve `a.conj()`, la puerta se queda en el medio, el ket `|b>` es simplemente `b`, y cada unión es un `@`. El resultado es un número complejo. Del mismo modo, `<0|H|+>` es `zero.conj() @ H @ plus`, que es igual a 1.",
+      "review": "00-prereqs#5-notacin-de-dirac-decodificada"
     },
     {
       "id": "prereq-kronecker-two-qubit",
-      "q": "¿Qué es `np.kron([1, 0], [0, 1])` numéricamente, y qué estado de dos cúbits representa?",
-      "hint": "El producto de Kronecker de dos kets de un solo cúbit construye un vector de cuatro entradas para el sistema de dos cúbits. Escribe las cuatro amplitudes, encuentra qué posición tiene el único `1`, y lee la etiqueta de la base usando el orden `|q0 q1>`.",
-      "a": "`[0, 1, 0, 0]` — el estado `|01>`."
+      "q": "El cúbit 0 está en `0.6|0> + 0.8|1>` y el cúbit 1 está en `|1>`, así que el par es `np.kron([0.6, 0.8], [0, 1])`. ¿Cuáles son sus cuatro amplitudes? Las etiquetas se leen `|q0 q1>`.",
+      "hint": "Cada entrada del primer vector multiplica una copia completa del segundo, y las copias van una tras otra. El cúbit 1 es seguro, así que pregúntate qué etiquetas son imposibles.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "|00>",
+            "answer": 0,
+            "tolerance": 0.001
+          },
+          {
+            "label": "|01>",
+            "answer": 0.6,
+            "tolerance": 0.001
+          },
+          {
+            "label": "|10>",
+            "answer": 0,
+            "tolerance": 0.001
+          },
+          {
+            "label": "|11>",
+            "answer": 0.8,
+            "tolerance": 0.001
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              0,
+              0,
+              0.6,
+              0.8
+            ],
+            "why": "Eso es `np.kron([0, 1], [0.6, 0.8])`, con los dos cúbits intercambiados. El orden de los argumentos importa."
+          },
+          {
+            "values": [
+              0,
+              0.36,
+              0,
+              0.64
+            ],
+            "why": "Esas son las probabilidades. El vector de estado contiene las amplitudes, antes de elevar al cuadrado."
+          }
+        ]
+      },
+      "a": "El resultado es `[0.6*0, 0.6*1, 0.8*0, 0.8*1]`, que es `[0, 0.6, 0, 0.8]`. El cúbit 1 siempre es 1, así que solo `|01>` y `|11>` tienen peso. Un estado de dos cúbits necesita cuatro amplitudes, en el orden `|00>`, `|01>`, `|10>`, `|11>`.",
+      "review": "00-prereqs#2-lgebra-lineal-para-quantum"
     },
     {
       "id": "prereq-bloch-plus-minus",
-      "q": "En la esfera de Bloch, ¿dónde vive `|+>`? ¿Dónde vive `|->`?",
-      "hint": "Ambos son superposiciones iguales, así que se sitúan en el ecuador, no en los polos (los polos son `|0>` y `|1>`). Son antipodales entre sí a lo largo del eje horizontal que carga el signo más/menos.",
-      "a": "`|+>` está en el eje X positivo del ecuador; `|->` está en el eje X negativo."
+      "q": "En la esfera de Bloch, `θ` se mide hacia abajo desde el polo norte y `φ` alrededor del ecuador, empezando en `|+>`. ¿Qué ángulos dan `|->`? Responde en grados, con `φ` entre 0 y 360.",
+      "hint": "Escribe `|->` como una suma de `|0>` y `|1>`. Las probabilidades de los dos resultados fijan `θ`, y el signo delante de `|1>` fija `φ`.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "θ (grados)",
+            "answer": 90,
+            "tolerance": 0
+          },
+          {
+            "label": "φ (grados)",
+            "answer": 180,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              90,
+              0
+            ],
+            "why": "Eso es `|+>`. El signo menos te lleva al lado opuesto del ecuador."
+          },
+          {
+            "values": [
+              180,
+              0
+            ],
+            "why": "`θ = 180` es el polo sur, que es `|1>`. `|->` tiene probabilidades iguales, así que está en el ecuador."
+          },
+          {
+            "values": [
+              90,
+              90
+            ],
+            "why": "Eso es `(|0> + 1j|1>)/√2`, solo a mitad de camino. Un signo menos es una fase de 180 grados."
+          }
+        ]
+      },
+      "a": "`|->` es `(|0> - |1>)/√2`. Sus dos resultados son igual de probables, así que está en el ecuador, en `θ = 90`. El signo menos es una fase de 180 grados, que lo pone en el lado opuesto a `|+>`. En el eje X, `|+>` está en el extremo positivo y `|->` en el negativo.",
+      "review": "00-prereqs#6-patio-de-juegos-de-la-esfera-de-bloch"
     },
     {
       "id": "prereq-bloch-polar-p0",
-      "q": "Si un cúbit tiene ángulo polar de Bloch `theta = pi/3`, ¿cuál es `P(0)`?",
-      "hint": "Para un estado de Bloch, `P(0) = cos^2(theta/2)`. Primero divide el ángulo a la mitad, así que `theta/2 = pi/6`, y luego evalúa el coseno que ya conoces.",
-      "a": "`cos^2(pi/6) = 3/4`."
+      "q": "Un cúbit tiene `P(0) = 1/4`. ¿Cuál es su ángulo polar `θ` en la esfera de Bloch? Responde en grados, de 0 a 180.",
+      "hint": "`P(0) = cos²(θ/2)`. Trabaja hacia atrás, y recuerda que la fórmula usa la mitad del ángulo.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "θ (grados)",
+            "answer": 120,
+            "tolerance": 0.5
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              60
+            ],
+            "why": "Eso es `θ/2`. Duplícalo para obtener el ángulo en la esfera."
+          },
+          {
+            "values": [
+              135
+            ],
+            "why": "Eso supone que `P(0)` baja en línea recta de un polo al otro. En realidad sigue `cos²(θ/2)`."
+          },
+          {
+            "values": [
+              151
+            ],
+            "why": "Usaste `cos(θ/2) = 1/4`. El coseno va al cuadrado, así que `cos(θ/2)` es 1/2."
+          }
+        ]
+      },
+      "a": "`P(0) = cos²(θ/2)`, así que `cos(θ/2)` es 1/2, `θ/2` es 60 grados y `θ` es 120 grados. El estado está por debajo del ecuador, lo que encaja porque el resultado 1 es el más probable.",
+      "review": "00-prereqs#6-patio-de-juegos-de-la-esfera-de-bloch"
     },
     {
       "id": "prereq-plus-minus-same-z-stats",
-      "q": "¿Por qué `|+>` y `|->` dan la misma distribución de medición en la base computacional?",
-      "hint": "Escríbelos ambos como `(|0> ± |1>)/sqrt(2)`; la única diferencia es el signo en la amplitud `|1>`. Ahora aplica la regla de Born — ¿elevar al cuadrado una magnitud recuerda ese signo menos?",
-      "a": "La regla de Born solo ve `|alpha|^2` y `|beta|^2`. El signo de `beta` no sobrevive al elevar al cuadrado. Para distinguirlos tienes que aplicar una puerta (p. ej. `H`) antes de medir."
+      "q": "Una máquina te entrega muchos cúbits, todos en `|+>` o todos en `|->`. ¿Cómo puedes averiguar en cuál?",
+      "hint": "Escribe ambos estados como `(|0> ± |1>)/√2`. Pregúntate qué hace la regla de Born con el signo, y después qué le hace a cada estado cada puerta que conoces.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Aplica `H` y luego mide. `|+>` siempre da 0 y `|->` siempre da 1.",
+            "correct": true
+          },
+          {
+            "text": "Mídelos todos. El signo menos hace que el resultado 1 salga menos con `|->`.",
+            "why": "La probabilidad del resultado 1 es la magnitud al cuadrado de su amplitud, y elevar al cuadrado quita el signo. Los dos estados dan 1 la mitad de las veces."
+          },
+          {
+            "text": "Mide cada uno dos veces seguidas. El signo aparece en el segundo resultado.",
+            "why": "La primera medición deja el cúbit en el estado que encontró, así que la segunda repite el mismo resultado. El signo ya se perdió."
+          },
+          {
+            "text": "No puedes. Un signo entre amplitudes nunca cambia el resultado de un circuito.",
+            "why": "El signo es invisible para una medición directa. Una puerta que combina las dos amplitudes lo convierte en una diferencia que se puede medir."
+          }
+        ]
+      },
+      "a": "Medidos directamente, los dos estados dan 0 y 1 la mitad de las veces cada uno, porque la regla de Born solo ve `|alpha|^2` y `|beta|^2` y el signo no sobrevive al cuadrado. `H` es su propia inversa, así que devuelve `|+>` a `|0>` y `|->` a `|1>`. Esos dos dan resultados distintos todas las veces.",
+      "review": "00-prereqs#6-patio-de-juegos-de-la-esfera-de-bloch"
     },
     {
       "id": "prereq-born-rule-sentence",
-      "q": "Enuncia la regla de Born en una oración.",
-      "hint": "Es la regla que convierte amplitudes en probabilidades. Para `|psi> = alpha|0> + beta|1>`, da la probabilidad de cada resultado — y di si depende de la amplitud misma o de su magnitud al cuadrado.",
-      "a": "Medir `|psi> = alpha|0> + beta|1>` en la base computacional produce el resultado `0` con probabilidad `|alpha|^2` y el resultado `1` con probabilidad `|beta|^2`."
+      "q": "Preparas el estado `0.5|0> + beta|1>` 1000 veces y mides cada copia una vez. ¿Cuántas veces esperas el resultado 1?",
+      "hint": "No necesitas `beta`. Halla primero la probabilidad del otro resultado, y recuerda cuánto suman las dos probabilidades.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Veces que sale 1",
+            "answer": 750,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              500
+            ],
+            "why": "Una amplitud de 0.5 no es una probabilidad de 0.5. La probabilidad es su magnitud al cuadrado, 0.25."
+          },
+          {
+            "values": [
+              250
+            ],
+            "why": "Esas son las veces que esperas el resultado 0. Las demás copias dan 1."
+          },
+          {
+            "values": [
+              866
+            ],
+            "why": "Eso usa la magnitud de `beta`, unos 0.866. La probabilidad es su cuadrado."
+          }
+        ]
+      },
+      "a": "La regla de Born dice que medir `alpha|0> + beta|1>` da 0 con probabilidad `|alpha|^2` y 1 con probabilidad `|beta|^2`. Aquí P(0) = 0.5² = 0.25, y las dos suman 1, así que P(1) = 0.75. Esperas 750 de las 1000, y una ejecución real queda cerca de ese número.",
+      "review": "00-prereqs#4-qu-es-un-cbit-en-palabras"
     }
-  ]
+  ],
+  "placement": {
+    "pass": 7,
+    "next": "01-foundations"
+  }
 }
 ```

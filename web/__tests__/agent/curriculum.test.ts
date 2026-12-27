@@ -19,6 +19,10 @@ import { parsePredict } from "@/lib/predict-schema";
 import { parseExpectation } from "@/lib/expectation-schema";
 import { parseBlochTarget } from "@/lib/bloch-target-schema";
 import { parseCostEstimate } from "@/lib/cost-estimate-schema";
+import { parseQuiz } from "@/lib/quiz-schema";
+import { parseCard } from "@/lib/card-schema";
+import { fromCard, fromQuiz } from "@/lib/marked-question";
+import { mark } from "@/lib/answer-check";
 import { gradeTs } from "@/lib/challenge-grade";
 import { debugTruth, gradeDebug } from "@/lib/debug-circuit-grade";
 import { gradePrediction, predictionTruth } from "@/lib/predict-grade";
@@ -127,14 +131,51 @@ describe.each(LOCALES)("curriculum (%s)", (locale) => {
     expect(c.site.pageLanguage).toMatch(/Español/);
   });
 
-  it("publishes a predict or expect card's explanation in the answers file only", () => {
-    const answers = data[locale].a.answers as Record<string, { kind: string; explanation?: string }>;
+  it("publishes an explanation, and why an answer is wrong, in the answers file only", () => {
+    const answers = data[locale].a.answers as Record<
+      string,
+      { kind: string; explanation?: string; reference: { wrong?: Array<{ why: string }> } }
+    >;
     const withExplanation = Object.values(answers).filter((a) => a.explanation);
     expect(withExplanation.length).toBeGreaterThan(5);
     const question = JSON.stringify(data[locale].c);
     for (const a of withExplanation) {
-      expect(["predict", "expect"]).toContain(a.kind);
-      expect(question.includes(JSON.stringify(a.explanation).slice(1, -1))).toBe(false);
+      expect(["predict", "expect", "quiz", "card"]).toContain(a.kind);
+      for (const text of [a.explanation, ...(a.reference.wrong ?? []).map((w) => w.why)]) {
+        expect([text, question.includes(JSON.stringify(text).slice(1, -1))]).toEqual([text, false]);
+      }
+    }
+  });
+
+  it("gives a marked question what it takes to answer it: its options or its fields, and how it is graded", () => {
+    type Check = {
+      id: string;
+      kind: string;
+      facts: string[];
+      options?: string[];
+      fields?: string[];
+      review?: string;
+      grading: { method: string; params: Record<string, unknown> };
+    };
+    const marked = (data[locale].c.sections as Array<{ checks: Check[] }>)
+      .flatMap((s) => s.checks)
+      .filter((c) => c.kind === "quiz" || c.kind === "card");
+    expect(marked.length).toBeGreaterThan(50);
+    for (const c of marked) {
+      const { reference } = data[locale].a.answers[c.id] as {
+        reference: { options?: string[]; numbers?: Array<{ field: string }> };
+      };
+      expect([c.id, c.facts[0]]).not.toEqual([c.id, undefined]);
+      if (c.kind === "quiz") expect(c.review).toMatch(/\/learn\/[\w-]+#./);
+      if (c.grading.method === "numeric-answer") {
+        expect([c.id, c.fields]).toEqual([c.id, reference.numbers!.map((n) => n.field)]);
+        expect([c.id, (c.grading.params.tolerances as number[]).length]).toEqual([c.id, c.fields!.length]);
+      } else {
+        expect([c.id, c.grading.method]).toEqual([c.id, "option-choice"]);
+        expect(["one", "all"]).toContain(c.grading.params.select);
+        if (c.grading.params.select === "one") expect(reference.options).toHaveLength(1);
+        for (const right of reference.options!) expect(c.options).toContain(right);
+      }
     }
   });
 
@@ -208,13 +249,26 @@ describe.each(LOCALES)("every reference answer grades correct (%s)", (locale) =>
             graded += 1;
             break;
           }
-          default:
-            for (const cardId of fenceCardIds(f.lang, f.body)) {
-              expect([cardId, typeof answers[cardId]?.reference]).toEqual([cardId, "string"]);
+          case "quiz":
+          case "qcard": {
+            const questions =
+              f.lang === "quiz" ? parseQuiz(f.body).questions.map(fromQuiz) : [fromCard(parseCard(f.body).spec!)];
+            for (const { cardId, check } of questions) {
+              const key = answers[cardId].reference as { options?: string[]; numbers?: Array<{ value: number }> };
+              const attempt =
+                check.type === "number"
+                  ? { entries: key.numbers!.map((n) => String(n.value)) }
+                  : { picks: key.options!.map((text) => check.options.findIndex((o) => o.text === text)) };
+              expect([cardId, mark(check, attempt).correct]).toEqual([cardId, true]);
+              graded += 1;
             }
+            break;
+          }
+          default:
+            throw new Error(`no grader here for ${f.lang}`);
         }
       }
     }
-    expect(graded).toBeGreaterThan(20);
+    expect(graded).toBeGreaterThan(70);
   });
 });

@@ -55,7 +55,7 @@ describe("resolveValve — deterministic precedence", () => {
   it("4. tracked 0, nothing opened → where to start (checked BEFORE continue, even with an incomplete module)", () => {
     const v = resolveValve({ due: 0, tracked: 0, daysUntilNext: null, firstIncomplete: incomplete });
     expect(v.kind).toBe("start");
-    expect(v.headline).toBe("You have not graded a Rep yet.");
+    expect(v.headline).toBe("You have not answered a question yet.");
     expect(v.cta).toBe("Find where to start");
     // Not the first module for everyone: the home page's block picks one of
     // three by what the reader can already do.
@@ -65,7 +65,7 @@ describe("resolveValve — deterministic precedence", () => {
   it("4b. tracked 0 but a lesson opened → back to that lesson", () => {
     const v = resolveValve({ due: 0, tracked: 0, daysUntilNext: null, firstIncomplete: incomplete, started: true });
     expect(v.kind).toBe("continue");
-    expect(v.headline).toBe("You have not graded a Rep yet.");
+    expect(v.headline).toBe("You have not answered a question yet.");
     expect(v.href).toBe("/learn/02-hardware");
   });
 

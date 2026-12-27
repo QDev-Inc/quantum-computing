@@ -116,8 +116,10 @@ runs clean. CI proves both directions: checks pass with the canonical answer and
 must fail unsolved.
 
 **Reps and scheduling.** Six graded kinds (challenge, predict, bloch, cost,
-debug, expect) that re-mount as live widgets on `/review`, plus recall cards and
-self-check quizzes feeding the same scheduler. The scheduler is **bespoke and
+debug, expect) that re-mount as live widgets on `/review`, plus recall cards
+and quizzes feeding the same scheduler. Every question on the site has a right
+answer and the site marks it: one option, every true option, or numbers within
+a tolerance. Nobody marks their own answer, and nothing is free text. The scheduler is **bespoke and
 dependency-free, in the FSRS/SM-2 family — it is not FSRS**: stability-as-
 interval, ease from a 1–10 difficulty, lapse resets to one day, monotonic
 intervals clamped at 365 days, overdue credit on mature reviews. Validation

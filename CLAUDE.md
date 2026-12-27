@@ -526,7 +526,7 @@ colour is now a different FORM, and new work must follow the same rule:
 
 - a selected option is filled; the true answer after a reveal wears a solid
   outline and a check before its label; a wrong pick a dashed outline and a
-  cross (`OPTION_TONE` in `quantum/widget-ui.tsx`);
+  cross (`OPTION_TONE` in `quantum/answer-ui.tsx`);
 - a verdict panel is headed by its word, "Solved" or "Not quite"
   (`VERDICT_LABEL`), with a solid left rule for right and a dashed one for
   wrong;
@@ -558,7 +558,12 @@ browser and does not sync.
 
 **A lesson's checks** are its review cards: each `qchallenge`, `qpredict`,
 `qblochtarget`, `qcostestimate`, `qdebug`, `qexpect` and `qcard` fence, and each
-question of a `quiz`. The foot of a chapter lists its checks as squares, and
+question of a `quiz`. The site marks every one, and nothing on Learn is free
+text a learner marks alone: a `quiz` question and a `qcard` carry a `check`
+(`web/src/lib/answer-check.ts`) that is one option, every true option, or
+numbers with a tolerance, and each wrong option says why.
+`web/__tests__/content/checked-questions.test.ts` holds both guides of a lesson
+to the same questions. The foot of a chapter lists its checks as squares, and
 the sidebar and /workspace count them per section from
 `web/src/lib/check-map.json`. After adding, moving or removing one, run
 `npm run gen:check-map` in `web/`; a test fails until the map matches both

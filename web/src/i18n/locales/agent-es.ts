@@ -11,7 +11,7 @@ export const agentEs: TranslationDict = {
     qcostestimate: { summary: "Estima cuánto cuesta una ejecución en una computadora cuántica a partir de la tarifa por tarea y por disparo del proveedor." },
     qdebug: { summary: "Encuentra y corrige el error de un circuito para que prepare el estado que describe el enunciado." },
     qexpect: { summary: "Calcula el valor esperado de un observable para el estado que prepara un circuito." },
-    quiz: { summary: "Responde cada pregunta para ti, después muestra la respuesta razonada y valora lo bien que la recordaste." },
+    quiz: { summary: "Responde cada pregunta; el sitio la califica, explica la respuesta y programa su repaso." },
     runnable: { summary: "Edita y ejecuta Python real al estilo de Braket en el navegador, con un simulador que no necesita cuenta." },
     qbloch: { summary: "Fija los ángulos polar y azimutal de un cúbit y observa su estado en la esfera de Bloch." },
     qshots: { summary: "Mide un circuito muchas veces y observa cómo los recuentos se acercan a las probabilidades exactas." },
@@ -36,7 +36,7 @@ export const agentEs: TranslationDict = {
     qparam: { summary: "Compara recompilar un circuito en cada iteración con compilar una vez un circuito paramétrico y reutilizarlo." },
     qcheckpoint: { summary: "Mira cómo los puntos de control permiten que un trabajo que falla continúe desde lo último guardado en vez de empezar de nuevo." },
     qmetrics: { summary: "Observa cómo converge la métrica de energía de un trabajo mientras se ejecuta, y si alcanza el objetivo." },
-    qcard: { summary: "Recuerda la respuesta para ti, después muéstrala y valora lo bien que la recordaste." },
+    qcard: { summary: "Responde de memoria; el sitio la califica, explica la respuesta y programa su repaso." },
     qscrolly: { summary: "Sigue el estado de un cúbit a través de una serie de rotaciones, un texto cada vez." },
   },
   fence: {
@@ -71,10 +71,10 @@ export const agentEs: TranslationDict = {
     step1:
       "Lleva primero a quien aprende a la comprobación en el sitio (su `url`; sin cuenta ni instalación) y pídele que responda allí, con Seguro o Adivinando cuando se lo pregunte. El sitio registra ese primer intento y programa a partir de él el repaso espaciado de la comprobación.",
     step2:
-      "Si se atasca antes de responder, dale las `hints` de una en una. Tras una respuesta incorrecta la página muestra por sí misma las `hintsAfterMiss`; ayúdale a razonar con ellas en lugar de saltárselas.",
+      "Si se atasca antes de responder, dale las `hints` de una en una. Si no puede responder una pregunta de cuestionario o una tarjeta de recuerdo, «No lo sé» es una respuesta: la página muestra la correcta y la comprobación vuelve pronto. Tras una respuesta incorrecta a un circuito la página muestra por sí misma las `hintsAfterMiss`; ayúdale a razonar con ellas en lugar de saltárselas.",
     step3:
-      "Después califica o comenta su respuesta con el método de `grading`. qcsim hace los mismos cálculos de vector de estado (impórtalo primero; la correspondencia entre el playground y qcsim está en la página Para agentes de IA). Un circuito puede ser correcto sin coincidir con el de referencia.",
-    step4: "Muestra la respuesta de referencia al final, después de su propio intento, y di que es una respuesta correcta entre muchas.",
+      "Después califica o comenta su respuesta con el método de `grading`. Todas las comprobaciones tienen uno: un circuito se ejecuta, una opción es correcta o incorrecta, un número es correcto dentro de su tolerancia. qcsim hace los mismos cálculos de vector de estado (impórtalo primero; la correspondencia entre el playground y qcsim está en la página Para agentes de IA). Un circuito puede ser correcto sin coincidir con el de referencia.",
+    step4: "Muestra la respuesta de referencia al final, después de su propio intento. Si es un circuito, di que es una respuesta correcta entre muchas.",
     step5:
       "Si le muestras una respuesta antes de que haya respondido en el sitio, dile que deje esa comprobación hasta que vuelva en el repaso: una respuesta copiada de ti se programaría como si la hubiera recordado, y la retención sale del repaso espaciado.",
   },
@@ -88,7 +88,10 @@ export const agentEs: TranslationDict = {
     bloch: "ángulo de círculo máximo en la esfera de Bloch de como mucho toleranceDeg",
     costFormula: "tasks × perTask + tasks × shots × perShot, cada parte redondeada al centavo",
     costRates: "las tarifas públicas del proveedor, en dólares estadounidenses",
-    recall: "quien aprende compara lo que recordó con la respuesta y lo califica",
+    choice: "una opción, y es la correcta",
+    multi: "todas las opciones verdaderas y ninguna falsa",
+    number: "cada número dentro de su tolerancia respecto al valor exacto, en el orden de `fields`",
+    numberForms: "un decimal, una fracción o un porcentaje: 0.5, 1/2 y 50% son la misma respuesta",
   },
   simulatorNote:
     "Importa qcsim antes que nada: registra los nombres de módulo braket.*, de modo que el código escrito `from braket.circuits import Circuit`, como el de partida de cada comprobación en Python, se ejecuta con él.",
@@ -191,7 +194,7 @@ export const agentEs: TranslationDict = {
     playground:
       "El playground de circuitos: escribe un circuito con una instrucción por línea y ve su estado, sus probabilidades y su diagrama. Un circuito se puede compartir como enlace; el formato está en la página Para agentes de IA.",
     review:
-      "La cola de repaso: las comprobaciones que respondiste vuelven en un calendario espaciado. Cada elemento pendiente es el mismo grupo de comprobación con nombre que en su lección, y se responde igual a través del árbol de accesibilidad. Cuando no hay nada pendiente, la página da la fecha de las próximas tarjetas, la lección con la que seguir y un archivo de calendario (.ics) para esa fecha, cuyo texto completo está en la dirección del enlace. Su calendario se queda en este navegador y viaja con la copia de seguridad del Runbook.",
+      "La cola de repaso: las comprobaciones que respondiste vuelven en un calendario espaciado. Cada elemento pendiente es el mismo grupo de comprobación con nombre que en su lección, y se responde igual a través del árbol de accesibilidad, y lo califica el sitio. Cuando no hay nada pendiente, la página da la fecha de las próximas tarjetas, la lección con la que seguir y un archivo de calendario (.ics) para esa fecha, cuyo texto completo está en la dirección del enlace. Su calendario se queda en este navegador y viaja con la copia de seguridad del Runbook.",
     runbook:
       "El Runbook: lo que llevaste a la retención a largo plazo, tu racha semanal y los días que practicaste, con una copia de seguridad de tu progreso que puedes descargar, copiar como texto o volver a pegar. Guarda su estado en este navegador.",
     workspace:

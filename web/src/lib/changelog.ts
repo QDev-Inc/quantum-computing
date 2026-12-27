@@ -52,6 +52,15 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-27-questions-are-marked",
+    shipped: "2026-12-27",
+    kind: "improved",
+    title: "Every question is now marked, and the placement quiz says where to start",
+    body: "In quizzes and recall cards you pick an answer or type a number, and the site tells you whether it is right, why, and which chapter to read again. The placement quiz gives a score out of ten and either sends you to Computing Foundations or lists the chapters to read first. Written answers and rating yourself are gone, and your review schedule carries over.",
+    href: "/learn/00-prereqs",
+    section: "00-prereqs",
+  },
+  {
     id: "2026-12-26-lesson-length-and-practice",
     shipped: "2026-12-26",
     kind: "improved",

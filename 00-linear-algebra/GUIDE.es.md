@@ -105,11 +105,11 @@ paralelas y nunca se encuentran (**ninguna solución**), o son en secreto la mis
 mucho más altas.
 
 ```qcard
-{"id":"linalg-linear-equation-shape","prompt":"¿Qué hace que una ecuación sea lineal? Clasifica estas tres: `2*x + 3*y = 8`, `x*y = 8`, `x**2 = 8`.","answer":"Lineal significa que cada incógnita aparece sola, a la primera potencia, escalada por un número y sumada. `2*x + 3*y = 8` es lineal. `x*y = 8` no lo es, porque las incógnitas se multiplican entre sí. `x**2 = 8` tampoco, porque la potencia es dos."}
+{"id":"linalg-linear-equation-shape","prompt":"¿Cuáles de estas ecuaciones son lineales en las incógnitas `x` e `y`? Marca todas las que lo sean.","check":{"type":"multi","options":[{"text":"`y = 3x - 4`","correct":true},{"text":"`x/2 + y = 7`","correct":true},{"text":"`x*y + x = 6`","why":"El término `x*y` multiplica una incógnita por la otra. En una ecuación lineal cada incógnita se multiplica solo por un número."},{"text":"`x² + y = 9`","why":"Aquí `x` está al cuadrado. Lineal significa solo la primera potencia."},{"text":"`1/x + y = 3`","why":"Dividir entre `x` es lo mismo que elevarla a la potencia −1. Lineal significa solo la primera potencia."}]},"answer":"Una ecuación es lineal cuando cada incógnita aparece sola, a la primera potencia, multiplicada por un número y sumada a las demás. `y = 3x - 4` es lineal porque se puede reescribir como `-3x + y = -4`. `x/2 + y = 7` es lineal porque dividir `x` entre 2 es multiplicarla por el número 1/2."}
 ```
 
 ```qcard
-{"id":"linalg-solution-count-2x2","prompt":"Un sistema de dos ecuaciones lineales con dos incógnitas, ¿cuántas soluciones puede tener? Nombra cada caso y el dibujo que le corresponde.","answer":"Exactamente tres casos. Una solución (las dos rectas se cruzan en un punto), ninguna solución (las rectas son paralelas y nunca se encuentran), o infinitas (las dos ecuaciones describen la misma recta). No existe un sistema con exactamente dos soluciones."}
+{"id":"linalg-solution-count-2x2","prompt":"¿Cuántas soluciones tiene el sistema `x + 2y = 4` y `3x + 6y = 15`?","check":{"type":"choice","options":[{"text":"Ninguna: las rectas son paralelas y nunca se encuentran","correct":true},{"text":"Exactamente una: las dos rectas se cruzan en un solo punto","why":"Multiplica la primera ecuación por 3 y su lado izquierdo queda `3x + 6y`, igual que el de la segunda. Dos rectas con la misma dirección no pueden cruzarse en un solo punto."},{"text":"Exactamente dos: un valor para `x` y otro para `y`","why":"Una solución es una pareja, un valor de `x` junto con un valor de `y`. Dos rectas nunca pueden compartir exactamente dos puntos."},{"text":"Infinitas: las dos ecuaciones describen la misma recta","why":"Para eso, 3 veces la primera ecuación tendría que ser la segunda. Tres por 4 es 12, y la segunda ecuación dice 15."}]},"answer":"Tres veces la primera ecuación es `3x + 6y = 12`, y la segunda dice que ese mismo lado izquierdo vale 15. Las dos cosas no pueden ser ciertas, así que las rectas son paralelas y no hay solución. Un sistema de dos ecuaciones lineales tiene una solución, ninguna o infinitas, y nada más es posible."}
 ```
 
 El método que escala es la **eliminación**: escala una ecuación para que los coeficientes de
@@ -143,7 +143,7 @@ ecuaciones a la única afirmación $Ax = b$ — es la primera idea genuinamente 
 álgebra lineal, y toda idea posterior es una consecuencia suya.
 
 ```qcard
-{"id":"linalg-system-as-matrix-equation","prompt":"Reescribe el sistema `2x + 3y = 8` y `x - y = -1` en la forma `A @ x = b`. ¿Qué va en `A`, qué va en `b` y qué contiene `x`?","answer":"`A = [[2, 3], [1, -1]]` contiene los coeficientes, una ecuación por fila. `b = [8, -1]` contiene los lados derechos. `x = [x, y]` es la columna de incógnitas que estás despejando."}
+{"id":"linalg-system-as-matrix-equation","prompt":"El sistema `3y - x = 5` y `2x = 8 + y` se escribe como `A @ v = b`, con `v = [x, y]` y `b = [5, 8]`. ¿Cuáles son las cuatro entradas de `A`?","check":{"type":"number","fields":[{"label":"Fila 1, columna 1","answer":-1,"tolerance":0},{"label":"Fila 1, columna 2","answer":3,"tolerance":0},{"label":"Fila 2, columna 1","answer":2,"tolerance":0},{"label":"Fila 2, columna 2","answer":-1,"tolerance":0}],"misses":[{"values":[3,-1,2,-1],"why":"La primera fila conserva el orden en que estaba escrita la ecuación. La columna 1 es la de `x`, así que el coeficiente de `x` va primero."},{"values":[-1,3,2,1],"why":"En la segunda ecuación `y` pasa al lado izquierdo, y al hacerlo cambia de signo."},{"values":[3,-1,2,1],"why":"Hay dos cosas que corregir. La columna 1 es la de `x`, así que su coeficiente va primero, e `y` cambia de signo al pasar al lado izquierdo."}]},"answer":"Con las incógnitas a la izquierda y en el orden `x`, `y`, las ecuaciones quedan `-x + 3y = 5` y `2x - y = 8`. Entonces `A = [[-1, 3], [2, -1]]` contiene los coeficientes, una ecuación por fila, y `b = [5, 8]` contiene los lados derechos."}
 ```
 
 ### 2. Matrices: sumar, restar, escalar
@@ -165,11 +165,11 @@ solo se pueden sumar cuando sus formas son idénticas**. No compatibles, no pare
 idénticas.
 
 ```qcard
-{"id":"linalg-addition-shape-rule","prompt":"¿Cuándo se pueden sumar dos matrices? ¿Puedes sumar una matriz de forma `(2, 2)` con una de forma `(2, 3)`?","answer":"Solo cuando sus formas son idénticas, porque la suma trabaja entrada por entrada y cada entrada necesita una pareja en la misma posición. Una `(2, 2)` y una `(2, 3)` no se pueden sumar en absoluto."}
+{"id":"linalg-addition-shape-rule","prompt":"`A = [[7, 0, 1], [2, 5, 8]]`. ¿Cuál de estas matrices se puede sumar a `A`?","check":{"type":"choice","options":[{"text":"`[[1, 2, 3], [4, 5, 6]]`","correct":true},{"text":"`[[1, 2], [3, 4], [5, 6]]`","why":"Esta es 3 por 2 y `A` es 2 por 3. Los mismos dos números en el otro orden son otra forma."},{"text":"`[[1, 2, 3, 4, 5, 6]]`","why":"Tiene seis entradas, igual que `A`, pero todas en una fila. Cada entrada necesita una pareja en la misma fila y la misma columna."},{"text":"`[[1, 2], [3, 4]]`","why":"Tiene dos filas, igual que `A`, pero solo dos columnas. La tercera columna de `A` se quedaría sin pareja."}]},"answer":"La suma trabaja entrada por entrada, así que cada entrada necesita una pareja en la misma posición y las formas deben ser idénticas. `A` tiene forma `(2, 3)`, dos filas y tres columnas, y solo se le puede sumar otra matriz `(2, 3)`."}
 ```
 
 ```qcard
-{"id":"linalg-scalar-multiplication","prompt":"¿Qué le hace `3 * A` a una matriz `A`, y qué forma tiene el resultado?","answer":"Multiplica por 3 cada una de las entradas de `A` y deja intacta la disposición, así que el resultado tiene exactamente la misma forma que `A`. Escalar nunca mueve una entrada a una posición nueva."}
+{"id":"linalg-scalar-multiplication","prompt":"`A = [[1, 4], [3, 2]]` y `B = [[5, 1], [2, 6]]`. ¿Cuáles son las entradas de `2 * A - B`?","check":{"type":"number","fields":[{"label":"Fila 1, columna 1","answer":-3,"tolerance":0},{"label":"Fila 1, columna 2","answer":7,"tolerance":0},{"label":"Fila 2, columna 1","answer":4,"tolerance":0},{"label":"Fila 2, columna 2","answer":-2,"tolerance":0}],"misses":[{"values":[-8,6,2,-8],"why":"Eso es `2 * (A - B)`. El 2 multiplica solo a `A`, antes de la resta."},{"values":[-4,3,1,-4],"why":"Eso es `A - B`. Primero multiplica por 2 cada entrada de `A`."},{"values":[3,-7,-4,2],"why":"Eso es `B - 2 * A`. El orden de la resta decide los signos."}]},"answer":"Escalar multiplica cada entrada y no mueve ninguna, así que `2 * A` es `[[2, 8], [6, 4]]`, con la misma forma que `A`. Restar `B` posición por posición da `[[-3, 7], [4, -2]]`."}
 ```
 
 Ejecuta las operaciones, y luego ejecuta el fallo. El `try`/`except` del final no es
@@ -218,7 +218,7 @@ $$
 $$
 
 ```qcard
-{"id":"linalg-multiplication-shape-rule","prompt":"¿Qué formas se pueden multiplicar, y qué forma sale? Resuélvelo para una `(2, 3)` por una `(3, 4)`.","answer":"Las columnas de la matriz izquierda deben ser iguales a las filas de la derecha. Una `(2, 3)` por una `(3, 4)` es legal porque los 3 interiores coinciden, y el resultado tiene forma `(2, 4)` — los dos números exteriores. Al revés, `(3, 4)` por `(2, 3)`, está indefinido."}
+{"id":"linalg-multiplication-shape-rule","prompt":"`A` tiene forma `(5, 2)` y `C` tiene forma `(4, 3)`. ¿Qué forma debe tener `B` para que `A @ B @ C` esté definido?","check":{"type":"number","fields":[{"label":"Filas de B","answer":2,"tolerance":0},{"label":"Columnas de B","answer":4,"tolerance":0}],"misses":[{"values":[4,2],"why":"Son los números correctos en el orden equivocado. Las filas de `B` deben coincidir con las columnas de `A`."},{"values":[5,3],"why":"Esa es la forma del producto terminado. `B` tiene que encajar entre `A` y `C`."}]},"answer":"En un producto, las columnas de la matriz izquierda deben ser iguales a las filas de la derecha. `A` tiene 2 columnas, así que `B` necesita 2 filas, y `C` tiene 4 filas, así que `B` necesita 4 columnas. Quedan los números exteriores, así que el producto completo tiene forma `(5, 3)`."}
 ```
 
 NumPy hará por ti tanto un producto matricial como un producto entrada por entrada, y usa
@@ -230,7 +230,7 @@ cuadradas ambos operadores devuelven una respuesta y, salvo en unos pocos casos 
 como la identidad, no es la misma.
 
 ```qcard
-{"id":"linalg-at-versus-star","prompt":"En NumPy, ¿cuál es la diferencia entre `A @ B` y `A * B`?","answer":"`@` es multiplicación matricial: la fila `i` de `A` recorrida contra la columna `j` de `B`, sumada. `*` es multiplicación elemento a elemento, que empareja entradas por posición. Para matrices cuadradas ambos corren sin error y por lo general devuelven resultados distintos, y por eso el error es tan fácil de pasar por alto."}
+{"id":"linalg-at-versus-star","prompt":"`A = [[1, 2], [3, 4]]` y `B = [[2, 0], [1, 3]]` son arreglos de NumPy. ¿Cuál es la entrada superior izquierda de cada resultado?","check":{"type":"number","fields":[{"label":"A @ B","answer":4,"tolerance":0},{"label":"A * B","answer":2,"tolerance":0}],"misses":[{"values":[2,4],"why":"Están intercambiados. `@` recorre una fila contra una columna y suma, y `*` multiplica las dos entradas de la misma posición."},{"values":[2,2],"why":"Eso es correcto para `*`. Para `@`, recorre toda la primera fila de `A` contra toda la primera columna de `B` y suma los productos."}]},"answer":"`@` recorre la fila 1 de `A` contra la columna 1 de `B` y suma, `1*2 + 2*1 = 4`. `*` multiplica las dos entradas de la misma posición, `1*2 = 2`. Con matrices cuadradas del mismo tamaño ambos corren sin error, y por eso es tan fácil no notar la confusión."}
 ```
 
 ```runnable
@@ -257,7 +257,7 @@ puertas que escribas en `01-foundations` depende de esto, y por eso "aplica $H$ 
 y "aplica $X$ y luego $H$" son dos circuitos distintos.
 
 ```qcard
-{"id":"linalg-multiplication-not-commutative","prompt":"¿Es conmutativa la multiplicación de matrices? ¿Qué significa `A @ B` frente a `B @ A` para una secuencia de operaciones?","answer":"No. `A @ B` y `B @ A` suelen ser matrices distintas, y para formas no cuadradas puede que solo una esté definida. El orden carga significado: aplicar B y luego A es una operación distinta de aplicar A y luego B."}
+{"id":"linalg-multiplication-not-commutative","prompt":"`A = [[1, 1], [0, 1]]` y `B = [[2, 0], [0, 3]]`. ¿Cuál es la entrada superior derecha de cada producto?","check":{"type":"number","fields":[{"label":"A @ B","answer":3,"tolerance":0},{"label":"B @ A","answer":2,"tolerance":0}],"misses":[{"values":[2,3],"why":"Están intercambiados. En `A @ B` las filas salen de `A` y las columnas de `B`."},{"values":[3,3],"why":"`A @ B` es correcto. Calcula `B @ A` aparte, con las filas de `B` y las columnas de `A`, porque el orden cambia el resultado."},{"values":[0,0],"why":"Eso es lo que da `A * B`, entrada por entrada. Aquí cada entrada es una fila recorrida contra una columna."}]},"answer":"En `A @ B` esa entrada es `1*0 + 1*3 = 3`, y en `B @ A` es `2*1 + 0*1 = 2`. La multiplicación de matrices no es conmutativa, así que el orden de los factores tiene significado. Con formas no cuadradas puede que uno de los dos órdenes ni siquiera esté definido."}
 ```
 
 El caso particular más útil de la regla es una matriz por un **vector columna**, es decir
@@ -267,7 +267,7 @@ completa: una matriz es una máquina que transforma vectores, y multiplicar por 
 la máquina a funcionar.
 
 ```qcard
-{"id":"linalg-matrix-times-vector","prompt":"¿Qué forma sale de una matriz `(2, 2)` por un vector columna `(2, 1)`, y qué está haciendo la operación?","answer":"Un vector columna `(2, 1)`: los 2 interiores se cancelan y quedan los números exteriores. Léelo como una transformación: la matriz recibe un vector y devuelve un vector transformado, y por eso las matrices describen operaciones y no solo datos."}
+{"id":"linalg-matrix-times-vector","prompt":"`M = [[2, 1], [0, 3]]` recibe el vector columna `v = [[4], [5]]`. ¿Qué devuelve `M @ v`?","check":{"type":"number","fields":[{"label":"Entrada de arriba","answer":13,"tolerance":0},{"label":"Entrada de abajo","answer":15,"tolerance":0}],"misses":[{"values":[8,19],"why":"Recorriste las columnas de `M` contra `v`. Usa sus filas."},{"values":[8,15],"why":"Falta el 1 de la fila de arriba de `M`. Multiplica al 5 y se suma a la entrada de arriba."}]},"answer":"Cada fila de `M` se recorre contra `v`, así que la entrada de arriba es `2*4 + 1*5 = 13` y la de abajo es `0*4 + 3*5 = 15`. Una matriz `(2, 2)` por un vector columna `(2, 1)` da otro vector columna `(2, 1)`. La matriz recibe un vector y devuelve un vector transformado."}
 ```
 
 ```runnable
@@ -355,11 +355,11 @@ print("A.T @ B.T  (not the same matrix):\n", A.T @ B.T)
 ```
 
 ```qcard
-{"id":"linalg-transpose-shape","prompt":"¿Qué le hace la transpuesta a una matriz de forma `(2, 5)`, y cómo se escribe en NumPy?","answer":"La voltea sobre su diagonal principal, convirtiendo filas en columnas, así que la forma se invierte a `(5, 2)`. En NumPy es `A.T`."}
+{"id":"linalg-transpose-shape","prompt":"`A` tiene forma `(2, 5)`, y el número 7 está en su fila 2, columna 4 (contando desde 1). ¿Qué forma tiene `A.T`, y dónde queda el 7?","check":{"type":"number","fields":[{"label":"Filas de A.T","answer":5,"tolerance":0},{"label":"Columnas de A.T","answer":2,"tolerance":0},{"label":"Fila del 7","answer":4,"tolerance":0},{"label":"Columna del 7","answer":2,"tolerance":0}],"misses":[{"values":[5,2,2,4],"why":"La forma es correcta. El 7 también se mueve, porque la fila 2 de `A` se vuelve la columna 2 de `A.T`."},{"values":[2,5,2,4],"why":"Esa es la propia `A`. La transpuesta convierte filas en columnas."}]},"answer":"La transpuesta voltea la matriz sobre su diagonal principal, así que las filas se vuelven columnas. La forma se invierte de `(2, 5)` a `(5, 2)`, y la entrada de la fila 2, columna 4 pasa a la fila 4, columna 2."}
 ```
 
 ```qcard
-{"id":"linalg-transpose-of-product","prompt":"Desarrolla `(A @ B).T`. ¿Por qué se invierte el orden?","answer":"`(A @ B).T` es igual a `B.T @ A.T`. El orden se invierte por el lugar de donde sale cada entrada: la entrada `(i, j)` de `(A @ B).T` es la entrada `(j, i)` de `A @ B`, que es la fila `j` de `A` contra la columna `i` de `B`, y eso es la fila `i` de `B.T` contra la columna `j` de `A.T`. Escribir `A.T @ B.T` es el error clásico: con formas no cuadradas puede que ni siquiera esté definido, y con cuadradas está definido y da, sencillamente, otra matriz."}
+{"id":"linalg-transpose-of-product","prompt":"El producto `A @ B @ C` está definido. ¿Qué expresión es siempre igual a `(A @ B @ C).T`?","check":{"type":"choice","options":[{"text":"`C.T @ B.T @ A.T`","correct":true},{"text":"`A.T @ B.T @ C.T`","why":"Aquí los factores conservan su orden. Transponer un producto invierte el orden."},{"text":"`B.T @ A.T @ C.T`","why":"`A` y `B` están invertidas, pero `C` se quedó al final. Trata `A @ B` como una sola matriz, y la regla lleva `C.T` al principio."},{"text":"`C.T @ A.T @ B.T`","why":"`C.T` está en su lugar. `A @ B` también es un producto, así que su orden también se invierte."}]},"answer":"Usa la regla del producto dos veces. `((A @ B) @ C).T` es `C.T @ (A @ B).T`, y `(A @ B).T` es `B.T @ A.T`. El orden se invierte porque la entrada `(i, j)` de `(A @ B).T` es la fila `j` de `A` contra la columna `i` de `B`, y eso es la fila `i` de `B.T` contra la columna `j` de `A.T`."}
 ```
 
 Una matriz que es su propia transpuesta, $A = A^T$, se llama **simétrica**. Las matrices
@@ -369,7 +369,7 @@ de las matrices hermíticas que introduce `00-prereqs`. No tienes que salir a ca
 cualquier matriz cuadrada contiene una matriz simétrica, extraíble en una sola línea.
 
 ```qcard
-{"id":"linalg-symmetric-definition","prompt":"¿Qué hace que una matriz sea simétrica, y cómo construyes una a partir de cualquier matriz cuadrada `M`?","answer":"Una matriz es simétrica cuando es igual a su propia transpuesta: `A == A.T`, de modo que la entrada de la fila i columna j coincide con la de la fila j columna i. A partir de cualquier `M` cuadrada, tanto `M + M.T` como `M @ M.T` son siempre simétricas."}
+{"id":"linalg-symmetric-definition","prompt":"`S = [[1, 4, p], [q, 2, 6], [5, r, 3]]` es simétrica. ¿Cuánto valen `p`, `q` y `r`?","check":{"type":"number","fields":[{"label":"p","answer":5,"tolerance":0},{"label":"q","answer":4,"tolerance":0},{"label":"r","answer":6,"tolerance":0}],"misses":[{"values":[-5,-4,-6],"why":"Las entradas reflejadas son iguales, con el mismo signo. Con signos opuestos, fuera de la diagonal tendrías `S.T == -S`."}]},"answer":"Una matriz es simétrica cuando es igual a su propia transpuesta, así que la entrada de la fila i, columna j coincide con la de la fila j, columna i. `p`, en la fila 1, columna 3, coincide con el 5 de la fila 3, columna 1. Del mismo modo, `q` coincide con el 4 y `r` con el 6."}
 ```
 
 ```runnable
@@ -416,43 +416,163 @@ el vocabulario.
 
 ## Compruébate
 
-Cinco preguntas que amarran el módulo. Intenta cada una antes de revelar la pista o la
-respuesta. Después de revelar, califica qué tan bien la recordaste (Otra vez / Difícil /
-Bien / Fácil); esas calificaciones entran en tu programa de repetición espaciada para que la
-habilidad regrese cuando estés a punto de olvidarla.
+Cinco preguntas que amarran el módulo. Elige o escribe una respuesta, y el sitio la corrige y
+te dice por qué. Después cada pregunta vuelve para que la repases, y una que falles vuelve
+antes. Si te atascas, abre la pista.
 
 ```quiz
 {
   "questions": [
     {
       "id": "linalg-quiz-solution-count",
-      "q": "Dos ecuaciones lineales con dos incógnitas. ¿Cuántas soluciones puede tener el sistema, y cómo se ve cada caso como dibujo?",
-      "hint": "Cada ecuación es una recta en el plano, y una solución es un punto por el que pasan ambas rectas. Enumera lo que dos rectas pueden hacer entre sí: hay menos posibilidades de las que imaginas, y 'exactamente dos cruces' no es una de ellas.",
-      "a": "Solo tres casos. Una solución cuando las rectas se cruzan en un único punto, ninguna solución cuando son paralelas y nunca se encuentran, e infinitas cuando las dos ecuaciones describen la misma recta."
+      "q": "El sistema `2x + y = 3` y `6x + 3y = k` tiene infinitas soluciones. ¿Cuánto vale `k`?",
+      "hint": "Cada ecuación es una recta, y una solución es un punto que está en las dos. Pregúntate qué tienen que hacer las dos rectas para compartir infinitos puntos.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "k",
+            "answer": 9,
+            "tolerance": 0
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              3
+            ],
+            "why": "Con `k = 3` las rectas son paralelas y no hay solución. Multiplicar la primera ecuación por 3 también escala su lado derecho."
+          },
+          {
+            "values": [
+              1
+            ],
+            "why": "El lado izquierdo se multiplicó por 3. El lado derecho también se multiplica por 3, y tú lo dividiste."
+          }
+        ]
+      },
+      "a": "Infinitas soluciones significa que las dos ecuaciones describen la misma recta. La segunda tiene que ser entonces la primera multiplicada por 3 en ambos lados, así que `k = 9`. Con cualquier otro `k` las rectas son paralelas y no hay solución.",
+      "review": "00-linear-algebra#1-ecuaciones-lineales-y-qu-significa-resolver"
     },
     {
       "id": "linalg-quiz-shape-rules",
-      "q": "Dadas `A` de forma `(2, 3)` y `B` de forma `(3, 2)`: ¿puedes calcular `A + B`? ¿Puedes calcular `A @ B`? ¿Qué forma produce la operación legal?",
-      "hint": "Las dos operaciones tienen reglas completamente distintas. La suma trabaja entrada por entrada, así que pregunta si cada entrada tiene una pareja en la misma posición. La multiplicación recorre filas contra columnas, así que solo pregunta si las dimensiones interiores coinciden.",
-      "a": "La suma `A + B` está indefinida: la suma exige formas idénticas, y `(2, 3)` no es `(3, 2)`. `A @ B` es legal porque los 3 interiores coinciden, y produce forma `(2, 2)`."
+      "q": "`A` tiene forma `(2, 3)` y `B` tiene forma `(3, 2)`. ¿Cuáles de estas operaciones están definidas? Marca todas las que lo estén.",
+      "hint": "Las dos operaciones tienen reglas distintas. La suma empareja entradas por posición. La multiplicación recorre filas contra columnas. Escribe las dos formas una junto a la otra en cada caso.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "`A + B`",
+            "why": "La suma exige formas idénticas, y `(2, 3)` es una forma distinta de `(3, 2)`."
+          },
+          {
+            "text": "`A @ B`",
+            "correct": true
+          },
+          {
+            "text": "`B @ A`",
+            "correct": true
+          },
+          {
+            "text": "`A @ A`",
+            "why": "Los números interiores de `(2, 3)` y `(2, 3)` son 3 y 2, y tienen que coincidir. Solo una matriz cuadrada se puede multiplicar por sí misma."
+          },
+          {
+            "text": "`A + B.T`",
+            "correct": true
+          }
+        ]
+      },
+      "a": "La suma exige formas idénticas, y `B.T` tiene forma `(2, 3)`, la misma que `A`. La multiplicación exige que los números interiores coincidan. `A @ B` es `(2, 3)` por `(3, 2)` y da forma `(2, 2)`, mientras que `B @ A` es `(3, 2)` por `(2, 3)` y da forma `(3, 3)`.",
+      "review": "00-linear-algebra#3-multiplicacin-de-matrices"
     },
     {
       "id": "linalg-quiz-matmul-vs-star",
-      "q": "En NumPy, ¿qué calcula cada uno de `A @ B` y `A * B`, y por qué confundirlos es un error tan peligroso?",
-      "hint": "Uno sigue la regla de filas por columnas del álgebra lineal; el otro empareja entradas posición por posición. Ahora pregúntate qué pasa cuando ambas matrices son cuadradas y, por tanto, ambas operaciones son legales.",
-      "a": "`@` es multiplicación matricial (la fila i de A recorrida contra la columna j de B, sumada); `*` es multiplicación elemento a elemento. Para matrices cuadradas ambas tienen éxito y por lo general devuelven números distintos, así que el error produce respuestas equivocadas en silencio en vez de lanzar una excepción."
+      "q": "Quieres el producto matricial `A @ B` pero escribes `A * B`. ¿Con qué formas devuelve NumPy una respuesta sin error, de modo que la equivocación pasa inadvertida?",
+      "hint": "Olvida cuál querías. `*` empareja entradas por posición, igual que la suma. Pregúntate con qué par de formas puede hacerlo.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "`A` es `(2, 2)` y `B` es `(2, 2)`",
+            "correct": true
+          },
+          {
+            "text": "`A` es `(2, 3)` y `B` es `(3, 2)`",
+            "why": "Aquí `A @ B` está definido, pero `*` no puede emparejar las posiciones de una `(2, 3)` con las de una `(3, 2)`. NumPy lanza un error, así que te enteras al momento."
+          },
+          {
+            "text": "`A` es `(2, 3)` y `B` es `(3, 4)`",
+            "why": "El producto matricial está definido y tiene forma `(2, 4)`. `*` necesita posiciones que coincidan, así que NumPy lanza un error."
+          },
+          {
+            "text": "`A` es `(3, 3)` y `B` es `(3, 2)`",
+            "why": "Las filas coinciden pero las columnas no, 3 contra 2. `*` no puede emparejar las entradas, así que NumPy lanza un error."
+          }
+        ]
+      },
+      "a": "`@` recorre la fila `i` de `A` contra la columna `j` de `B` y suma, mientras que `*` empareja entradas por posición. Cuando las dos matrices son cuadradas y del mismo tamaño, ambos operadores funcionan y por lo general devuelven números distintos. La respuesta equivocada llega sin aviso.",
+      "review": "00-linear-algebra#3-multiplicacin-de-matrices"
     },
     {
       "id": "linalg-quiz-transpose-of-product",
-      "q": "Desarrolla `(A @ B).T` en términos de `A.T` y `B.T`, y explica por qué la respuesta no es `A.T @ B.T`.",
-      "hint": "Sigue las formas. Si A es `(m, n)` y B es `(n, p)`, entonces `A @ B` es `(m, p)` y su transpuesta es `(p, m)`. Ahora revisa cuál de los dos productos candidatos tiene realmente forma `(p, m)`.",
-      "a": "`(A @ B).T == B.T @ A.T` — el orden se invierte. La entrada `(i, j)` de `(A @ B).T` es la fila `j` de `A` contra la columna `i` de `B`, que es la fila `i` de `B.T` contra la columna `j` de `A.T`. Las formas concuerdan: `B.T @ A.T` es `(p, n)` por `(n, m)`, lo que da la forma requerida `(p, m)`. `A.T @ B.T` es `(n, m)` por `(p, n)`: con formas no cuadradas puede que ni siquiera esté definido, y con cuadradas está definido y da, sencillamente, otra matriz."
+      "q": "`A` y `B` son dos matrices cuadradas cualesquiera del mismo tamaño. ¿Cómo se calcula la entrada de la fila 1, columna 2 de `(A @ B).T`?",
+      "hint": "Primero busca dónde está esa entrada en `A @ B`, antes de que la transpuesta la moviera. Después aplica ahí la regla de filas por columnas.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "Fila 2 de `A` contra columna 1 de `B`",
+            "correct": true
+          },
+          {
+            "text": "Fila 1 de `A` contra columna 2 de `B`",
+            "why": "Esa es la entrada de la fila 1, columna 2 de `A @ B`. La transpuesta la lleva a la fila 2, columna 1."
+          },
+          {
+            "text": "Fila 1 de `B` contra columna 2 de `A`",
+            "why": "Esa es una entrada de `B @ A`. Transponer `A @ B` da `B.T @ A.T`, así que las filas de `B.T` son las columnas de `B`."
+          },
+          {
+            "text": "Fila 1 de `A.T` contra columna 2 de `B.T`",
+            "why": "Esa es una entrada de `A.T @ B.T`, el error clásico. El orden de los factores se invierte."
+          }
+        ]
+      },
+      "a": "La fila 1, columna 2 de la transpuesta es la fila 2, columna 1 de `A @ B`, que es la fila 2 de `A` contra la columna 1 de `B`. Ese mismo número es la fila 1 de `B.T` contra la columna 2 de `A.T`, y por eso `(A @ B).T` es igual a `B.T @ A.T`. Con matrices cuadradas `A.T @ B.T` también está definido, y por lo general es otra matriz.",
+      "review": "00-linear-algebra#4-transpuesta-submatrices-y-las-propiedades-que-se-cumplen"
     },
     {
       "id": "linalg-quiz-symmetric-construction",
-      "q": "¿Qué hace que una matriz sea simétrica, y cómo producirías una a partir de la matriz cuadrada arbitraria `M = [[4, 1, 7], [2, 9, 0], [5, 3, 6]]`?",
-      "hint": "La definición es una ecuación que relaciona la matriz con su propia transpuesta. Para la construcción, piensa en lo que le hace promediar una matriz con su transpuesta a la entrada de la fila i columna j frente a la de la fila j columna i.",
-      "a": "Una matriz es simétrica cuando `A == A.T`, de modo que la entrada (i, j) siempre es igual a la entrada (j, i). Promediar cualquier matriz cuadrada con su transpuesta produce una: `S = (M + M.T) / 2` cumple `S == S.T` para toda `M` cuadrada."
+      "q": "¿Cuáles de estas son simétricas para toda matriz cuadrada `M`? Marca todas las que lo sean.",
+      "hint": "Transpón cada expresión con las reglas de esta lección y mira si vuelves a obtener la misma expresión.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "`M + M.T`",
+            "correct": true
+          },
+          {
+            "text": "`M.T @ M`",
+            "correct": true
+          },
+          {
+            "text": "`M @ M`",
+            "why": "Su transpuesta es `M.T @ M.T`, que por lo general es distinta. Con `M = [[1, 1], [0, 1]]` el producto es `[[1, 2], [0, 1]]`, y el 2 no tiene otro 2 al otro lado de la diagonal."
+          },
+          {
+            "text": "`M - M.T`",
+            "why": "Su transpuesta es `M.T - M`, los mismos números con el signo contrario."
+          },
+          {
+            "text": "`3 * M`",
+            "why": "Escalar no mueve ninguna entrada. Si `M` no es simétrica, `3 * M` tampoco lo es."
+          }
+        ]
+      },
+      "a": "Una matriz es simétrica cuando es igual a su propia transpuesta. `(M + M.T).T` es `M.T + M`, la misma suma. `(M.T @ M).T` vuelve a ser `M.T @ M`, porque el orden se invierte y `(M.T).T` es `M`, y `M @ M.T` funciona por la misma razón. Dividir la suma entre 2 da el promedio `(M + M.T) / 2`, que también es simétrico.",
+      "review": "00-linear-algebra#4-transpuesta-submatrices-y-las-propiedades-que-se-cumplen"
     }
   ]
 }
@@ -488,10 +608,10 @@ seis y doce ejercicios cortos.
 ## Autoevaluación
 
 Cuando termines, deberías poder responder las cinco preguntas de
-[Compruébate](#compruébate) sin consultar nada. Si dos o más te dan problemas, repasa el
-notebook correspondiente antes de empezar `00-prereqs`.
+[Compruébate](#compruébate) sin consultar nada. Si fallas dos o más, repasa el notebook
+correspondiente antes de empezar `00-prereqs`.
 
-Una lista corta de cómo se ve "estar listo":
+A estas alturas:
 
 - Vas por `.shape` antes de ir por un operador
 - Puedes multiplicar en papel una matriz 2 por 2 y un vector columna 2 por 1, bien, al primer intento
@@ -500,7 +620,7 @@ Una lista corta de cómo se ve "estar listo":
 - Escribes `(A @ B).T` como `B.T @ A.T` de forma automática, y puedes explicar por qué se invierte el orden siguiendo una entrada, no contando formas
 - Puedes construir una matriz simétrica a partir de cualquier matriz cuadrada en una línea
 
-Si eso se siente rutinario, avanza a [00-prereqs](../00-prereqs/GUIDE.md).
+Con cuatro o cinco de las preguntas correctas, avanza a [00-prereqs](../00-prereqs/GUIDE.md).
 
 ---
 

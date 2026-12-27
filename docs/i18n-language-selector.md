@@ -317,7 +317,7 @@ From `review-dashboard.tsx`, `review-card.tsx`, `review-store.ts`:
 | `review.sessionComplete.sub` | New reviews will appear here as their schedules come due. | "Las nuevas reseñas aparecerán aquí a medida que sus horarios venzan." |
 | `review.empty.noCards` | No cards yet | "Sin tarjetas aún" |
 | `review.empty.upToDate` | Nothing due — you're caught up | "Nada pendiente — estás al día" |
-| `review.empty.noCards.hint` | Work through a lesson and grade its recall cards to start building a review schedule. | Medium string |
+| `review.empty.noCards.hint` | Work through a lesson and answer its questions to start building a review schedule. | Medium string |
 | `review.empty.upToDate.hint` | Come back when more cards come due, or keep reading new lessons. | "Regresa cuando haya más tarjetas pendientes, o continúa leyendo nuevas lecciones." |
 | `review.item.stuckLabel` | Stuck? Show a correct answer | "¿Atascado? Muestra una respuesta correcta" |
 | `review.item.dueLabel` | Due | "Pendiente" |
@@ -338,17 +338,10 @@ From `review-card.tsx`:
 |---|---|---|
 | `reviewCard.eyebrow` | Recall | "Recordar" |
 | `reviewCard.inARow` | {{n}} in a row | "{{n}} seguidas" |
-| `reviewCard.showAnswer` | Show answer | "Mostrar respuesta" |
-| `reviewCard.answerLabel` | Answer | "Respuesta" |
-| `reviewCard.howWell` | How well did you recall it? | "¿Qué tan bien lo recordaste?" |
-| `reviewCard.ratings.again` | Again | "De nuevo" |
-| `reviewCard.ratings.hard` | Hard | "Difícil" |
-| `reviewCard.ratings.good` | Good | "Bien" |
-| `reviewCard.ratings.easy` | Easy | "Fácil" |
-| `reviewCard.outcome.noop` | Schedule unchanged — this card was already reviewed and isn't due again yet. | "Horario sin cambios — esta tarjeta ya fue repasada y aún no está pendiente." |
-| `reviewCard.outcome.scheduled` | Next review {{phrase}}. | "Próximo repaso {{phrase}}." |
-| `reviewCard.schedule.tomorrow` | tomorrow | "mañana" |
-| `reviewCard.schedule.inDays` | in {{n}} days | "en {{n}} días" |
+
+A marked question's own strings (`marked.*`: its instructions, "Check answer",
+"I don't know", the verdict and the explanation) are shared by the recall card,
+the quiz and `/review`, from `marked-question.tsx`.
 
 ### 6.6 Workspace Dashboard
 
@@ -377,7 +370,7 @@ From `workspace/masthead.tsx`, `workspace/valve.tsx`, `workspace/panel.tsx`, `wo
 | `workspace.valve.cta.start` | Start Prerequisites | "Comenzar Prerrequisitos" |
 | `workspace.valve.cta.continue` | Continue {{title}} | "Continuar {{title}}" |
 | `workspace.valve.cta.lab` | Open the lab | "Abrir el laboratorio" |
-| `workspace.valve.headline.noTracked` | You have not graded a Rep yet. | "Aún no has calificado un Ejercicio." |
+| `workspace.valve.headline.noTracked` | You have not answered a question yet. | "Aún no has respondido ninguna pregunta." |
 | `workspace.valve.headline.nothingDue` | Nothing is due right now. | "Nada está pendiente ahora mismo." |
 | `workspace.valve.headline.nextDue` | Nothing is due. Next Rep in {{n}} day(s). | "Nada pendiente. Próximo ejercicio en {{n}} día(s)." |
 

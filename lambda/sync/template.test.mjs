@@ -56,7 +56,7 @@ test("the HTTP API throttles by default: 5 rps steady, burst 10", () => {
   assert.equal(typeOf("SyncApi"), "AWS::Serverless::HttpApi");
   assert.match(b, /DefaultRouteSettings:/, "SyncApi must set DefaultRouteSettings");
   // The client PUTs at most ~1 snapshot/user/min (debounce 20s / maxWait 60s),
-  // so these limits never touch a real user while capping a 256KB-PUT flood.
+  // so these limits never touch a real user while capping a 350KB-PUT flood.
   assert.match(b, /ThrottlingRateLimit: 5\b/);
   assert.match(b, /ThrottlingBurstLimit: 10\b/);
 });

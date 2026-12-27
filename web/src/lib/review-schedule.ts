@@ -164,7 +164,7 @@ export function nextIntervalDays(state: CardState): number {
 
 /**
  * The day phrasing every schedule note shares ("tomorrow" / "in 6 days"). The
- * six graded Reps and the recall card each render a different sentence around
+ * six graded Reps and a marked question each render a different sentence around
  * it ("Reviewed — next review …", "Added to your review — back …", "Next review
  * …"), but the boundary test belongs in one place: the widgets had drifted onto
  * `<= 1` while review-card used `=== 1` for the identical decision.

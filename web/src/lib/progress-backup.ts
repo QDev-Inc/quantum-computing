@@ -24,10 +24,16 @@
  *   - A card's exercise (`source`) is kept only when it parses as that kind of
  *     exercise and names the card it is filed under. A Python exercise is
  *     never taken from a file: /review would put the file's code in an editor
- *     with a Check button that runs it. Such a card comes back as a recall
- *     card, and the lesson stores the real exercise again when it is next read.
+ *     with a Check button that runs it. Such a card comes back with its text
+ *     alone, and /review links to its lesson, which stores the real exercise
+ *     again when it is next read. A quiz question or a recall card (`recall`)
+ *     is kept when its check is one the site can mark, and otherwise /review
+ *     fetches the question from the site.
  *   - A card's text that this browser already holds is not replaced.
  *   - A card's dates must be ones the scheduler could have written today.
+ * The answers a lesson keeps in this browser (`ql-keep:`, lib/kept-work.ts)
+ * are in neither group, so a restored browser asks every question afresh.
+ *
  * What remains open: a file can still add a recall card with any wording, and
  * a card reviewed today in the file beats an older one here, as it would from
  * another device. Both need the learner to choose a file made to do that.
@@ -37,7 +43,8 @@ import { notifyReadChange, parseRead, readSnapshot } from "./chapter-store";
 import { checkMarks } from "./check-progress";
 import { checkAnchorId } from "./lesson-checks";
 import { sectionCheckIds } from "./check-map";
-import { getCardState } from "./review-store";
+import { getCardState, isRecallCard } from "./review-store";
+import { storedQuestion } from "./marked-question";
 import { getSections } from "./sections";
 import { SITE_URL } from "./site";
 import { parsePosition } from "./lesson-position";
@@ -56,7 +63,7 @@ export const BACKUP_FORMAT = "quantum-learner-progress";
 export const BACKUP_VERSION = 1;
 /**
  * Sized to what the site can write. Sync caps a learner's whole snapshot at
- * 256 KB; a file holds that once more escaped and indented, plus bookmarks.
+ * 350 KB; a file holds that once more escaped and indented, plus bookmarks.
  * The longest exercise in the curriculum is under 5,000 characters.
  */
 export const MAX_BACKUP_BYTES = 1_000_000;
@@ -172,11 +179,17 @@ function validCard(raw: string, today: number): boolean {
  * A card's text as it may be stored, or null when it is not a card's text.
  * The exercise is kept only when its own parser accepts it and it is the
  * exercise this card is filed under (`<kind>:<id>`); otherwise the card is
- * kept as a recall card, with its prompt and answer alone.
+ * kept with its prompt and answer alone. A marked question's source carries no
+ * id: it is a check, filed under a quiz question's id or a recall card's.
  */
 function cleanCardContent(cardId: string, raw: string): string | null {
   const c = parseObject(raw);
   if (!c || typeof c.prompt !== "string" || typeof c.answer !== "string") return null;
+  if (c.kind === "recall") {
+    if (c.source !== undefined && typeof c.source !== "string") return null;
+    if (isRecallCard(cardId) && storedQuestion(cardId, c)) return raw;
+    return JSON.stringify({ prompt: c.prompt, answer: c.answer });
+  }
   if (c.kind !== undefined && !(typeof c.kind === "string" && Object.hasOwn(SOURCE_ID, c.kind))) return null;
   if (c.source !== undefined && typeof c.source !== "string") return null;
   if (c.kind === undefined && c.source === undefined) return raw;

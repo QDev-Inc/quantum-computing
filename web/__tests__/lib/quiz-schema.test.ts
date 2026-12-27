@@ -8,6 +8,13 @@ describe("quizCardId", () => {
   });
 });
 
+// The rules of a check itself are in answer-check.test.ts.
+const check = {
+  type: "choice",
+  options: [{ text: "One", correct: true }, { text: "Two", why: "No." }, { text: "Three", why: "No." }],
+};
+const review = "00-prereqs#the-born-rule";
+
 describe("parseQuiz", () => {
   const ok = {
     questions: [
@@ -15,9 +22,11 @@ describe("parseQuiz", () => {
         id: "a",
         q: "Question A?",
         a: "Answer A.",
+        check,
+        review,
         hint: "A nudge.",
       },
-      { id: "b", q: "Question B?", a: "Answer B." },
+      { id: "b", q: "Question B?", a: "Answer B.", check, review },
     ],
   };
 
@@ -46,12 +55,18 @@ describe("parseQuiz", () => {
       parseQuiz(
         JSON.stringify({
           questions: [
-            { id: "same", q: "one", a: "a" },
-            { id: "same", q: "two", a: "b" },
+            { id: "same", q: "one", a: "a", check, review },
+            { id: "same", q: "two", a: "b", check, review },
           ],
         }),
       ).error,
     ).toMatch(/duplicate question id "same"/);
+  });
+
+  it("refuses a question with no check, or no chapter to read again", () => {
+    const one = (q: object) => parseQuiz(JSON.stringify({ questions: [q] }));
+    expect(one({ id: "x", q: "q", a: "a", review }).error).toMatch(/check/);
+    expect(one({ id: "x", q: "q", a: "a", check }).error).toMatch(/review/);
   });
 
   it("returns curated invalid-JSON phrasing, not a raw V8 SyntaxError", () => {

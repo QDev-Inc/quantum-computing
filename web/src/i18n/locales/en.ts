@@ -107,11 +107,34 @@ export const en: TranslationDict = {
     resetStarter: "Reset to starter",
     resetDone: "Editor restored to the starter.",
   },
-  attempt: {
-    label: "Your answer (optional)",
-    note: "What you write in Your answer stays on this page. It is not saved or sent.",
-    yours: "Your answer",
-    rateNote: "Rate only what you tried first.",
+  marked: {
+    chooseOne: "Choose one",
+    chooseAll: "Select every right answer",
+    typeNumber: {
+      one: "Type the number",
+      other: "Type a number in each box",
+    },
+    numberHelp: "A decimal, a fraction or a percentage all work: 0.5, 1/2, 50%.",
+    check: "Check answer",
+    dontKnow: "I don't know",
+    pickFirst: "Pick an answer first, or press I don't know.",
+    fillFirst: "Type a number in every box first, or press I don't know.",
+    unreadable:
+      "“{{entry}}” does not read as a number, so nothing was marked. Write it like 0.5, 1/2 or 50%.",
+    lastAnswer: "Your last answer, kept in this browser.",
+    hereIsTheAnswer: "Here is the answer.",
+    optionRight: "right answer",
+    optionPickedRight: "your pick, right",
+    optionPickedWrong: "your pick, wrong",
+    boxRight: "Right",
+    boxWrong: "Not quite.",
+    theNumber: "The number is {{answer}}.",
+    theNumberWithin: "The number is {{answer}}. Anything within {{tolerance}} of it is right.",
+    missedRight: {
+      one: "You left out {{count}} right answer. It is marked above.",
+      other: "You left out {{count}} right answers. They are marked above.",
+    },
+    explanation: "Explanation",
   },
   python: {
     outputHeading: "Output",
@@ -162,7 +185,7 @@ export const en: TranslationDict = {
     emptyNoCards: "No cards yet",
     emptyUpToDate: "Nothing due — you're caught up",
     emptyNoCardsHint:
-      "Work through a lesson and grade its recall cards to start building a review schedule.",
+      "Work through a lesson and answer its questions to start building a review schedule.",
     nextDue: {
       one: "Next review: {{date}}, {{count}} card.",
       other: "Next review: {{date}}, {{count}} cards.",
@@ -179,7 +202,8 @@ export const en: TranslationDict = {
     itemReviewedSuffix: ", reviewed",
     itemRevisitSuffix: ", to revisit",
     revisitLabel: "To revisit",
-    recallKind: "Recall",
+    openLesson: "Answer it in the lesson",
+    cannotAsk: "This card cannot be marked here right now.",
     stuckSummary: "Stuck? Show a correct answer",
     kindLabels: {
       challenge: "Circuit challenge",
@@ -188,6 +212,7 @@ export const en: TranslationDict = {
       cost: "Cost estimate",
       debug: "Fix the circuit",
       expect: "Expectation value",
+      recall: "Recall",
       unknown: "Other",
     },
   },
@@ -197,35 +222,24 @@ export const en: TranslationDict = {
       one: "{{count}} in a row",
       other: "{{count}} in a row",
     },
-    showAnswer: "Show answer",
-    answerLabel: "Answer",
-    howWell: "How well did you recall it?",
-    again: "Again",
-    hard: "Hard",
-    good: "Good",
-    easy: "Easy",
-    outcomeNoop:
-      "Schedule unchanged — this card was already reviewed and isn't due again yet.",
-    outcomeScheduled: "Next review {{phrase}}.",
   },
   quiz: {
-    eyebrow: "Self-check",
-    showAll: "Show all answers",
-    hideAll: "Hide all answers",
+    eyebrow: "Quiz",
     hint: "Hint",
     hideHint: "Hide hint",
-    showAnswer: "Show answer",
-    hideAnswer: "Hide answer",
-    answerLabel: "Answer",
     hintLabel: "Hint",
-    howWell: "How well did you recall it?",
-    again: "Again",
-    hard: "Hard",
-    good: "Good",
-    easy: "Easy",
-    outcomeNoop:
-      "Schedule unchanged — this card was already reviewed and isn't due again yet.",
-    outcomeScheduled: "Next review {{phrase}}.",
+    progress: "{{answered}} of {{total}} answered, {{right}} right",
+    score: "{{right}} of {{total}} right",
+    placementRule:
+      "Get {{pass}} of the {{total}} right and you can start at {{lesson}}. Answer them all to see your result.",
+    placementPass: "You can start at {{lesson}}.",
+    placementStart: "Start with {{lesson}}",
+    placementFail: "Starting at {{lesson}} takes {{pass}} of {{total}}.",
+    lastResult: "Your last result",
+    readFirst: "Read these chapters first:",
+    readAgain: "These chapters teach what you missed:",
+    startAgain: "Start again",
+    startAgainNote: "This clears the answers above. Your review schedule stays as it is.",
     parseError: "quiz parse error",
   },
   workspace: {
@@ -239,7 +253,7 @@ export const en: TranslationDict = {
       other: "{{count}} are retained skills",
     },
     valveRetainedWarning:
-      "— an \"Again\" resets {{them}} to a 1-day interval.",
+      "— a miss resets {{them}} to a 1-day interval.",
     valveThemOne: "it",
     valveThemOther: "them",
     ctaReview: {
@@ -249,7 +263,7 @@ export const en: TranslationDict = {
     ctaStart: "Find where to start",
     ctaContinue: "Continue {{title}}",
     ctaLab: "Open the lab",
-    headlineNoTracked: "You have not graded a Rep yet.",
+    headlineNoTracked: "You have not answered a question yet.",
     headlineNothingDue: "Nothing is due right now.",
     headlineNextDue: {
       one: "Nothing is due. Next Rep in {{count}} day.",
@@ -283,7 +297,7 @@ export const en: TranslationDict = {
       "2": "I can do both.",
     },
     startWith: "Start with {{section}}",
-    startUnsure: "Not sure? The placement quiz has ten questions. Seven right without looking anything up means you are ready for Foundations.",
+    startUnsure: "Not sure? The placement quiz has ten questions and marks your answers. With seven right you can start at Foundations. With fewer, it lists the chapters to read first.",
     startQuiz: "Take the placement quiz",
     sceneFridgeAlt:
       "A dilution refrigerator, the cooling stage of a superconducting quantum computer: five stacked plates joined by posts, with coils and cables between them",
@@ -886,7 +900,7 @@ export const en: TranslationDict = {
     skillsRetention: "Skills in proven retention",
     emptyTitle: "Your Runbook is empty — for now.",
     emptyBody:
-      "Grade your first Rep on a lesson and it lands here. Every day you practice marks the graph; every skill you keep sharp raises the count above it.",
+      "Answer your first question in a lesson and it lands here. Every day you practice marks the graph; every skill you keep sharp raises the count above it.",
     startLesson: "Start a lesson",
     goToReview: "Go to review",
     backupHeading: "Backup",
@@ -1619,10 +1633,6 @@ export const en: TranslationDict = {
       hartree: "{{value}} hartree",
       angstrom: "{{value}} angstrom",
       blochVector: "Bloch vector x {{x}}, y {{y}}, z {{z}}",
-    },
-    quiz: {
-      hintFor: "Hint for question {{n}}",
-      answerTo: "Answer to question {{n}}",
     },
     circuit: {
       ariaEmpty: {

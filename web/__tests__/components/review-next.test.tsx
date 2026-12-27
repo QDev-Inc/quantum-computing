@@ -2,9 +2,10 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { ReviewDashboard } from "@/components/review-dashboard";
 import { epochDay } from "@/lib/review-schedule";
+import { pick, recallContent } from "../_support/marked";
 import { LocaleProvider } from "@/i18n";
 
 const today = epochDay(Date.now());
@@ -14,7 +15,7 @@ function seedCard(id: string, dueEpochDay: number) {
     `qc:card:${id}`,
     JSON.stringify({ reps: 2, lapses: 0, stability: 6, difficulty: 5, dueEpochDay, lastEpochDay: today - 6 }),
   );
-  localStorage.setItem(`qc:card-content:${id}`, JSON.stringify({ prompt: `Q ${id}`, answer: "A" }));
+  localStorage.setItem(`qc:card-content:${id}`, JSON.stringify(recallContent(id)));
 }
 const longDate = (day: number, tag: string) =>
   new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(day * 86_400_000);
@@ -63,8 +64,7 @@ describe("/review when nothing is due", () => {
     seedCard("a", today - 1);
     show();
     expect(next()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
-    fireEvent.click(screen.getByRole("button", { name: "Good" }));
+    pick(screen.getByRole("listitem"), "Right one");
     expect(document.querySelector('[data-session="complete"]')).not.toBeNull();
     expect(next()).toHaveTextContent(/^Next review: .+, 1 card\./);
     expect(next().closest('[role="status"]')).toBeNull();

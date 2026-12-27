@@ -63,7 +63,7 @@
                 "type": "object"
               }
             ],
-            "description": "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit."
+            "description": "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit. A quiz question or recall card carries `options` (the text of every right option) or `numbers` (one per field, with its tolerance), and `wrong`: known wrong answers and why each is wrong."
           },
           "explanation": {
             "type": "string",

@@ -15,6 +15,7 @@ import { resetLocalDeletions } from "@/lib/progress-merge";
 import { epochDay } from "@/lib/review-schedule";
 import { sectionCheckIds } from "@/lib/check-map";
 import { checkAnchorId } from "@/lib/lesson-checks";
+import { choice, recallContent } from "../_support/marked";
 
 const today = epochDay(Date.now());
 const card = (lastEpochDay: number, reps = 2) =>
@@ -301,6 +302,25 @@ describe("parseBackup, against a malformed or hostile file", () => {
       ["a source with no kind", "challenge:bell", JSON.stringify({ prompt: "p", answer: "a", source: challenge("ts") })],
     ])("is dropped, leaving a recall card, for %s", (_name, id, value) => {
       expect(kept(`qc:card-content:${id}`, value)).toBe(JSON.stringify({ prompt: "p", answer: "a" }));
+    });
+
+    it.each(["quiz:pq-born", "linalg-shape"])("keeps a marked question whole, filed under %s", (id) => {
+      const value = JSON.stringify(recallContent("x"));
+      expect(kept(`qc:card-content:${id}`, value)).toBe(value);
+    });
+
+    it.each([
+      ["a check that does not parse", "quiz:x", { lang: "en", check: { type: "choice", options: [] } }],
+      ["a language the site does not have", "quiz:x", { lang: "xx", check: choice }],
+      ["a marked question filed under a circuit check", "challenge:bell", { lang: "en", check: choice }],
+    ])("is dropped, leaving the prompt and answer, for %s", (_name, id, source) => {
+      const value = JSON.stringify({ prompt: "p", answer: "a", kind: "recall", source: JSON.stringify(source) });
+      expect(kept(`qc:card-content:${id}`, value)).toBe(JSON.stringify({ prompt: "p", answer: "a" }));
+    });
+
+    it("reads a file made before questions were marked", () => {
+      const old = JSON.stringify({ prompt: "p", answer: "a" });
+      expect(kept("qc:card-content:quiz:pq-born", old)).toBe(old);
     });
 
     it("never replaces the text this browser already holds for a card", () => {

@@ -2,11 +2,12 @@
  * @jest-environment jsdom
  */
 import "@testing-library/jest-dom";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { ReviewDashboard } from "@/components/review-dashboard";
 import { epochDay } from "@/lib/review-schedule";
 import { dueQueue } from "@/lib/review-queue";
 import { sectionCheckIds } from "@/lib/check-map";
+import { pick, recallContent } from "../_support/marked";
 import { getManifestSections } from "@/lib/manifest";
 
 const today = () => epochDay(Date.now());
@@ -24,19 +25,20 @@ function seed(id: string, overdue = 1, stability = 1) {
       lastEpochDay: today() - overdue - stability,
     }),
   );
-  localStorage.setItem(`qc:card-content:${id}`, JSON.stringify({ prompt: `Prompt ${id} .`, answer: `Answer ${id}` }));
+  localStorage.setItem(`qc:card-content:${id}`, JSON.stringify(recallContent(id, { prompt: `Prompt ${id} .` })));
 }
 
 /** Give a seeded card the chapter it was met in. */
 function locate(id: string) {
   localStorage.setItem(
     `qc:card-content:${id}`,
-    JSON.stringify({
-      prompt: `Prompt ${id} .`,
-      answer: `Answer ${id}`,
-      href: "/learn/00-linear-algebra#matrices",
-      chapter: "Matrices",
-    }),
+    JSON.stringify(
+      recallContent(id, {
+        prompt: `Prompt ${id} .`,
+        href: "/learn/00-linear-algebra#matrices",
+        chapter: "Matrices",
+      }),
+    ),
   );
 }
 
@@ -52,10 +54,8 @@ const shown = () =>
 const status = () => document.querySelector("[data-review-page]")?.textContent;
 const nextButton = () => document.querySelector<HTMLButtonElement>("[data-next-page]");
 
-function answer(id: string, rating = "Good") {
-  const item = screen.getByText(`Prompt ${id} .`).closest("li")!;
-  fireEvent.click(within(item).getByRole("button", { name: "Show answer" }));
-  fireEvent.click(within(item).getByRole("button", { name: rating }));
+function answer(id: string, right = true) {
+  pick(screen.getByText(`Prompt ${id} .`).closest("li")!, right ? "Right one" : "Wrong one");
 }
 
 beforeEach(() => {
@@ -221,7 +221,7 @@ describe("/review with a backlog", () => {
     render(<ReviewDashboard />);
     const first = shown();
     locate(first[0]);
-    answer(first[0], "Again");
+    answer(first[0], false);
     // On its own page the forgotten card carries the link back to its chapter.
     expect(document.querySelectorAll("[data-reread]")).toHaveLength(1);
     first.slice(1).forEach((id) => answer(id));
@@ -243,7 +243,7 @@ describe("/review with a backlog", () => {
     render(<ReviewDashboard />);
     const [first, ...rest] = shown();
     locate(first);
-    answer(first, "Again");
+    answer(first, false);
     rest.forEach((id) => answer(id));
     expect(document.querySelector(`[data-practice="${first}"]`)).not.toBeNull();
     const links = document.querySelectorAll("[data-reread]");
