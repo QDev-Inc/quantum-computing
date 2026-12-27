@@ -96,6 +96,18 @@ export function LessonBody({
   const body = spanish ? bodyEs : bodyEn;
   const headings = spanish ? headingsEs : headingsEn;
   const outline = spanish ? outlineEs : outlineEn;
+  // The two guides carry the same headings in the same order
+  // (chapter-anchors.test.ts), so an id in one names a heading in the other.
+  const aliases = useMemo(
+    () =>
+      Object.fromEntries(
+        headingsEn.flatMap((h, i) => {
+          const twin = headingsEs[i]?.slug;
+          return twin && twin !== h.slug ? [[h.slug, twin], [twin, h.slug]] : [];
+        }),
+      ),
+    [headingsEn, headingsEs],
+  );
   const notebookTotals = useMemo(
     () => ({
       count: notebooks.length,
@@ -128,7 +140,7 @@ export function LessonBody({
   return (
     // One provider for the lesson and its outline, so the rail can show which
     // chapters are read and open the one a reader picks.
-    <ChaptersProvider lesson={slug} outline={outline} notebooks={notebookTotals}>
+    <ChaptersProvider lesson={slug} outline={outline} notebooks={notebookTotals} aliases={aliases}>
     <LessonRail total={outline.length} />
     <div className="max-w-6xl px-5 md:px-8 py-16 xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12">
       <div className="mx-auto w-full max-w-3xl xl:mx-0">

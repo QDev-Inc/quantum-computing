@@ -60,6 +60,14 @@ export const CHANGELOG: readonly ChangeEntry[] = [
     href: "/learn/01-foundations#put-it-to-work",
   },
   {
+    id: "2026-12-27-links-to-chapters",
+    shipped: "2026-12-27",
+    kind: "fixed",
+    title: "Links to a chapter open it in either language",
+    body: "A link to a chapter now opens that chapter whether it was copied from the English or the Spanish lesson, and whichever language you read in. When you come back to a finished quiz, Resume takes you to your last result, and in a quiz you had not finished it takes you to the question you were on.",
+    href: "/learn/00-prereqs",
+  },
+  {
     id: "2026-12-27-questions-are-marked",
     shipped: "2026-12-27",
     kind: "improved",

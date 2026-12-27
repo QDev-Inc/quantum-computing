@@ -122,7 +122,7 @@ function QuizRow({
   const { href, chapter } = review;
   const locate = useCallback((): CardLocation => ({ href, ...(chapter ? { chapter } : {}) }), [href, chapter]);
   return (
-    <li className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:gap-4 sm:px-5">
+    <li data-place className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:gap-4 sm:px-5">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chip bg-accent/10 font-mono text-sm font-medium tabular-nums text-accent-dark">
         {String(n).padStart(2, "0")}
       </span>
@@ -228,7 +228,7 @@ export function Quiz({
       )}
 
       {last && !done && (
-        <div data-quiz-last className="border-b border-(--bd) px-4 py-4 sm:px-5">
+        <div data-quiz-last data-place-first={answered === 0 ? "" : undefined} className="border-b border-(--bd) px-4 py-4 sm:px-5">
           <QuizResult quiz={quiz} missed={new Set(last.missed)} locationOf={locationOf} heading={t("quiz.lastResult")} />
         </div>
       )}

@@ -102,6 +102,8 @@ export function useChapters(): ChaptersApi | null {
   return useContext(ChaptersContext);
 }
 
+const NO_ALIASES: Readonly<Record<string, string>> = {};
+
 const chapterAnchor = (index: number) => `[data-chapter-index="${index}"]`;
 
 /**
@@ -143,11 +145,14 @@ export function ChaptersProvider({
   lesson,
   outline = NO_OUTLINE,
   notebooks = NO_NOTEBOOKS,
+  aliases = NO_ALIASES,
   children,
 }: {
   lesson: string;
   outline?: OutlineChapter[];
   notebooks?: NotebookTotals;
+  /** The id each heading has in the lesson's other language, both ways. */
+  aliases?: Readonly<Record<string, string>>;
   children: ReactNode;
 }) {
   const snapshot = useSyncExternalStore(
@@ -160,12 +165,13 @@ export function ChaptersProvider({
   // The server and the first client render agree on chapter 0. The effect
   // below then moves a returning reader to where they left off.
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([0]));
-  const pendingScroll = useRef<number | string | LessonPosition | null>(null);
+  const pendingScroll = useRef<number | string | { arriveAt: string } | LessonPosition | null>(null);
   const [resume, setResume] = useState<{ index: number; position: LessonPosition } | null>(null);
   const openRef = useRef(open);
   const arrival = useRef<boolean | null>(null);
   // While a stored place is being put back, the scrolling is ours and is not saved.
   const holding = useRef<(() => void) | null>(null);
+  const aliasRef = useRef(aliases);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Whether the reader has done anything on this visit. Until they have, the
   // place on record is the one they left, and it stays.
@@ -177,6 +183,20 @@ export function ChaptersProvider({
   useEffect(() => {
     openRef.current = open;
   }, [open]);
+
+  useEffect(() => {
+    aliasRef.current = aliases;
+  }, [aliases]);
+
+  // A link carries the heading's id in the language it was copied in. The page
+  // may be showing the other one: the reader's own language, or English for
+  // the first render of a page that is about to become Spanish.
+  const findTarget = useCallback((id: string): HTMLElement | null => {
+    const found = document.getElementById(id);
+    if (found) return found;
+    const twin: unknown = aliasRef.current[id];
+    return typeof twin === "string" ? document.getElementById(twin) : null;
+  }, []);
 
   const saveNow = useCallback(() => {
     if (saveTimer.current !== null) clearTimeout(saveTimer.current);
@@ -201,41 +221,56 @@ export function ChaptersProvider({
   }, []);
 
   /**
-   * Put a stored place at the reading line, and keep it there while the page
-   * is still laying itself out. The reader's first input ends the hold.
+   * Put the reader at a place, and keep them there while the page is still
+   * laying itself out. The reader's first input ends the hold, and so does a
+   * scroll that no input event announces: the scrollbar, find-in-page, a
+   * script. Those move a page whose height has not changed since the place was
+   * last applied. The top is left out, because the router scrolls there.
    */
-  const hold = useCallback((position: LessonPosition) => {
+  const hold = useCallback((place: () => void) => {
     holding.current?.();
+    let y = 0;
+    let height = 0;
     const apply = () => {
-      const top = positionTop(position);
-      if (top !== null && Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
+      place();
+      y = window.scrollY;
+      height = document.body.offsetHeight;
+    };
+    const onScroll = () => {
+      const moved = Math.abs(window.scrollY - y) > 1 && window.scrollY > 0;
+      if (moved && document.body.offsetHeight === height) release();
     };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(apply);
     const release = () => {
       observer?.disconnect();
       clearTimeout(timer);
       INPUT_EVENTS.forEach((type) => window.removeEventListener(type, release));
+      window.removeEventListener("scroll", onScroll);
       holding.current = null;
     };
     const timer = setTimeout(release, SETTLE_MS);
     INPUT_EVENTS.forEach((type) => window.addEventListener(type, release, { passive: true }));
     holding.current = release;
     apply();
+    window.addEventListener("scroll", onScroll, { passive: true });
     observer?.observe(document.body);
   }, []);
 
   // Open the chapter that holds an element, then bring that element into view.
   const revealId = useCallback((id: string, alone = false): boolean => {
-    const target = document.getElementById(id);
+    const target = findTarget(id);
     const chapter = target?.closest<HTMLElement>("[data-chapter-index]");
     if (!target || !chapter) return false;
     const index = Number(chapter.dataset.chapterIndex);
-    pendingScroll.current = target.id === chapter.getAttribute("aria-labelledby") ? index : id;
+    // A page reached by a link may still change language or grow under the
+    // reader, so that place is held; one already on screen is settled.
+    if (alone) pendingScroll.current = { arriveAt: id };
+    else pendingScroll.current = target.id === chapter.getAttribute("aria-labelledby") ? index : target.id;
     // Arriving by a link opens that chapter alone; following one while reading
     // keeps the reader's other chapters as they were.
     setOpen((prev) => (alone ? new Set([index]) : new Set(prev).add(index)));
     return true;
-  }, []);
+  }, [findTarget]);
 
   useEffect(() => {
     const fromHash = (alone = false) => {
@@ -309,8 +344,20 @@ export function ChaptersProvider({
     pendingScroll.current = null;
     if (typeof target === "number") scrollToChapter(target);
     else if (typeof target === "string") document.getElementById(target)?.scrollIntoView({ block: "start" });
-    else hold(target);
-  }, [open, hold]);
+    else if ("arriveAt" in target) {
+      hold(() => {
+        const heading = findTarget(target.arriveAt);
+        const chapter = heading?.closest("[data-chapter-index]");
+        const isChapter = heading?.id === chapter?.getAttribute("aria-labelledby");
+        (isChapter ? chapter : heading)?.scrollIntoView({ block: "start" });
+      });
+    } else {
+      hold(() => {
+        const top = positionTop(target);
+        if (top !== null && Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
+      });
+    }
+  }, [open, hold, findTarget]);
 
   const api = useMemo<ChaptersApi>(
     () => ({

@@ -12,10 +12,10 @@ import { resetArrivalForTests } from "@/lib/lesson-position";
 
 const TITLES = ["The qubit", "Measurement", "Gates"];
 
-function Lesson() {
+function Lesson({ aliases }: { aliases?: Record<string, string> } = {}) {
   return (
     <LocaleProvider>
-      <ChaptersProvider lesson="test-lesson">
+      <ChaptersProvider lesson="test-lesson" aliases={aliases}>
         <h1>The lesson</h1>
         <LessonResume />
         <p>What this lesson is about.</p>
@@ -120,6 +120,19 @@ describe("LessonChapter", () => {
     window.location.hash = "#inside-2";
     render(<Lesson />);
     expect(openOnes()).toEqual([2]);
+  });
+
+  it("follows a link copied in the lesson's other language", () => {
+    window.location.hash = `#${encodeURIComponent("medición")}`;
+    render(<Lesson aliases={{ "medición": "c1", c1: "medición" }} />);
+    expect(openOnes()).toEqual([1]);
+    expect((Element.prototype.scrollIntoView as jest.Mock).mock.contexts).toEqual([chapter(1)]);
+  });
+
+  it("ignores a link to a heading neither language has", () => {
+    window.location.hash = "#constructor";
+    render(<Lesson aliases={{ "medición": "c1" }} />);
+    expect(openOnes()).toEqual([0]);
   });
 
   it("opens the chapter around a heading when the address changes", () => {

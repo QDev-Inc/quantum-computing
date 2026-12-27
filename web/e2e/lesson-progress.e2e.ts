@@ -166,3 +166,61 @@ test("no lesson scrolls sideways on the narrowest phone, in either language", as
   }
   expect(wide).toEqual([]);
 });
+
+test("a link to a chapter opens it in the reader's language, whichever language it was copied in", async ({ browser }) => {
+  for (const [saved, anchor, shown] of [
+    ["es", "referencias", "referencias"],
+    ["es", "references", "referencias"],
+    ["en", "referencias", "references"],
+    ["en", "references", "references"],
+  ]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.addInitScript((l) => localStorage.setItem("qc:locale", l), saved);
+    await page.goto(`/learn/00-prereqs.html#${anchor}`);
+    await expect(chapter(page, shown), `${saved} reader, #${anchor}`).toHaveAttribute("data-open", "true");
+    await expect(page.locator('[data-chapter-index][data-open="true"]')).toHaveCount(1);
+    // Held there while the page changes language and lays itself out.
+    await page.waitForTimeout(1000);
+    const box = await chapter(page, shown).boundingBox();
+    expect(Math.abs(box!.y - 57), `${saved} reader, #${anchor}`).toBeLessThan(4);
+    await context.close();
+  }
+});
+
+test("a scroll with no input event is not undone when the page changes height", async ({ page }) => {
+  await page.goto("/learn/00-linear-algebra.html#4-transpose-submatrices-and-the-properties-that-hold");
+  const heading = chapter(page, "4-transpose-submatrices-and-the-properties-that-hold");
+  await expect(heading).toHaveAttribute("data-open", "true");
+  // Inside the time the place is held: what a scrollbar, find-in-page or an agent does.
+  const [before, after] = await page.evaluate(async () => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    await frames();
+    window.scrollBy(0, 300);
+    await frames();
+    const y = window.scrollY;
+    document.body.appendChild(Object.assign(document.createElement("div"), { style: "height: 200px" }));
+    await frames();
+    return [y, window.scrollY];
+  });
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+});
+
+test("Resume returns to a finished quiz at its result", async ({ page, context }) => {
+  await page.goto("/learn/00-prereqs.html#placement-quiz");
+  const quiz = page.locator("[data-quiz]");
+  const pass = quiz.getByRole("button", { name: /^I don.t know/ });
+  await expect(pass).toHaveCount(10);
+  for (let left = 10; left > 0; left--) {
+    await pass.first().click();
+    await expect(pass).toHaveCount(left - 1);
+  }
+  await page.mouse.wheel(0, 40);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("ql-pos:00-prereqs"))).toContain('"part"');
+  // The next day: the answers are withheld, their cards being due.
+  const next = await context.newPage();
+  await next.clock.setFixedTime(new Date(Date.now() + 36 * 3600 * 1000));
+  await next.goto("/learn/00-prereqs.html");
+  await next.locator("[data-chapter-resume]").click();
+  await expect(next.locator("[data-quiz-last]")).toBeInViewport();
+});

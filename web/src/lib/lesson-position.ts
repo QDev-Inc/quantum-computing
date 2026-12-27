@@ -25,7 +25,13 @@ export interface LessonPosition {
   chapter: number;
   /** That chapter's block at the top of the reading area, or -1 for the chapter's own row. */
   block: number;
-  /** Pixels from the top of that block (or row) down to the reading line. */
+  /**
+   * The part of that block at the reading line, where the block marks its
+   * parts with `data-place` (a quiz's questions). What is above it can be a
+   * different height on the next visit, when the answers are no longer shown.
+   */
+  part?: number;
+  /** Pixels from the top of that part, block or row down to the reading line. */
   offset: number;
 }
 
@@ -53,11 +59,13 @@ export function parsePosition(raw: string | null | undefined): LessonPosition | 
   if (!isIndex(p.chapter, MAX_CHAPTERS)) return null;
   if (p.block !== -1 && !isIndex(p.block, MAX_BLOCKS)) return null;
   if (typeof p.offset !== "number" || !Number.isFinite(p.offset)) return null;
+  if (p.part !== undefined && !isIndex(p.part, MAX_BLOCKS)) return null;
   if (p.offset < MIN_OFFSET || p.offset > MAX_OFFSET) return null;
   return {
     open: [...new Set(p.open as number[])].sort((a, b) => a - b),
     chapter: p.chapter,
     block: p.block as number,
+    ...(p.part === undefined ? {} : { part: p.part }),
     offset: Math.round(p.offset),
   };
 }
@@ -82,6 +90,7 @@ export function writePosition(lesson: string, position: LessonPosition): void {
     open: position.open.map((n) => storedChapter(lesson, n)).sort((a, b) => a - b),
     chapter: storedChapter(lesson, position.chapter),
     block: position.block,
+    part: position.part,
     offset: Math.round(Math.min(MAX_OFFSET, Math.max(MIN_OFFSET, position.offset))),
   });
   try {
@@ -111,6 +120,8 @@ function blocksOf(section: HTMLElement): HTMLElement[] {
   return box ? (Array.from(box.children) as HTMLElement[]) : [];
 }
 
+const partsOf = (block: HTMLElement) => Array.from(block.querySelectorAll<HTMLElement>("[data-place]"));
+
 /**
  * The reading line: the bottom edge of the site header, in viewport pixels
  * (`--site-nav-h`, which globals.css sets in px for each width).
@@ -138,6 +149,9 @@ export function measurePosition(
       if (rect.height > 0 && rect.bottom > line) {
         // Above the first block is still the chapter's own row.
         if (rect.top > line && i === 0) break;
+        const tops = partsOf(blocks[i]).map((p) => p.getBoundingClientRect().top);
+        const part = tops.filter((top) => top <= line).length - 1;
+        if (part >= 0) return { chapter, block: i, part, offset: line - tops[part] };
         return { chapter, block: i, offset: line - rect.top };
       }
     }
@@ -148,10 +162,12 @@ export function measurePosition(
 /**
  * The page offset that puts a stored place back at the reading line, or null
  * when its chapter is not in this lesson. A block that is no longer there
- * falls back to the top of its chapter.
+ * falls back to the top of its chapter, and a part to the top of its block (a
+ * widget that has not mounted yet has no parts). A block that has something to
+ * show first, marked `data-place-first`, is returned to at its top.
  */
 export function positionTop(
-  position: Pick<LessonPosition, "chapter" | "block" | "offset">,
+  position: Pick<LessonPosition, "chapter" | "block" | "part" | "offset">,
   root: ParentNode = document,
   line: number = readingLine(),
 ): number | null {
@@ -159,8 +175,14 @@ export function positionTop(
   if (!section) return null;
   const block = position.block >= 0 ? blocksOf(section)[position.block] : undefined;
   const visible = block && block.getBoundingClientRect().height > 0;
-  const target = visible ? block : section;
-  const offset = visible || position.block === -1 ? position.offset : 0;
+  const known = visible || position.block === -1;
+  let target = visible ? block : section;
+  let offset = known ? position.offset : 0;
+  if (visible && position.part !== undefined) {
+    const part = block.querySelector("[data-place-first]") ? undefined : partsOf(block)[position.part];
+    if (part) target = part;
+    else offset = 0;
+  }
   return Math.max(0, window.scrollY + target.getBoundingClientRect().top - line + offset);
 }
 
