@@ -45,6 +45,53 @@ beforeEach(() => {
   document.body.innerHTML = "";
 });
 
+describe("a block with parts, such as a quiz", () => {
+  /** One chapter whose second block holds three questions at the given places. */
+  const quiz = (top: number, questions: [number, number][]) => {
+    lesson([{ top: top - 100, open: true, blocks: [[top - 40, 40], [top, questions.at(-1)![0] + questions.at(-1)![1] - top]] }]);
+    const block = document.querySelectorAll("p")[1];
+    questions.forEach(([t, h]) => {
+      const part = document.createElement("span");
+      part.setAttribute("data-place", "");
+      part.getBoundingClientRect = () => rect(t, h);
+      block.appendChild(part);
+    });
+    return block;
+  };
+
+  it("returns to the same question when the answers above it no longer take room", () => {
+    // Answered, each question is 900px tall. The reading line is 100px into the third.
+    quiz(-1900, [[-1850, 900], [-950, 900], [-50, 900]]);
+    const at = measurePosition(document, 50)!;
+    expect(at).toEqual({ chapter: 0, block: 1, part: 2, offset: 100 });
+    // Unanswered they are 300px, so the third starts at 200 + 50 + 600.
+    quiz(200, [[250, 300], [550, 300], [850, 300]]);
+    expect(positionTop(at, document, 50)).toBe(850 - 50 + 100);
+  });
+
+  it("names no part while the line is still above the first one", () => {
+    quiz(0, [[90, 300], [390, 300], [690, 300]]);
+    expect(measurePosition(document, 50)).toEqual({ chapter: 0, block: 1, offset: 50 });
+  });
+
+  it("goes to the top of the block when it has something to show first, or no parts yet", () => {
+    const block = quiz(200, [[250, 300], [550, 300], [850, 300]]);
+    const first = document.createElement("span");
+    first.setAttribute("data-place-first", "");
+    block.appendChild(first);
+    const at = { chapter: 0, block: 1, part: 2, offset: 100 };
+    expect(positionTop(at, document, 50)).toBe(150);
+    block.innerHTML = "";
+    expect(positionTop(at, document, 50)).toBe(150);
+  });
+
+  it("is written and read back with its part", () => {
+    writePosition("01-foundations", { open: [3], chapter: 3, block: 4, part: 2, offset: 10 });
+    expect(readPosition("01-foundations")).toEqual({ open: [3], chapter: 3, block: 4, part: 2, offset: 10 });
+    expect(parsePosition('{"open":[0],"chapter":1,"block":0,"part":-1,"offset":0}')).toBeNull();
+  });
+});
+
 describe("parsePosition", () => {
   it("reads back what was written", () => {
     writePosition("01-foundations", { open: [3, 1], chapter: 3, block: 4, offset: 120.6 });
