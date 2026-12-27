@@ -67,9 +67,9 @@ Resources:
       # maxWait — web/src/components/progress-sync.tsx), i.e. at most ~1
       # PUT/user/min plus a GET at page load, so 5 rps steady with a burst of
       # 10 never touches a real user. Without it, the only ceiling is
-      # ReservedConcurrentExecutions=10; a flood of MAX_SNAPSHOT_BYTES (256KB,
-      # index.mjs) PUTs at ~100-200 rps inside that ceiling is ~256 WCU per
-      # write against the PAY_PER_REQUEST table — roughly $115-230/hr of
+      # ReservedConcurrentExecutions=10; a flood of MAX_SNAPSHOT_BYTES (350KB,
+      # index.mjs) PUTs at ~100-200 rps inside that ceiling is ~350 WCU per
+      # write against the PAY_PER_REQUEST table — roughly $160-315/hr of
       # on-demand DynamoDB write cost. The throttle caps that blast radius at
       # the front door; excess requests get 429 before invoking anything.
       DefaultRouteSettings:
@@ -202,7 +202,7 @@ Resources:
   # Legitimate peak is small: ~1 snapshot PUT/user/min (client debounce 20s /
   # maxWait 60s), each a few KB — even 50 concurrently active learners is on
   # the order of 1,000 write units per 5 minutes. 10,000 per 5-minute period
-  # is ~10x that peak, yet a 256KB-PUT flood (256 WCU each) trips it inside
+  # is ~10x that peak, yet a 350KB-PUT flood (350 WCU each) trips it inside
   # one period. Three consecutive periods = sustained, not a blip.
   TableWriteSpikeAlarm:
     Type: AWS::CloudWatch::Alarm

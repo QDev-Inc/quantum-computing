@@ -109,7 +109,7 @@ export const es: TranslationDict = {
   },
   marked: {
     chooseOne: "Elige una",
-    chooseAll: "Marca todas las que sean verdaderas",
+    chooseAll: "Marca todas las respuestas correctas",
     typeNumber: {
       one: "Escribe el número",
       other: "Escribe un número en cada casilla",
@@ -131,8 +131,8 @@ export const es: TranslationDict = {
     theNumber: "El número es {{answer}}.",
     theNumberWithin: "El número es {{answer}}. Vale cualquiera a {{tolerance}} o menos de él.",
     missedRight: {
-      one: "Te faltó {{count}} verdadera. Está marcada arriba.",
-      other: "Te faltaron {{count}} verdaderas. Están marcadas arriba.",
+      one: "Te faltó {{count}} respuesta correcta. Está marcada arriba.",
+      other: "Te faltaron {{count}} respuestas correctas. Están marcadas arriba.",
     },
     explanation: "Explicación",
   },
@@ -235,6 +235,7 @@ export const es: TranslationDict = {
     placementPass: "Puedes empezar en {{lesson}}.",
     placementStart: "Empezar con {{lesson}}",
     placementFail: "Para empezar en {{lesson}} hacen falta {{pass}} de {{total}}.",
+    lastResult: "Tu último resultado",
     readFirst: "Lee antes estos capítulos:",
     readAgain: "Estos capítulos enseñan lo que fallaste:",
     startAgain: "Empezar de nuevo",

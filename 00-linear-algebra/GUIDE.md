@@ -604,7 +604,7 @@ When you finish, you should be able to answer all five questions in
 [Check yourself](#check-yourself) without looking anything up. If you miss two or more,
 replay the matching notebook before starting `00-prereqs`.
 
-A short list of what "ready" looks like:
+By now:
 
 - You reach for `.shape` before you reach for an operator
 - You can multiply a 2-by-2 matrix and a 2-by-1 column vector on paper, correctly, first try
@@ -613,7 +613,7 @@ A short list of what "ready" looks like:
 - You write `(A @ B).T` as `B.T @ A.T` automatically, and you can say why the order flips by following one entry, not by counting shapes
 - You can build a symmetric matrix from any square matrix in one line
 
-If those feel routine, move on to [00-prereqs](../00-prereqs/GUIDE.md).
+With four or five of the questions right, go on to [00-prereqs](../00-prereqs/GUIDE.md).
 
 ---
 

@@ -42,6 +42,7 @@ describe("readNumber", () => {
     ["0.5", 0.5], [".5", 0.5], ["0,5", 0.5], ["1/2", 0.5], ["50%", 0.5], ["50 %", 0.5], ["−1", -1], ["3e-4", 3e-4],
     ["cos(pi/6)^2", 0.75], ["cos(π/6)**2", 0.75], ["1/√2", Math.SQRT1_2], ["sqrt(2)/2", Math.SQRT1_2], ["1/sqrt2", Math.SQRT1_2],
     ["-(1+2)*3", -9], ["2^-2", 0.25], ["-2^2", -4], [" 12 ", 12], ["2 × 3", 6],
+    ["90°", 90], ["120 °", 120], ["$140", 140], ["140 $", 140], ["-$5", -5], ["80 000", 80000], ["1 234 567,5", 1234567.5],
   ])("reads %s", (text, value) => {
     expect(readNumber(text).some((v) => Math.abs(v - value) < 1e-12)).toBe(true);
   });
@@ -50,8 +51,11 @@ describe("readNumber", () => {
     expect(readNumber("1.000").sort()).toEqual([1, 1000]);
     expect(readNumber("80,000")).toContain(80000);
     expect(readNumber("1,234,567")).toEqual([1234567]);
+    // A leading zero is never a thousand.
+    expect(readNumber("0.001")).toEqual([0.001]);
+    expect(readNumber("0,001")).toEqual([0.001]);
   });
-  it.each(["", "half", "1/0", "1 2", "(1", "1)", "alert(1)", "constructor", "__proto__", "0.5 or 1", "sqrt(-1)", "1".repeat(80)])(
+  it.each(["", "half", "1/0", "1 2", "0 001", "$", "°", "(1", "1)", "alert(1)", "constructor", "__proto__", "0.5 or 1", "sqrt(-1)", "1".repeat(80)])(
     "does not read %j as a number",
     (text) => expect(readNumber(text)).toEqual([]),
   );

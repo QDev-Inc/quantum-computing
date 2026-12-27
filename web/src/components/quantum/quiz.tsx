@@ -4,9 +4,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL } from "./error-card";
 import { secondaryActionClass } from "./answer-ui";
 import { MarkedQuestion, RereadLink } from "./marked-question";
-import { parseQuiz, quizCardId, type QuizQuestion } from "@/lib/quiz-schema";
+import { parseQuiz, quizCardId, type ParsedQuiz, type QuizQuestion } from "@/lib/quiz-schema";
 import { fromQuiz, reviewHref } from "@/lib/marked-question";
-import { clearKept } from "@/lib/kept-work";
+import { clearKept, loadKeptQuiz, writeKeptQuiz } from "@/lib/kept-work";
 import type { CardLocation } from "@/lib/review-store";
 import { sectionShort } from "@/i18n/section-title";
 import { useLocale } from "@/i18n";
@@ -21,7 +21,8 @@ import { TransitionLink } from "@/components/transition-link";
  *
  * The count and the score use the FIRST answer to each question, so trying one
  * again after its answer was shown does not raise a score. "Start again" clears
- * the answers kept for this quiz and nothing else: the review schedule stays.
+ * the answers and the result kept for this quiz and nothing else: the review
+ * schedule stays. A finished result is shown at the top on later visits.
  *
  * A quiz with `placement` says where to start. At the pass mark or above it
  * links to the next lesson; either way it lists the chapters that teach what
@@ -30,6 +31,67 @@ import { TransitionLink } from "@/components/transition-link";
  * IMPORTANT: never rename or reuse a question `id` — it is the localStorage
  * key, so a changed id silently orphans a learner's progress on that card.
  */
+
+/** The score, where to start, and the chapters behind the missed questions. */
+function QuizResult({
+  quiz,
+  missed,
+  locationOf,
+  heading,
+}: {
+  quiz: ParsedQuiz;
+  missed: ReadonlySet<string>;
+  locationOf: (q: QuizQuestion) => CardLocation;
+  heading?: string;
+}) {
+  const { t } = useLocale();
+  const { questions, placement } = quiz;
+  const total = questions.length;
+  const right = total - missed.size;
+  const passed = placement !== undefined && right >= placement.pass;
+  const next = placement ? sectionShort(t, placement.next, placement.next) : "";
+  // Each chapter to read, once, in question order.
+  const chapters = new Map<string, CardLocation>();
+  for (const q of questions) {
+    if (missed.has(q.id) && !chapters.has(q.review)) chapters.set(q.review, locationOf(q));
+  }
+  return (
+    <div className={`rounded-control px-3.5 py-3 ${placement && !passed ? REVEAL_PANEL.warm : REVEAL_PANEL.accent}`}>
+      {heading && <p className="text-xs text-caption">{heading}</p>}
+      <p className="text-base font-medium tabular-nums text-(--text-primary)">
+        {t("quiz.score", { right, total })}
+      </p>
+      {placement && (
+        <p className="mt-1 text-sm text-(--text-body)">
+          {passed
+            ? t("quiz.placementPass", { lesson: next })
+            : t("quiz.placementFail", { pass: placement.pass, total, lesson: next })}
+        </p>
+      )}
+      {placement && passed && (
+        <p className="mt-2 text-sm">
+          <TransitionLink href={`/learn/${placement.next}`} data-placement-next className="text-action focus-ring rounded-xs">
+            {t("quiz.placementStart", { lesson: next })}
+          </TransitionLink>
+        </p>
+      )}
+      {chapters.size > 0 && (
+        <>
+          <p className="mt-3 text-sm text-(--text-body)">
+            {t(placement && !passed ? "quiz.readFirst" : "quiz.readAgain")}
+          </p>
+          <ul data-quiz-chapters className="mt-1 list-none space-y-1 p-0 text-sm">
+            {[...chapters].map(([ref, to]) => (
+              <li key={ref}>
+                <RereadLink to={to} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** Where each question is taught, by question id, titled by the page that rendered the quiz. */
 export type QuizReviews = Record<string, CardLocation>;
@@ -89,6 +151,9 @@ export function Quiz({
   // answer was on screen before it counts as seen: a grade given then is assisted.
   const [run, setRun] = useState(0);
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+  // The result of an earlier visit. The answers behind it are withheld once
+  // their review cards come due, usually the next day; the result is not.
+  const [last, setLast] = useState(() => (quiz.error ? null : loadKeptQuiz(quiz.questions.map((q) => q.id))));
   const listRef = useRef<HTMLOListElement>(null);
   const titleId = `${useId()}-title`;
 
@@ -101,6 +166,13 @@ export function Quiz({
     if (run > 0) listRef.current?.querySelector<HTMLElement>("fieldset button, fieldset input")?.focus();
   }, [run]);
 
+  const done = !quiz.error && answers.size === quiz.questions.length;
+  useEffect(() => {
+    if (!done) return;
+    const ids = quiz.questions.map((q) => q.id);
+    writeKeptQuiz(ids, { missed: ids.filter((id) => !answers.get(quizCardId(id))) });
+  }, [done, quiz, answers]);
+
   if (quiz.error) {
     return <ErrorCard label={t("quiz.parseError")} message={quiz.error} className="my-8" />;
   }
@@ -109,18 +181,15 @@ export function Quiz({
   const total = questions.length;
   const answered = answers.size;
   const right = [...answers.values()].filter(Boolean).length;
-  const done = answered === total;
   const locationOf = (q: QuizQuestion): CardLocation => reviews?.[q.id] ?? { href: reviewHref(q.review) };
-  // Each chapter to read, once, in question order.
-  const chapters = new Map<string, CardLocation>();
-  for (const q of questions) {
-    if (answers.get(quizCardId(q.id)) === false && !chapters.has(q.review)) chapters.set(q.review, locationOf(q));
-  }
   const next = placement ? sectionShort(t, placement.next, placement.next) : "";
+  const missed = new Set(questions.filter((q) => answers.get(quizCardId(q.id)) === false).map((q) => q.id));
   const passed = placement !== undefined && right >= placement.pass;
 
   const startAgain = () => {
     for (const q of questions) clearKept("mark", quizCardId(q.id));
+    clearKept("quiz", questions[0].id);
+    setLast(null);
     setSeen((prev) => new Set([...prev, ...answers.keys()]));
     setAnswers(new Map());
     setRun((n) => n + 1);
@@ -145,6 +214,12 @@ export function Quiz({
         </p>
       )}
 
+      {last && !done && (
+        <div data-quiz-last className="border-b border-(--bd) px-4 py-4 sm:px-5">
+          <QuizResult quiz={quiz} missed={new Set(last.missed)} locationOf={locationOf} heading={t("quiz.lastResult")} />
+        </div>
+      )}
+
       <ol ref={listRef} className="m-0 list-none divide-y divide-(--bd) p-0">
         {questions.map((item, i) => (
           <QuizRow
@@ -164,43 +239,11 @@ export function Quiz({
       <div role="status" data-quiz-result={done ? (placement ? (passed ? "pass" : "read-first") : "score") : undefined}>
         {done && (
           <div className="border-t border-(--bd) px-4 py-4 sm:px-5">
-            <div className={`rounded-control px-3.5 py-3 ${placement && !passed ? REVEAL_PANEL.warm : REVEAL_PANEL.accent}`}>
-              <p className="text-base font-medium tabular-nums text-(--text-primary)">
-                {t("quiz.score", { right, total })}
-              </p>
-              {placement && (
-                <p className="mt-1 text-sm text-(--text-body)">
-                  {passed
-                    ? t("quiz.placementPass", { lesson: next })
-                    : t("quiz.placementFail", { pass: placement.pass, total, lesson: next })}
-                </p>
-              )}
-              {placement && passed && (
-                <p className="mt-2 text-sm">
-                  <TransitionLink href={`/learn/${placement.next}`} data-placement-next className="text-action focus-ring rounded-xs">
-                    {t("quiz.placementStart", { lesson: next })}
-                  </TransitionLink>
-                </p>
-              )}
-              {chapters.size > 0 && (
-                <>
-                  <p className="mt-3 text-sm text-(--text-body)">
-                    {t(placement && !passed ? "quiz.readFirst" : "quiz.readAgain")}
-                  </p>
-                  <ul data-quiz-chapters className="mt-1 list-none space-y-1 p-0 text-sm">
-                    {[...chapters].map(([ref, to]) => (
-                      <li key={ref}>
-                        <RereadLink to={to} />
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
+            <QuizResult quiz={quiz} missed={missed} locationOf={locationOf} />
           </div>
         )}
       </div>
-      {answered > 0 && (
+      {(answered > 0 || last) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--bd) px-4 py-3 sm:px-5">
           <button type="button" onClick={startAgain} className={`min-h-11 ${secondaryActionClass}`}>
             {t("quiz.startAgain")}

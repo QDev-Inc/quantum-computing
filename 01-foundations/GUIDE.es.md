@@ -59,7 +59,7 @@ irreversible**:
 
 Así que una sola medición casi no te dice nada. Para ver la *distribución* que codifica un estado,
 lo preparas, mides y repites — cada ejecución es un **shot**. El histograma empírico se va acercando
-a las probabilidades verdaderas de la regla de Born conforme crece el número de shots, y nunca llega del todo.
+a las probabilidades verdaderas de la regla de Born conforme crece el número de shots, y una corrida concreta puede no dar en ellas.
 Esa convergencia es toda la razón por la que el hardware cuántico real se cobra por shot.
 
 ```qcard

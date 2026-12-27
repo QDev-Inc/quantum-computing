@@ -32,7 +32,7 @@ it("a recall card is a group named by its heading and prompt, with an h3 heading
 it("a quiz question is a group named by its question, holding its own options and buttons", () => {
   render(<Quiz source={JSON.stringify({ questions: [quizQuestion("one"), quizQuestion("two", { check: multi })] })} />);
   const second = screen.getByRole("group", { name: "Quiz Question two?" });
-  expect(within(second).getByRole("group", { name: "Select every one that is true" })).toBeInTheDocument();
+  expect(within(second).getByRole("group", { name: "Select every right answer" })).toBeInTheDocument();
   expect(within(second).getAllByRole("checkbox")).toHaveLength(3);
   expect(within(second).getByRole("button", { name: "Check answer" })).toBeInTheDocument();
   expect(within(second).getByRole("button", { name: "I don't know" })).toBeInTheDocument();

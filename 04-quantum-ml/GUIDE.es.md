@@ -11,7 +11,7 @@ El aprendizaje automático cuántico es una idea sencilla disfrazada de algo int
 Una computadora cuántica solo puede aprender de datos que hayas cargado en un estado cuántico, y **cómo los cargas fija el espacio de características que el modelo llega a ver.** Las estrategias principales:
 
 ```qcard
-{"id":"qml-encoding-determines-feature-space-1","prompt":"Cada punto de datos tiene dos características, y tu codificación carga solo la primera en el circuito. Las dos clases difieren solo en la segunda característica, así que el modelo no puede distinguirlas. ¿Qué lo arregla?","check":{"type":"choice","options":[{"text":"Cambiar la codificación para que cargue también la segunda característica.","correct":true},{"text":"Añadir capas entrenables, para que el circuito aprenda la segunda característica.","why":"Las puertas entrenables actúan sobre el estado que creó la codificación. Dos puntos que cargan el mismo estado salen iguales, sean cuales sean las puertas."},{"text":"Entrenar más pasos, para que el optimizador tenga tiempo de encontrar la frontera.","why":"No hay ninguna frontera que encontrar. Ambas clases llegan a la parte entrenable como los mismos estados."},{"text":"Medir más qubits al final, para que la salida lleve más detalle.","why":"La segunda característica nunca entró en el circuito, así que ninguna medición puede reportarla."}]},"answer":"La codificación fija el espacio de características, dado por el mapa de características cuántico, antes de que ocurra cualquier entrenamiento. Dos puntos que cargan el mismo estado siguen iguales tras cada puerta posterior y dan las mismas estadísticas de medición, así que un modelo solo puede separar lo que la codificación hace separable. Elegir la codificación es una decisión de modelado."}
+{"id":"qml-encoding-determines-feature-space-1","prompt":"Cada punto de datos tiene dos características, x₁ y x₂. El circuito aplica RY(x₁) al qubit 0, después capas entrenables que entrelazan los qubits 0 y 1, y mide ⟨Z₀⟩. Las dos clases difieren solo en x₂, y tras un entrenamiento largo el modelo sigue fallando la mitad de los puntos. ¿Qué lo arregla?","check":{"type":"choice","options":[{"text":"Añadir un RY(x₂) en el qubit 1, antes de las capas entrenables.","correct":true},{"text":"Añadir más capas entrenables, para que el circuito aprenda x₂.","why":"Las puertas entrenables actúan sobre el estado que creó la codificación. Dos puntos que cargan el mismo estado salen iguales, sean cuales sean las puertas."},{"text":"Entrenar más pasos, para que el optimizador tenga tiempo de separar x₂.","why":"No hay ninguna frontera que encontrar. Ambas clases llegan a la parte entrenable como los mismos estados."},{"text":"Medir también el qubit 1, para que la salida informe x₂.","why":"x₂ nunca entró en el circuito, así que ninguna medición puede informarla."}]},"answer":"La codificación fija el espacio de características, dado por el mapa de características cuántico, antes de que ocurra cualquier entrenamiento. Dos puntos que cargan el mismo estado siguen iguales tras cada puerta posterior y dan las mismas estadísticas de medición, así que un modelo solo puede separar lo que la codificación hace separable. Elegir la codificación es una decisión de modelado."}
 ```
 
 - **Codificación en base** — mapear un entero a `|x⟩`. Simple, pero un qubit por bit y sin características continuas.
@@ -137,7 +137,7 @@ Con los datos codificados y los gradientes en mano, hay dos rutas hacia un model
 $$
 K(x_i, x_j) = |\langle \phi(x_i)|\phi(x_j)\rangle|^2,
 $$
-luego entrega la matriz kernel a un SVM clásico. El mapa de características cuántico puede tallar un límite en un espacio difícil de alcanzar clásicamente — convirtiendo un conjunto de datos linealmente inseparable en separable. Pruébalo: cambia el mapa de características y mueve el deslizador de escala para ver cómo la sobrecodificación *perjudica*.
+luego entrega la matriz kernel a un SVM clásico. La matriz tiene una entrada por cada par de puntos de entrenamiento, así que el número de evaluaciones del circuito crece como el cuadrado del conjunto de datos. Ajustar el SVM es un problema convexo: no tiene mínimos locales malos. El mapa de características cuántico puede tallar un límite en un espacio difícil de alcanzar clásicamente — convirtiendo un conjunto de datos linealmente inseparable en separable. Pruébalo: cambia el mapa de características y mueve el deslizador de escala para ver cómo la sobrecodificación *perjudica*.
 
 ```qkernel
 {"dataset": "circles", "map": "iqp"}
@@ -321,7 +321,7 @@ La respuesta honesta: **a veces, y solo para los datos correctos.** Un modelo cu
         "type": "multi",
         "options": [
           {
-            "text": "Pasar de 200 a 400 puntos de entrenamiento exige unas cuatro veces más evaluaciones del kernel.",
+            "text": "Con 400 puntos de entrenamiento hacen falta unas cuatro veces las evaluaciones del kernel que exigen 200.",
             "correct": true
           },
           {

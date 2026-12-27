@@ -109,7 +109,7 @@ export const en: TranslationDict = {
   },
   marked: {
     chooseOne: "Choose one",
-    chooseAll: "Select every one that is true",
+    chooseAll: "Select every right answer",
     typeNumber: {
       one: "Type the number",
       other: "Type a number in each box",
@@ -131,8 +131,8 @@ export const en: TranslationDict = {
     theNumber: "The number is {{answer}}.",
     theNumberWithin: "The number is {{answer}}. Anything within {{tolerance}} of it is right.",
     missedRight: {
-      one: "You left out {{count}} that is true. It is marked above.",
-      other: "You left out {{count}} that are true. They are marked above.",
+      one: "You left out {{count}} right answer. It is marked above.",
+      other: "You left out {{count}} right answers. They are marked above.",
     },
     explanation: "Explanation",
   },
@@ -235,6 +235,7 @@ export const en: TranslationDict = {
     placementPass: "You can start at {{lesson}}.",
     placementStart: "Start with {{lesson}}",
     placementFail: "Starting at {{lesson}} takes {{pass}} of {{total}}.",
+    lastResult: "Your last result",
     readFirst: "Read these chapters first:",
     readAgain: "These chapters teach what you missed:",
     startAgain: "Start again",

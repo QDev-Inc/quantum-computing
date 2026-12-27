@@ -405,7 +405,7 @@ When you finish, take the **Placement Quiz** at the end of this GUIDE without lo
 anything up. Seven right out of ten means you are ready for `01-foundations`. With fewer,
 go back to the chapters your missed questions link to and replay their notebooks first.
 
-A short list of what "ready" looks like:
+By now you can do these, and the quiz tests several of them:
 
 - You can write a 2x2 unitary matrix in NumPy and verify `U† U = I` in two lines
 - You can compute the probability of measuring `|0>` from a state vector in your head
@@ -414,7 +414,7 @@ A short list of what "ready" looks like:
 - You can explain in one sentence why measurement is probabilistic
 - You can draw `|+>` on a Bloch sphere
 
-If those feel routine, move on to [01-foundations](../01-foundations/GUIDE.md).
+When the quiz says you can start at Computing Foundations, go on to [01-foundations](../01-foundations/GUIDE.md).
 
 ---
 

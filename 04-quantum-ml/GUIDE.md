@@ -21,7 +21,7 @@ A quantum computer can only learn from data you've loaded into a quantum state, 
 it fixes the feature space the model ever gets to see.** The main strategies:
 
 ```qcard
-{"id":"qml-encoding-determines-feature-space-1","prompt":"Each data point has two features, and your encoding loads only the first one into the circuit. The two classes differ only in the second feature, so the model cannot tell them apart. What fixes it?","check":{"type":"choice","options":[{"text":"Change the encoding so that it loads the second feature as well.","correct":true},{"text":"Add trainable layers, so that the circuit can learn the second feature.","why":"Trainable gates act on the state that the encoding made. Two points that load the same state come out the same, whatever the gates are."},{"text":"Train for more steps, so that the optimizer has time to find the boundary.","why":"There is no boundary to find. Both classes reach the trainable part as the same states."},{"text":"Measure more qubits at the end, so that the output carries more detail.","why":"The second feature never entered the circuit, so no measurement can report it."}]},"answer":"The encoding fixes the feature space, set by the quantum feature map, before any training happens. Two points that load the same state stay the same through every later gate and give the same measurement statistics, so a model can only separate what the encoding makes separable. Choosing the encoding is a modeling decision."}
+{"id":"qml-encoding-determines-feature-space-1","prompt":"Each data point has two features, x₁ and x₂. The circuit applies RY(x₁) to qubit 0, then trainable layers that entangle qubits 0 and 1, and measures ⟨Z₀⟩. The two classes differ only in x₂, and after long training the model still gets half of the points wrong. What fixes it?","check":{"type":"choice","options":[{"text":"Add an RY(x₂) on qubit 1, before the trainable layers.","correct":true},{"text":"Add more trainable layers, so that the circuit can learn x₂.","why":"Trainable gates act on the state that the encoding made. Two points that load the same state come out the same, whatever the gates are."},{"text":"Train for more steps, so that the optimizer has time to separate x₂.","why":"There is no boundary to find. Both classes reach the trainable part as the same states."},{"text":"Measure qubit 1 as well, so that the output reports x₂.","why":"x₂ never entered the circuit, so no measurement can report it."}]},"answer":"The encoding fixes the feature space, set by the quantum feature map, before any training happens. Two points that load the same state stay the same through every later gate and give the same measurement statistics, so a model can only separate what the encoding makes separable. Choosing the encoding is a modeling decision."}
 ```
 
 - **Basis encoding** — map an integer to `|x⟩`. Simple, but one qubit per bit and no continuous
@@ -171,7 +171,9 @@ point with a feature map and compute the fidelity kernel
 $$
 K(x_i, x_j) = |\langle \phi(x_i)|\phi(x_j)\rangle|^2,
 $$
-then hand the kernel matrix to a classical SVM. The quantum feature map can carve a boundary in a
+then hand the kernel matrix to a classical SVM. The matrix has one entry for each pair
+of training points, so the number of circuit evaluations grows as the square of the dataset. Fitting
+the SVM is a convex problem: it has no poor local minimum. The quantum feature map can carve a boundary in a
 space that's hard to reach classically — turning a linearly-inseparable dataset separable. Try it:
 switch the feature map and push the scale slider to watch over-encoding *hurt*.
 

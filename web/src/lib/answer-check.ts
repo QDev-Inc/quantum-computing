@@ -140,7 +140,8 @@ const near = (value: number, field: NumberField): boolean =>
 /**
  * Read a number the way people write one: 0.5, .5, 1/2, 50%, 3e-4, sqrt(2)/2,
  * cos(pi/6)^2. Returns every reading the text allows, because "1,000" is a
- * thousand to one reader and 1.0 to another; [] when it is not a number.
+ * thousand to one reader and 1.0 to another (0,001 is only ever a decimal);
+ * [] when it is not a number.
  * A hand-written parser, never eval.
  */
 export function readNumber(text: string): number[] {
@@ -153,17 +154,22 @@ export function readNumber(text: string): number[] {
     .replace(/π/g, "pi")
     .replace(/√/g, "sqrt")
     .replace(/\*\*/g, "^")
-    .replace(/[\s_]+/g, " ");
+    .replace(/[\s_]+/g, " ")
+    // The unit is on the label; typing it as well is not a mistake.
+    .replace(/^(-?) ?\$ ?/, "$1")
+    .replace(/ ?[$°]$/, "")
+    // 80 000, the way Spanish writes a thousand.
+    .replace(/^-?[1-9]\d{0,2}( \d{3})+(?=$|[.,]\d)/, (n) => n.replace(/ /g, ""));
   if (s === "" || s.length > 60) return [];
   const forms = new Set<string>();
   if (s.includes(",")) {
     // As a decimal comma, and as a thousands separator where it can be one.
     if (!/,\d*,/.test(s) && !/\.\d*,/.test(s)) forms.add(s.replace(/(\d),(\d)/g, "$1.$2"));
-    if (/^\D*\d{1,3}(,\d{3})+(\.\d+)?\D*$/.test(s)) forms.add(s.replace(/,/g, ""));
+    if (/^\D*[1-9]\d{0,2}(,\d{3})+(\.\d+)?\D*$/.test(s)) forms.add(s.replace(/,/g, ""));
   } else {
     forms.add(s);
     // 1.000 as a Spanish thousand.
-    if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) forms.add(s.replace(/\./g, ""));
+    if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) forms.add(s.replace(/\./g, ""));
   }
   const values = [...forms].map(evaluate).filter((v): v is number => v !== null);
   return [...new Set(values)];
@@ -199,7 +205,10 @@ function evaluate(source: string): number | null {
   };
   const power = (): number => {
     let v = atom();
-    if (tokens[at] === "%") at++, (v /= 100);
+    if (tokens[at] === "%") {
+      at++;
+      v /= 100;
+    }
     return tokens[at] === "^" ? (at++, v ** signed()) : v;
   };
   const atom = (): number => {

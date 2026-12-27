@@ -59,7 +59,7 @@ irreversible**:
 
 So a single measurement tells you almost nothing. To see the *distribution* a state encodes,
 you prepare it, measure, and repeat — each run is a **shot**. The empirical histogram creeps
-toward the true Born-rule probabilities as the shot count grows, and never quite arrives.
+toward the true Born-rule probabilities as the shot count grows, and any one run can still miss them.
 That convergence is the entire reason real quantum hardware is billed per shot.
 
 ```qcard

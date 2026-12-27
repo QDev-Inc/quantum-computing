@@ -348,7 +348,7 @@ Cuando termines, haz el **Cuestionario de ubicación** al final de esta GUIDE si
 nada. Siete aciertos de diez significan que estás listo para `01-foundations`. Con menos,
 vuelve a los capítulos que enlazan las preguntas que fallaste y repasa primero sus notebooks.
 
-Una lista corta de cómo se ve "estar listo":
+A estas alturas ya puedes hacer esto, y el cuestionario pone a prueba varias de estas cosas:
 
 - Puedes escribir una matriz unitaria 2x2 en NumPy y verificar `U† U = I` en dos líneas
 - Puedes calcular de memoria la probabilidad de medir `|0>` a partir de un vector de estado
@@ -357,7 +357,7 @@ Una lista corta de cómo se ve "estar listo":
 - Puedes explicar en una oración por qué la medición es probabilística
 - Puedes dibujar `|+>` en una esfera de Bloch
 
-Si eso se siente rutinario, avanza a [01-foundations](../01-foundations/GUIDE.md).
+Cuando el cuestionario diga que puedes empezar en Fundamentos, avanza a [01-foundations](../01-foundations/GUIDE.md).
 
 ---
 

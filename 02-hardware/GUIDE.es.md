@@ -74,7 +74,7 @@ campo se dedica a la mitigación de errores y, eventualmente, a la corrección d
 circuito que ejecutas en hardware real es una carrera contra este decaimiento.
 
 ```qcard
-{"id":"hw-nisq-noise-1","prompt":"En una máquina ruidosa cada compuerta sale bien con probabilidad 0.98, sin depender de las demás. ¿Cuál es la probabilidad de que todas las compuertas salgan bien en un circuito de 10 compuertas? ¿Y en uno de 50?","check":{"type":"number","fields":[{"label":"10 compuertas","answer":0.8171,"tolerance":0.005},{"label":"50 compuertas","answer":0.3642,"tolerance":0.005}],"misses":[{"values":[0.8,0],"why":"Restaste 2 % por cada compuerta. Las probabilidades se multiplican, 0.98 × 0.98 y así, de modo que el resultado se reduce sin llegar nunca a cero."},{"values":[0.98,0.98],"why":"Esa es la probabilidad de una sola compuerta. El circuito sale limpio solo cuando salen bien todas."},{"values":[0.1829,0.6358],"why":"Esa es la probabilidad de que falle al menos una compuerta. Réstala de 1."}]},"answer":"0.98^10 ≈ 0.82 y 0.98^50 ≈ 0.36. El circuito más profundo corre limpio solo una de cada tres veces, más o menos, y los errores de las demás ejecuciones reparten conteos entre los resultados equivocados. Así se aplanan los picos ideales hasta volverse ruido cuando el circuito es más profundo. La decoherencia y el error de lectura empujan en la misma dirección."}
+{"id":"hw-nisq-noise-1","prompt":"En una máquina ruidosa cada compuerta sale bien con probabilidad 0.98, sin depender de las demás. ¿Cuál es la probabilidad de que todas las compuertas salgan bien en un circuito de 10 compuertas? ¿Y en uno de 50? Da cada una como una probabilidad de 0 a 1, con dos decimales.","check":{"type":"number","fields":[{"label":"10 compuertas","answer":0.8171,"tolerance":0.005},{"label":"50 compuertas","answer":0.3642,"tolerance":0.005}],"misses":[{"values":[0.8,0],"why":"Restaste 2 % por cada compuerta. Las probabilidades se multiplican, 0.98 × 0.98 y así, de modo que el resultado se reduce sin llegar nunca a cero."},{"values":[0.98,0.98],"why":"Esa es la probabilidad de una sola compuerta. El circuito sale limpio solo cuando salen bien todas."},{"values":[0.1829,0.6358],"why":"Esa es la probabilidad de que falle al menos una compuerta. Réstala de 1."}]},"answer":"0.98^10 ≈ 0.82 y 0.98^50 ≈ 0.36. El circuito más profundo corre limpio solo una de cada tres veces, más o menos, y los errores de las demás ejecuciones reparten conteos entre los resultados equivocados. Así se aplanan los picos ideales hasta volverse ruido cuando el circuito es más profundo. La decoherencia y el error de lectura empujan en la misma dirección."}
 ```
 
 El decaimiento necesita un patrón de medida, y el par de Bell de arriba es el clásico: su
@@ -597,7 +597,7 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
             "correct": true
           },
           {
-            "text": "Del ruido de disparos, pues 1,000 disparos dejan una dispersión de un pequeño porcentaje",
+            "text": "Del ruido de disparos, pues 1,000 disparos dejan una dispersión de unos pocos puntos porcentuales",
             "why": "El ruido de disparos mueve conteos entre resultados que pueden ocurrir. Un par de Bell ideal da `01` y `10` con probabilidad cero, así que ningún número de disparos los produce."
           },
           {
@@ -649,12 +649,12 @@ Hasta ahora cada ejercicio estaba bajo el título que nombraba su herramienta. E
         "type": "choice",
         "options": [
           {
-            "text": "La cadena, porque cada cúbit pasa el valor del cúbit 0 a su propio vecino",
+            "text": "La cadena, porque cada `CNOT` une a dos vecinos",
             "correct": true
           },
           {
-            "text": "La cadena, porque entrelaza solo a los vecinos y por eso usa menos `CNOT`",
-            "why": "Los dos circuitos usan cuatro `CNOT` antes del enrutamiento. La cadena también entrelaza los cinco cúbits, pues todos terminan coincidiendo con el cúbit 0."
+            "text": "La cadena, porque su circuito empieza con menos `CNOT` que el abanico",
+            "why": "Cuéntalos antes del enrutamiento. Cada circuito tiene cuatro. La diferencia aparece después, cuando el abanico necesita `SWAP` y la cadena no."
           },
           {
             "text": "El abanico, porque cuatro `CNOT` con el mismo control pueden correr en un solo paso",

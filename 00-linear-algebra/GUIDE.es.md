@@ -611,7 +611,7 @@ Cuando termines, deberías poder responder las cinco preguntas de
 [Compruébate](#compruébate) sin consultar nada. Si fallas dos o más, repasa el notebook
 correspondiente antes de empezar `00-prereqs`.
 
-Una lista corta de cómo se ve "estar listo":
+A estas alturas:
 
 - Vas por `.shape` antes de ir por un operador
 - Puedes multiplicar en papel una matriz 2 por 2 y un vector columna 2 por 1, bien, al primer intento
@@ -620,7 +620,7 @@ Una lista corta de cómo se ve "estar listo":
 - Escribes `(A @ B).T` como `B.T @ A.T` de forma automática, y puedes explicar por qué se invierte el orden siguiendo una entrada, no contando formas
 - Puedes construir una matriz simétrica a partir de cualquier matriz cuadrada en una línea
 
-Si eso se siente rutinario, avanza a [00-prereqs](../00-prereqs/GUIDE.md).
+Con cuatro o cinco de las preguntas correctas, avanza a [00-prereqs](../00-prereqs/GUIDE.md).
 
 ---
 

@@ -63,7 +63,7 @@ export const BACKUP_FORMAT = "quantum-learner-progress";
 export const BACKUP_VERSION = 1;
 /**
  * Sized to what the site can write. Sync caps a learner's whole snapshot at
- * 256 KB; a file holds that once more escaped and indented, plus bookmarks.
+ * 350 KB; a file holds that once more escaped and indented, plus bookmarks.
  * The longest exercise in the curriculum is under 5,000 characters.
  */
 export const MAX_BACKUP_BYTES = 1_000_000;

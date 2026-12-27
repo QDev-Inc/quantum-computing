@@ -231,7 +231,7 @@
 > (#149), and the quantumlearner.dev redirect (#103). Rows 1/13/15/16/17/34 were updated to
 > current reality — notably **row 17 is corrected**: `quiz` blocks are reveal-answer
 > self-checks, not graded multiple-choice (`quiz.tsx` computes no verdict and persists
-> nothing). The refinement-roadmap premise "a grader computes a verdict but never calls
+> nothing; superseded 2026-12-27, when the site began marking every quiz question). The refinement-roadmap premise "a grader computes a verdict but never calls
 > gradeCard()" **closed in PR #98** — all six graded Rep kinds now feed `gradeCardIfDue`
 > (`challenge.tsx:138` and siblings). This run's Phase-3 pass (3-agent ground-truth read)
 > analyzed the **notebook exercise loop** — TODO hints that steer without revealing, a real

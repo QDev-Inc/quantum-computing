@@ -289,7 +289,7 @@ export function MarkedQuestion({
                     <input
                       id={fieldId}
                       type="text"
-                      inputMode="decimal"
+                      // No inputMode: the iPhone number pad has no minus sign and no slash.
                       autoComplete="off"
                       autoCapitalize="off"
                       spellCheck={false}

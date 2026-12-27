@@ -109,7 +109,7 @@ describe("select every one that is true", () => {
     render(<ReviewCard source={cardSource("m", { check: multi })} />);
     pick(group(), "True A");
     expect(verdict()).toBe("wrong");
-    expect(document.querySelector("[data-missed]")).toHaveTextContent("You left out 1 that is true.");
+    expect(document.querySelector("[data-missed]")).toHaveTextContent("You left out 1 right answer.");
     expect(screen.getByRole("checkbox", { name: "True B (right answer)" })).not.toBeChecked();
   });
 });
@@ -119,7 +119,8 @@ describe("numbers", () => {
 
   it("names each box by its label and the question", () => {
     render(<ReviewCard source={cardSource("n", { check: number })} />);
-    expect(boxes().map((b) => b.getAttribute("inputmode"))).toEqual(["decimal", "decimal"]);
+    // The full keyboard: the iPhone number pad has no minus sign and no slash.
+    for (const box of boxes()) expect(box).not.toHaveAttribute("inputmode");
     expect(boxes()[0]).toHaveAccessibleName("P(0) Prompt n?");
     expect(boxes()[0]).toHaveAttribute("autocomplete", "off");
   });

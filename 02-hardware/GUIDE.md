@@ -68,7 +68,7 @@ mitigation and, eventually, error correction. Every circuit you run on real hard
 against this decay.
 
 ```qcard
-{"id":"hw-nisq-noise-1","prompt":"On a noisy machine each gate comes out right with probability 0.98, independently of the others. What is the chance that every gate comes out right in a circuit of 10 gates? And in a circuit of 50?","check":{"type":"number","fields":[{"label":"10 gates","answer":0.8171,"tolerance":0.005},{"label":"50 gates","answer":0.3642,"tolerance":0.005}],"misses":[{"values":[0.8,0],"why":"You took off 2% for each gate. The chances multiply, 0.98 × 0.98 and so on, so the result keeps shrinking and never reaches zero."},{"values":[0.98,0.98],"why":"That is the chance for one gate. The circuit is clean only when all of its gates are."},{"values":[0.1829,0.6358],"why":"That is the chance that at least one gate fails. Subtract it from 1."}]},"answer":"0.98^10 ≈ 0.82 and 0.98^50 ≈ 0.36. The deeper circuit runs clean only about one time in three, and errors in the other runs spread counts over the wrong outcomes. That is how the ideal peaks flatten into noise as a circuit gets deeper. Decoherence and readout error push the same way."}
+{"id":"hw-nisq-noise-1","prompt":"On a noisy machine each gate comes out right with probability 0.98, independently of the others. What is the chance that every gate comes out right in a circuit of 10 gates? And in a circuit of 50? Give each as a probability from 0 to 1, with two decimals.","check":{"type":"number","fields":[{"label":"10 gates","answer":0.8171,"tolerance":0.005},{"label":"50 gates","answer":0.3642,"tolerance":0.005}],"misses":[{"values":[0.8,0],"why":"You took off 2% for each gate. The chances multiply, 0.98 × 0.98 and so on, so the result keeps shrinking and never reaches zero."},{"values":[0.98,0.98],"why":"That is the chance for one gate. The circuit is clean only when all of its gates are."},{"values":[0.1829,0.6358],"why":"That is the chance that at least one gate fails. Subtract it from 1."}]},"answer":"0.98^10 ≈ 0.82 and 0.98^50 ≈ 0.36. The deeper circuit runs clean only about one time in three, and errors in the other runs spread counts over the wrong outcomes. That is how the ideal peaks flatten into noise as a circuit gets deeper. Decoherence and readout error push the same way."}
 ```
 
 Decay needs a yardstick, and the Bell pair above is the classic one: its two-qubit correlation
@@ -631,12 +631,12 @@ Every exercise so far sat under the heading that named its tool. These four do n
         "type": "choice",
         "options": [
           {
-            "text": "The chain, because each qubit passes on qubit 0's value to its own neighbor",
+            "text": "The chain, because every `CNOT` in it joins two neighbors",
             "correct": true
           },
           {
-            "text": "The chain, because it entangles only neighbors and so uses fewer `CNOT`s",
-            "why": "Both circuits use four `CNOT`s before routing. The chain also entangles all five qubits, since every one of them ends up agreeing with qubit 0."
+            "text": "The chain, because its circuit starts with fewer `CNOT`s than the fan does",
+            "why": "Count them before routing. Each circuit has four. The gap opens afterwards, when the fan needs `SWAP`s and the chain needs none."
           },
           {
             "text": "The fan, because four `CNOT`s with the same control can all run in one step",

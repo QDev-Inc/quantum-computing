@@ -203,3 +203,59 @@ it("withholds the kept answers and the score once the questions are due", () => 
     now.mockRestore();
   }
 });
+
+describe("a result from an earlier visit", () => {
+  const last = () => document.querySelector<HTMLElement>("[data-quiz-last]");
+  afterEach(() => jest.useRealTimers());
+
+  it("is still there after the cards come due, in either language, and gives no answer away", () => {
+    jest.useFakeTimers({ now: Date.UTC(2026, 11, 27, 12), doNotFake: ["queueMicrotask"] });
+    const { unmount } = render(<Quiz source={source(10, placement)} reviews={reviews} />);
+    answerAll(10, 7);
+    expect(last()).toBeNull();
+    unmount();
+
+    jest.setSystemTime(Date.UTC(2026, 11, 28, 12));
+    const again = render(<Quiz source={source(10, placement)} reviews={reviews} />);
+    expect(progress()).toBe("0 of 10 answered, 0 right");
+    expect(last()).toHaveTextContent("Your last result");
+    expect(last()).toHaveTextContent("7 of 10 right");
+    expect(within(last()!).getByRole("link", { name: /^Start with / })).toHaveAttribute("href", "/learn/01-foundations");
+    expect(within(last()!).getAllByRole("link", { name: /^Re-read: / })).toHaveLength(3);
+    expect(last()!.textContent).not.toMatch(/Right one|Wrong one/);
+    again.unmount();
+
+    localStorage.setItem(LOCALE_STORAGE_KEY, "es");
+    render(
+      <LocaleProvider>
+        <Quiz source={source(10, placement)} reviews={reviews} />
+      </LocaleProvider>,
+    );
+    expect(last()).toHaveTextContent("7 de 10 correctas");
+  });
+
+  it("goes with Start again, and gives way to a new result", () => {
+    const first = render(<Quiz source={source(3)} reviews={reviews} />);
+    answerAll(3, 1);
+    fireEvent.click(screen.getByRole("button", { name: "Start again" }));
+    first.unmount();
+    render(<Quiz source={source(3)} reviews={reviews} />);
+    expect(last()).toBeNull();
+    answerAll(3, 3);
+    expect(result()).toHaveTextContent("3 of 3 right");
+    expect(last()).toBeNull();
+  });
+
+  it("is ignored once the quiz has other questions, or when it is not a result", () => {
+    const first = render(<Quiz source={source(3)} reviews={reviews} />);
+    answerAll(3, 1);
+    first.unmount();
+    const other = render(<Quiz source={source(4)} reviews={reviews} />);
+    expect(last()).toBeNull();
+    other.unmount();
+    const key = Object.keys(localStorage).find((k) => k.includes(":quiz:q0") && k.startsWith("ql-keep:"))!;
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), missed: ["nope"] }));
+    render(<Quiz source={source(3)} reviews={reviews} />);
+    expect(last()).toBeNull();
+  });
+});
