@@ -48,10 +48,17 @@ test("constants: the refusal codes are a public contract and are only ever added
 });
 
 test("constants: the caps are sized for the real curriculum, not a placeholder", () => {
-  // 05-quantum-chemistry, the largest GUIDE, reduces to ~20.8k chars. A cap below
+  // 02-hardware, the largest GUIDE, reduces to ~24.8k chars. A cap below
   // that silently discards grounding text the prompt then denies having.
-  assert.ok(SECTION_CHAR_CAP >= 21_000, `SECTION_CHAR_CAP ${SECTION_CHAR_CAP} clips the largest lesson`);
+  assert.ok(SECTION_CHAR_CAP >= 24_809, `SECTION_CHAR_CAP ${SECTION_CHAR_CAP} clips the largest lesson`);
   assert.equal(MAX_QUESTION_CHARS, 2000);
+});
+
+test("stripGuideForTutor: a fence inside a quiz's JSON does not end the quiz", () => {
+  const quiz = '```quiz\n{"task": {"example": "### Reply\\n```\\nsecret_code()\\n```\\nsecret words"}}\n```';
+  const out = stripGuideForTutor(`Before.\n\n${quiz}\n\n> ~ quoted\n> \`\`\`text\n> a log\n> \`\`\`\n\nAfter.`);
+  assert.match(out, /Before\.[\s\S]*After\./);
+  assert.doesNotMatch(out, /secret|a log|```/);
 });
 
 test("stripGuideForTutor: removes fenced blocks, math, inline code, links, and Markdown marks", () => {
@@ -174,6 +181,7 @@ test("buildSystemPrompt: embeds title, headings, the guardrail clauses, and the 
   // The exercise guardrail: hints in steps, never the solution, even on request.
   assert.ok(/EXERCISES:.*NEVER give the solution/i.test(p), "exercise guardrail present");
   assert.ok(/even if they ask for it directly/i.test(p), "exercise guardrail holds under a direct ask");
+  assert.ok(/EXERCISES:[^\n]*applied task/i.test(p), "the guardrail covers a lesson's applied task");
   // The panel renders the stream into a plain <p>, so any Markdown or LaTeX the
   // model emits reaches the learner as literal marker characters.
   assert.ok(/plain prose/i.test(p), "plain-prose output rule present");

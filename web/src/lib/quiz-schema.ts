@@ -7,7 +7,13 @@
 // question.
 //
 //   { "questions": [ { "id", "q", "hint"?, "check": {...}, "a", "review" } ],
-//     "placement"?: { "pass": 7, "next": "01-foundations" } }
+//     "placement"?: { "pass": 7, "next": "01-foundations" },
+//     "task"?: { "minutes": 50, "example": "one full reply, in light markdown" } }
+//
+// A quiz with `task` is an applied task: the questions are the decisions and
+// figures of the job described above it. `minutes` is the time the whole job
+// takes. `example` is shown once every question has an answer; its grammar is
+// in components/quantum/example-blocks.ts.
 //
 // `a` is the explanation shown after the commit, right or wrong. `review` names
 // the chapter that teaches it, as "<lesson>#<heading>", in the guide's own
@@ -43,9 +49,16 @@ export interface Placement {
   next: string;
 }
 
+/** What makes a quiz an applied task: the job's own time, and one full reply to compare with. */
+export interface AppliedTask {
+  minutes: number;
+  example: string;
+}
+
 export interface ParsedQuiz {
   questions: QuizQuestion[];
   placement?: Placement;
+  task?: AppliedTask;
   error?: string;
 }
 
@@ -64,7 +77,7 @@ export function quizCardId(questionId: string): string {
 
 export function parseQuiz(source: string): ParsedQuiz {
   try {
-    let data: { questions?: unknown; placement?: unknown };
+    let data: { questions?: unknown; placement?: unknown; task?: unknown };
     try {
       data = JSON.parse(source) as typeof data;
     } catch {
@@ -133,7 +146,21 @@ export function parseQuiz(source: string): ParsedQuiz {
       }
       placement = { pass: p.pass!, next: p.next };
     }
-    return { questions, ...(placement ? { placement } : {}) };
+    let task: AppliedTask | undefined;
+    if (data.task !== undefined) {
+      const given = data.task as Partial<AppliedTask> | null;
+      if (
+        !given ||
+        !Number.isInteger(given.minutes) ||
+        given.minutes! < 1 ||
+        typeof given.example !== "string" ||
+        !given.example.trim()
+      ) {
+        throw new Error('"task" needs whole "minutes" and an "example" text');
+      }
+      task = { minutes: given.minutes!, example: given.example };
+    }
+    return { questions, ...(placement ? { placement } : {}), ...(task ? { task } : {}) };
   } catch (e) {
     return { questions: [], error: (e as Error).message };
   }

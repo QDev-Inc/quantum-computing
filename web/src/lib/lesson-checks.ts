@@ -58,6 +58,17 @@ export function fenceCardIds(lang: string, source: string): string[] {
   return id ? [`${prefix}${id}`] : [];
 }
 
+/** The minutes an applied task gives itself (quiz-schema's `task.minutes`), or 0. */
+export function fenceTaskMinutes(lang: string, source: string): number {
+  if (lang !== "quiz") return 0;
+  try {
+    const minutes = (JSON.parse(source) as { task?: { minutes?: unknown } }).task?.minutes;
+    return typeof minutes === "number" && minutes > 0 ? minutes : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** The element id a check's widget is wrapped in, for a link from the chapter's foot. */
 export function checkAnchorId(cardId: string): string {
   return `check-${cardId.replace(/[^A-Za-z0-9_-]/g, "-")}`;

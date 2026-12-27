@@ -328,7 +328,7 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
       };
     }
     case "quiz": {
-      const { questions, placement, error } = parseQuiz(source);
+      const { questions, placement, task, error } = parseQuiz(source);
       if (error) return failed(error);
       return {
         ...base,
@@ -343,6 +343,7 @@ export function fenceText(lang: string, source: string, locale: Locale): FenceTe
               ],
             }
           : {}),
+        ...(task ? { title: t("task.eyebrow"), facts: [t("agent.fence.task", { minutes: task.minutes })] } : {}),
         questions: questions.map((q) => ({
           id: quizCardId(q.id),
           q: q.q,

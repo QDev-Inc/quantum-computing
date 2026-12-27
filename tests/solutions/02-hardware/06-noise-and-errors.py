@@ -45,4 +45,18 @@ quad_estimate = float(np.polyval(_coeffs, 0.0))
 print("raw 1x:", round(float(_noisy[0]), 4))
 print("linear ZNE:", round(float(lin_estimate), 4), " quadratic ZNE:", round(quad_estimate, 4))
 """,
+    4: """
+def plan_run(device):
+    gates = 40 + 3 * device["swaps"]
+    survives = device["f2q"] ** gates * device["readout"] ** 10
+    # Dividing by F divides the error bar too, so the raw average must reach 0.02 * F.
+    shots = int(np.ceil(1 / (0.02 * survives) ** 2))
+    cost = 8 * (device["per_task"] + shots * device["per_shot"])
+    fits = shots <= device["max_shots"] and cost <= 300
+    return {"gates": gates, "F": survives, "shots": shots, "cost": cost, "fits": fits}
+
+
+for _name, _spec in job_devices.items():
+    print(_name, plan_run(_spec))
+""",
 }

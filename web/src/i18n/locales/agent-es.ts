@@ -48,6 +48,7 @@ export const agentEs: TranslationDict = {
     entangled: "Circuito entrelazado",
     product: "Circuito producto",
     qubits: "Cúbits: {{n}}",
+    task: "Las preguntas son sobre el encargo que las precede, en el mismo capítulo. Todo el trabajo lleva unos {{minutes}} minutos, con el cuaderno incluido.",
     allowedGates: "Puertas permitidas: {{gates}}",
     observable: "Observable: {{observable}}",
     modeTop: "Respuesta: el resultado de medida más probable",

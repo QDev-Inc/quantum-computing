@@ -79,6 +79,26 @@ Rules:
 - `check` prints; it never raises for the learner. Under
   `QL_GRADING_STRICT=1` (the harness) every failure is fatal.
 
+## Applied exercises
+
+Each lesson's "Put it to work" chapter has one notebook exercise: the last one
+in the notebook the chapter names, with the same three cells. It differs in
+these ways.
+
+- The prompt links to the lesson's chapter, where the brief is and where the
+  marked questions are, and lists only what the check needs.
+- The check runs the learner's own function, circuit or script: on the broken
+  version, on cases that are not in the brief, and it measures what the answer
+  does.
+- `tests/test_applied_tasks.py` runs the check on other valid answers, which
+  must pass, and on the mistakes the task is built around, each of which must
+  fail with guidance that names it. It also recomputes the figures of the
+  questions and of the full reply from the brief. Add both when you add a task.
+- `lib.jobs.task_meter` counts the tasks a script submits and can cut it off
+  partway, for a check that has to see a job die. `lib.jobs.rehearse_on_hardware`
+  shows which AWS device a script would open, and sends nothing.
+- A question in the chapter's quiz never states the answer to another one.
+
 ## Section header
 
 The exercise block sits under a `## Exercises` header (numbered notebooks use

@@ -4,8 +4,10 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { cardShell, ErrorCard, EyebrowLabel, REVEAL_PANEL } from "./error-card";
 import { secondaryActionClass } from "./answer-ui";
 import { MarkedQuestion, RereadLink } from "./marked-question";
+import { WorkedReply } from "./worked-reply";
 import { parseQuiz, quizCardId, type ParsedQuiz, type QuizQuestion } from "@/lib/quiz-schema";
 import { fromQuiz, reviewHref } from "@/lib/marked-question";
+import { markPeeked } from "@/lib/review-peek";
 import { clearKept, loadKeptQuiz, writeKeptQuiz } from "@/lib/kept-work";
 import type { CardLocation } from "@/lib/review-store";
 import { sectionShort } from "@/i18n/section-title";
@@ -27,6 +29,9 @@ import { TransitionLink } from "@/components/transition-link";
  * A quiz with `placement` says where to start. At the pass mark or above it
  * links to the next lesson; either way it lists the chapters that teach what
  * was missed.
+ *
+ * A quiz with `task` is an applied task: the job is described above it, and its
+ * result opens one full reply to the whole job (worked-reply.tsx).
  *
  * IMPORTANT: never rename or reuse a question `id` — it is the localStorage
  * key, so a changed id silently orphans a learner's progress on that card.
@@ -177,7 +182,7 @@ export function Quiz({
     return <ErrorCard label={t("quiz.parseError")} message={quiz.error} className="my-8" />;
   }
 
-  const { questions, placement } = quiz;
+  const { questions, placement, task } = quiz;
   const total = questions.length;
   const answered = answers.size;
   const right = [...answers.values()].filter(Boolean).length;
@@ -195,13 +200,21 @@ export function Quiz({
     setRun((n) => n + 1);
   };
 
+  // The full reply holds every answer, so an answer given after reading it is assisted.
+  const onReply = () => {
+    const open = questions.map((q) => quizCardId(q.id)).filter((id) => !answers.has(id));
+    if (open.length === 0) return;
+    open.forEach(markPeeked);
+    setSeen((prev) => new Set([...prev, ...open]));
+  };
+
   return (
     // A group named by its heading; each question is a group named by the
     // heading and its own text, so its options are reached by name.
     <div role="group" aria-labelledby={titleId} data-quiz className={`not-prose my-8 overflow-hidden ${cardShell}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-(--bd) px-4 py-3 sm:px-5">
         <EyebrowLabel as="h3" id={titleId} strong>
-          {t("quiz.eyebrow")}
+          {t(quiz.task ? "task.eyebrow" : "quiz.eyebrow")}
         </EyebrowLabel>
         <span data-quiz-progress className="text-xs tabular-nums text-caption">
           {t("quiz.progress", { answered, total, right })}
@@ -219,6 +232,7 @@ export function Quiz({
           <QuizResult quiz={quiz} missed={new Set(last.missed)} locationOf={locationOf} heading={t("quiz.lastResult")} />
         </div>
       )}
+      {task && last && !done && <WorkedReply text={task.example} onOpen={onReply} />}
 
       <ol ref={listRef} className="m-0 list-none divide-y divide-(--bd) p-0">
         {questions.map((item, i) => (
@@ -243,6 +257,8 @@ export function Quiz({
           </div>
         )}
       </div>
+      {/* Beside the live region, so opening it is not read out whole. */}
+      {task && done && <WorkedReply text={task.example} onOpen={onReply} />}
       {(answered > 0 || last) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--bd) px-4 py-3 sm:px-5">
           <button type="button" onClick={startAgain} className={`min-h-11 ${secondaryActionClass}`}>

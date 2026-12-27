@@ -188,6 +188,24 @@ test("a link to a chapter opens it in the reader's language, whichever language 
   }
 });
 
+test("a scroll with no input event is not undone when the page changes height", async ({ page }) => {
+  await page.goto("/learn/00-linear-algebra.html#4-transpose-submatrices-and-the-properties-that-hold");
+  const heading = chapter(page, "4-transpose-submatrices-and-the-properties-that-hold");
+  await expect(heading).toHaveAttribute("data-open", "true");
+  // Inside the time the place is held: what a scrollbar, find-in-page or an agent does.
+  const [before, after] = await page.evaluate(async () => {
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    await frames();
+    window.scrollBy(0, 300);
+    await frames();
+    const y = window.scrollY;
+    document.body.appendChild(Object.assign(document.createElement("div"), { style: "height: 200px" }));
+    await frames();
+    return [y, window.scrollY];
+  });
+  expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
+});
+
 test("Resume returns to a finished quiz at its result", async ({ page, context }) => {
   await page.goto("/learn/00-prereqs.html#placement-quiz");
   const quiz = page.locator("[data-quiz]");

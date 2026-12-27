@@ -60,6 +60,7 @@ export const agentEn: TranslationDict = {
     entangled: "Entangled circuit",
     product: "Product circuit",
     qubits: "Qubits: {{n}}",
+    task: "The questions are about the request above them, in the same chapter. The whole job takes about {{minutes}} minutes, notebook included.",
     allowedGates: "Allowed gates: {{gates}}",
     observable: "Observable: {{observable}}",
     modeTop: "Answer: the most likely measurement outcome",

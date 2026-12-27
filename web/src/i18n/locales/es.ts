@@ -136,6 +136,12 @@ export const es: TranslationDict = {
     },
     explanation: "Explicación",
   },
+  task: {
+    eyebrow: "Encargo práctico",
+    example: "Una respuesta completa",
+    codeRegion: "Código de la respuesta",
+    tableRegion: "Tabla de la respuesta",
+  },
   python: {
     outputHeading: "Salida",
     errorHeading: "Error",

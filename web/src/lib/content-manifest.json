@@ -152,8 +152,8 @@
           "filename": "05-circuit-composition.ipynb",
           "title": "Circuit Composition",
           "runnable": true,
-          "exercises": 2,
-          "minutes": 25,
+          "exercises": 3,
+          "minutes": 30,
           "chapter": "Build and debug entangled states"
         }
       ]
@@ -209,8 +209,8 @@
           "filename": "06-noise-and-errors.ipynb",
           "title": "Noise and Error Mitigation",
           "runnable": true,
-          "exercises": 3,
-          "minutes": 35,
+          "exercises": 4,
+          "minutes": 40,
           "chapter": "The simulator ladder \u2014 your defense"
         }
       ]
@@ -422,7 +422,7 @@
           "title": "Your First Hybrid Job",
           "runnable": true,
           "exercises": 4,
-          "minutes": 35,
+          "minutes": 40,
           "chapter": "Inside a Hybrid Job"
         },
         {
@@ -445,8 +445,8 @@
           "filename": "04-checkpointing.ipynb",
           "title": "Checkpointing & Recovery",
           "runnable": true,
-          "exercises": 4,
-          "minutes": 45,
+          "exercises": 5,
+          "minutes": 50,
           "chapter": "Surviving Failure"
         },
         {

@@ -370,6 +370,31 @@ Putting it together, a quick decision flow:
 7. **Optimization or simulation with geometric structure (e.g. Maximum Independent Set)?** QuEra
    Aquila (analog).
 
+From step 5 on there is a second number to work out: how many shots the device will need. Suppose
+noise shrinks every average you measure by a factor $F$, so that a true 0.8 comes back as
+$0.8 \times F$. A rough estimate multiplies the survival of each part: the two-qubit fidelity to the
+power of the two-qubit gates you run, counting three for every `SWAP` the router adds, times the
+**readout fidelity**, the chance that one qubit is read correctly, to the power of the qubits you
+read. To correct a measured average you divide it by $F$. That divides its error bar by $F$ too.
+
+So the shots go up by a factor of $1/F^2$. Take 20 two-qubit gates at 98% and 6 qubits read at 98.5%:
+$F = 0.98^{20} \times 0.985^{6} \approx 0.61$. An average of ±1 readings has a standard error of at
+most $1/\sqrt{N}$, so 0.05 takes 400 shots on a perfect machine. Here it takes about 1,080. At
+$F = 0.5$ it would be four times the 400, and at $F = 0.25$ sixteen times.
+
+The readout factor in that estimate is the chance that no bit is misread, and for one common kind of
+quantity it is too optimistic. A **parity** multiplies the ±1 values of several qubits together, so one
+misread bit flips its sign: a wrong reading counts against you, where the estimate only lets it fade
+to zero. Each qubit in the product then keeps $2f - 1$ of the signal, for a readout fidelity $f$, and
+not $f$. If the 6 qubits above feed one parity, the factor is $0.97^{6}$ in place of $0.985^{6}$. $F$
+drops from 0.61 to 0.56, and the 1,080 shots become about 1,290. Count only the qubits that enter the
+product. Before you use this $F$, find out how many qubits the quantity multiplies together.
+
+Work in that order: fidelity, then shots, then cost. A device with cheap shots can need so
+many that it costs more. Hold the shot count against the most one task may take, which is 2,000 on AQT, 5,000 on
+IonQ, 20,000 on IQM and 50,000 on Rigetti. More shots shrink the scatter. They do not
+correct a wrong $F$.
+
 Steps 5–7 all end at a metered machine, so close the loop with two more pricing calls you can
 make cold. First IQM — where *how you batch the shots* changes the bill:
 
@@ -702,6 +727,267 @@ Every exercise so far sat under the heading that named its tool. These four do n
 **Scripts:**
 - `scripts/device_status.py` — Run from terminal: `python 02-hardware/scripts/device_status.py` to check current device availability without opening a notebook
 - `scripts/cost_estimator.py` — Estimate costs: `python 02-hardware/scripts/cost_estimator.py --device IonQ --shots 1000`. `--device` takes a **provider** name from the pricing table (`IonQ`, `IQM`, `IQM_Emerald`, `AQT`, `QuEra`, `Rigetti`, `SV1`, `DM1`, `TN1`, `LocalSimulator`) — these are capitalized, unlike the lowercase device short-names (`ionq_forte`, `iqm_garnet`) that `run_circuit` takes. `TN1` is still priced there so the retired rung stays costable for teaching; it is not submittable. Run it with `--help` to see the accepted values.
+
+## Put it to work
+
+One request, as it might reach you. Work it through in the notebook, then answer the
+questions below the request. The site marks each one. Allow most of an hour. Nothing here submits a
+task.
+
+> **From:** Ravi, materials group\
+> **Subject:** Which machine, and how many shots?
+>
+> I need the average of a plus-or-minus-1 quantity from a 10-qubit circuit, in 8 measurement
+> settings, each good to a standard error of 0.02 after correction. One task per setting, and all
+> 10 qubits are read each time. My limit is \$300 in total. The circuit has 40 two-qubit gates as
+> drawn.
+>
+> | | Device A | Device B | Device C |
+> | --- | ---: | ---: | ---: |
+> | Wiring | grid | all-to-all | grid |
+> | Two-qubit gate fidelity | 99.3% | 99.4% | 99.0% |
+> | Readout fidelity, per qubit | 98% | 99.5% | 96% |
+> | SWAPs the router adds | 14 | 0 | 14 |
+> | Price per task | \$0.30 | \$0.30 | \$0.30 |
+> | Price per shot | \$0.00145 | \$0.08 | \$0.000425 |
+> | Most shots in one task | 20,000 | 5,000 | 50,000 |
+>
+> Our rough model: noise shrinks every average by a factor F = (two-qubit fidelity)^(two-qubit gates
+> run) × (readout fidelity)^10, and we divide the measured average by F to correct it. We do not
+> trust a correction once less than a third of the signal is left, so F has to be at least 1/3.
+>
+> The intern says B, because it is the most accurate. Finance says C, because its shots are the
+> cheapest. Which do I submit, how many shots per setting, and what will it cost? And what should we
+> run first, for free?
+
+The prices are the published rates of three machines on Braket. The fidelities and SWAP counts are
+made up for this task.
+
+**What he needs back**
+
+- a table with one row or column per device: gates run, F, shots per setting, total cost, and
+  whether it stays inside the limits
+- one recommendation, with the main risk that remains
+- what to run before paying anything
+
+**Where to do it.** Exercise 4 in `notebooks/06-noise-and-errors.ipynb` takes the three devices and
+asks for the function behind the table. Its check draws thousands of averages at your shot count,
+corrects them with your F and looks at how far they scatter.
+
+The notebook checks the numbers behind the table. The questions cover the choice, the risk and what to run
+first. You do not have to write the recommendation out.
+
+```quiz
+{
+  "task": {
+    "minutes": 50,
+    "example": "### The table\nA SWAP is three two-qubit gates, so A and C run 40 + 3 × 14 = 82.\n\n| | A | B | C |\n| --- | --- | --- | --- |\n| Two-qubit gates run | 82 | 40 | 82 |\n| F | 0.459 | 0.748 | 0.292 |\n| Shots per setting | 11,851 | 4,473 | 29,400 |\n| Cost per setting | $17.48 | $358.14 | $12.79 |\n| Cost, 8 settings | $139.87 | $2,865.12 | $102.36 |\n| Shots fit in one task | yes | yes | yes |\n| Within $300 | yes | no | yes |\n| F at least 1/3 | yes | yes | no |\n\nThe shots come from the error bar. An average of ±1 readings has a standard error of at most 1/√N, so 0.02 takes 2,500 shots on a perfect machine. Dividing by F divides that error bar too, so the raw average has to be good to 0.02 × F, and that takes 2,500/F².\n\nLeave that step out and the totals read $31.40, $1,602.40 and $10.90. C then looks like a bargain, and its corrected answers would carry an error bar of 0.069, more than three times what Ravi asked for.\n\n### The recommendation\nSubmit A at 12,000 shots a setting, and add a ninth task whose answer you already know. That is 9 × $17.70 = $159.30.\n\n- B has the best signal, needs no SWAPs and wants the fewest shots. It costs over nine times the budget. What $300 buys there is 465 shots a setting, for an error bar of about 0.062.\n- C is $37.51 cheaper than A and inside the budget. Only 29% of the signal is left, which is under Ravi's limit of a third. Each raw average would be multiplied by 3.4 to correct it, against 2.2 on A, and any fault the model leaves out, such as a readout that favours 0, is multiplied by the same number.\n\n### The main risk\nThe main risk is F itself. It is a rough model fed with published averages, and it can be wrong in two ways.\n\nThe model may not fit the quantity. 0.98^10 is the chance that no bit is misread. If Ravi's ±1 quantity is the parity of all 10 bits, one misread bit flips its sign, and each qubit keeps 2 × 0.98 − 1 = 0.96 of the signal. A's F is then 0.374 and not 0.459, so dividing by 0.459 leaves every answer 19% too small: a true 0.50 reads 0.41. The choice stays the same. A keeps 0.374, still above a third, and needs 17,900 shots a setting. C falls further, to 0.19, and would need about 68,900 shots, more than its 50,000 for one task.\n\nThe inputs may be off. Suppose A's two-qubit fidelity is 99.4% and not 99.3%. Over 82 gates F is then 0.499 and not 0.459, and every corrected answer comes out 8.6% too large: a true 0.50 reads 0.54.\n\nAt 0.50 both errors are larger than the error bar Ravi asked for, and no number of shots brings them down. The ninth task is there for this, so run it first. Its measured average, divided by the exact one, is a measured F, and 12,000 shots gives it to about 2% if the exact average is close to 1. Correct with that F, and set the shots for the other 8 from it. If it comes back near 0.37, 18,000 shots a setting still fits the budget: 9 × $26.40 = $237.60.\n\n### What to run first, for free\n- Ask Ravi how many of the 10 bits the quantity multiplies together. The answer decides which F applies.\n- Ask what the run is for. Ten qubits fit on a laptop, so the local simulator gives all 8 averages exactly, at no cost. If Ravi only wants the numbers, he is done and should submit nothing. Hardware is worth paying for if the point is to test the method before a circuit too large to simulate.\n- Keep those exact averages. They are the known answers to hold the hardware against, and the setting with the largest one makes a good ninth task.\n- Try the plan on a simulated noisy device: draw 12,000 readings from an average shrunk by 0.459, divide by 0.459, repeat a few thousand times, and check that the answers scatter by 0.02.\n- Route the circuit for A's grid and count the SWAPs. The whole table rests on the figure 14.\n\n### Where answers go wrong\nUsing the same shots on every device is the usual one. The other is counting a SWAP as one gate, which puts A at F = 0.56 and 7,997 shots, and an error bar a fifth too wide."
+  },
+  "questions": [
+    {
+      "id": "apply-hw-signal",
+      "q": "A circuit has 40 two-qubit gates as drawn, and the router adds 14 SWAPs to fit a device's grid. The two-qubit fidelity is 99.3%, and 10 qubits are read at 98% each. How many two-qubit gates does the device run, and what fraction of the signal survives, by the rough model F = (gate fidelity)^(gates run) × (readout fidelity)^(qubits read)?",
+      "hint": "A SWAP is built from the device's own two-qubit gates. Work out the two powers and multiply them.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Two-qubit gates run",
+            "answer": 82
+          },
+          {
+            "label": "F",
+            "answer": 0.459,
+            "tolerance": 0.003
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              54,
+              0.559
+            ],
+            "why": "That counts each SWAP as one gate. A SWAP takes three."
+          },
+          {
+            "values": [
+              40,
+              0.617
+            ],
+            "why": "Those are the gates as drawn. The SWAPs run on the device too."
+          },
+          {
+            "values": [
+              82,
+              0.562
+            ],
+            "why": "The gates are right. That F leaves out the readout: all 10 qubits are read, and each reading can be wrong."
+          },
+          {
+            "values": [
+              82,
+              0.551
+            ],
+            "why": "The gates are right. That F counts one readout, and there are 10."
+          }
+        ]
+      },
+      "a": "A SWAP is three two-qubit gates, so 40 + 3 × 14 = 82. 0.993^82 is 0.562 and 0.98^10 is 0.817. Together they leave 0.459 of the signal, a little under half.",
+      "review": "02-hardware#choosing-a-device"
+    },
+    {
+      "id": "apply-hw-shots",
+      "q": "Noise shrinks an average of plus-or-minus-1 readings to 0.748 of its size, and you divide by 0.748 to correct it. How many shots give the corrected average a standard error of 0.02? Take the error of a raw average as 1/√shots.",
+      "hint": "Start from the end. How precise must the raw average be, if dividing by 0.748 has to leave 0.02?",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Shots",
+            "answer": 4468,
+            "tolerance": 60
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              2500
+            ],
+            "why": "That is enough for a perfect machine. Dividing by 0.748 stretches the error bar as well, to 0.027."
+          },
+          {
+            "values": [
+              3342
+            ],
+            "why": "That divides by F once. The error goes as one over the square root of the shots, so F comes in squared."
+          }
+        ]
+      },
+      "a": "The raw average has to be good to 0.02 × 0.748, so the shots are 1/(0.02 × 0.748)², about 4,470. A perfect machine would need 2,500.",
+      "review": "02-hardware#choosing-a-device"
+    },
+    {
+      "id": "apply-hw-cost",
+      "q": "You run 8 settings, one task each, at 12,000 shots a task. The device charges $0.30 per task and $0.00145 per shot. What is the total, in dollars?",
+      "hint": "Work out one task first, its fee included.",
+      "check": {
+        "type": "number",
+        "fields": [
+          {
+            "label": "Total cost in dollars",
+            "answer": 141.6,
+            "tolerance": 0.01
+          }
+        ],
+        "misses": [
+          {
+            "values": [
+              139.5
+            ],
+            "why": "That charges the $0.30 fee once. Each of the 8 tasks pays it."
+          },
+          {
+            "values": [
+              17.7
+            ],
+            "why": "That is one setting. There are 8."
+          }
+        ]
+      },
+      "a": "One task is $0.30 + 12,000 × $0.00145 = $17.70, and 8 of them are $141.60. The shots make up nearly all of it.",
+      "review": "02-hardware#cost-the-discipline"
+    },
+    {
+      "id": "apply-hw-choice",
+      "q": "You need 8 averages for at most $300, on a device that keeps at least a third of the signal. A needs $139.87 and keeps nearly half. B needs $2,865.12 and keeps three quarters. C needs $102.36 and keeps 29%. Which do you submit to?",
+      "hint": "Hold each device against both limits before you compare prices.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "B, because it keeps the most signal",
+            "why": "B costs more than nine times the budget."
+          },
+          {
+            "text": "A, the only one inside both limits",
+            "correct": true
+          },
+          {
+            "text": "C, because it is the cheapest that meets the budget",
+            "why": "C keeps 29%, under the one-third limit. Each raw average would be multiplied by 3.4, and so would any fault the model leaves out."
+          },
+          {
+            "text": "None, because no device meets the budget and the signal limit",
+            "why": "Check A again: $139.87 is under $300, and 46% is above a third."
+          }
+        ]
+      },
+      "a": "B is out on price and C on signal. A costs $37.51 more than C, and that buys a correction of 2.2 times instead of 3.4.",
+      "review": "02-hardware#choosing-a-device"
+    },
+    {
+      "id": "apply-hw-left-over",
+      "q": "You correct every average by dividing it by F, and F comes from published fidelities. Which error stays, however many shots you take?",
+      "hint": "More shots narrow the spread around a value. Ask whether it is the right value.",
+      "check": {
+        "type": "choice",
+        "options": [
+          {
+            "text": "The scatter from counting a finite number of shots",
+            "why": "That one shrinks as one over the square root of the shots."
+          },
+          {
+            "text": "The wider error bar that comes from dividing by F",
+            "why": "That is scatter too, stretched by 1/F. More shots bring it down."
+          },
+          {
+            "text": "A wrong F, which shifts every corrected answer",
+            "correct": true
+          },
+          {
+            "text": "The cost of the task fee, spread over the shots",
+            "why": "That is money and not an error, and it falls per shot as the shots go up."
+          }
+        ]
+      },
+      "a": "Say a device runs 82 two-qubit gates and reads 10 qubits at 98%. If its two-qubit fidelity is really 99.4% and not 99.3%, F is 0.499 and not 0.459, and every answer comes out 8.6% too large. A task whose exact answer you know measures F directly.",
+      "review": "02-hardware#choosing-a-device"
+    },
+    {
+      "id": "apply-hw-free-first",
+      "q": "The circuit has 10 qubits, and you have not paid for anything yet. Which of these are worth doing first, and cost nothing?",
+      "hint": "Ask of each one whether it reaches a machine that charges.",
+      "check": {
+        "type": "multi",
+        "options": [
+          {
+            "text": "Simulate the circuit on the local simulator to get the exact averages",
+            "correct": true
+          },
+          {
+            "text": "Send one setting to the cheapest device to see how it looks",
+            "why": "That is a paid task, on whichever device it runs."
+          },
+          {
+            "text": "Route the circuit for the device's grid and count the SWAPs",
+            "correct": true
+          },
+          {
+            "text": "Draw simulated readings from a shrunken average, correct them and check the spread",
+            "correct": true
+          },
+          {
+            "text": "Run a task with a known answer on the device to measure F",
+            "why": "This is the right first task to pay for. It does cost money."
+          }
+        ]
+      },
+      "a": "Ten qubits fit on a laptop, so the local simulator gives the exact answers to hold the hardware against. Counting the SWAPs checks the gate count that F and the cost rest on, and the simulated readings check that your shots give the error bar you want.",
+      "review": "02-hardware#the-simulator-ladder-your-defense"
+    }
+  ]
+}
+```
 
 ## Where this goes next
 

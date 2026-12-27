@@ -265,6 +265,8 @@ export interface ReferenceAnswer {
   kind: string;
   reference: Record<string, unknown> | string;
   explanation?: string;
+  /** On the last question of an applied task: one full reply, in light markdown. */
+  example?: string;
 }
 
 const round = (x: number, places = 6) => Number(x.toFixed(places));
@@ -370,13 +372,21 @@ export function answersFor(lang: string, source: string): Record<string, Referen
       const truth = costEstimateTruth(spec).truth!;
       return { [id]: { kind, reference: { dollars: truth.correct, taskFee: truth.taskFee, shotFee: truth.shotFee } } };
     }
-    case "quiz":
+    case "quiz": {
+      const { questions, task } = parseQuiz(source);
       return Object.fromEntries(
-        parseQuiz(source).questions.map((q) => [
+        questions.map((q, i) => [
           quizCardId(q.id),
-          { kind, reference: markedReference(q.check), explanation: q.a },
+          {
+            kind,
+            reference: markedReference(q.check),
+            explanation: q.a,
+            // The full reply answers every question, so it sits with the last.
+            ...(task && i === questions.length - 1 ? { example: task.example } : {}),
+          },
         ]),
       );
+    }
     case "qcard": {
       const spec = parseCard(source).spec!;
       return { [id]: { kind, reference: markedReference(spec.check), explanation: spec.answer } };
@@ -448,7 +458,7 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
       const anchor = ft.anchor!;
       const common = { kind: KIND_NAME[f.lang], anchor, url: `${url}#${anchor}`, title: ft.title };
       if (f.lang === "quiz") {
-        const questions = parseQuiz(f.body).questions;
+        const { questions, task } = parseQuiz(f.body);
         (ft.questions ?? []).forEach((q, i) => {
           checks.push({
             id: q.id,
@@ -456,7 +466,8 @@ export async function curriculum(locale: Locale, readChapters: ChapterReader): P
             grading: gradingForCheck(questions[i].check, locale),
             chapter: chapterOf(q.id),
             prompt: q.q,
-            facts: q.facts,
+            // An applied task says what its questions are about, for a reader of this file alone.
+            facts: [...(task ? (ft.facts ?? []) : []), ...q.facts],
             ...(q.options ? { options: q.options } : {}),
             ...(q.fields ? { fields: q.fields } : {}),
             review: abs(reviewHref(questions[i].review)),

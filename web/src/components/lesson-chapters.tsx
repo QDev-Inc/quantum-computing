@@ -222,21 +222,37 @@ export function ChaptersProvider({
 
   /**
    * Put the reader at a place, and keep them there while the page is still
-   * laying itself out. The reader's first input ends the hold.
+   * laying itself out. The reader's first input ends the hold, and so does a
+   * scroll that no input event announces: the scrollbar, find-in-page, a
+   * script. Those move a page whose height has not changed since the place was
+   * last applied. The top is left out, because the router scrolls there.
    */
-  const hold = useCallback((apply: () => void) => {
+  const hold = useCallback((place: () => void) => {
     holding.current?.();
+    let y = 0;
+    let height = 0;
+    const apply = () => {
+      place();
+      y = window.scrollY;
+      height = document.body.offsetHeight;
+    };
+    const onScroll = () => {
+      const moved = Math.abs(window.scrollY - y) > 1 && window.scrollY > 0;
+      if (moved && document.body.offsetHeight === height) release();
+    };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(apply);
     const release = () => {
       observer?.disconnect();
       clearTimeout(timer);
       INPUT_EVENTS.forEach((type) => window.removeEventListener(type, release));
+      window.removeEventListener("scroll", onScroll);
       holding.current = null;
     };
     const timer = setTimeout(release, SETTLE_MS);
     INPUT_EVENTS.forEach((type) => window.addEventListener(type, release, { passive: true }));
     holding.current = release;
     apply();
+    window.addEventListener("scroll", onScroll, { passive: true });
     observer?.observe(document.body);
   }, []);
 
@@ -467,7 +483,8 @@ export function LessonRail({ total }: { total: number }) {
  * Under the lesson's title: about how long the lesson takes, which becomes how
  * long is left once a chapter has been read, and how many notebooks it has.
  * The minutes are the chapters' own estimates added up, so they cover the text
- * and its widgets and not the notebooks. A lesson marked complete has nothing
+ * and its widgets and not the notebooks, except that an applied task's own
+ * time covers its notebook exercise. A lesson marked complete has nothing
  * left to do, even where its chapters were never marked one by one.
  */
 export function LessonLength() {

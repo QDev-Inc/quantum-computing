@@ -73,4 +73,12 @@ describe("parseQuiz", () => {
     const parsed = parseQuiz("{ not json");
     expect(parsed.error).toBe("invalid JSON");
   });
+
+  it("reads an applied task's time and full reply, and refuses half of one", () => {
+    const quiz = (task: unknown) => parseQuiz(JSON.stringify({ questions: [{ id: "q0", q: "Q", a: "A", check, review }], task }));
+    expect(quiz({ minutes: 50, example: "Done." }).task).toEqual({ minutes: 50, example: "Done." });
+    for (const bad of [null, {}, { minutes: 50 }, { minutes: 1.5, example: "x" }, { minutes: 5, example: " " }]) {
+      expect(quiz(bad).error).toMatch(/"task" needs/);
+    }
+  });
 });

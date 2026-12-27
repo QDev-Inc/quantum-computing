@@ -105,11 +105,14 @@ the same kernel.
 ## Capabilities and Constraints
 
 **Curriculum.** Eight sections (00-linear-algebra → 06-hybrid-jobs, with QML and
-chemistry as sections 04 and 05 *inside* that sequence, not side tracks), 49
-notebooks, 36 browser-runnable. The 13 that are not — including all seven of
-06-hybrid-jobs — require the real `amazon-braket-sdk`. 133 graded exercises;
-every notebook carries at least one. The exercise convention is a fixed
-three-cell unit with two mandatory hint tiers that steer without solving; checks
+chemistry as sections 04 and 05 *inside* that sequence, not side tracks), 50
+notebooks, 42 browser-runnable. The 8 that are not require the real
+`amazon-braket-sdk` or another library a browser cannot load. 175 graded
+exercises; every notebook carries at least one. Three lessons (Foundations,
+Hardware, Hybrid Jobs) end in an applied task: a realistic request, notebook
+work that a program checks, and questions the site marks, with one full reply
+to read once they are all answered.
+The exercise convention is a fixed three-cell unit with two mandatory hint tiers that steer without solving; checks
 are property-based and never string-compare learner source. The grading runtime
 is stdlib-only and never raises for a learner, so an unattempted notebook still
 runs clean. CI proves both directions: checks pass with the canonical answer and
@@ -219,8 +222,8 @@ is the engagement law; `/credentials` and `/founding-ten` are it implemented.
 
 ## Evidence on Hand
 
-- Real curriculum numbers (7 / 45 / 32 / 133) derived from the content manifest,
-  not estimated.
+- Real curriculum numbers (8 lessons / 50 notebooks / 42 browser-runnable / 175
+  exercises) counted from the content manifest and the notebooks, not estimated.
 - Live production identity pool and sync backend; both sign-in paths verified
   end-to-end.
 - Founding Ten: 20 places, one issued — Charter 01, Irving Salinas.
@@ -336,7 +339,7 @@ reveals and long ambient loops are decorative and reduced-motion-gated.
 
 - **Is Spanish a parity commitment or UI chrome?** Today chrome, glossary and
   pricing are bilingual with CI-enforced parity, but lesson prose, Rep prompts,
-  all 49 notebooks and the tutor's answers are English-only. The tutor locale
+  all 50 notebooks and the tutor's answers are English-only. The tutor locale
   pass is described in its spec as a one-line change with significant learner
   impact and has never shipped. Undecided.
 - **Should a Spanish-language browser auto-default via `navigator.language`, or

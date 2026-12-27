@@ -52,6 +52,14 @@ export const ENTRY_ID_PATTERN = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/;
 /** Newest first, as authored. A test asserts the ordering. */
 export const CHANGELOG: readonly ChangeEntry[] = [
   {
+    id: "2026-12-27-put-it-to-work",
+    shipped: "2026-12-27",
+    kind: "new",
+    title: "Three lessons end with a job to do, and the site marks it",
+    body: "Computing Foundations, Hardware and Hybrid Jobs each gain a chapter called Put it to work. In each one a colleague sends a request. One has a circuit that does not do what its README says, one has to choose between three machines on a budget, and one has a job that ran up a bill. You repair the circuit, plan the run or fix the script in a notebook that checks it, then answer questions about the figures and the decision. Once you have answered them all, you can open one full reply.",
+    href: "/learn/01-foundations#put-it-to-work",
+  },
+  {
     id: "2026-12-27-links-to-chapters",
     shipped: "2026-12-27",
     kind: "fixed",

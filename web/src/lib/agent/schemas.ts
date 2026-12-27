@@ -215,6 +215,11 @@ export function answersSchema(): Schema {
               description:
                 "A challenge or debug reference carries `program` (playground language), `python` (the same circuit for qcsim), `state`, `qubits` and exact `amplitudes` as [re, im] pairs in basis order, qubit 0 the leftmost bit. A quiz question or recall card carries `options` (the text of every right option) or `numbers` (one per field, with its tolerance), and `wrong`: known wrong answers and why each is wrong.",
             },
+            example: {
+              ...str,
+              description:
+                "On the last question of an applied task: one full reply to the whole job, in light markdown. It answers the other questions too, so keep it until the learner has answered them all.",
+            },
             explanation: { ...str, description: "What the page shows once the learner commits: it explains the answer." },
           },
         },

@@ -30,4 +30,29 @@ ring4_counts = parse_counts(_ring4_result)
 _fig = plot_histogram(ring4_counts, title="4-Qubit Entanglement Ring")
 plt.show()
 """,
+    3: """
+fixed_pair = Circuit().h(0).cnot(0, 1)
+
+
+def agreements(circuit, shots=2000):
+    fractions = []
+    for rotate in (False, True):
+        measured = Circuit().add_circuit(circuit)  # a copy: the original stays as it was
+        if rotate:
+            measured.h(0).h(1)
+        counts = device.run(measured, shots=shots).result().measurement_counts
+        same = sum(n for bits, n in counts.items() if bits[0] == bits[1])
+        fractions.append(same / shots)
+    return tuple(fractions)
+
+
+def shows_entanglement(circuit):
+    # 75% is the limit without entanglement; 80% leaves room for sampling noise.
+    return sum(agreements(circuit)) / 2 > 0.80
+
+
+shipped = Circuit().h(0).cnot(0, 1).cnot(1, 2)
+print("shipped:", agreements(shipped), shows_entanglement(shipped))
+print("fixed:  ", agreements(fixed_pair), shows_entanglement(fixed_pair))
+""",
 }
