@@ -1,18 +1,25 @@
 // Parse + validate the JSON inside a ```quiz fenced block.
 //
-// A quiz is a multi-question REVEAL-THEN-RATE self-check: the learner reveals
-// the worked answer, then self-rates (Again / Hard / Good / Easy) exactly like
-// a ```qcard. Each rated question becomes an FSRS card under `qc:card:quiz:<id>`
-// and resurfaces on /review as a text recall card. There is no auto-grader and
-// no truth kernel — honesty is the learner's, same as qcard.
+// A quiz is a list of MARKED questions. Each one carries a `check` (see
+// answer-check.ts), the learner commits an answer, and the site marks it: there
+// is no "reveal and rate yourself". Each question becomes an FSRS card under
+// `qc:card:quiz:<id>`, graded by the mark, and returns on /review as the same
+// question.
 //
-// It still degrades to an error card on any mistake, so it belongs in the same
-// `@/lib/*-schema` layer the gated kinds use and is validated by the same
-// GUIDE-corpus gate (guide-reps.test.ts), rather than only at runtime in the
-// learner's browser.
+//   { "questions": [ { "id", "q", "hint"?, "check": {...}, "a", "review" } ],
+//     "placement"?: { "pass": 7, "next": "01-foundations" } }
+//
+// `a` is the explanation shown after the commit, right or wrong. `review` names
+// the chapter that teaches it, as "<lesson>#<heading>", in the guide's own
+// language, so a missed question can point somewhere.
+//
+// It degrades to an error card on any mistake, and the GUIDE-corpus tests run
+// this parser over every fence, so a mistake fails CI first.
 //
 // IMPORTANT: never rename or reuse a question `id` — it is the localStorage
 // key (via quizCardId), so a changed id silently orphans a learner's progress.
+
+import { parseCheck, type AnswerCheck } from "./answer-check";
 
 export interface QuizQuestion {
   /**
@@ -23,19 +30,33 @@ export interface QuizQuestion {
   q: string;
   /** Optional — see README's fence contract. The component branches on absence. */
   hint?: string;
+  check: AnswerCheck;
+  /** The explanation, shown after the commit. */
   a: string;
+  /** The chapter that teaches this: "01-foundations#the-born-rule". */
+  review: string;
+}
+
+/** A quiz that says where to start: at least `pass` right sends the learner to `next`. */
+export interface Placement {
+  pass: number;
+  next: string;
 }
 
 export interface ParsedQuiz {
   questions: QuizQuestion[];
+  placement?: Placement;
   error?: string;
 }
+
+/** "<lesson>#<heading>", the form `review` takes. */
+export const REVIEW_REF = /^\d\d-[a-z-]+#[^\s#]+$/;
 
 /**
  * Review-card storage id for a quiz question: `quiz:<id>`. Mirrors
  * `cardIdFor(kind, id)` for graded Reps, but quiz is not a live-widget CardKind
- * (it always falls back to the text recall card on /review), so the prefix
- * lives here rather than on that union.
+ * of its own (it is a "recall" card whose key carries this prefix), so the
+ * prefix lives here rather than on that union.
  */
 export function quizCardId(questionId: string): string {
   return `quiz:${questionId}`;
@@ -43,9 +64,9 @@ export function quizCardId(questionId: string): string {
 
 export function parseQuiz(source: string): ParsedQuiz {
   try {
-    let data: { questions?: unknown };
+    let data: { questions?: unknown; placement?: unknown };
     try {
-      data = JSON.parse(source) as { questions?: unknown };
+      data = JSON.parse(source) as typeof data;
     } catch {
       // The curated phrasing parse-utils' parseJsonObject returns, rather than
       // the raw V8 SyntaxError ("Expected property name or '}' in JSON at
@@ -62,7 +83,7 @@ export function parseQuiz(source: string): ParsedQuiz {
       throw new Error("quiz needs at least one question");
     }
     const seen = new Set<string>();
-    data.questions.forEach((item, i) => {
+    const questions = data.questions.map((item, i): QuizQuestion => {
       // Guard the entry itself first: a `null` array element would otherwise
       // make the field reads below throw a raw TypeError, which the catch would
       // forward to the learner in place of the friendly message.
@@ -77,7 +98,7 @@ export function parseQuiz(source: string): ParsedQuiz {
         throw new Error(`duplicate question id "${q.id}"`);
       }
       seen.add(q.id);
-      if (typeof q.q !== "string" || typeof q.a !== "string") {
+      if (typeof q.q !== "string" || !q.q.trim() || typeof q.a !== "string" || !q.a.trim()) {
         throw new Error(`question ${i + 1} needs string "q" and "a" fields`);
       }
       // Guard the optional hint so a malformed (non-string truthy) value surfaces
@@ -85,8 +106,34 @@ export function parseQuiz(source: string): ParsedQuiz {
       if (q.hint != null && typeof q.hint !== "string") {
         throw new Error(`question ${i + 1} "hint" must be a string`);
       }
+      if (typeof q.review !== "string" || !REVIEW_REF.test(q.review)) {
+        throw new Error(`question ${i + 1} needs "review": "<lesson>#<heading>"`);
+      }
+      return {
+        id: q.id,
+        q: q.q,
+        ...(q.hint ? { hint: q.hint } : {}),
+        check: parseCheck(q.check, `question ${i + 1}`),
+        a: q.a,
+        review: q.review,
+      };
     });
-    return { questions: data.questions as QuizQuestion[] };
+    let placement: Placement | undefined;
+    if (data.placement !== undefined) {
+      const p = data.placement as Partial<Placement> | null;
+      if (
+        !p ||
+        !Number.isInteger(p.pass) ||
+        p.pass! < 1 ||
+        p.pass! > questions.length ||
+        typeof p.next !== "string" ||
+        !/^\d\d-[a-z-]+$/.test(p.next)
+      ) {
+        throw new Error('"placement" needs a "pass" mark within the quiz and a "next" lesson');
+      }
+      placement = { pass: p.pass!, next: p.next };
+    }
+    return { questions, ...(placement ? { placement } : {}) };
   } catch (e) {
     return { questions: [], error: (e as Error).message };
   }
